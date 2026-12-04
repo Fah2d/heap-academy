@@ -43,8 +43,10 @@ export function CourseRows({ courses, labelledBy, titleLevel }: CourseRowsProps)
               {course.title}
             </Link>
           </Title>
+          {/* me-auto follows the paragraph's own direction, so an English
+              summary on an Arabic page starts at the card's left edge. */}
           <p
-            className="max-inline-prose text-base text-text"
+            className="me-auto max-inline-prose text-base text-text"
             {...textLanguage(course.lang, locale)}
           >
             {course.summary}

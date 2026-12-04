@@ -512,13 +512,18 @@ describe("the course page", () => {
     renderArabic(await CoursePage({ params: params("python-basics") }));
     const title = screen.getByRole("heading", { level: 1, name: COURSE.title });
     expect([title.getAttribute("lang"), title.getAttribute("dir")]).toEqual(["en", "ltr"]);
-    const items = within(
-      screen.getByRole("list", { name: arabic.coursePage.outcomesHeading }),
-    ).getAllByRole("listitem");
-    expect(items.map((item) => [item.getAttribute("lang"), item.getAttribute("dir")])).toEqual([
-      [null, null],
-      ["en", "ltr"],
+    // The language is on each outcome's text, so its marker stays on the list's side.
+    const arabicOutcome = screen.getByText("اطبع نصًا");
+    const englishOutcome = screen.getByText("Store a value in a name");
+    expect([arabicOutcome.getAttribute("lang"), arabicOutcome.getAttribute("dir")]).toEqual([
+      null,
+      null,
     ]);
+    expect([englishOutcome.getAttribute("lang"), englishOutcome.getAttribute("dir")]).toEqual([
+      "en",
+      "ltr",
+    ]);
+    expect(englishOutcome.closest("li")?.hasAttribute("dir")).toBe(false);
     const lesson = screen.getByText("Say hello");
     expect(lesson.getAttribute("lang")).toBe("en");
   });

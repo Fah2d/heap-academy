@@ -44,13 +44,15 @@ export function CourseView({ course }: { course: PublishedCourse }) {
     <CatalogPage>
       <CourseProgress lessons={lessons}>
         <header className="flex max-inline-prose flex-col items-start gap-3">
+          {/* me-auto follows each block's own direction, so an English title
+              and summary on an Arabic page start at the left edge. */}
           <h1
-            className="text-xl font-semibold text-balance text-text"
+            className="me-auto text-xl font-semibold text-balance text-text"
             {...textLanguage(course.lang, locale)}
           >
             {course.title}
           </h1>
-          <p className="text-prose text-text" {...textLanguage(course.lang, locale)}>
+          <p className="me-auto text-prose text-text" {...textLanguage(course.lang, locale)}>
             {course.summary}
           </p>
           {/* The course's size and the learner's progress read as one block. */}
@@ -75,8 +77,10 @@ export function CourseView({ course }: { course: PublishedCourse }) {
               className="flex list-disc flex-col gap-1 ps-5 text-base text-text marker:text-text-muted"
             >
               {outcomes.map((outcome, index) => (
-                <li key={index} {...textLanguage(outcome.lang, locale)}>
-                  {outcome.text}
+                // The language goes on the text, not the item, so an English
+                // outcome in an Arabic list keeps its marker on the list's side.
+                <li key={index}>
+                  <span {...textLanguage(outcome.lang, locale)}>{outcome.text}</span>
                 </li>
               ))}
             </ul>
@@ -105,7 +109,7 @@ export function CourseView({ course }: { course: PublishedCourse }) {
                   </h3>
                   {chapter.summary !== "" && (
                     <p
-                      className="max-inline-prose text-base text-text-muted"
+                      className="me-auto max-inline-prose text-base text-text-muted"
                       {...textLanguage(chapter.lang, locale)}
                     >
                       {chapter.summary}
