@@ -134,6 +134,10 @@ export default defineConfig({
       port,
       env: environment,
       reuseExistingServer: !process.env["CI"],
+      // This command builds the app before it serves it. A cold production
+      // build on a CI runner can pass Playwright's 60 s default on its own, so
+      // the build server gets the same budget as the development server below.
+      timeout: 180_000,
     },
     {
       command: `pnpm start --hostname 127.0.0.1 --port ${outagePort}`,
