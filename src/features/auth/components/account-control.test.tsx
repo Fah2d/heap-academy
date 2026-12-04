@@ -55,10 +55,11 @@ describe("[FR-PRG-02] the progress sync runs for a signed-in learner only", () =
     expect(screen.getByRole("link", { name: account.profile }).getAttribute("href")).toBe(
       "/profile",
     );
-    // Below 640 px the header keeps one row; Sign out stays on the profile.
+    // FR-AUTH-05: Sign out is in the header at every width, so it stays
+    // reachable when the profile page cannot load (WP-10.2 security review 2).
     expect(
-      screen.getByRole("button", { name: account.signOut }).closest(".max-sm\\:hidden"),
-    ).not.toBeNull();
+      screen.getByRole("button", { name: account.signOut }).closest("[class*='hidden']"),
+    ).toBeNull();
   });
 });
 
