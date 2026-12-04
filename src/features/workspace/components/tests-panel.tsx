@@ -249,7 +249,9 @@ export function TestsPanel({
         <p
           ref={completionRef}
           data-completion
-          className="flex animate-rise-card items-center gap-2 text-2xl font-semibold text-text"
+          // Room below the line when it is scrolled into view, so its last
+          // fraction of a pixel is not left under the panel's edge.
+          className="flex animate-rise-card scroll-mbe-2 items-center gap-2 text-2xl font-semibold text-text"
         >
           <span className="text-success">
             <CheckmarkFilled size={20} aria-hidden="true" />
