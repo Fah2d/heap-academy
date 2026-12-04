@@ -183,7 +183,9 @@
   /* Type (DESIGN.md section 5). Sizes in rem so text follows the browser's
      zoom; the px value is in each name's comment. */
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-arabic: var(--font-plex-arabic), var(--font-plex-sans), ui-sans-serif, sans-serif;
+  --font-arabic:
+    var(--font-plex-arabic), plex-arabic-fallback-geeza, plex-arabic-fallback-arial,
+    var(--font-plex-sans), ui-sans-serif, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --default-font-family: var(--font-sans);
   --default-mono-font-family: var(--font-mono);
