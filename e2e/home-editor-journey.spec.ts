@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { TYPING_INTERVAL_MS } from "../src/features/workspace/client/hero-typing";
 import { HOME_PROGRAM } from "../src/features/workspace/components/home-program";
 import { t, words, workspaceT } from "./messages";
 import { learnerErrorHeading } from "../src/messages/workspace";
@@ -263,10 +264,16 @@ for (const width of WIDTHS) {
       await page.addInitScript(() => {
         Reflect.deleteProperty(window, "Worker");
       });
+      // The page's clock, so the whole typing time can pass without waiting.
+      await page.clock.install();
       const requests = runtimeRequests(page);
       await page.goto("/");
-      await expect(page.getByText(words.workspace.unsupportedTitle)).toBeVisible();
-      // Nothing types and nothing runs on its own, so Python is never asked for.
+      const notice = page.getByText(words.workspace.unsupportedTitle);
+      await expect(notice).toBeVisible();
+      // In view and past the time the typing would take: nothing types and
+      // nothing runs on its own, so Python is never asked for.
+      await notice.scrollIntoViewIfNeeded();
+      await page.clock.runFor(HOME_PROGRAM.length * TYPING_INTERVAL_MS + 1000);
       await page.waitForLoadState("networkidle");
       expect(requests).toEqual([]);
       await expect(
