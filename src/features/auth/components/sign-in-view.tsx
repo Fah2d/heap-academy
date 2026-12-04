@@ -403,9 +403,12 @@ function GoogleSection({
     <form action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="returnTo" value={returnTo} />
       {/* Google's own dark button, unaltered (DESIGN.md section 8). The
-          image carries Google's words; the button's name says the same. */}
+          image carries Google's English words, so the button's name says the
+          same in English on every page (WCAG 2.5.3), until Google's Arabic
+          image is supplied. */}
       <button
         type="submit"
+        lang="en"
         disabled={pending}
         // True only after the learner asked to see this button.
         autoFocus={focusOnMount}

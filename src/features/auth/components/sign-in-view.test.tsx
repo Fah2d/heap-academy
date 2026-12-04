@@ -88,6 +88,25 @@ describe("sign-in view", () => {
     expect(google.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("[NFR-A11Y-01] names Google's button with the English words its image shows, on an Arabic page too", () => {
+    render(
+      <SignInView
+        returnTo="/courses/python"
+        inAppBrowser={false}
+        googleFailed={false}
+        challengeSiteKey="1x00000000000000000000AA"
+        actions={actions()}
+        navigate={vi.fn()}
+        Challenge={PassingChallenge}
+      />,
+      {
+        wrapper: ({ children }) => <MessagesProvider locale="ar">{children}</MessagesProvider>,
+      },
+    );
+    const google = screen.getByRole("button", { name: "Sign in with Google" });
+    expect(google.getAttribute("lang")).toBe("en");
+  });
+
   it("[NFR-I18N-03] keeps the email address left to right in either language", () => {
     view();
     expect(screen.getByRole("textbox", { name: words.emailLabel }).getAttribute("dir")).toBe("ltr");
