@@ -251,6 +251,10 @@ export async function importLesson(
       title: lesson.title,
       slug,
       position: place.value.position,
+      // save_lesson writes the English fields; the Arabic ones go in with the row.
+      title_ar: lesson.title_ar,
+      instructions_md_ar: lesson.instructions_md_ar,
+      hints_ar: lesson.hints_ar,
     })
     .select("id, updated_at")
     .single();

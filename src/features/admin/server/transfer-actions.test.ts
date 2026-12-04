@@ -50,12 +50,24 @@ const lessonRow = {
   id: LESSON,
   position: 0,
   title: "Say hello by name",
+  title_ar: "حيِّ شخصًا باسمه",
   slug: "say-hello-by-name",
   xp: 10,
   instructions_md: "## Ask, then answer",
+  instructions_md_ar: "## اسأل ثم أجب",
   hints: ["Store the answer first."],
+  hints_ar: ["احفظ الإجابة أولًا."],
   starter_code: "# Ask\n",
-  tests: [{ id: "greets", name: "Greets Sara", stdin: "Sara\n", expected: "Hello, Sara!" }],
+  tests: [
+    {
+      id: "greets",
+      name: "Greets Sara",
+      stdin: "Sara\n",
+      expected: "Hello, Sara!",
+      name_ar: "يحيّي سارة",
+      hint_ar: "استخدم +",
+    },
+  ],
   lesson_solutions: {
     solution_code: 'print("Hello, " + input() + "!")',
     wrong_answers: [{ label: "fixed name", code: 'print("Hello, Sara!")' }],
@@ -65,29 +77,41 @@ const lessonRow = {
 /** The course as the export query returns it: rows out of order, a draft with no solution row. */
 const courseRow = {
   title: "Python basics",
+  title_ar: "أساسيات بايثون",
   slug: "python-basics",
   summary: "Write your first programs.",
+  summary_ar: "اكتب برامجك الأولى.",
   outcomes: ["Print text"],
+  outcomes_ar: ["اطبع نصًا"],
+  track: "python",
+  level: "beginner",
   chapters: [
     {
       id: OTHER_CHAPTER,
       position: 1,
       title: "Second",
+      title_ar: null,
       summary: "",
+      summary_ar: null,
       lessons: [],
     },
     {
       id: CHAPTER,
       position: 0,
       title: "First steps",
+      title_ar: "الخطوات الأولى",
       summary: "Start here",
+      summary_ar: "ابدأ هنا",
       lessons: [
         {
           ...lessonRow,
           id: SECOND,
           position: 1,
           title: "Empty draft",
+          title_ar: null,
           slug: "empty-draft",
+          instructions_md_ar: null,
+          hints_ar: null,
           tests: [],
           lesson_solutions: [],
         },
@@ -149,6 +173,16 @@ describe("exportCourse [FR-ADM-12]", () => {
     expect(result.ok && result.value.fileName).toBe("python-basics.json");
     const file = JSON.parse(result.ok ? result.value.text : "null") as CourseFile;
     expect(file.format).toBe("heap-academy.course");
+    expect(file).toMatchObject({
+      version: 2,
+      title_ar: "أساسيات بايثون",
+      summary_ar: "اكتب برامجك الأولى.",
+      outcomes_ar: ["اطبع نصًا"],
+      track: "python",
+      level: "beginner",
+    });
+    expect(file.chapters[0]).toMatchObject({ title_ar: "الخطوات الأولى", summary_ar: "ابدأ هنا" });
+    expect(file.chapters[1]).toMatchObject({ title_ar: null, summary_ar: null });
     expect(file.chapters.map((chapter) => chapter.title)).toEqual(["First steps", "Second"]);
     expect(file.chapters[0]?.lessons.map((lesson) => lesson.title)).toEqual([
       "Say hello by name",
@@ -157,12 +191,27 @@ describe("exportCourse [FR-ADM-12]", () => {
     expect(file.chapters[0]?.lessons[0]).toMatchObject({
       solution_code: lessonRow.lesson_solutions.solution_code,
       wrong_answers: lessonRow.lesson_solutions.wrong_answers,
-      tests: [{ id: "greets", afterCode: "", match: "normalized", hint: "" }],
+      title_ar: lessonRow.title_ar,
+      instructions_md_ar: lessonRow.instructions_md_ar,
+      hints_ar: lessonRow.hints_ar,
+      tests: [
+        {
+          id: "greets",
+          afterCode: "",
+          match: "normalized",
+          hint: "",
+          name_ar: "يحيّي سارة",
+          hint_ar: "استخدم +",
+        },
+      ],
     });
     expect(file.chapters[0]?.lessons[1]).toMatchObject({
       solution_code: "",
       wrong_answers: [],
       tests: [],
+      title_ar: null,
+      instructions_md_ar: null,
+      hints_ar: null,
     });
     // The file names no row: no IDs, no status.
     expect(result.ok && result.value.text).not.toContain(LESSON);
@@ -229,6 +278,9 @@ describe("importLesson [FR-ADM-12, T-23]", () => {
       title: "Say hello by name",
       slug: "say-hello-by-name",
       position: 3,
+      title_ar: lessonRow.title_ar,
+      instructions_md_ar: lessonRow.instructions_md_ar,
+      hints_ar: lessonRow.hints_ar,
     });
     const rpc = state.db.calls[3];
     expect(rpc?.target).toBe("rpc:save_lesson");
@@ -252,6 +304,8 @@ describe("importLesson [FR-ADM-12, T-23]", () => {
           expected: "Hello, Sara!",
           match: "normalized",
           hint: "",
+          name_ar: "يحيّي سارة",
+          hint_ar: "استخدم +",
         },
       ],
       p_solution_code: lessonRow.lesson_solutions.solution_code,
@@ -259,6 +313,77 @@ describe("importLesson [FR-ADM-12, T-23]", () => {
       p_validated: false,
     });
     expect(state.db.calls).toHaveLength(4);
+  });
+
+  it("[NFR-I18N-01] round-trips: a lesson exported, imported, and exported again is equal in every field", async () => {
+    asAdmin();
+    const lesson = await exportedLesson();
+    state.db.answer(
+      { data: { id: CHAPTER } },
+      { data: [] },
+      { data: { id: LESSON, updated_at: CREATED } },
+      { data: SAVED },
+    );
+    expect(await actions.importLesson({ courseId: COURSE, chapterId: CHAPTER, lesson })).toEqual({
+      ok: true,
+      value: { id: LESSON, slug: lesson.slug },
+    });
+    // The row the database now holds: what the insert wrote, then what save_lesson wrote.
+    const inserted = state.db.calls[2]?.chain.find(
+      ([method]) => method === "insert",
+    )?.[1][0] as Record<string, unknown>;
+    const saved = state.db.calls[3]?.chain[0]?.[1][0] as Record<string, unknown>;
+    const stored = {
+      id: LESSON,
+      position: inserted["position"],
+      title: saved["p_title"],
+      title_ar: inserted["title_ar"],
+      slug: saved["p_slug"],
+      xp: saved["p_xp"],
+      instructions_md: saved["p_instructions_md"],
+      instructions_md_ar: inserted["instructions_md_ar"],
+      hints: saved["p_hints"],
+      hints_ar: inserted["hints_ar"],
+      starter_code: saved["p_starter_code"],
+      tests: saved["p_tests"],
+      lesson_solutions: {
+        solution_code: saved["p_solution_code"],
+        wrong_answers: saved["p_wrong_answers"],
+      },
+    };
+    // Every column the export reads is one the import wrote.
+    expect(Object.keys(stored).sort()).toEqual(Object.keys(lessonRow).sort());
+    state.db = fakeDb();
+    state.db.answer({
+      data: { ...courseRow, chapters: [{ ...courseRow.chapters[1], lessons: [stored] }] },
+    });
+    const again = await actions.exportCourse({ id: COURSE });
+    if (!again.ok) throw new Error(again.error);
+    const reexported = (JSON.parse(again.value.text) as CourseFile).chapters[0]?.lessons[0];
+    expect(reexported).toEqual(lesson);
+  });
+
+  it("[FR-ADM-12] imports a version 1 file as a lesson with no Arabic", async () => {
+    asAdmin();
+    const lesson: Record<string, unknown> = { ...(await exportedLesson()), version: 1 };
+    delete lesson["title_ar"];
+    delete lesson["instructions_md_ar"];
+    delete lesson["hints_ar"];
+    state.db.answer(
+      { data: { id: CHAPTER } },
+      { data: [] },
+      { data: { id: LESSON, updated_at: CREATED } },
+      { data: SAVED },
+    );
+    expect((await actions.importLesson({ courseId: COURSE, chapterId: CHAPTER, lesson })).ok).toBe(
+      true,
+    );
+    const insert = state.db.calls[2]?.chain.find(([method]) => method === "insert");
+    expect(insert?.[1][0]).toMatchObject({
+      title_ar: null,
+      instructions_md_ar: null,
+      hints_ar: null,
+    });
   });
 
   it("gives the draft the next free address when the course already uses the file's", async () => {
