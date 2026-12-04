@@ -256,7 +256,7 @@ export const lessonEditor = {
   previewFailed: "The preview could not be updated. It shows the last version that worked.",
   hintsLabel: "Hints",
   hintsHint:
-    "Up to five, each at most 300 characters. Learners see them one at a time, as plain text in which text between backticks shows as code.",
+    "Up to five, each at most 300 characters. Learners see them one at a time. Text between backticks shows as code.",
   hintLabel: (n: number) => `Hint ${String(n)} (optional)`,
   codeHeading: "Code",
   starterLabel: "Starter",
