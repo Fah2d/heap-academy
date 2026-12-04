@@ -78,8 +78,9 @@ export async function saveScreen(
   // screens.
   // The code editor measures its lines only once it is in the window, so
   // an editor below the fold that opened on a hidden tab would be painted
-  // with its line numbers stacked. The page is walked through first, a
-  // window at a time, as a person scrolling it would see each part.
+  // with its line numbers stacked. Every full-page capture, of any work
+  // package, walks the window through the page first, as a person
+  // scrolling it would; panes that scroll on their own are not walked.
   const scrolled = whole
     ? await page.evaluate(async () => {
         const at = { x: window.scrollX, y: window.scrollY };

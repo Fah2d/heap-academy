@@ -371,7 +371,7 @@ test("[J-15] [FR-ADM-03] [FR-ADM-04] [FR-ADM-09] [FR-ADM-11] [FR-ADM-12] [FR-ADM
   );
   await page.getByRole("button", { name: lessonSettings.delete }).click();
   const removing = page.getByRole("alertdialog", { name: lessonSettings.deleteTitle });
-  await expect(removing).toContainText(lessonSettings.deleteBody("Say hello"));
+  await expect(removing).toContainText(lessonSettings.deleteBody("Say hello", "say-hello-copy-2"));
   await noAxeViolations(page);
   await shot(page, "admin-lesson-delete-question");
   await removing.getByRole("button", { name: lessonSettings.delete }).click();
@@ -383,6 +383,18 @@ test("[J-15] [FR-ADM-03] [FR-ADM-04] [FR-ADM-09] [FR-ADM-11] [FR-ADM-12] [FR-ADM
       `Say goodbye, ${contentTree.status.draft}`,
       `Say hello, ${contentTree.status.draft}`,
     ]);
+  // The copy left is the first one: Delete removed the lesson it was asked for.
+  await openTreeLink(
+    page,
+    tree(page)
+      .getByRole("link", { name: new RegExp(`^Say hello\\s*, ${contentTree.status.draft}$`) })
+      .last(),
+    "Say hello",
+  );
+  await openTab(page, editorFrame.settings);
+  await expect(page.getByLabel(lessonEditor.slugLabel, { exact: true })).toHaveValue(
+    "say-hello-copy",
+  );
 
   // Learners: each course's totals and the last seven days, from the database.
   await dashboardNav.getByRole("link", { name: adminNav.learners }).click();

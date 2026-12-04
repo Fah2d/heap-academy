@@ -470,9 +470,8 @@ test("[FR-ADM-04] [FR-ADM-10] the lesson editor's states, at 1280 px", async ({ 
   await published.getByLabel(lessonEditor.titleLabel, { exact: true }).fill("Pending");
   await expect(published.getByRole("button", { name: editorFrame.saveDraft })).toHaveCount(0);
   await published.getByRole("button", { name: editorFrame.saveAndPublish }).click();
-  await expect(published.getByRole("button", { name: editorFrame.publishing })).toBeVisible({
-    timeout: 30_000,
-  });
+  // Only the title changed, so the published lesson saves without validating.
+  await expect(published.getByRole("button", { name: editorFrame.saving })).toBeVisible();
   await shot("admin-lesson-pending");
 
   // An empty lesson: the empty preview and no wrong answers; invalid fields are named.
@@ -504,14 +503,18 @@ test("[FR-ADM-04] [NFR-I18N-04] the lesson editor's Arabic and Settings tabs, at
 
   // Arabic: missing until the title and instructions are written; the preview is right to left.
   await showTab(editing, editorFrame.arabicMissing);
-  await editing.getByLabel(arabicFields.titleLabel, { exact: true }).fill("اسأل ثم أجب");
+  await editing
+    .getByLabel(arabicFields.titleLabel, { exact: true })
+    .fill(adminGallery.previewHeadingAr);
+  // The source of the gallery renderer's Arabic sample, so the field and the preview agree.
   await editing
     .getByLabel(arabicFields.instructionsLabel, { exact: true })
-    .fill("## اسأل\n\nاطبع `Hello`.");
+    .fill(
+      `## ${adminGallery.previewHeadingAr}\n\n${adminGallery.previewTextAr}\`${adminGallery.previewCode}\`${adminGallery.previewTailAr}`,
+    );
   await expect(editing.getByRole("tab", { name: editorFrame.arabic, exact: true })).toBeVisible();
   const preview = editing.getByTestId("instructions-preview-ar");
   await expect(preview).toHaveAttribute("dir", "rtl");
-  // The gallery's renderer answers with its sample document whatever it is given.
   await expect(preview.getByRole("heading")).toHaveText(adminGallery.previewHeadingAr);
   await noAxeViolations(page);
   await shot("admin-lesson-arabic");
@@ -1091,7 +1094,7 @@ test("[FR-ADM-03] [FR-ADM-13] the content tree and the Learners page when they c
   await noAxeViolations(page);
   await shot("admin-tree-moving", refusing);
   await page.keyboard.press("Space");
-  await expect(refusing.getByRole("alert")).toContainText(contentTree.moveFailed);
+  await expect(refusing.getByRole("alert")).toContainText(contentTree.moveStale);
   await expect(
     refusing.getByRole("link").filter({ hasText: adminGallery.secondLesson }),
   ).toBeVisible();
@@ -1102,7 +1105,7 @@ test("[FR-ADM-03] [FR-ADM-13] the content tree and the Learners page when they c
   await refusing
     .getByRole("button", { name: contentTree.addLessonLabel(adminGallery.sampleChapter) })
     .click();
-  await expect(refusing.getByRole("alert")).toContainText(contentTree.addFailed);
+  await expect(refusing.getByRole("alert")).toContainText(contentTree.addLessonFailed);
   await noAxeViolations(page);
   await shot("admin-tree-add-refused", refusing);
 
