@@ -113,7 +113,7 @@
   --scrollbar-size: 0.5rem;
 
   /* The workspace from 768 px (FR-WSP-01). */
-  --workspace-columns: minmax(20rem, 2fr) 3fr;
+  --workspace-columns: minmax(20rem, 2fr) minmax(0, 3fr);
   --workspace-editor-floor: 10rem;
   --workspace-output-floor: 8rem;
   --workspace-rows: minmax(var(--workspace-editor-floor), 3fr) auto

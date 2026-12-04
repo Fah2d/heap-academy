@@ -53,7 +53,10 @@ export function PythonStatus({
     <div
       data-python={runtime.name}
       className={cx(
-        "flex min-w-0 items-center gap-3 md:whitespace-nowrap",
+        "flex min-w-0 items-center gap-3",
+        // The progress words stay on one line beside their bar; the failed
+        // sentence may wrap, so the workspace never grows past the page.
+        starting && "md:whitespace-nowrap",
         reserveRow && "md:max-lg:min-h-target md:max-lg:basis-full",
         starting && progress !== undefined && "max-md:basis-full",
       )}
@@ -86,12 +89,15 @@ export function PythonStatus({
       )}
       {runtime.name === "failed" && (
         <>
-          <span aria-hidden="true" className="text-base text-text">
+          <span aria-hidden="true" className="min-w-0 text-base text-text">
             {t("failed")}
           </span>
-          <Button variant="secondary" onPress={onRetry}>
-            {t("retry")}
-          </Button>
+          {/* Retry keeps its words on one line; the sentence wraps instead. */}
+          <span className="shrink-0 whitespace-nowrap">
+            <Button variant="secondary" onPress={onRetry}>
+              {t("retry")}
+            </Button>
+          </span>
         </>
       )}
     </div>
