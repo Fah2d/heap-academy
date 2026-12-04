@@ -8,5 +8,5 @@ type Params = Promise<{ course: string; lesson: string }>;
 export default async function WorkspaceBar({ params }: { params: Params }) {
   const bar = await lessonBar(params);
   if (bar === null) return <SiteBar navigation={<CoursesNavLink />} />;
-  return <LessonBar back={bar.back} title={bar.title} />;
+  return <LessonBar back={bar.back} title={bar.title} titleLanguage={bar.titleLanguage} />;
 }

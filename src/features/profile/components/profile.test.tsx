@@ -107,7 +107,9 @@ describe("[FR-PRF-01] the profile", () => {
   });
 
   it("lists each started course with its count, and the account section", () => {
-    render(view(summary, [{ slug: "basics", title: "Basics", completed: 2, total: 5 }]));
+    render(
+      view(summary, [{ slug: "basics", title: "Basics", lang: "en", completed: 2, total: 5 }]),
+    );
     expect(screen.getByRole("heading", { level: 2, name: words.coursesHeading })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Basics" }).getAttribute("href")).toBe(
       "/courses/basics",
@@ -181,7 +183,9 @@ describe("[FR-PRF-01] the profile", () => {
   });
 
   it("[NFR-I18N-03] keeps the Arabic prefix on each started course's link", () => {
-    renderArabic(view(summary, [{ slug: "basics", title: "Basics", completed: 2, total: 5 }]));
+    renderArabic(
+      view(summary, [{ slug: "basics", title: "Basics", lang: "en", completed: 2, total: 5 }]),
+    );
     expect(screen.getByRole("link", { name: "Basics" }).getAttribute("href")).toBe(
       "/ar/courses/basics",
     );

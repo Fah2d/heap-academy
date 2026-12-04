@@ -47,7 +47,11 @@ export function Hints({
           >
             {t("hintHeading", { index: index + 1, total: hints.length })}
           </h3>
-          <p className="max-w-prose text-prose text-text">{hint}</p>
+          {/* A hint in an Arabic lesson may be the English one where no Arabic
+              was written; it then runs left to right in its own paragraph. */}
+          <p dir="auto" className="max-w-prose text-prose text-text">
+            {hint}
+          </p>
         </div>
       ))}
       {shown < hints.length && (

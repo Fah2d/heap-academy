@@ -134,14 +134,15 @@ describe("[FR-PRF-01] progress per course", () => {
   const course = (slug: string, ids: string[]) => ({
     slug,
     title: slug.toUpperCase(),
+    lang: slug === "a" ? ("en" as const) : ("ar" as const),
     lessons: ids.map((id) => ({ id })),
   });
 
-  it("counts published lessons, in the order given, and leaves out a course not started", () => {
+  it("[NFR-I18N-03] counts published lessons, in the order given, keeps each title's language, and leaves out a course not started", () => {
     const courses = [course("b", ["l3", "l4"]), course("c", ["l5"]), course("a", ["l1", "l2"])];
     expect(progressByCourse(courses, ["l1", "l3", "l4", "archived"])).toEqual([
-      { slug: "b", title: "B", completed: 2, total: 2 },
-      { slug: "a", title: "A", completed: 1, total: 2 },
+      { slug: "b", title: "B", lang: "ar", completed: 2, total: 2 },
+      { slug: "a", title: "A", lang: "en", completed: 1, total: 2 },
     ]);
   });
 });

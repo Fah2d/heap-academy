@@ -84,6 +84,9 @@ const TWO_COURSES = [
     slug: "python-basics",
     title: "Python basics",
     summary: "Print, names and numbers.",
+    lang: "en" as const,
+    track: "python",
+    level: "beginner",
     lessonCount: 12,
     lessons: BASICS_LESSONS,
   },
@@ -91,31 +94,44 @@ const TWO_COURSES = [
     slug: "loops",
     title: "Loops",
     summary: "Repeat work with for and while.",
+    lang: "en" as const,
+    track: "python",
+    level: "beginner",
     lessonCount: 1,
     lessons: [{ id: id(100), slug: "for" }],
   },
 ];
 
+/** Outcomes as the content query gives them, all in English. */
+function english(...texts: string[]) {
+  return texts.map((text) => ({ text, lang: "en" as const }));
+}
+
 const COURSE = {
   slug: "python-basics",
   title: "Python basics",
   summary: "Print, names and numbers.",
-  outcomes: ["Print text", "Store a value in a name"],
+  lang: "en" as const,
+  track: "python",
+  level: "beginner",
+  outcomes: english("Print text", "Store a value in a name"),
   chapters: [
     {
       id: "8d0f3a52-6f0e-4a57-9a54-4b1e2c3d4e5f",
       title: "First steps",
       summary: "Your first program.",
+      lang: "en" as const,
       lessons: [
-        { id: id(201), slug: "hello", title: "Say hello", xp: 10 },
-        { id: id(202), slug: "names", title: "Names", xp: 10 },
+        { id: id(201), slug: "hello", title: "Say hello", lang: "en" as const, xp: 10 },
+        { id: id(202), slug: "names", title: "Names", lang: "en" as const, xp: 10 },
       ],
     },
     {
       id: "9e1a4b63-7a1f-4b68-8b65-5c2f3d4e5f60",
       title: "Numbers",
       summary: "",
-      lessons: [{ id: id(203), slug: "sums", title: "Sums", xp: 20 }],
+      lang: "en" as const,
+      lessons: [{ id: id(203), slug: "sums", title: "Sums", lang: "en" as const, xp: 20 }],
     },
   ],
 };
@@ -482,8 +498,41 @@ describe("the course page", () => {
     );
   });
 
+  it("[NFR-I18N-03] marks English course text on an Arabic page as English, left to right, and leaves Arabic text unmarked", async () => {
+    state.course = {
+      ok: true,
+      value: {
+        ...COURSE,
+        outcomes: [
+          { text: "اطبع نصًا", lang: "ar" },
+          { text: "Store a value in a name", lang: "en" },
+        ],
+      },
+    };
+    renderArabic(await CoursePage({ params: params("python-basics") }));
+    const title = screen.getByRole("heading", { level: 1, name: COURSE.title });
+    expect([title.getAttribute("lang"), title.getAttribute("dir")]).toEqual(["en", "ltr"]);
+    const items = within(
+      screen.getByRole("list", { name: arabic.coursePage.outcomesHeading }),
+    ).getAllByRole("listitem");
+    expect(items.map((item) => [item.getAttribute("lang"), item.getAttribute("dir")])).toEqual([
+      [null, null],
+      ["en", "ltr"],
+    ]);
+    const lesson = screen.getByText("Say hello");
+    expect(lesson.getAttribute("lang")).toBe("en");
+  });
+
+  it("[NFR-I18N-03] marks nothing on an English page", async () => {
+    state.course = { ok: true, value: COURSE };
+    render(await CoursePage({ params: params("python-basics") }));
+    const title = screen.getByRole("heading", { level: 1, name: COURSE.title });
+    expect(title.getAttribute("lang")).toBeNull();
+    expect(title.getAttribute("dir")).toBeNull();
+  });
+
   it("[FR-CRS-01] leaves out an outcome that is only spaces", async () => {
-    state.course = { ok: true, value: { ...COURSE, outcomes: ["Print text", "  ", ""] } };
+    state.course = { ok: true, value: { ...COURSE, outcomes: english("Print text", "  ", "") } };
     render(await CoursePage({ params: params("python-basics") }));
     const outcomes = screen.getByRole("list", { name: coursePage.outcomesHeading });
     expect(
@@ -494,7 +543,7 @@ describe("the course page", () => {
   });
 
   it("[FR-CRS-01] leaves the outcome list out when every outcome is only spaces", async () => {
-    state.course = { ok: true, value: { ...COURSE, outcomes: [" ", "\t"] } };
+    state.course = { ok: true, value: { ...COURSE, outcomes: english(" ", "\t") } };
     render(await CoursePage({ params: params("python-basics") }));
     expect(screen.queryByRole("heading", { name: coursePage.outcomesHeading })).toBeNull();
   });

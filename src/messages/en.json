@@ -288,6 +288,7 @@
     "unsupportedTitle": "This browser cannot run Python.",
     "unsupportedBody": "The lessons run Python inside the browser, and this one is missing what that needs. Open this page in a recent version of Chrome, Edge, Firefox or Safari.",
     "information": "Information",
+    "untranslated": "This lesson is not in Arabic yet, so it is shown in English.",
     "goToLine": "Go to line {line}",
     "errorHeading": {
       "syntax": "Python could not read the program",

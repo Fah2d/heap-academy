@@ -1,7 +1,7 @@
 import type { PublishedCourseSummary } from "@/content";
 import { useLocale, useTranslations } from "next-intl";
 import { localizedPath } from "@/messages/routing";
-import { Link } from "@/ui";
+import { Link, textLanguage } from "@/ui";
 import { coursePath } from "../paths";
 import { CourseRowProgress } from "./course-progress";
 
@@ -35,12 +35,20 @@ export function CourseRows({ courses, labelledBy, titleLevel }: CourseRowsProps)
           key={course.slug}
           className="flex flex-col gap-2 rounded-panel border border-border bg-surface p-4 md:p-5"
         >
-          <Title className={titleLevel === 2 ? "text-lg" : "text-base"}>
+          <Title
+            className={titleLevel === 2 ? "text-lg" : "text-base"}
+            {...textLanguage(course.lang, locale)}
+          >
             <Link href={localizedPath(locale, coursePath(course.slug))} variant="heading">
               {course.title}
             </Link>
           </Title>
-          <p className="max-inline-prose text-base text-text">{course.summary}</p>
+          <p
+            className="max-inline-prose text-base text-text"
+            {...textLanguage(course.lang, locale)}
+          >
+            {course.summary}
+          </p>
           <CourseRowProgress course={course.slug} title={course.title} lessons={course.lessons} />
         </li>
       ))}

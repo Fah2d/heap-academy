@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { localizedPath } from "@/messages/routing";
-import { Link } from "@/ui";
+import { Link, textLanguage } from "@/ui";
 import type { CourseProgressRow, ProfileSummary } from "../server/profile";
 import { DisplayName } from "./display-name";
 
@@ -66,7 +66,7 @@ export function ProfileView({
             {courses.map((course) => (
               <li key={course.slug} className="flex flex-col items-start gap-1">
                 <Link href={localizedPath(locale, coursePath(course.slug))} variant="standalone">
-                  {course.title}
+                  <span {...textLanguage(course.lang, locale)}>{course.title}</span>
                 </Link>
                 <p className="text-xs text-text-muted tabular-nums">
                   {tc("progress", { completed: course.completed, total: course.total })}

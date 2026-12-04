@@ -288,6 +288,7 @@
     "unsupportedTitle": "هذا المتصفح لا يستطيع تشغيل Python.",
     "unsupportedBody": "تشغّل الدروس Python داخل المتصفح، وهذا المتصفح ينقصه ما يلزم لذلك. افتح هذه الصفحة في إصدار حديث من Chrome أو Edge أو Firefox أو Safari.",
     "information": "معلومة",
+    "untranslated": "لم يُترجَم هذا الدرس إلى العربية بعد، لذلك يظهر بالإنجليزية.",
     "goToLine": "انتقل إلى السطر {line}",
     "errorHeading": {
       "syntax": "لم يستطع Python قراءة البرنامج",

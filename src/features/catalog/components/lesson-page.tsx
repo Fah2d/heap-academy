@@ -11,12 +11,20 @@ import { parseTestCases } from "@/grader/test-case";
 import { learnPath, LessonContent, Workspace, type WorkspaceLesson } from "@/features/workspace";
 import { requestNonce } from "@/infrastructure/http/nonce";
 import { localizedPath } from "@/messages/routing";
+import { Notice, textLanguage } from "@/ui";
 import { coursePath } from "../paths";
 import { alternates } from "../server/metadata";
 
 type Params = Promise<{ course: string; lesson: string }>;
 
-type Loaded = { lesson: WorkspaceLesson; instructionsMarkdown: string } | null;
+type Loaded = {
+  lesson: WorkspaceLesson;
+  instructionsMarkdown: string;
+  /** The language the lesson's texts are in, and whether the page's language has them. */
+  lang: "en" | "ar";
+  hasTranslation: boolean;
+  courseLang: "en" | "ar";
+} | null;
 
 type Read = { ok: true; value: Loaded } | { ok: false; error: string };
 
@@ -35,14 +43,15 @@ type Read = { ok: true; value: Loaded } | { ok: false; error: string };
  */
 const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise<Read> => {
   await connection();
+  const locale = await getLocale();
   // The course is read only once the lesson is known to be published, so an
   // address no lesson can have makes no query at all (T-25).
-  const lessonRead = await publishedLesson(courseSlug, lessonSlug);
+  const lessonRead = await publishedLesson(courseSlug, lessonSlug, locale);
   if (!lessonRead.ok)
     return { ok: false, error: "workspace: a published lesson could not be read" };
   const lesson = lessonRead.value;
   if (lesson === null) return { ok: true, value: null };
-  const courseRead = await publishedCourse(courseSlug);
+  const courseRead = await publishedCourse(courseSlug, locale);
   if (!courseRead.ok)
     return { ok: false, error: "workspace: a published course could not be read" };
   const course = courseRead.value;
@@ -62,6 +71,9 @@ const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise
     ok: true,
     value: {
       instructionsMarkdown: lesson.instructionsMarkdown,
+      lang: lesson.lang,
+      hasTranslation: lesson.hasTranslation,
+      courseLang: lesson.course.lang,
       lesson: {
         id,
         xp: lesson.xp,
@@ -91,13 +103,15 @@ export async function loadLesson(courseSlug: string, lessonSlug: string): Promis
  * the site's bar. The bar never throws: its slot has no error boundary, so a
  * throw here would replace the whole document with the global error page.
  */
-export async function lessonBar(
-  params: Params,
-): Promise<{ back: { href: string; label: string }; title: string } | null> {
+export async function lessonBar(params: Params): Promise<{
+  back: { href: string; label: string };
+  title: string;
+  titleLanguage: ReturnType<typeof textLanguage>;
+} | null> {
   const { course, lesson } = await params;
   const read = await readLesson(course, lesson);
   if (!read.ok || read.value === null) return null;
-  const { lesson: loaded } = read.value;
+  const { lesson: loaded, lang } = read.value;
   const [t, locale] = await Promise.all([getTranslations("workspace"), getLocale()]);
   return {
     back: {
@@ -105,6 +119,7 @@ export async function lessonBar(
       label: t("backToCourse", { course: loaded.course.title }),
     },
     title: loaded.title,
+    titleLanguage: textLanguage(lang, locale),
   };
 }
 
@@ -134,11 +149,26 @@ export async function LessonPage({ params }: { params: Params }) {
   const { course, lesson } = await params;
   const loaded = await loadLesson(course, lesson);
   if (loaded === null) notFound();
+  const [t, locale] = await Promise.all([getTranslations("workspace"), getLocale()]);
+  // A lesson with no Arabic is shown in English on an Arabic page, with one
+  // line that says so, and its English runs left to right in its own block
+  // (docs/spec/10-redesign-plan.md section 4.2).
   return (
     <Workspace
       lesson={loaded.lesson}
       nonce={await requestNonce()}
-      instructions={<LessonContent document={renderMarkdown(loaded.instructionsMarkdown)} />}
+      instructions={
+        <>
+          {!loaded.hasTranslation && (
+            <Notice kind="information" kindLabel={t("information")}>
+              {t("untranslated")}
+            </Notice>
+          )}
+          <div {...textLanguage(loaded.lang, locale)}>
+            <LessonContent document={renderMarkdown(loaded.instructionsMarkdown)} />
+          </div>
+        </>
+      }
     />
   );
 }

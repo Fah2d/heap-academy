@@ -123,7 +123,11 @@ export function TestsPanel({
               <span className="shrink-0">
                 <Status state={STATE[status]} label={t(LABEL[status])} />
               </span>
-              <span className="min-w-0 font-mono text-sm break-words text-text">{test.name}</span>
+              {/* An English name in an Arabic lesson, where no Arabic was written,
+                  keeps its own direction. */}
+              <span dir="auto" className="min-w-0 font-mono text-sm break-words text-text">
+                {test.name}
+              </span>
             </span>
           );
           return (
@@ -222,7 +226,9 @@ function TestDetails({
       {failed && test.hint !== "" && (
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-text-muted">{t("hint")}</span>
-          <p className="text-base text-text">{test.hint}</p>
+          <p dir="auto" className="text-base text-text">
+            {test.hint}
+          </p>
         </div>
       )}
     </div>

@@ -80,9 +80,12 @@ export function SiteBar({ navigation }: { navigation: ReactNode }) {
 export function LessonBar({
   back,
   title,
+  titleLanguage = {},
 }: {
   back: { href: string; label: string };
   title: string;
+  /** `lang` and `dir` when the title is not in the page's language (src/ui textLanguage). */
+  titleLanguage?: { lang?: "en" | "ar"; dir?: "ltr" | "rtl" };
 }) {
   return (
     // Below 768 px the bar's parts join the header's row, so the way back
@@ -95,7 +98,10 @@ export function LessonBar({
       <Link href={back.href} variant="standalone">
         {back.label}
       </Link>
-      <h1 className="min-w-0 text-lg font-semibold text-text max-md:order-last max-md:basis-full max-md:pbe-2">
+      <h1
+        className="min-w-0 text-lg font-semibold text-text max-md:order-last max-md:basis-full max-md:pbe-2"
+        {...titleLanguage}
+      >
         {title}
       </h1>
     </div>

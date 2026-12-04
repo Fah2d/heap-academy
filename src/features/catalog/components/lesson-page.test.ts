@@ -27,7 +27,9 @@ const lesson = {
   hints: ["Use print."],
   starterCode: "print()",
   tests: [testCase],
-  course: { slug: "python", title: "Python" },
+  lang: "en",
+  hasTranslation: true,
+  course: { slug: "python", title: "Python", lang: "en" },
 };
 const course = {
   slug: "python",
@@ -58,14 +60,17 @@ beforeEach(() => {
 describe("[FR-WSP-02] loadLesson", () => {
   it("gives the lesson with parsed test cases and its neighbours across chapters", async () => {
     const loaded = await loadLesson("python", "second");
-    expect(publishedLesson).toHaveBeenCalledWith("python", "second");
-    expect(publishedCourse).toHaveBeenCalledWith("python");
+    expect(publishedLesson).toHaveBeenCalledWith("python", "second", "en");
+    expect(publishedCourse).toHaveBeenCalledWith("python", "en");
     expect(loaded).toEqual({
       instructionsMarkdown: "Print hello.",
+      lang: "en",
+      hasTranslation: true,
+      courseLang: "en",
       lesson: {
         id: "0b6f4c2e-6a0c-4a43-9a3e-2f0d6c1c9b51",
         xp: 10,
-        course: { slug: "python", title: "Python" },
+        course: { slug: "python", title: "Python", lang: "en" },
         slug: "second",
         title: "Second",
         starterCode: "print()",
@@ -133,6 +138,7 @@ describe("[FR-WSP-08] lessonBar", () => {
     expect(await lessonBar(params("second"))).toEqual({
       back: { href: "/courses/python", label: "Back to Python" },
       title: "Second",
+      titleLanguage: {},
     });
   });
 
