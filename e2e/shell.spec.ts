@@ -1,7 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { notFound } from "../src/messages/system";
-import { shell } from "../src/messages/shell";
+import { words } from "./messages";
 import { expectEveryControlReached } from "./keyboard";
 import { saveScreen } from "./screens";
 
@@ -14,13 +13,21 @@ const TARGET = 44;
 test("[FR-SYS-01] an unknown address answers 404 with the not-found page", async ({ page }) => {
   const response = await page.goto("/no-such-page");
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1, name: notFound.heading })).toBeVisible();
-  await expect(page.getByRole("link", { name: notFound.homeLink })).toHaveAttribute("href", "/");
+  await expect(
+    page.getByRole("heading", { level: 1, name: words.system.notFound.heading }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: words.system.notFound.homeLink })).toHaveAttribute(
+    "href",
+    "/",
+  );
   // Next.js renders this page without the layout's `bar` slot; the header
   // still carries the wordmark and the site's pages (WP-8.2).
   const banner = page.getByRole("banner");
-  await expect(banner.getByRole("link", { name: shell.productName })).toHaveAttribute("href", "/");
-  await expect(banner.getByRole("navigation", { name: shell.mainNavigation })).toBeVisible();
+  await expect(banner.getByRole("link", { name: words.shell.productName })).toHaveAttribute(
+    "href",
+    "/",
+  );
+  await expect(banner.getByRole("navigation", { name: words.shell.mainNavigation })).toBeVisible();
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("contentinfo")).toBeVisible();
 });
@@ -52,13 +59,13 @@ test("[NFR-A11Y-03] the skip link is first and moves focus to the main landmark"
 }) => {
   await page.goto("/no-such-page");
   await page.keyboard.press("Tab");
-  const skip = page.getByRole("link", { name: shell.skipLink });
+  const skip = page.getByRole("link", { name: words.shell.skipLink });
   await expect(skip).toBeFocused();
   await expect(skip).toBeInViewport();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#main$/);
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: shell.productName })).not.toBeFocused();
+  await expect(page.getByRole("link", { name: words.shell.productName })).not.toBeFocused();
 });
 
 // WP-7.2: the keyboard walkthrough of the not-found page, which carries the

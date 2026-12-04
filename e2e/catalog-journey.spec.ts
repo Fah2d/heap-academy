@@ -2,8 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { courseEditor } from "../src/messages/admin";
-import { catalogCommon, courseList, coursePage, home } from "../src/messages/catalog";
-import { shell } from "../src/messages/shell";
+import { t, words } from "./messages";
 import { removeAdmin, signInAsAdmin, sql, sqlRows } from "./admin-helpers";
 import { saveScreen, savesScreens } from "./screens";
 import { noAxeViolations } from "./journeys";
@@ -161,7 +160,9 @@ async function expectRowsMatchDatabase(page: Page, heading: string) {
       .filter({ has: page.getByRole("link", { name: title, exact: true }) });
     await expect(row).toHaveCount(1);
     // A new browser has completed nothing on this device (WP-5.4, FR-CAT-02).
-    await expect(row.getByText(catalogCommon.progress(0, count), { exact: true })).toBeVisible();
+    await expect(
+      row.getByText(t("catalog.common.progress", { completed: 0, total: count }), { exact: true }),
+    ).toBeVisible();
   }
 }
 
@@ -245,15 +246,17 @@ test("[FR-CAT-01] [FR-CAT-04] the course list shows only published courses, with
 }) => {
   await page.goto("/courses");
   await expect(page.getByRole("link", { name: COURSE.title, exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(courseList.heading);
-  await expectRowsMatchDatabase(page, courseList.heading);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    words.catalog.courseList.heading,
+  );
+  await expectRowsMatchDatabase(page, words.catalog.courseList.heading);
   await expect(page.getByRole("link", { name: COURSE.draftCourse })).toHaveCount(0);
-  await expect(page).toHaveTitle(`${courseList.title} | Heap Academy`);
+  await expect(page).toHaveTitle(`${words.catalog.courseList.title} | Heap Academy`);
   await indexableAt(page, "/courses");
   await expect(
     page
-      .getByRole("navigation", { name: shell.mainNavigation })
-      .getByRole("link", { name: catalogCommon.coursesLink }),
+      .getByRole("navigation", { name: words.shell.mainNavigation })
+      .getByRole("link", { name: words.catalog.common.coursesLink }),
   ).toHaveAttribute("aria-current", "page");
 
   for (const width of WIDTHS) {
@@ -271,10 +274,10 @@ test("[FR-LND-02] [FR-LND-03] the home page says what this is and lists the publ
 }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: COURSE.title, exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(home.heading);
-  await expectRowsMatchDatabase(page, home.coursesHeading);
-  await expect(page.getByText(home.how)).toBeVisible();
-  await expect(page).toHaveTitle(home.title);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(words.catalog.home.heading);
+  await expectRowsMatchDatabase(page, words.catalog.home.coursesHeading);
+  await expect(page.getByText(words.catalog.home.how)).toBeVisible();
+  await expect(page).toHaveTitle(words.catalog.home.title);
   await indexableAt(page, "/");
 
   for (const width of WIDTHS) {
@@ -296,21 +299,25 @@ test("[FR-CRS-01] [FR-SEO-01] the course page shows the published chapters and l
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(COURSE.title);
   await expect(page.getByText(COURSE.summary, { exact: true })).toBeVisible();
-  await expect(page.getByText(coursePage.size(COURSE.lessons.length, 1))).toBeVisible();
-  await expect(page.getByRole("list", { name: coursePage.outcomesHeading })).toHaveText(
-    new RegExp(COURSE.outcomes.join(".*")),
-  );
+  await expect(
+    page.getByText(t("catalog.coursePage.size", { lessons: COURSE.lessons.length, chapters: 1 })),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: words.catalog.coursePage.outcomesHeading }),
+  ).toHaveText(new RegExp(COURSE.outcomes.join(".*")));
   await expect(page.getByRole("heading", { level: 3 })).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 3 })).toContainText(COURSE.publishedChapter);
   await expect(page.getByText(COURSE.publishedChapterSummary)).toBeVisible();
   const lessons = page
-    .getByRole("list", { name: coursePage.chapterLessonsLabel(COURSE.publishedChapter) })
+    .getByRole("list", {
+      name: t("catalog.coursePage.chapterLessonsLabel", { title: COURSE.publishedChapter }),
+    })
     .getByRole("listitem");
   // Each row: its number, its title, its XP (10 in the seed) and its state;
   // a new browser has completed nothing, so the first is next up (WP-5.4).
   await expect(lessons).toHaveText([
-    `${coursePage.lessonNumber(1, 1)} ${COURSE.lessons[0] ?? ""} ${coursePage.lessonXp(10)}${coursePage.lessonState.next}`,
-    `${coursePage.lessonNumber(1, 2)} ${COURSE.lessons[1] ?? ""} ${coursePage.lessonXp(10)}${coursePage.lessonState.open}`,
+    `${t("catalog.coursePage.lessonNumber", { chapter: 1, lesson: 1 })} ${COURSE.lessons[0] ?? ""} ${t("catalog.coursePage.lessonXp", { xp: 10 })}${words.catalog.coursePage.lessonState.next}`,
+    `${t("catalog.coursePage.lessonNumber", { chapter: 1, lesson: 2 })} ${COURSE.lessons[1] ?? ""} ${t("catalog.coursePage.lessonXp", { xp: 10 })}${words.catalog.coursePage.lessonState.open}`,
   ]);
   await expect(page.getByText(COURSE.draftLesson)).toHaveCount(0);
   await expect(page.getByText(COURSE.draftChapter)).toHaveCount(0);
@@ -321,8 +328,8 @@ test("[FR-CRS-01] [FR-SEO-01] the course page shows the published chapters and l
   // A course page is not the course list, so Courses is not marked current.
   await expect(
     page
-      .getByRole("navigation", { name: shell.mainNavigation })
-      .getByRole("link", { name: catalogCommon.coursesLink }),
+      .getByRole("navigation", { name: words.shell.mainNavigation })
+      .getByRole("link", { name: words.catalog.common.coursesLink }),
   ).not.toHaveAttribute("aria-current");
 
   for (const width of WIDTHS) {

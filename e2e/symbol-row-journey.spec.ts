@@ -1,5 +1,6 @@
 import { devices, expect, test, type Page } from "@playwright/test";
-import { symbolRow, workspace as words } from "../src/messages/workspace";
+import { words } from "./messages";
+import { SYMBOL_KEYS } from "../src/messages/workspace";
 import { noAxeViolations } from "./journeys";
 import { saveScreen } from "./screens";
 
@@ -14,10 +15,10 @@ const WORK_PACKAGE = "WP-7.5";
 const pixel7 = devices["Pixel 7"];
 
 const editor = (page: Page) => page.locator(".cm-content");
-const row = (page: Page) => page.getByRole("group", { name: symbolRow.label });
+const row = (page: Page) => page.getByRole("group", { name: words.workspace.symbolRow.label });
 const key = (page: Page, name: string) => row(page).getByRole("button", { name });
 const view = (page: Page, name: string) =>
-  page.getByRole("tablist", { name: words.views }).getByRole("tab", { name });
+  page.getByRole("tablist", { name: words.workspace.views }).getByRole("tab", { name });
 
 for (const width of [320, 375]) {
   test.describe(`on a phone, ${String(width)} px`, () => {
@@ -34,9 +35,9 @@ for (const width of [320, 375]) {
     }) => {
       await page.goto(LESSON);
       await expect(row(page)).toHaveCount(0);
-      await view(page, words.viewCode).tap();
+      await view(page, words.workspace.viewCode).tap();
       await expect(row(page)).toBeVisible();
-      await expect(row(page).getByRole("button")).toHaveCount(symbolRow.keys.length);
+      await expect(row(page).getByRole("button")).toHaveCount(SYMBOL_KEYS.length);
 
       // Replace the starter with one line, the cursor at its end.
       await editor(page).tap();

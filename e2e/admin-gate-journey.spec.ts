@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { secondStep, dashboard } from "../src/messages/admin";
-import { account } from "../src/messages/sign-in";
-import { notFound } from "../src/messages/system";
+import { words } from "./messages";
 import { accessToken, nextStep, PUBLISHABLE_KEY, sql, SUPABASE, totp } from "./admin-helpers";
 import { saveScreen } from "./screens";
 import { signInWithCode } from "./sign-in-helpers";
@@ -61,7 +60,7 @@ async function expectNotFoundEverywhere(page: Page) {
     const response = await page.goto(address);
     expect(response?.status(), address).toBe(404);
     expect(response?.headers()["cache-control"], address).toContain("no-store");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(notFound.heading);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(words.system.notFound.heading);
   }
 }
 
@@ -131,7 +130,7 @@ test("[FR-ADM-01] [FR-ADM-02] [NFR-SEC-06] [T-19] an admin passes setup, then ve
   }
 
   // A new session starts at aal1 and is asked for a code.
-  await page.getByRole("button", { name: account.signOut }).click();
+  await page.getByRole("button", { name: words.account.signOut }).click();
   await page.waitForTimeout(61_000); // one code email a minute per address
   await signInWithCode(page, request, address);
   await page.goto("/admin");

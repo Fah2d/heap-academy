@@ -1,9 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { catalogCommon } from "../src/messages/catalog";
-import { legal, privacy, terms } from "../src/messages/legal";
-import { shell } from "../src/messages/shell";
-import { account } from "../src/messages/sign-in";
+import { words } from "./messages";
+import { privacy, terms } from "../src/messages/legal";
 import { saveScreen } from "./screens";
 
 // The privacy and terms pages and the footer that links to them on every page
@@ -21,9 +19,11 @@ for (const { path, content } of PAGES) {
   test(`[FR-SYS-03] ${path} answers 200 with its title, date and sections`, async ({ page }) => {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle(`${content.title} | ${shell.productName}`);
+    await expect(page).toHaveTitle(`${content.title} | ${words.shell.productName}`);
     await expect(page.getByRole("heading", { level: 1, name: content.title })).toBeVisible();
-    await expect(page.getByText(`${legal.updatedLabel} ${content.updated.text}`)).toBeVisible();
+    await expect(
+      page.getByText(`${words.legal.updatedLabel} ${content.updated.text}`),
+    ).toBeVisible();
     await expect(page.getByRole("heading", { level: 2 })).toHaveText(
       content.sections.map((section) => section.heading),
     );
@@ -46,11 +46,17 @@ for (const path of ["/privacy", "/terms", "/no-such-page"]) {
     await page.goto(path);
     const footer = page.getByRole("contentinfo");
     await expect(footer).toBeVisible();
-    await expect(footer.getByRole("link")).toHaveText([shell.footer.privacy, shell.footer.terms]);
-    await footer.getByRole("link", { name: shell.footer.terms }).click();
+    await expect(footer.getByRole("link")).toHaveText([
+      words.shell.footer.privacy,
+      words.shell.footer.terms,
+    ]);
+    await footer.getByRole("link", { name: words.shell.footer.terms }).click();
     await expect(page).toHaveURL(/\/terms$/);
     await expect(page.getByRole("heading", { level: 1, name: terms.title })).toBeVisible();
-    await page.getByRole("contentinfo").getByRole("link", { name: shell.footer.privacy }).click();
+    await page
+      .getByRole("contentinfo")
+      .getByRole("link", { name: words.shell.footer.privacy })
+      .click();
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.getByRole("heading", { level: 1, name: privacy.title })).toBeVisible();
   });
@@ -61,15 +67,16 @@ test("[NFR-A11Y-03] the footer links are reached by keyboard after the page cont
 }) => {
   await page.goto("/privacy");
   const footer = page.getByRole("contentinfo");
-  const privacyLink = footer.getByRole("link", { name: shell.footer.privacy });
-  const termsLink = footer.getByRole("link", { name: shell.footer.terms });
-  // The skip link and the header's three links come first; the privacy page has
+  const privacyLink = footer.getByRole("link", { name: words.shell.footer.privacy });
+  const termsLink = footer.getByRole("link", { name: words.shell.footer.terms });
+  // The skip link and the header's four links come first; the privacy page has
   // no control of its own.
   for (const name of [
-    shell.skipLink,
-    shell.productName,
-    catalogCommon.coursesLink,
-    account.signIn,
+    words.shell.skipLink,
+    words.shell.productName,
+    words.catalog.common.coursesLink,
+    words.shell.languageSwitch,
+    words.account.signIn,
   ]) {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name, exact: true })).toBeFocused();

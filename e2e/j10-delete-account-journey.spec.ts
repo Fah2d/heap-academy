@@ -1,8 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
-import { catalogCommon } from "../src/messages/catalog";
-import { profile } from "../src/messages/profile";
-import { account } from "../src/messages/sign-in";
+import { DELETE_CONFIRMATION } from "../src/features/profile/confirmation";
+import { t, words } from "./messages";
 import { sql, sqlRows } from "./admin-helpers";
 import { noAxeViolations, passLesson, type Target } from "./journeys";
 import { signInWithCode } from "./sign-in-helpers";
@@ -90,7 +89,11 @@ where payload ->> 'actor_id' = '${userId}' or payload::text like '%${address}%';
 
 async function expectDeviceCount(page: Page, completed: number) {
   await page.goto(`/courses/${course.slug}`);
-  await expect(page.getByText(catalogCommon.progress(completed, 1), { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(t("catalog.common.progress", { completed, total: 1 }), {
+      exact: true,
+    }),
+  ).toBeVisible();
 }
 
 test.beforeAll(() => {
@@ -112,10 +115,10 @@ test("[FR-PRF-03] [T-17] J-10: a learner deletes their account; no table keeps a
   await signInWithCode(page, request, address);
   await passLesson(page, laptop, lesson);
   await page.goto("/profile");
-  await page.getByRole("button", { name: profile.changeName }).click();
-  await page.getByRole("textbox", { name: profile.nameLabel }).fill(displayName);
-  await page.getByRole("button", { name: profile.saveName }).click();
-  await expect(page.getByRole("button", { name: profile.changeName })).toBeVisible();
+  await page.getByRole("button", { name: words.profile.changeName }).click();
+  await page.getByRole("textbox", { name: words.profile.nameLabel }).fill(displayName);
+  await page.getByRole("button", { name: words.profile.saveName }).click();
+  await expect(page.getByRole("button", { name: words.profile.changeName })).toBeVisible();
   await expect(page.getByText(displayName, { exact: true })).toBeVisible();
 
   const [[userId = ""] = []] = userIds();
@@ -154,22 +157,22 @@ test("[FR-PRF-03] [T-17] J-10: a learner deletes their account; no table keeps a
   // width, where its buttons stack.
   await page.setViewportSize({ width: 375, height: 740 });
   await page.goto("/profile");
-  await page.getByRole("button", { name: profile.deleteAccount }).click();
-  const dialog = page.getByRole("dialog", { name: profile.deleteTitle });
-  await expect(dialog.getByText(profile.deleteWarning, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: words.profile.deleteAccount }).click();
+  const dialog = page.getByRole("dialog", { name: words.profile.deleteTitle });
+  await expect(dialog.getByText(words.profile.deleteWarning, { exact: true })).toBeVisible();
   await noAxeViolations(page);
-  const confirmation = dialog.getByRole("textbox", { name: profile.confirmLabel });
-  await confirmation.fill(profile.deleteWord.toLowerCase());
-  await dialog.getByRole("button", { name: profile.deleteAccount }).click();
-  await expect(dialog.getByText(profile.confirmProblem, { exact: true })).toBeVisible();
+  const confirmation = dialog.getByRole("textbox", { name: words.profile.confirmLabel });
+  await confirmation.fill(DELETE_CONFIRMATION.toLowerCase());
+  await dialog.getByRole("button", { name: words.profile.deleteAccount }).click();
+  await expect(dialog.getByText(words.profile.confirmProblem, { exact: true })).toBeVisible();
   expect(userIds()).toEqual([[userId]]);
 
-  await confirmation.fill(profile.deleteWord);
-  await dialog.getByRole("button", { name: profile.deleteAccount }).click();
+  await confirmation.fill(DELETE_CONFIRMATION);
+  await dialog.getByRole("button", { name: words.profile.deleteAccount }).click();
 
   // The session ends: home, signed out, and the profile asks for a sign-in.
   await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
-  await expect(page.getByRole("link", { name: account.signIn })).toBeVisible();
+  await expect(page.getByRole("link", { name: words.account.signIn })).toBeVisible();
   await page.goto("/profile");
   await expect(page).toHaveURL(/\/sign-in\?returnTo=%2Fprofile$/);
   // The device's completions are cleared, as at sign-out.
@@ -200,10 +203,12 @@ test("[FR-PRF-03] [T-17] J-10: a learner deletes their account; no table keeps a
   expect(newId).not.toBe(userId);
   await expectDeviceCount(page, 0);
   await page.goto("/profile");
-  await expect(page.getByRole("heading", { level: 1, name: profile.heading })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: words.profile.heading })).toBeVisible();
   await expect(page.getByText(displayName, { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("main").locator("dl dd").first()).toHaveText(profile.xpValue(0));
-  await expect(page.getByText(profile.empty, { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").locator("dl dd").first()).toHaveText(
+    t("profile.xpValue", { xp: 0 }),
+  );
+  await expect(page.getByText(words.profile.empty, { exact: true })).toBeVisible();
   expect(sqlRows(`select count(*) from public.completions where user_id = '${newId}';`)).toEqual([
     ["0"],
   ]);

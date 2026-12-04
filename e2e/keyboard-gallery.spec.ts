@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { codeEditor } from "../src/messages/lesson";
+import { words } from "./messages";
 import { expectEveryControlReached } from "./keyboard";
 
 // WP-7.2: the keyboard walkthrough (NFR-A11Y-03) of the catalog's states and
@@ -87,7 +87,9 @@ for (const { part, path } of ADMIN_PAGES) {
       await page.goto(`${path}?example=${example}`);
       await expect(page.locator(`section[aria-labelledby="${example}"]`)).toBeVisible();
       // Each code editor is built after the page loads, beside its hint.
-      const editors = await page.getByText(codeEditor.leaveHint, { exact: true }).count();
+      const editors = await page
+        .getByText(words.lesson.codeEditor.leaveHint, { exact: true })
+        .count();
       await expect(page.locator(".cm-editor")).toHaveCount(editors);
       await expectEveryControlReached(page);
     });

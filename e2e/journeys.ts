@@ -2,7 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
 import { workspaceGallery } from "../src/messages/gallery";
-import { learnerErrorHeading, workspace as words } from "../src/messages/workspace";
+import { t, words, workspaceT } from "./messages";
+import { learnerErrorHeading } from "../src/messages/workspace";
 
 // WP-7.4: journeys J-1 to J-4 (docs/spec/01-requirements.md section 2), each
 // written once and walked at phone and laptop sizes (NFR-COMPAT-03), in each
@@ -54,7 +55,7 @@ const consoleOutput = (page: Page) => page.getByTestId("console-output");
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name: new RegExp(`^${name}`) });
 const view = (page: Page, name: string) =>
-  page.getByRole("tablist", { name: words.views }).getByRole("tab", { name });
+  page.getByRole("tablist", { name: words.workspace.views }).getByRole("tab", { name });
 
 async function press(target: Locator, { phone }: Device) {
   await (phone ? target.tap() : target.click());
@@ -91,7 +92,7 @@ async function showView(page: Page, name: string, device: Device) {
 }
 
 async function write(page: Page, code: string, device: Device) {
-  await showView(page, words.viewCode, device);
+  await showView(page, words.workspace.viewCode, device);
   await press(editor(page), device);
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.press("Delete");
@@ -116,12 +117,14 @@ export async function videoToFirstRun(page: Page, device: Device, target: Target
   await page.goto(target.address);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(target.title);
   if (target.course !== null) {
-    const back = page.getByRole("link", { name: words.backToCourse(target.course.title) });
+    const back = page.getByRole("link", {
+      name: t("workspace.backToCourse", { course: target.course.title }),
+    });
     await expect(back).toBeVisible();
     await expect(back).toHaveAttribute("href", `/courses/${target.course.slug}`);
   }
   if (device.phone) {
-    await expect(view(page, words.viewLesson)).toHaveAttribute("aria-selected", "true");
+    await expect(view(page, words.workspace.viewLesson)).toHaveAttribute("aria-selected", "true");
   }
   await expect(page.getByRole("heading", { name: "Your task" })).toBeVisible();
   await noSidewaysScroll(page);
@@ -132,10 +135,10 @@ export async function videoToFirstRun(page: Page, device: Device, target: Target
 
   release();
   await ready(page);
-  await press(button(page, words.run), device);
+  await press(button(page, words.workspace.run), device);
   // On a phone, Run shows the Output view with the console.
   if (device.phone) {
-    await expect(view(page, words.viewOutput)).toHaveAttribute("aria-selected", "true");
+    await expect(view(page, words.workspace.viewOutput)).toHaveAttribute("aria-selected", "true");
   }
   await expect(consoleOutput(page)).toHaveText("my first run\n");
   await noSidewaysScroll(page);
@@ -151,16 +154,18 @@ export async function completeALesson(page: Page, device: Device, target: Target
   const summary = page.locator("[data-summary]");
 
   // The starter is a comment: it runs and prints nothing.
-  await press(button(page, words.run), device);
-  await expect(page.getByRole("status").filter({ hasText: words.runFinished(0) })).toBeAttached();
+  await press(button(page, words.workspace.run), device);
+  await expect(
+    page.getByRole("status").filter({ hasText: t("workspace.runFinished", { printed: 0 }) }),
+  ).toBeAttached();
 
   await write(page, EXAMPLE_LESSON.wrongAnswer.code, device);
-  await press(button(page, words.check), device);
-  await expect(summary).toHaveText(words.summary(1, 2));
+  await press(button(page, words.workspace.check), device);
+  await expect(summary).toHaveText(t("workspace.summary", { passed: 1, total: 2 }));
   const failed = page.locator('li[data-test-status="failed"]');
   await expect(failed).toHaveCount(1);
-  await expect(failed.getByText(words.expected, { exact: true })).toBeVisible();
-  await expect(failed.getByText(words.actual, { exact: true })).toBeVisible();
+  await expect(failed.getByText(words.workspace.expected, { exact: true })).toBeVisible();
+  await expect(failed.getByText(words.workspace.actual, { exact: true })).toBeVisible();
   // The wrong answer prints the same name whatever the input says.
   await expect(failed).toContainText("Hello, Sara!");
   await expect(failed).toContainText(EXAMPLE_LESSON.testCases[1]?.expected.trim() ?? "");
@@ -168,20 +173,26 @@ export async function completeALesson(page: Page, device: Device, target: Target
   await noAxeViolations(page);
 
   await write(page, EXAMPLE_LESSON.solution, device);
-  await press(button(page, words.check), device);
-  await expect(summary).toHaveText(words.summary(2, 2));
-  await expect(page.locator("[data-completion]")).toHaveText(words.completeFirst(target.xp));
+  await press(button(page, words.workspace.check), device);
+  await expect(summary).toHaveText(t("workspace.summary", { passed: 2, total: 2 }));
+  await expect(page.locator("[data-completion]")).toHaveText(
+    t("workspace.completeFirst", { xp: target.xp }),
+  );
   await noSidewaysScroll(page);
   await noAxeViolations(page);
   if (target.next === null) {
-    await expect(page.getByRole("link", { name: new RegExp(`^${words.next}: `) })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: words.noNext })).toHaveAttribute(
+    await expect(
+      page.getByRole("link", { name: new RegExp(`^${words.workspace.next}: `) }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("link", { name: words.workspace.noNext })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
     return;
   }
-  const next = page.getByRole("link", { name: words.neighbour(words.next, target.next.title) });
+  const next = page.getByRole("link", {
+    name: t("workspace.neighbour", { direction: words.workspace.next, title: target.next.title }),
+  });
   await expect(next).toBeVisible();
   await expect(next).toHaveAttribute("href", target.next.href);
   if (!target.next.follow) return;
@@ -199,9 +210,13 @@ export async function passLesson(page: Page, device: Device, target: Target) {
   await page.goto(target.address);
   await ready(page);
   await write(page, EXAMPLE_LESSON.solution, device);
-  await press(button(page, words.check), device);
-  await expect(page.locator("[data-summary]")).toHaveText(words.summary(2, 2));
-  await expect(page.locator("[data-completion]")).toHaveText(words.completeFirst(target.xp));
+  await press(button(page, words.workspace.check), device);
+  await expect(page.locator("[data-summary]")).toHaveText(
+    t("workspace.summary", { passed: 2, total: 2 }),
+  );
+  await expect(page.locator("[data-completion]")).toHaveText(
+    t("workspace.completeFirst", { xp: target.xp }),
+  );
 }
 
 // J-3: a program that calls input() twice. The console asks for each answer
@@ -211,8 +226,8 @@ export async function programThatAsksForInput(page: Page, device: Device, target
   await page.goto(target.address);
   await ready(page);
   await write(page, 'a = input("First? ")\nb = input("Second? ")\nprint(a + b)\n', device);
-  await showView(page, words.viewOutput, device);
-  const batch = page.getByLabel(words.batchLabel);
+  await showView(page, words.workspace.viewOutput, device);
+  const batch = page.getByLabel(words.workspace.batchLabel);
   const interactive = !(await batch.isVisible());
   // Chromium can pause a program for input, so the Input field showing there
   // is a fault.
@@ -220,7 +235,7 @@ export async function programThatAsksForInput(page: Page, device: Device, target
     expect(interactive).toBe(true);
   }
   if (!interactive) await batch.fill("4\n2");
-  await press(button(page, words.run), device);
+  await press(button(page, words.workspace.run), device);
   if (interactive) {
     for (const [prompt, answer] of [
       ["First?", "4"],
@@ -241,7 +256,9 @@ export async function programThatAsksForInput(page: Page, device: Device, target
     interactive ? "First? 4\nSecond? 2\n42\n" : "First? Second? 42\n",
   );
   await expect(
-    page.getByRole("status").filter({ hasText: words.runFinished(interactive ? 3 : 1) }),
+    page
+      .getByRole("status")
+      .filter({ hasText: t("workspace.runFinished", { printed: interactive ? 3 : 1 }) }),
   ).toBeAttached();
   await noSidewaysScroll(page);
 }
@@ -252,13 +269,13 @@ export async function runawayCode(page: Page, device: Device, target: Target) {
   await page.goto(target.address);
   await ready(page);
   await write(page, "while True:\n    pass\n", device);
-  await press(button(page, words.run), device);
-  const stop = page.getByRole("button", { name: words.stop, exact: true });
+  await press(button(page, words.workspace.run), device);
+  const stop = page.getByRole("button", { name: words.workspace.stop, exact: true });
   await expect(stop).toBeEnabled();
   await press(stop, device);
   await expect(
     page.getByRole("heading", {
-      name: learnerErrorHeading("stopped", {
+      name: learnerErrorHeading(workspaceT, "stopped", {
         line: undefined,
         timeLimitSeconds: 0,
         outputLimit: 0,
@@ -269,6 +286,6 @@ export async function runawayCode(page: Page, device: Device, target: Target) {
   await noAxeViolations(page);
   await ready(page);
   await write(page, 'print("again")\n', device);
-  await press(button(page, words.run), device);
+  await press(button(page, words.workspace.run), device);
   await expect(consoleOutput(page)).toHaveText("again\n");
 }

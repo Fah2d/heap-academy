@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInGallery } from "../src/messages/gallery";
-import { signIn } from "../src/messages/sign-in";
+import { t, words } from "./messages";
 import { noAxeViolations } from "./journeys";
 import { saveScreen } from "./screens";
 
@@ -23,14 +23,16 @@ const main = (page: Page) => page.getByRole("main");
 async function sendCode(page: Page, width: number, query: string) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(`/dev/sign-in?${query}`);
-  await page.getByRole("textbox", { name: signIn.emailLabel }).fill(signInGallery.sampleEmail);
-  await page.getByRole("button", { name: signIn.sendCode }).click();
+  await page
+    .getByRole("textbox", { name: words.signIn.emailLabel })
+    .fill(signInGallery.sampleEmail);
+  await page.getByRole("button", { name: words.signIn.sendCode }).click();
 }
 
 async function enterCode(page: Page) {
-  const step = page.getByRole("region", { name: signIn.codeHeading });
-  await step.getByRole("textbox", { name: signIn.codeLabel }).fill("123456");
-  await step.getByRole("button", { name: signIn.verify, exact: true }).click();
+  const step = page.getByRole("region", { name: words.signIn.codeHeading });
+  await step.getByRole("textbox", { name: words.signIn.codeLabel }).fill("123456");
+  await step.getByRole("button", { name: words.signIn.verify, exact: true }).click();
   return step;
 }
 
@@ -46,7 +48,7 @@ for (const width of WIDTHS) {
     page,
   }) => {
     await sendCode(page, width, "send=hangs");
-    await expect(page.getByRole("button", { name: signIn.sending })).toBeDisabled();
+    await expect(page.getByRole("button", { name: words.signIn.sending })).toBeDisabled();
     await noSidewaysScroll(page);
     await noAxeViolations(page);
     await saveScreen(page, "sign-in-sending", width, {
@@ -58,8 +60,8 @@ for (const width of WIDTHS) {
   test(`[FR-AUTH-02] too many codes asked for says so at ${String(width)} px`, async ({ page }) => {
     await sendCode(page, width, "send=limited");
     // Scoped to the email step: Next.js's route announcer is an alert too.
-    const step = page.getByRole("region", { name: signIn.emailHeading });
-    await expect(step.getByRole("alert")).toContainText(signIn.sendRateLimited);
+    const step = page.getByRole("region", { name: words.signIn.emailHeading });
+    await expect(step.getByRole("alert")).toContainText(words.signIn.sendRateLimited);
     await noSidewaysScroll(page);
     await noAxeViolations(page);
     await saveScreen(page, "sign-in-too-many-codes", width, {
@@ -70,9 +72,11 @@ for (const width of WIDTHS) {
 
   test(`[FR-AUTH-02] the code step at ${String(width)} px`, async ({ page }) => {
     await sendCode(page, width, "send=sent");
-    const step = page.getByRole("region", { name: signIn.codeHeading });
-    await expect(step.getByRole("textbox", { name: signIn.codeLabel })).toBeFocused();
-    await expect(step.getByText(signIn.codeSentTo(signInGallery.sampleEmail))).toBeVisible();
+    const step = page.getByRole("region", { name: words.signIn.codeHeading });
+    await expect(step.getByRole("textbox", { name: words.signIn.codeLabel })).toBeFocused();
+    await expect(
+      step.getByText(t("signIn.codeSentTo", { email: signInGallery.sampleEmail })),
+    ).toBeVisible();
     await noSidewaysScroll(page);
     await noAxeViolations(page);
     await saveScreen(page, "sign-in-code-step", width, {
@@ -86,7 +90,7 @@ for (const width of WIDTHS) {
   }) => {
     await sendCode(page, width, "send=sent&verify=hangs");
     const step = await enterCode(page);
-    await expect(step.getByRole("button", { name: signIn.verifying })).toBeDisabled();
+    await expect(step.getByRole("button", { name: words.signIn.verifying })).toBeDisabled();
     await noAxeViolations(page);
     await saveScreen(page, "sign-in-verifying", width, {
       workPackage: WORK_PACKAGE,
@@ -99,9 +103,9 @@ for (const width of WIDTHS) {
   }) => {
     await sendCode(page, width, "send=sent&verify=rejected");
     const step = await enterCode(page);
-    const field = step.getByRole("textbox", { name: signIn.codeLabel });
+    const field = step.getByRole("textbox", { name: words.signIn.codeLabel });
     await expect(field).toHaveAttribute("aria-invalid", "true");
-    await expect(step.getByRole("alert")).toContainText(signIn.codeRejected);
+    await expect(step.getByRole("alert")).toContainText(words.signIn.codeRejected);
     await noAxeViolations(page);
     await saveScreen(page, "sign-in-code-rejected", width, {
       workPackage: WORK_PACKAGE,
@@ -112,7 +116,7 @@ for (const width of WIDTHS) {
   test(`[FR-AUTH-02] too many tries says so at ${String(width)} px`, async ({ page }) => {
     await sendCode(page, width, "send=sent&verify=limited");
     const step = await enterCode(page);
-    await expect(step.getByRole("alert")).toContainText(signIn.tooManyAttempts);
+    await expect(step.getByRole("alert")).toContainText(words.signIn.tooManyAttempts);
     await noAxeViolations(page);
     await saveScreen(page, "sign-in-too-many-tries", width, {
       workPackage: WORK_PACKAGE,

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { catalogCommon, courseList, coursePage, home } from "../src/messages/catalog";
+import { t, words } from "./messages";
 import { catalogGallery } from "../src/messages/gallery";
 import { saveScreen } from "./screens";
 
@@ -21,9 +21,11 @@ const STATES: { state: string; tags: string; check: (page: Page) => Promise<void
     state: "home-empty",
     tags: "[FR-LND-02] [FR-CAT-04]",
     check: async (page) => {
-      await expect(page.getByRole("heading", { level: 1, name: home.heading })).toBeVisible();
-      await expect(page.getByText(courseList.empty)).toBeVisible();
-      await expect(page.getByText(home.how)).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: words.catalog.home.heading }),
+      ).toBeVisible();
+      await expect(page.getByText(words.catalog.courseList.empty)).toBeVisible();
+      await expect(page.getByText(words.catalog.home.how)).toBeVisible();
       // An empty list draws no row.
       await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(0);
     },
@@ -32,8 +34,10 @@ const STATES: { state: string; tags: string; check: (page: Page) => Promise<void
     state: "list-empty",
     tags: "[FR-CAT-04]",
     check: async (page) => {
-      await expect(page.getByRole("heading", { level: 1, name: courseList.heading })).toBeVisible();
-      await expect(page.getByText(courseList.empty)).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: words.catalog.courseList.heading }),
+      ).toBeVisible();
+      await expect(page.getByText(words.catalog.courseList.empty)).toBeVisible();
       await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(0);
     },
   },
@@ -45,7 +49,9 @@ const STATES: { state: string; tags: string; check: (page: Page) => Promise<void
         page.getByRole("link", { name: catalogGallery.longCourse, exact: true }),
       ).toBeVisible();
       // A new browser has completed nothing on this device (WP-5.4).
-      await expect(page.getByText(catalogCommon.progress(0, 3))).toBeVisible();
+      await expect(
+        page.getByText(t("catalog.common.progress", { completed: 0, total: 3 })),
+      ).toBeVisible();
       // A one-line title takes the height of its line, not of its 44 px
       // target, so rows with one-line and wrapped titles are spaced alike.
       const title = page.getByRole("heading", { level: 2, name: catalogGallery.sampleCourse });
@@ -63,8 +69,12 @@ const STATES: { state: string; tags: string; check: (page: Page) => Promise<void
       await expect(
         page.getByRole("heading", { level: 1, name: catalogGallery.sampleCourse }),
       ).toBeVisible();
-      await expect(page.getByRole("heading", { name: coursePage.outcomesHeading })).toHaveCount(0);
-      await expect(page.getByRole("list", { name: coursePage.chaptersHeading })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: words.catalog.coursePage.outcomesHeading }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("list", { name: words.catalog.coursePage.chaptersHeading }),
+      ).toBeVisible();
     },
   },
 ];
@@ -119,7 +129,7 @@ const FOCUS_TARGETS = [
   },
   {
     name: "courses",
-    link: (page: Page) => page.getByRole("link", { name: catalogCommon.coursesLink }),
+    link: (page: Page) => page.getByRole("link", { name: words.catalog.common.coursesLink }),
   },
 ];
 
@@ -195,22 +205,26 @@ for (const width of [375, 1280]) {
     await page.goto("/dev/catalog?state=course");
     const action = page
       .locator("main header")
-      .getByRole("link", { name: catalogCommon.action.begin });
+      .getByRole("link", { name: words.catalog.common.action.begin });
     await expect(action).toHaveAttribute("href", "/learn/python-basics/hello");
     // Nothing completed on this device: the first lesson is next up.
-    await expect(page.getByText(catalogCommon.progress(0, 3))).toBeVisible();
-    const chapters = page.getByRole("list", { name: coursePage.chaptersHeading });
-    await expect(chapters.getByText(coursePage.lessonState.next)).toHaveCount(1);
-    await expect(chapters.getByText(coursePage.lessonState.open)).toHaveCount(2);
-    await complete(page, [HELLO, SUMS]);
-    await expect(page.getByText(catalogCommon.progress(2, 3))).toBeVisible();
-    const lessons = page.getByRole("list", { name: coursePage.chaptersHeading });
     await expect(
-      page.locator("main header").getByRole("link", { name: catalogCommon.action.continue }),
+      page.getByText(t("catalog.common.progress", { completed: 0, total: 3 })),
+    ).toBeVisible();
+    const chapters = page.getByRole("list", { name: words.catalog.coursePage.chaptersHeading });
+    await expect(chapters.getByText(words.catalog.coursePage.lessonState.next)).toHaveCount(1);
+    await expect(chapters.getByText(words.catalog.coursePage.lessonState.open)).toHaveCount(2);
+    await complete(page, [HELLO, SUMS]);
+    await expect(
+      page.getByText(t("catalog.common.progress", { completed: 2, total: 3 })),
+    ).toBeVisible();
+    const lessons = page.getByRole("list", { name: words.catalog.coursePage.chaptersHeading });
+    await expect(
+      page.locator("main header").getByRole("link", { name: words.catalog.common.action.continue }),
     ).toHaveAttribute("href", "/learn/python-basics/names");
-    await expect(lessons.getByText(coursePage.lessonState.completed)).toHaveCount(2);
-    await expect(lessons.getByText(coursePage.lessonState.next)).toHaveCount(1);
-    await expect(lessons.getByText(coursePage.lessonState.open)).toHaveCount(0);
+    await expect(lessons.getByText(words.catalog.coursePage.lessonState.completed)).toHaveCount(2);
+    await expect(lessons.getByText(words.catalog.coursePage.lessonState.next)).toHaveCount(1);
+    await expect(lessons.getByText(words.catalog.coursePage.lessonState.open)).toHaveCount(0);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -227,13 +241,17 @@ for (const width of [375, 1280]) {
     await complete(page, [HELLO, FILES]);
     const rows = page.getByRole("main").getByRole("listitem");
     await expect(
-      rows.nth(0).getByRole("link", { name: catalogCommon.action.continue }),
+      rows.nth(0).getByRole("link", { name: words.catalog.common.action.continue }),
     ).toHaveAttribute("href", "/learn/python-basics/names");
-    await expect(rows.nth(0).getByText(catalogCommon.progress(1, 3))).toBeVisible();
     await expect(
-      rows.nth(1).getByRole("link", { name: catalogCommon.action.review }),
+      rows.nth(0).getByText(t("catalog.common.progress", { completed: 1, total: 3 })),
+    ).toBeVisible();
+    await expect(
+      rows.nth(1).getByRole("link", { name: words.catalog.common.action.review }),
     ).toHaveAttribute("href", "/learn/text-files/read-lines");
-    await expect(rows.nth(1).getByText(catalogCommon.progress(1, 1))).toBeVisible();
+    await expect(
+      rows.nth(1).getByText(t("catalog.common.progress", { completed: 1, total: 1 })),
+    ).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

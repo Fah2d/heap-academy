@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
-import { workspace as words } from "../src/messages/workspace";
+import { words } from "./messages";
 import { sql, sqlRows } from "./admin-helpers";
 import { noAxeViolations, passLesson, type Target } from "./journeys";
 import { saveScreen } from "./screens";
@@ -55,7 +55,7 @@ test("[FR-PRG-06] [NFR-A11Y-02] a pass the account does not have yet is named, w
     await route.fallback();
   });
   await passLesson(page, { phone: false }, lesson);
-  const notice = page.getByText(words.unsyncedTitle);
+  const notice = page.getByText(words.workspace.unsyncedTitle);
   await expect(notice).toBeVisible();
   expect(refused, "server actions refused").toBeGreaterThan(0);
   await noAxeViolations(page);

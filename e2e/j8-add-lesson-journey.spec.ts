@@ -8,8 +8,7 @@ import {
   testCaseList,
   validation,
 } from "../src/messages/admin";
-import { notFound } from "../src/messages/system";
-import { workspace } from "../src/messages/workspace";
+import { words } from "./messages";
 import { removeAdmin, signInAsAdmin, sqlRows } from "./admin-helpers";
 import { saveScreen } from "./screens";
 import { noAxeViolations } from "./journeys";
@@ -100,7 +99,7 @@ test("[J-8] [FR-ADM-08] [FR-ADM-11] the owner adds a lesson, previews it, publis
   // Preview: the saved lesson in the real workspace, recording nothing.
   await page.getByRole("link", { name: lessonEditor.previewLesson }).click();
   await expect(page).toHaveURL(`${editorAddress}/preview`);
-  await expect(page.getByText(workspace.previewBody)).toBeVisible();
+  await expect(page.getByText(words.workspace.previewBody)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Greet by name");
   await expect(page.locator("[data-python]")).toHaveAttribute("data-python", "ready", {
     timeout: PYTHON_READY_MS,
@@ -108,8 +107,8 @@ test("[J-8] [FR-ADM-08] [FR-ADM-11] the owner adds a lesson, previews it, publis
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.insertText(SOLUTION);
-  await page.getByRole("button", { name: new RegExp(`^${workspace.check}`) }).click();
-  await expect(page.locator("[data-completion]")).toHaveText(workspace.previewComplete);
+  await page.getByRole("button", { name: new RegExp(`^${words.workspace.check}`) }).click();
+  await expect(page.locator("[data-completion]")).toHaveText(words.workspace.previewComplete);
   await noAxeViolations(page);
   await saveScreen(page, "admin-preview-route", 1280, { workPackage: "WP-5.4" });
   await page.getByRole("link", { name: lessonEditor.backToEditor }).click();
@@ -147,7 +146,7 @@ test("[J-8] [FR-ADM-08] [FR-ADM-11] the owner adds a lesson, previews it, publis
   // The preview is not a public address: a guest gets the not-found page.
   const previewResponse = await guest.goto(`/admin/lessons/${lessonId ?? ""}/preview`);
   expect(previewResponse?.status()).toBe(404);
-  await expect(guest.getByRole("heading", { level: 1 })).toHaveText(notFound.heading);
+  await expect(guest.getByRole("heading", { level: 1 })).toHaveText(words.system.notFound.heading);
   await guestContext.close();
 
   removeAdmin(address);

@@ -7,9 +7,7 @@ import {
   test,
 } from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
-import { catalogCommon, coursePage } from "../src/messages/catalog";
-import { profile } from "../src/messages/profile";
-import { account } from "../src/messages/sign-in";
+import { t, words } from "./messages";
 import { sql, sqlRows } from "./admin-helpers";
 import { noAxeViolations, passLesson, type Target } from "./journeys";
 import { signInWithCode } from "./sign-in-helpers";
@@ -93,20 +91,27 @@ async function signIn(page: Page, request: APIRequestContext) {
 
 async function expectCourseCount(page: Page, completed: number) {
   await page.goto(`/courses/${course.slug}`);
-  await expect(page.getByText(catalogCommon.progress(completed, 2), { exact: true })).toBeVisible();
   await expect(
-    page.getByText(coursePage.xpEarned(completed * LESSON_XP, 2 * LESSON_XP), { exact: true }),
+    page.getByText(t("catalog.common.progress", { completed, total: 2 }), {
+      exact: true,
+    }),
   ).toBeVisible();
-  await expect(page.getByText(coursePage.lessonState.completed, { exact: true })).toHaveCount(
-    completed,
-  );
+  await expect(
+    page.getByText(
+      t("catalog.coursePage.xpEarned", { earned: completed * LESSON_XP, total: 2 * LESSON_XP }),
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText(words.catalog.coursePage.lessonState.completed, { exact: true }),
+  ).toHaveCount(completed);
   await noAxeViolations(page);
 }
 
 /** The profile's XP and both streaks, as the page shows them. */
 async function profileNumbers(page: Page): Promise<string[]> {
   await page.goto("/profile");
-  await expect(page.getByRole("heading", { level: 1, name: profile.heading })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: words.profile.heading })).toBeVisible();
   await noAxeViolations(page);
   return page.getByRole("main").locator("dl dd").allTextContents();
 }
@@ -142,8 +147,8 @@ test("[FR-PRG-02] [FR-PRG-03] J-5 and J-6: a guest's progress joins the account 
   await signIn(pageA, request);
   await passLesson(pageA, laptop, secondLesson);
   await expect.poll(accountCompletions, { timeout: 15_000 }).toEqual([["second", XP]]);
-  await pageA.getByRole("button", { name: account.signOut }).click();
-  await expect(pageA.getByRole("link", { name: account.signIn })).toBeVisible();
+  await pageA.getByRole("button", { name: words.account.signOut }).click();
+  await expect(pageA.getByRole("link", { name: words.account.signIn })).toBeVisible();
   // Signing out forgot this device's completion (approved by the owner on 2026-11-24).
   await expectCourseCount(pageA, 0);
 
@@ -169,7 +174,11 @@ test("[FR-PRG-02] [FR-PRG-03] J-5 and J-6: a guest's progress joins the account 
   const numbersB = await profileNumbers(pageB);
   // XP is the sum of the account's rows. Both passes were made minutes apart,
   // so both streaks are one day (a run across midnight would fail here).
-  expect(numbersB).toEqual([profile.xpValue(2 * LESSON_XP), profile.days(1), profile.days(1)]);
+  expect(numbersB).toEqual([
+    t("profile.xpValue", { xp: 2 * LESSON_XP }),
+    t("profile.days", { count: 1 }),
+    t("profile.days", { count: 1 }),
+  ]);
 
   // J-6: a second browser, a phone with nothing on the device, sees the same.
   const deviceC = await browser.newContext(phone);

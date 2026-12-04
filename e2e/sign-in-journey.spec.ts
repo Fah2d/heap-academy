@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { account, signIn } from "../src/messages/sign-in";
+import { words } from "./messages";
 import { noAxeViolations } from "./journeys";
 import { saveScreen } from "./screens";
 import { latestCode, requestCode } from "./sign-in-helpers";
@@ -22,20 +22,20 @@ test("[FR-AUTH-02] [FR-AUTH-04] [FR-AUTH-05] signs in with an email code in one 
 }) => {
   const address = `learner-${Date.now()}@example.test`;
   await page.goto("/no-such-page");
-  await page.getByRole("link", { name: account.signIn }).click();
+  await page.getByRole("link", { name: words.account.signIn }).click();
   await expect(page).toHaveURL(/\/sign-in\?returnTo=%2Fno-such-page$/);
 
   await requestCode(page, address);
   const code = await latestCode(request, address);
-  await page.getByRole("textbox", { name: signIn.codeLabel }).fill(code);
-  await page.getByRole("button", { name: signIn.verify, exact: true }).click();
+  await page.getByRole("textbox", { name: words.signIn.codeLabel }).fill(code);
+  await page.getByRole("button", { name: words.signIn.verify, exact: true }).click();
 
   await expect(page).toHaveURL(/\/no-such-page$/);
-  await expect(page.getByRole("button", { name: account.signOut })).toBeVisible();
+  await expect(page.getByRole("button", { name: words.account.signOut })).toBeVisible();
 
-  await page.getByRole("button", { name: account.signOut }).click();
+  await page.getByRole("button", { name: words.account.signOut }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("link", { name: account.signIn })).toBeVisible();
+  await expect(page.getByRole("link", { name: words.account.signIn })).toBeVisible();
 });
 
 test("[FR-AUTH-02] a wrong code is refused and the learner stays on the code step", async ({
@@ -49,12 +49,12 @@ test("[FR-AUTH-02] a wrong code is refused and the learner stays on the code ste
   const wrong = code === "000000" ? "111111" : "000000";
   await noAxeViolations(page);
   await saveScreen(page, "sign-in-code", 1280, { workPackage: "WP-2.2" });
-  await page.getByRole("textbox", { name: signIn.codeLabel }).fill(wrong);
-  await page.getByRole("button", { name: signIn.verify, exact: true }).click();
+  await page.getByRole("textbox", { name: words.signIn.codeLabel }).fill(wrong);
+  await page.getByRole("button", { name: words.signIn.verify, exact: true }).click();
   // Scoped to the step: Next.js's route announcer is an alert too.
-  const step = page.getByRole("region", { name: signIn.codeHeading });
-  await expect(step.getByRole("alert")).toContainText(signIn.codeRejected);
-  await expect(page.getByRole("textbox", { name: signIn.codeLabel })).toBeVisible();
+  const step = page.getByRole("region", { name: words.signIn.codeHeading });
+  await expect(step.getByRole("alert")).toContainText(words.signIn.codeRejected);
+  await expect(page.getByRole("textbox", { name: words.signIn.codeLabel })).toBeVisible();
   await noAxeViolations(page);
   await saveScreen(page, "sign-in-code-rejected", 1280, { workPackage: "WP-2.2" });
 });
@@ -69,10 +69,10 @@ test("[T-11] the answer is the same for an address with an account and one witho
   await page.goto("/sign-in");
   await requestCode(page, known);
   await page
-    .getByRole("textbox", { name: signIn.codeLabel })
+    .getByRole("textbox", { name: words.signIn.codeLabel })
     .fill(await latestCode(request, known));
-  await page.getByRole("button", { name: signIn.verify, exact: true }).click();
-  await page.getByRole("button", { name: account.signOut }).click();
+  await page.getByRole("button", { name: words.signIn.verify, exact: true }).click();
+  await page.getByRole("button", { name: words.account.signOut }).click();
   await page.waitForTimeout(61_000);
 
   const answers: { status: number; result: string | undefined }[] = [];

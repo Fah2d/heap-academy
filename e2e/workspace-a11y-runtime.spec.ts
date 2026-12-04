@@ -2,10 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
 import { workspaceGallery } from "../src/messages/gallery";
-import { lessonContent } from "../src/messages/lesson";
-import { shell } from "../src/messages/shell";
-import { account } from "../src/messages/sign-in";
-import { learnerErrorHeading, workspace as words } from "../src/messages/workspace";
+import { t, words, workspaceT } from "./messages";
+import { learnerErrorHeading } from "../src/messages/workspace";
 import { TIME_LIMIT_MS } from "../src/runtime/controller";
 import { focused as focusedControl, type Stop as SharedStop, tab } from "./keyboard";
 import { saveScreen } from "./screens";
@@ -23,10 +21,12 @@ const NO_FACTS = { line: undefined, timeLimitSeconds: 0, outputLimit: 0 };
 
 const python = (page: Page) => page.locator("[data-python]");
 const editor = (page: Page) => page.locator(".cm-content");
-const runButton = (page: Page) => page.getByRole("button", { name: new RegExp(`^${words.run}`) });
+const runButton = (page: Page) =>
+  page.getByRole("button", { name: new RegExp(`^${words.workspace.run}`) });
 const checkButton = (page: Page) =>
-  page.getByRole("button", { name: new RegExp(`^${words.check}`) });
-const failedSummary = (page: Page) => page.getByRole("heading", { name: words.summary(0, 2) });
+  page.getByRole("button", { name: new RegExp(`^${words.workspace.check}`) });
+const failedSummary = (page: Page) =>
+  page.getByRole("heading", { name: t("workspace.summary", { passed: 0, total: 2 }) });
 
 async function ready(page: Page) {
   await expect(python(page)).toHaveAttribute("data-python", "ready", { timeout: READY_MS });
@@ -93,13 +93,13 @@ async function walk(page: Page): Promise<Stop[]> {
   for (let step = 0; step < 60; step += 1) {
     await tab(page);
     const stop = await focused(page);
-    if (stops.length > 0 && stop.name === shell.skipLink) return stops;
+    if (stops.length > 0 && stop.name === words.shell.skipLink) return stops;
     // After the last control, the footer's Terms link, focus passes the development
     // indicator and the page itself before the skip link. Anywhere else,
     // focus on the page itself is focus lost: it is kept, and fails below.
     if (wrapping && stop.outside) continue;
     stops.push(stop);
-    if (stop.name.startsWith(shell.footer.terms)) wrapping = true;
+    if (stop.name.startsWith(words.shell.footer.terms)) wrapping = true;
     // The editor keeps Tab for indenting; Escape, then Tab, leaves it (section 6.2).
     if (stop.inEditor) await page.keyboard.press("Escape");
   }
@@ -124,42 +124,43 @@ test("[NFR-A11Y-03] the keyboard reaches every control in reading order, each wi
   const stops = await walk(page);
   // docs/spec/03-experience.md section 6.1: header, instructions, editor,
   // actions, output, footer. The header is the compact bar: back to the
-  // course, then the account control (section 4). The actions sit in the
-  // page's main landmark.
+  // course, then the language switch and the account control (section 4).
+  // The actions sit in the page's main landmark.
   expect(regions(stops)).toEqual([
     // The skip link comes first, before any landmark.
     "body",
     "header",
-    shell.accountNavigation,
-    words.instructions,
-    words.hints,
-    words.work,
+    words.shell.accountNavigation,
+    words.workspace.instructions,
+    words.workspace.hints,
+    words.workspace.work,
     "main",
-    words.output,
-    words.lessons,
+    words.workspace.output,
+    words.workspace.lessons,
     // The privacy and terms links, on every page (FR-SYS-03, WP-6.3).
     "footer",
   ]);
   // One stop each, in this order. The Console and Tests tabs are one stop;
   // the arrow keys move between them.
   const names = [
-    shell.skipLink,
-    words.backToCourse(workspaceGallery.courseTitle),
-    account.signIn,
+    words.shell.skipLink,
+    t("workspace.backToCourse", { course: workspaceGallery.courseTitle }),
+    words.shell.languageSwitch,
+    words.account.signIn,
     "name = input(",
-    lessonContent.copyCode,
-    words.showHint,
-    words.reset,
+    words.lesson.content.copyCode,
+    words.workspace.showHint,
+    words.workspace.reset,
     EXAMPLE_LESSON.starter.trim(),
-    words.run,
-    words.check,
-    words.stop,
-    words.console,
-    words.consoleLabel,
-    words.previous,
-    words.next,
-    shell.footer.privacy,
-    shell.footer.terms,
+    words.workspace.run,
+    words.workspace.check,
+    words.workspace.stop,
+    words.workspace.console,
+    words.workspace.consoleLabel,
+    words.workspace.previous,
+    words.workspace.next,
+    words.shell.footer.privacy,
+    words.shell.footer.terms,
   ];
   expect(stops).toHaveLength(names.length);
   stops.forEach((stop, index) => {
@@ -178,7 +179,9 @@ test("[NFR-A11Y-03] after a failed Check, the keyboard opens and closes each tes
   await write(page, 'print("Hello, Sara!")\n');
   await checkButton(page).click();
   await expect(failedSummary(page)).toBeFocused();
-  const cases = page.getByRole("region", { name: words.output }).locator("button[aria-expanded]");
+  const cases = page
+    .getByRole("region", { name: words.workspace.output })
+    .locator("button[aria-expanded]");
   await expect(cases).toHaveCount(2);
   await expect(cases.first()).toHaveAttribute("aria-expanded", "true");
   for (let index = 0; index < 2; index += 1) {
@@ -216,7 +219,7 @@ test("[NFR-A11Y-03] the reset dialog holds focus until Escape, then gives it bac
   await ready(page);
   // With the starter code in place, Reset presses nothing.
   await write(page, 'print("mine")\n');
-  const reset = page.getByRole("button", { name: words.reset });
+  const reset = page.getByRole("button", { name: words.workspace.reset });
   await reset.focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
@@ -258,7 +261,9 @@ test("[NFR-A11Y-02] [FR-WSP-09] an error while running names its line", async ({
   await write(page, "total = 10\nprint(total / 0)\n");
   await runButton(page).click();
   await expect(
-    page.getByRole("heading", { name: learnerErrorHeading("runtime", { ...NO_FACTS, line: 2 }) }),
+    page.getByRole("heading", {
+      name: learnerErrorHeading(workspaceT, "runtime", { ...NO_FACTS, line: 2 }),
+    }),
   ).toBeVisible();
   await expect(page.getByText("ZeroDivisionError").first()).toBeVisible();
   await noAxeViolations(page);
@@ -282,7 +287,7 @@ test("[NFR-A11Y-02] [FR-WSP-07] a program past the time limit is stopped, and Py
   await runButton(page).click();
   await expect(
     page.getByRole("heading", {
-      name: learnerErrorHeading("time_limit", {
+      name: learnerErrorHeading(workspaceT, "time_limit", {
         ...NO_FACTS,
         timeLimitSeconds: TIME_LIMIT_MS / 1000,
       }),
@@ -301,7 +306,9 @@ test("[NFR-A11Y-02] [FR-WSP-09] a test case that runs out of input says so", asy
   await checkButton(page).click();
   await expect(failedSummary(page)).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: learnerErrorHeading("input_ended", NO_FACTS) }).first(),
+    page
+      .getByRole("heading", { name: learnerErrorHeading(workspaceT, "input_ended", NO_FACTS) })
+      .first(),
   ).toBeVisible();
   await noAxeViolations(page);
   await screens(page, "workspace-input-ended");
@@ -309,14 +316,16 @@ test("[NFR-A11Y-02] [FR-WSP-09] a test case that runs out of input says so", asy
 
 test("[NFR-A11Y-02] [FR-WSP-02] a revealed hint", async ({ page }) => {
   await ready(page);
-  await page.getByRole("button", { name: words.showHint }).click();
+  await page.getByRole("button", { name: words.workspace.showHint }).click();
   // Crossing 768 px rebuilds the layout; the open hint stays open at every
   // width (WP-9.1 design review, M2).
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await settled(page);
-    await expect(page.getByRole("heading", { name: words.hintHeading(1, 1) })).toBeVisible();
-    await expect(page.getByRole("button", { name: words.showHint })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: t("workspace.hintHeading", { index: 1, total: 1 }) }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: words.workspace.showHint })).toHaveCount(0);
     await noAxeViolations(page);
   }
   await screens(page, "workspace-hint");
