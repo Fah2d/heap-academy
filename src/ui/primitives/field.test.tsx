@@ -161,6 +161,30 @@ describe("[NFR-I18N-03] an Input for a value that reads left to right", () => {
   });
 });
 
+describe("[NFR-I18N-04] Arabic fields on an English page", () => {
+  it("marks an Arabic Input and Textarea as Arabic, right to left, and the Textarea not mono", () => {
+    render(
+      <div>
+        <Field label="Title in Arabic">
+          <Input arabic />
+        </Field>
+        <Field label="Instructions in Arabic">
+          <Textarea mono arabic />
+        </Field>
+      </div>,
+    );
+    for (const name of ["Title in Arabic", "Instructions in Arabic"]) {
+      const box = screen.getByRole("textbox", { name });
+      expect([box.getAttribute("lang"), box.getAttribute("dir")]).toEqual(["ar", "rtl"]);
+    }
+    expect(
+      screen
+        .getByRole("textbox", { name: "Instructions in Arabic" })
+        .classList.contains("font-mono"),
+    ).toBe(false);
+  });
+});
+
 describe("Field with Textarea", () => {
   it("[ADR-0014] is a multi-line textbox with its label, rows, and invalid state", () => {
     render(

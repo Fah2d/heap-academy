@@ -130,6 +130,11 @@
   --code-editor-min: 10rem;
   --home-editor-size: 11rem;
   --python-progress-width: 12rem;
+
+  /* The dashboard's Content part from 1280 px: the tree, then the editor
+     (section 5.1). The tree stays in view and scrolls on its own. */
+  --content-columns: minmax(var(--container-tree-min), var(--container-tree)) minmax(0, 1fr);
+  --tree-max-height: calc(100dvh - var(--spacing-6));
 }
 
 /*
@@ -249,6 +254,9 @@
   --container-legal: 42.5rem;
   /* The page: 1120 px. */
   --container-page: 70rem;
+  /* The dashboard's content tree: 300 to 340 px (section 5.1). */
+  --container-tree-min: 18.75rem;
+  --container-tree: 21.25rem;
   --container-dialog: 32rem;
   /* Cloudflare's flexible bot challenge is never narrower than 300 CSS px. */
   --container-challenge: 300px;
@@ -269,11 +277,13 @@
   --default-transition-duration: var(--motion-fast);
   --default-transition-timing-function: var(--ease-out);
 
-  /* Breakpoints: 640 px for the gutter, 768 px for the workspace split, and
-     1024 px for the dashboard. */
+  /* Breakpoints: 640 px for the gutter, 768 px for the workspace split,
+     1024 px for the dashboard, and 1280 px for the dashboard's content tree
+     beside the editor (docs/spec/10-redesign-plan.md section 5.1). */
   --breakpoint-sm: 40rem;
   --breakpoint-md: 48rem;
   --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
 }
 
 @media (width >= 40rem) {

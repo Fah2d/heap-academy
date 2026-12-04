@@ -11,3 +11,7 @@ export { default as Reset } from "@carbon/icons-react/es/Reset.js";
 export { default as StopFilledAlt } from "@carbon/icons-react/es/StopFilledAlt.js";
 export { default as WarningAltFilled } from "@carbon/icons-react/es/WarningAltFilled.js";
 export { default as Launch } from "@carbon/icons-react/es/Launch.js";
+// The dashboard: add an item, reorder it by its handle, open or close a course in the tree.
+export { default as Add } from "@carbon/icons-react/es/Add.js";
+export { default as ChevronDown } from "@carbon/icons-react/es/ChevronDown.js";
+export { default as Draggable } from "@carbon/icons-react/es/Draggable.js";
