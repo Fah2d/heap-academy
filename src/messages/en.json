@@ -31,7 +31,9 @@
       },
       "track": {
         "python": "Python"
-      }
+      },
+      "fraction": "{completed, number}/{total, number}",
+      "courseProgressLabel": "Lessons completed in this course"
     },
     "home": {
       "title": "Heap Academy: Python lessons in your browser",
@@ -221,7 +223,6 @@
   },
   "workspace": {
     "metaTitle": "{lesson} · {course}",
-    "backToCourse": "Back to {course}",
     "instructions": "Instructions",
     "work": "Your code",
     "output": "Output",
@@ -233,7 +234,7 @@
     "lessons": "Lessons",
     "previous": "Previous lesson",
     "next": "Next lesson",
-    "neighbour": "{direction}: {title}",
+    "neighbour": "{direction}: <title>{name}</title>",
     "noPrevious": "This is the first lesson",
     "noNext": "This is the last lesson",
     "run": "Run",
@@ -377,6 +378,8 @@
         "hash": "Hash",
         "underscore": "Underscore"
       }
-    }
+    },
+    "breadcrumbLabel": "Where this lesson is",
+    "lessonPlace": "Lesson {lesson, number} of {total, number}"
   }
 }

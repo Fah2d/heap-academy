@@ -1,8 +1,8 @@
 import { useLocale, useTranslations } from "next-intl";
-import type { Neighbours } from "@/domain/workspace/neighbours";
+import type { LessonLink, Neighbours } from "@/domain/workspace/neighbours";
 import { learnPath } from "../paths";
 import { localizedPath } from "@/messages/routing";
-import { Link } from "@/ui";
+import { Link, textLanguage } from "@/ui";
 
 /**
  * Previous and next across the course's chapters (FR-WSP-11). At an end of
@@ -21,6 +21,14 @@ export function LessonNav({
   const t = useTranslations("workspace");
   const locale = useLocale();
   const { previous, next } = neighbours;
+  // The title is content: an English title on an Arabic page is marked so,
+  // and the words around it keep the page's language (NFR-I18N-04).
+  const label = (direction: string, lesson: LessonLink) =>
+    t.rich("neighbour", {
+      direction,
+      name: lesson.title,
+      title: (chunks) => <span {...textLanguage(lesson.lang ?? locale, locale)}>{chunks}</span>,
+    });
   return (
     <nav
       aria-label={t("lessons")}
@@ -30,7 +38,7 @@ export function LessonNav({
         <Disabled>{t("noPrevious")}</Disabled>
       ) : (
         <Link href={localizedPath(locale, learnPath(course, previous.slug))} variant="standalone">
-          {t("neighbour", { direction: t("previous"), title: previous.title })}
+          {label(t("previous"), previous)}
         </Link>
       )}
       {next === null ? (
@@ -40,7 +48,7 @@ export function LessonNav({
           href={localizedPath(locale, learnPath(course, next.slug))}
           variant={passed ? "action" : "standalone"}
         >
-          {t("neighbour", { direction: t("next"), title: next.title })}
+          {label(t("next"), next)}
         </Link>
       )}
     </nav>

@@ -31,7 +31,9 @@
       },
       "track": {
         "python": "Python"
-      }
+      },
+      "fraction": "{completed, number, latn}/{total, number, latn}",
+      "courseProgressLabel": "الدروس المكتملة في هذه الدورة"
     },
     "home": {
       "title": "Heap Academy: دروس Python في متصفحك",
@@ -221,7 +223,6 @@
   },
   "workspace": {
     "metaTitle": "{lesson} · {course}",
-    "backToCourse": "العودة إلى {course}",
     "instructions": "التعليمات",
     "work": "شيفرتك",
     "output": "المخرجات",
@@ -233,7 +234,7 @@
     "lessons": "الدروس",
     "previous": "الدرس السابق",
     "next": "الدرس التالي",
-    "neighbour": "{direction}: {title}",
+    "neighbour": "{direction}: <title>{name}</title>",
     "noPrevious": "هذا هو الدرس الأول",
     "noNext": "هذا هو الدرس الأخير",
     "run": "تشغيل",
@@ -377,6 +378,8 @@
         "hash": "علامة الشباك",
         "underscore": "شرطة سفلية"
       }
-    }
+    },
+    "breadcrumbLabel": "موقع هذا الدرس",
+    "lessonPlace": "الدرس {lesson, number, latn} من {total, number, latn}"
   }
 }

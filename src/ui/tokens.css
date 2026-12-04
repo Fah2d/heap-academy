@@ -250,6 +250,8 @@
   --container-prose: 68ch;
   /* Legal pages: 680 px. */
   --container-legal: 42.5rem;
+  /* The lesson bar's progress: the fraction and a 120 px bar. */
+  --container-lesson-progress: 11rem;
   /* The page: 1120 px. */
   --container-page: 70rem;
   --container-dialog: 32rem;

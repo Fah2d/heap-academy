@@ -755,9 +755,7 @@ describe("[FR-ADM-08] the admin's preview", () => {
     expect(screen.getByText(words.previewBody)).toBeTruthy();
     const back = screen.getByRole("link", { name: preview.backLabel });
     expect(back.getAttribute("href")).toBe(preview.backHref);
-    expect(
-      screen.queryByRole("link", { name: t("backToCourse", { course: lesson.course.title }) }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: lesson.course.title })).toBeNull();
     expect(screen.queryByRole("navigation", { name: words.lessons })).toBeNull();
   });
 

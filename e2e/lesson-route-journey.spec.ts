@@ -1,6 +1,6 @@
 import { devices, expect, test } from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
-import { t, words } from "./messages";
+import { words } from "./messages";
 import {
   completeALesson,
   programThatAsksForInput,
@@ -121,9 +121,7 @@ test("[FR-WSP-08] the lesson's bar gives way to the site's bar on the next page,
 
   await page.goto(firstLesson.address);
   await lessonBar();
-  await banner
-    .getByRole("link", { name: t("workspace.backToCourse", { course: course.title }) })
-    .click();
+  await banner.getByRole("link", { name: course.title, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/courses/${course.slug}$`));
   await siteBar();
   await page.goBack();

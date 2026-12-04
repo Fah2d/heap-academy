@@ -2,7 +2,6 @@ import { useLocale, useTranslations } from "next-intl";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
 import { localizedPath } from "@/messages/routing";
-import { Link } from "@/ui";
 import { SiteFooter } from "./site-footer";
 
 // The frame every page shares (docs/spec/03-experience.md section 4). The
@@ -75,38 +74,74 @@ export function SiteBar({ navigation }: { navigation: ReactNode }) {
   );
 }
 
+/** `lang` and `dir` of a text not in the page's language (src/ui `textLanguage`). */
+type TextLanguage = { lang?: "en" | "ar"; dir?: "ltr" | "rtl" };
+
+export type LessonBarProps = {
+  /** Names the breadcrumb's navigation landmark. */
+  breadcrumbLabel: string;
+  course: { href: string; title: string; language?: TextLanguage };
+  chapter: { title: string; language?: TextLanguage };
+  /** The lesson's place in its chapter, in words: "Lesson 2 of 4". */
+  place: string;
+  title: string;
+  titleLanguage?: TextLanguage;
+  /** The learner's progress in the course, shown from 768 px. */
+  progress?: ReactNode;
+};
+
 /**
- * The workspace's compact bar (docs/spec/03-experience.md sections 4 and
- * 6.1): back to the course, then the lesson's title, the page's one `h1`. It
- * replaces the wordmark row, so the editor keeps the window's height.
+ * The workspace's compact bar (docs/spec/10-redesign-plan.md section 3;
+ * docs/spec/03-experience.md section 4): where the lesson sits, as a
+ * breadcrumb (the course, then its chapter and the lesson's place), the
+ * lesson's title as the page's one `h1` below it, and the learner's progress
+ * in the course. It replaces the wordmark row, so the editor keeps the
+ * window's height. The separator is "/", which reads the same both ways.
  */
 export function LessonBar({
-  back,
+  breadcrumbLabel,
+  course,
+  chapter,
+  place,
   title,
   titleLanguage = {},
-}: {
-  back: { href: string; label: string };
-  title: string;
-  /** `lang` and `dir` when the title is not in the page's language (src/ui textLanguage). */
-  titleLanguage?: { lang?: "en" | "ar"; dir?: "ltr" | "rtl" };
-}) {
+  progress,
+}: LessonBarProps) {
   return (
-    // Below 768 px the bar's parts join the header's row, so the way back
-    // and the account control share the first line and the title takes the
-    // next; the title is not focusable, so the keyboard's order is the same.
-    <div
-      data-lesson-bar
-      className="contents md:me-auto md:flex md:min-w-0 md:flex-wrap md:items-center md:gap-x-5"
-    >
-      <Link href={back.href} variant="standalone">
-        {back.label}
-      </Link>
-      <h1
-        className="min-w-0 text-lg font-semibold text-text max-md:order-last max-md:basis-full max-md:pbe-2"
-        {...titleLanguage}
-      >
-        {title}
-      </h1>
-    </div>
+    <>
+      {/* Below 768 px the bar's parts join the header's row, so the way back
+          and the account control share the first line and the title takes
+          the next; the title is not focusable, so the keyboard's order is
+          the same. */}
+      <div data-lesson-bar className="contents md:me-auto md:flex md:min-w-0 md:flex-col">
+        <nav aria-label={breadcrumbLabel} className="min-w-0 max-md:me-auto">
+          <ol className="flex flex-wrap items-center gap-x-2 text-xs text-text-dim">
+            <li className="flex items-center gap-x-2">
+              <NextLink
+                href={course.href}
+                className="-my-(--target-reach) inline-flex items-center py-(--target-reach) text-text-muted underline-offset-(--link-underline-offset) hover:text-text hover:underline"
+                {...course.language}
+              >
+                {course.title}
+              </NextLink>
+              <span aria-hidden="true" className="text-text-faint">
+                /
+              </span>
+            </li>
+            <li className="max-md:hidden">
+              <span {...chapter.language}>{chapter.title}</span>
+              <span className="tabular-nums"> · {place}</span>
+            </li>
+          </ol>
+        </nav>
+        <h1
+          className="min-w-0 text-lg font-semibold text-text max-md:order-last max-md:basis-full max-md:pbe-2"
+          {...titleLanguage}
+        >
+          {title}
+        </h1>
+      </div>
+      {progress !== undefined && <div className="max-md:hidden">{progress}</div>}
+    </>
   );
 }
