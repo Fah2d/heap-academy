@@ -597,9 +597,11 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
   function Three({
     results,
     summary,
+    completion,
   }: {
     results: TestResult[];
     summary: typeof passedThree | undefined;
+    completion?: string;
   }) {
     return (
       <>
@@ -610,6 +612,7 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
           summary={summary}
           checking={summary === undefined && results.length > 0}
           checkEnded={summary !== undefined}
+          completion={completion}
           strategy="interactive"
           onGoToLine={ignore}
         />
@@ -617,6 +620,18 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     );
   }
   const all = three.map((test) => passed(test.id));
+
+  it("scrolls the completion line into view when it arrives after the summary", () => {
+    reduce = true;
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all} summary={passedThree} />);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: threeText }));
+    expect(scrolled).not.toHaveBeenCalled();
+    // The pass is kept a moment later, and the line appears below the rows.
+    rerender(<Three results={all} summary={passedThree} completion="Lesson complete" />);
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+  });
 
   it("reveals every row of three, one per interval, and only then the summary", () => {
     vi.useFakeTimers();

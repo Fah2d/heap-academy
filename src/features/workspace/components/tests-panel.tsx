@@ -106,10 +106,12 @@ export function TestsPanel({
   const shownSummary = useRef(summary);
   const focusWhenEnded = useRef<Element | null>(null);
   const actedSinceEnded = useRef(false);
+  const showCompletion = useRef(false);
   useEffect(() => {
     if (summary === undefined) return;
     focusWhenEnded.current = document.activeElement;
     actedSinceEnded.current = false;
+    showCompletion.current = false;
     const acted = () => {
       actedSinceEnded.current = true;
     };
@@ -133,12 +135,18 @@ export function TestsPanel({
       stillThere
     ) {
       summaryRef.current?.focus();
-      // The completion line sits below the rows; the panel scrolls just far
-      // enough to show it, at once (no smooth scroll, so nothing moves).
-      completionRef.current?.scrollIntoView({ block: "nearest" });
+      showCompletion.current = true;
     }
     shownSummary.current = summary;
   }, [summary, checkEnded, complete]);
+  // The completion line sits below the rows and can arrive a moment after
+  // them, once the pass is kept. When focus went to the summary, the panel
+  // scrolls just far enough to show the line, at once (nothing glides).
+  useEffect(() => {
+    if (!complete || completion === undefined || !showCompletion.current) return;
+    showCompletion.current = false;
+    completionRef.current?.scrollIntoView({ block: "nearest" });
+  }, [complete, completion]);
 
   return (
     <div className="flex flex-col gap-3">
