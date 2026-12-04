@@ -128,7 +128,8 @@ export function LessonBar({
                 >
                   {course.title}
                 </NextLink>
-                <span aria-hidden="true" className="text-text-faint">
+                {/* Below 768 px the chapter is hidden, so nothing follows. */}
+                <span aria-hidden="true" className="text-text-faint max-md:hidden">
                   /
                 </span>
               </li>
