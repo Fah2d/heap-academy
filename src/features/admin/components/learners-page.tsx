@@ -41,14 +41,12 @@ const cell = "border-be border-border px-3 py-2 text-start";
 const number = `${cell} text-end tabular-nums`;
 
 function CourseCounts({ course, days }: { course: LearnerCourse; days: number }) {
-  const headingId = `learners-${course.id}`;
   const lessons = course.chapters.flatMap((chapter) => chapter.lessons);
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+    // A heading, not a landmark: the page has one region, and a course per region would crowd it.
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id={headingId} className="text-lg font-semibold text-text">
-          {course.title}
-        </h2>
+        <h2 className="text-lg font-semibold text-text">{course.title}</h2>
         <Badge variant="status" status={course.status}>
           {words.status[course.status]}
         </Badge>
@@ -110,6 +108,6 @@ function CourseCounts({ course, days }: { course: LearnerCourse; days: number })
           </tfoot>
         </table>
       )}
-    </section>
+    </div>
   );
 }

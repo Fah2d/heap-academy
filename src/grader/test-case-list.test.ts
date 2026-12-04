@@ -121,6 +121,18 @@ describe("testCaseProblems", () => {
   it("[FR-ADM-05] accepts an empty expected output, which a program that prints nothing must match", () => {
     expect(testCaseProblems({ ...make("a"), expected: "" })).toEqual([]);
   });
+
+  it("[NFR-I18N-04] holds the Arabic name and hint to the English limits, and accepts them absent", () => {
+    expect(
+      testCaseProblems({ ...make("a"), name_ar: "ع".repeat(80), hint_ar: "ع".repeat(200) }),
+    ).toEqual([]);
+    expect(
+      testCaseProblems({ ...make("a"), name_ar: "ع".repeat(81), hint_ar: "ع".repeat(201) }),
+    ).toEqual([
+      { field: "name_ar", code: "too_long", limit: 80 },
+      { field: "hint_ar", code: "too_long", limit: 200 },
+    ]);
+  });
 });
 
 describe("gradableText", () => {

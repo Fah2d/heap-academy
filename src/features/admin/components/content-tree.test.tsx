@@ -1,0 +1,257 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { contentTree as words } from "@/messages/admin";
+import type { ContentTree as Tree } from "../types";
+import { ContentTree, type ContentTreeProps } from "./content-tree";
+import { useLeaveWarning } from "./leave-warning";
+
+// The content tree (docs/spec/10-redesign-plan.md section 5.1; FR-ADM-03):
+// status in words beside the color, Show archived, adding a chapter or a
+// lesson as a draft that opens, and reordering with the keyboard, saved at
+// the item's place among all its siblings and put back when refused.
+
+const navigation = vi.hoisted(() => ({ pathname: "/admin" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => navigation.pathname,
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+
+const COURSE = "00000000-0000-4000-8000-000000000c01";
+const OTHER_COURSE = "00000000-0000-4000-8000-000000000c02";
+const CHAPTER = "00000000-0000-4000-8000-000000000d01";
+const L1 = "00000000-0000-4000-8000-000000000e01";
+const L2 = "00000000-0000-4000-8000-000000000e02";
+const L3 = "00000000-0000-4000-8000-000000000e03";
+
+const tree: Tree = {
+  ok: true,
+  courses: [
+    {
+      id: COURSE,
+      title: "Python basics",
+      status: "published",
+      chapters: [
+        {
+          id: CHAPTER,
+          title: "First steps",
+          lessons: [
+            { id: L1, title: "Print", status: "published" },
+            { id: L2, title: "Old names", status: "archived" },
+            { id: L3, title: "Ask", status: "draft" },
+          ],
+        },
+      ],
+    },
+    { id: OTHER_COURSE, title: "Retired", status: "archived", chapters: [] },
+  ],
+};
+
+/**
+ * jsdom lays nothing out, and dnd-kit finds the next place by the items'
+ * boxes, so each row gets a box by its place in its list.
+ */
+function layOut() {
+  const original = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function box(this: Element) {
+    const row = this.closest("li");
+    const index =
+      row?.parentElement === null || row === null
+        ? 0
+        : [...row.parentElement.children].indexOf(row);
+    const top = index * 48;
+    return {
+      x: 0,
+      y: top,
+      top,
+      left: 0,
+      right: 300,
+      bottom: top + 44,
+      width: 300,
+      height: 44,
+      toJSON: () => ({}),
+    };
+  };
+  return () => {
+    Element.prototype.getBoundingClientRect = original;
+  };
+}
+
+let restore: () => void = () => undefined;
+beforeEach(() => {
+  restore = layOut();
+  navigation.pathname = `/admin/lessons/${L1}`;
+});
+afterEach(() => {
+  cleanup();
+  restore();
+});
+
+const ok = <Value,>(value: Value) => Promise.resolve({ ok: true as const, value });
+
+function setup(props: Partial<ContentTreeProps> = {}) {
+  const all = {
+    tree,
+    reorder: vi.fn(() => ok(null)),
+    saveChapter: vi.fn(() => ok({ id: "00000000-0000-4000-8000-000000000d09" })),
+    createLesson: vi.fn(() => ok({ id: "00000000-0000-4000-8000-000000000e09" })),
+    refresh: vi.fn(),
+    navigate: vi.fn(),
+    ...props,
+  };
+  render(<ContentTree {...all} />);
+  return all;
+}
+
+const lessonNames = () =>
+  within(screen.getByRole("link", { name: /^Print/ }).closest("ol") as HTMLElement)
+    .getAllByRole("link")
+    .map((link) => link.textContent);
+
+describe("ContentTree [FR-ADM-03]", () => {
+  it("shows each course with its status, chapters numbered with their lesson count, and the open lesson", () => {
+    setup();
+    const nav = screen.getByRole("navigation", { name: words.label });
+    expect(within(nav).getByText(words.status.published, { selector: "span" })).toBeTruthy();
+    expect(screen.getByText(words.chapterLine(1, "First steps"))).toBeTruthy();
+    expect(screen.getByText(words.lessonCount(3))).toBeTruthy();
+    // The course of the open lesson is expanded, and the lesson is the current page.
+    const current = screen.getByRole("link", { name: `Print, ${words.status.published}` });
+    expect(current.getAttribute("aria-current")).toBe("page");
+    // A draft says so in words, not by its dot's color alone.
+    expect(screen.getByRole("link", { name: `Ask, ${words.status.draft}` })).toBeTruthy();
+  });
+
+  it("hides archived courses and lessons until Show archived is ticked", async () => {
+    setup();
+    expect(screen.queryByText("Old names")).toBeNull();
+    expect(screen.queryByText("Retired")).toBeNull();
+    await userEvent.click(screen.getByRole("checkbox", { name: words.showArchived }));
+    expect(screen.getByRole("link", { name: `Old names, ${words.status.archived}` })).toBeTruthy();
+    expect(screen.getByText("Retired")).toBeTruthy();
+  });
+
+  it("collapses and expands a course", async () => {
+    setup();
+    const toggle = screen.getByRole("button", { name: words.showCourse("Python basics") });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    await userEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("says when the tree could not be read, and when there is no course", () => {
+    setup({ tree: { ok: false } });
+    expect(screen.getByText(words.loadFailed)).toBeTruthy();
+    cleanup();
+    setup({ tree: { ok: true, courses: [] } });
+    expect(screen.getByText(words.empty)).toBeTruthy();
+    expect(screen.getByRole("link", { name: words.addCourseLabel }).getAttribute("href")).toBe(
+      "/admin/courses/new",
+    );
+  });
+
+  it("moves a lesson with the keyboard and saves its place among all its lessons, hidden ones too", async () => {
+    const { reorder, refresh } = setup();
+    const user = userEvent.setup();
+    screen.getByRole("button", { name: words.reorder("Print") }).focus();
+    await user.keyboard(" ");
+    await user.keyboard("{ArrowDown}");
+    await user.keyboard(" ");
+    await waitFor(() => expect(reorder).toHaveBeenCalledTimes(1));
+    // Print drops after Ask; the archived lesson keeps its place before Ask.
+    expect(reorder).toHaveBeenCalledWith({ kind: "lesson", chapterId: CHAPTER, id: L1, to: 2 });
+    expect(lessonNames()[0]).toContain("Ask");
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("puts a refused drop back, and says so", async () => {
+    const { reorder } = setup({
+      reorder: vi.fn(() => Promise.resolve({ ok: false as const, error: "cannot_move" })),
+    });
+    const user = userEvent.setup();
+    screen.getByRole("button", { name: words.reorder("Print") }).focus();
+    await user.keyboard(" ");
+    await user.keyboard("{ArrowDown}");
+    await user.keyboard(" ");
+    await waitFor(() => expect(reorder).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(words.moveFailed));
+    expect(lessonNames()[0]).toContain("Print");
+  });
+
+  it("adds a lesson as a draft with the default title, then opens it", async () => {
+    const { createLesson, navigate } = setup();
+    await userEvent.click(
+      screen.getByRole("button", { name: words.addLessonLabel("First steps") }),
+    );
+    expect(createLesson).toHaveBeenCalledWith({
+      courseId: COURSE,
+      chapterId: CHAPTER,
+      title: words.newLessonTitle,
+    });
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith("/admin/lessons/00000000-0000-4000-8000-000000000e09"),
+    );
+  });
+
+  it("adds a chapter with the default title, then opens it to be renamed", async () => {
+    const { saveChapter, navigate } = setup();
+    await userEvent.click(
+      screen.getByRole("button", { name: words.addChapterLabel("Python basics") }),
+    );
+    expect(saveChapter).toHaveBeenCalledWith({
+      courseId: COURSE,
+      title: words.newChapterTitle,
+      summary: "",
+      titleAr: null,
+      summaryAr: null,
+    });
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(
+        `/admin/courses/${COURSE}?tab=chapters&rename=00000000-0000-4000-8000-000000000d09`,
+      ),
+    );
+  });
+
+  it("[FR-ADM-10] asks before adding over an editor's unsaved changes, and adds nothing when the owner stays", async () => {
+    const confirm = vi.fn(() => false);
+    function UnsavedEditor() {
+      useLeaveWarning(true, "Unsaved", confirm);
+      return null;
+    }
+    const createLesson = vi.fn(() => ok({ id: L3 }));
+    render(<UnsavedEditor />);
+    setup({ createLesson });
+    await userEvent.click(
+      screen.getByRole("button", { name: words.addLessonLabel("First steps") }),
+    );
+    expect(confirm).toHaveBeenCalledWith("Unsaved");
+    expect(createLesson).not.toHaveBeenCalled();
+  });
+
+  it("says when a draft could not be added", async () => {
+    setup({
+      createLesson: vi.fn(() => Promise.resolve({ ok: false as const, error: "unavailable" })),
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: words.addLessonLabel("First steps") }),
+    );
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(words.addFailed));
+  });
+});
+
+describe("ContentTree drag announcements [NFR-A11Y-03]", () => {
+  it("names the item and its place as it is picked up, moved, and put back", async () => {
+    setup();
+    const user = userEvent.setup();
+    screen.getByRole("button", { name: words.reorder("Print") }).focus();
+    await user.keyboard(" ");
+    await waitFor(() => expect(document.body.textContent).toContain(words.pickedUp("Print", 0, 2)));
+    await user.keyboard("{ArrowDown}");
+    await waitFor(() => expect(document.body.textContent).toContain(words.movedTo("Print", 1, 2)));
+    await act(async () => {
+      await user.keyboard("{Escape}");
+    });
+    await waitFor(() => expect(document.body.textContent).toContain(words.cancelled("Print")));
+  });
+});

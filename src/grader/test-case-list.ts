@@ -87,7 +87,7 @@ export function removeTestCase(list: readonly TestCase[], index: number): TestCa
   return list.filter((_, position) => position !== index);
 }
 
-type TextField = "name" | "stdin" | "afterCode" | "expected" | "hint";
+type TextField = "name" | "stdin" | "afterCode" | "expected" | "hint" | "name_ar" | "hint_ar";
 
 export type TestCaseProblem =
   { field: "name"; code: "missing" } | { field: TextField; code: "too_long"; limit: number };
@@ -99,14 +99,26 @@ export type TestCaseProblem =
  */
 export function testCaseProblems(testCase: TestCase): TestCaseProblem[] {
   const problems: TestCaseProblem[] = [];
-  const fields: readonly TextField[] = ["name", "stdin", "afterCode", "expected", "hint"];
+  const fields: readonly TextField[] = [
+    "name",
+    "stdin",
+    "afterCode",
+    "expected",
+    "hint",
+    "name_ar",
+    "hint_ar",
+  ];
   for (const field of fields) {
     if (field === "name" && testCase.name.trim() === "") {
       problems.push({ field, code: "missing" });
       continue;
     }
-    const limit = TEST_CASE_LIMITS[field];
-    if (characterCount(testCase[field]) > limit) problems.push({ field, code: "too_long", limit });
+    // The Arabic name and hint have the English ones' limits, and may be absent.
+    const limit =
+      TEST_CASE_LIMITS[field === "name_ar" ? "name" : field === "hint_ar" ? "hint" : field];
+    if (characterCount(testCase[field] ?? "") > limit) {
+      problems.push({ field, code: "too_long", limit });
+    }
   }
   return problems;
 }

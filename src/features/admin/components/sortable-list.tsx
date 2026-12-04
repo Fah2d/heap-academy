@@ -19,7 +19,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { contentTree as words } from "@/messages/admin";
 import { Draggable } from "@/ui/icons";
 
@@ -90,12 +90,18 @@ export function SortableList<Item extends SortableItem>({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  // dnd-kit reports the item over itself as soon as it is picked up; that is
+  // not a move, and saying it would cut off "Picked up".
+  const moved = useRef(false);
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
+      moved.current = false;
       const place = placeOf(active.data.current);
       return place && words.pickedUp(titleOf(active.id), place.index, place.total);
     },
     onDragOver: ({ active, over }) => {
+      if (!moved.current && over?.id === active.id) return undefined;
+      moved.current = true;
       const place = placeOf(over?.data.current);
       return place && words.movedTo(titleOf(active.id), place.index, place.total);
     },
@@ -165,7 +171,7 @@ function Row({
       {...attributes}
       {...listeners}
       aria-label={words.reorder(title)}
-      className="inline-flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-text-faint transition-colors hover:bg-surface-2 hover:text-text active:cursor-grabbing aria-disabled:cursor-default aria-disabled:opacity-50"
+      className="inline-flex size-target shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-text-faint transition-colors hover:bg-surface-2 hover:text-text active:cursor-grabbing aria-disabled:cursor-default aria-disabled:opacity-50"
     >
       <Draggable size={16} aria-hidden="true" />
     </button>

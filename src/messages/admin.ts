@@ -121,6 +121,8 @@ export const courseEditor = {
   statusHeading: "Status",
   statusNow: (status: string) => `This course is ${status}.`,
   statusAction: { draft: "Move back to draft", published: "Publish", archived: "Archive" },
+  /** Archived to draft (docs/spec/10-redesign-plan.md section 5.2). */
+  restore: "Restore as draft",
   statusExplain: {
     draft: "Only admins can see it, in the dashboard.",
     published: "Everyone can see it on the site.",
@@ -131,13 +133,16 @@ export const courseEditor = {
   statusChanged: (status: string) => `The course is now ${status}.`,
   confirmStatusTitle: {
     draft: "Move this course back to draft?",
+    restore: "Restore this course as a draft?",
     archived: "Archive this course?",
   },
   confirmStatusBody: {
     draft:
       "Learners will no longer see this course or its lessons on the site. Their completions are kept, and publishing it again brings it back.",
+    restore:
+      "It comes back as a draft, so learners still do not see it. Publish it to put it on the site again.",
     archived:
-      "The course and its lessons leave the site. Learners keep their completions. You can move it back to draft later.",
+      "The course and its lessons leave the site. Learners keep their completions. You can restore it as a draft later.",
   },
   chaptersHeading: "Chapters",
   chaptersEmpty: "This course has no chapters yet. Add the first one from the content list.",
@@ -407,6 +412,8 @@ export const testCaseList = {
       expected: (limit: number) => `Keep the expected output to ${count.format(limit)} characters.`,
       hint: (limit: number) => `Keep the hint to ${count.format(limit)} characters.`,
       afterCode: (limit: number) => `Keep the follow-up code to ${count.format(limit)} characters.`,
+      name_ar: (limit: number) => `Keep the Arabic name to ${count.format(limit)} characters.`,
+      hint_ar: (limit: number) => `Keep the Arabic hint to ${count.format(limit)} characters.`,
     },
   },
 } as const;

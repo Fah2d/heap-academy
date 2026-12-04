@@ -60,7 +60,7 @@ const dotTone: Record<ContentStatus, string> = {
 /** The current item: the 2 px amber bar on its inline start, weight 600 (DESIGN.md section 2). */
 const rowLink = (current: boolean) =>
   [
-    "flex min-h-6 min-w-0 flex-1 items-center gap-2 border-s-(length:--marker-width) ps-2 text-sm underline-offset-(--link-underline-offset) hover:underline",
+    "flex min-h-target min-w-0 flex-1 items-center gap-2 border-s-(length:--marker-width) ps-2 text-sm underline-offset-(--link-underline-offset) hover:underline",
     current ? "border-accent font-semibold text-text" : "border-transparent text-text-muted",
   ].join(" ");
 
@@ -81,7 +81,7 @@ export function ContentTree({
   const [failure, setFailure] = useState<string | null>(null);
   const [done, setDone] = useState("");
   const [pending, startTransition] = useTransition();
-  const archivedId = useId();
+  const treeId = useId();
 
   const courses = tree.ok ? tree.courses : [];
   const courseOf = (id: string) =>
@@ -161,8 +161,7 @@ export function ContentTree({
             <span className="sr-only">{`, ${words.status.published}`}</span>
           ) : (
             <span className="shrink-0 text-2xs text-text-faint">
-              <span className="sr-only">, </span>
-              {words.status[lesson.status]}
+              <span className="sr-only">,</span> {words.status[lesson.status]}
             </span>
           )}
         </NextLink>
@@ -183,7 +182,7 @@ export function ContentTree({
           {handle}
           <NextLink
             href={`${adminCoursePath(course.id)}?tab=chapters`}
-            className="flex min-h-6 min-w-0 flex-1 items-baseline gap-2 ps-2 text-sm font-medium text-text underline-offset-(--link-underline-offset) hover:underline"
+            className="flex min-h-target min-w-0 flex-1 items-center gap-2 ps-2 text-sm font-medium text-text underline-offset-(--link-underline-offset) hover:underline"
           >
             <span className="min-w-0 truncate">{words.chapterLine(number, chapter.title)}</span>
             <span className="shrink-0 text-2xs font-normal text-text-faint tabular-nums">
@@ -238,7 +237,7 @@ export function ContentTree({
   const courseRow = (course: TreeCourse, handle: ReactNode) => {
     const current = selected?.kind === "course" && selected.id === course.id;
     const isOpen = expanded.has(course.id);
-    const panelId = `${archivedId}-${course.id}`;
+    const panelId = `${treeId}-${course.id}`;
     return (
       <div className="flex flex-col gap-1 border-be border-border pbe-2">
         <div className="flex items-center gap-1">
@@ -256,7 +255,7 @@ export function ContentTree({
                 return next;
               })
             }
-            className="inline-flex size-6 shrink-0 items-center justify-center rounded-control text-text-faint transition-colors hover:bg-surface-2 hover:text-text"
+            className="inline-flex size-target shrink-0 items-center justify-center rounded-control text-text-faint transition-colors hover:bg-surface-2 hover:text-text"
           >
             {isOpen ? (
               <ChevronDown size={16} aria-hidden="true" />
@@ -337,7 +336,7 @@ export function ContentTree({
         <NextLink
           href={ADMIN_NEW_COURSE_PATH}
           aria-label={words.addCourseLabel}
-          className="inline-flex min-h-6 items-center gap-1 rounded-control px-2 text-sm font-medium text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+          className="inline-flex min-h-target items-center gap-1 rounded-control px-2 text-sm font-medium text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
         >
           <Add size={16} aria-hidden="true" />
           {words.addCourse}
@@ -373,15 +372,15 @@ export function ContentTree({
           renderItem={courseRow}
         />
       )}
-      <div className="flex items-center gap-2 border-bs border-border pbs-3">
-        <input
-          id={archivedId}
-          type="checkbox"
-          checked={showArchived}
-          onChange={(event) => setShowArchived(event.currentTarget.checked)}
-          className="size-4 accent-accent"
-        />
-        <label htmlFor={archivedId} className="text-sm text-text-muted">
+      <div className="border-bs border-border pbs-3">
+        {/* The label is part of the target, so the whole line is 44 px tall. */}
+        <label className="inline-flex min-h-target items-center gap-2 text-sm text-text-muted">
+          <input
+            type="checkbox"
+            checked={showArchived}
+            onChange={(event) => setShowArchived(event.currentTarget.checked)}
+            className="size-4 accent-accent"
+          />
           {words.showArchived}
         </label>
       </div>
