@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { sql } from "./admin-helpers";
+import { sql, sqlRows } from "./admin-helpers";
 import { arT, arWords, t, words } from "./messages";
 import { noAxeViolations, READY_MS } from "./journeys";
 import { saveScreen } from "./screens";
@@ -223,6 +223,17 @@ test.describe("signed in", () => {
         await page.goto(address("en", TRANSLATED));
         await check(page, "en", false);
         await expect(page.locator("[data-completion]")).toBeVisible();
+        // The line shows once the device has the pass; the profile reads the
+        // database, which the sync reaches a moment later.
+        await expect
+          .poll(
+            () =>
+              sqlRows(
+                `select count(*) from public.completions c join auth.users u on u.id = c.user_id where u.email = '${email}';`,
+              ),
+            { timeout: 15_000 },
+          )
+          .toEqual([["1"]]);
       }
       for (const locale of LOCALES) {
         await page.goto(address(locale, "/profile"));
@@ -231,6 +242,16 @@ test.describe("signed in", () => {
         ).toBeVisible();
         if (state === "profile-empty") {
           await expect(page.getByText(catalogs[locale].profile.emptyTitle)).toBeVisible();
+        } else {
+          await expect(
+            page.getByRole("heading", { name: catalogs[locale].profile.coursesHeading }),
+          ).toBeVisible();
+          await expect(
+            page
+              .getByText(translators[locale]("profile.xpValue", { xp: 10 }), { exact: true })
+              .first(),
+          ).toBeVisible();
+          await expect(page.getByText(catalogs[locale].profile.emptyTitle)).toHaveCount(0);
         }
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: 900 });
