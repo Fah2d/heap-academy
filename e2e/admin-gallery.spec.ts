@@ -4,9 +4,12 @@ import { HARNESS_OUTPUT_LIMIT } from "../src/grader/harness";
 import { CHECK_TEST_LIMIT } from "../src/grader/test-case";
 import {
   adminArea,
+  arabicFields,
   courseEditor,
   dashboard,
+  editorFrame,
   lessonEditor,
+  lessonSettings,
   lessonStatus,
   secondStep,
   structure,
@@ -19,6 +22,7 @@ import { t, words } from "./messages";
 import { TIME_LIMIT_MS } from "../src/runtime/controller";
 import { fileText, lessonFile } from "../src/features/admin/lesson-file";
 import { saveScreen } from "./screens";
+import { noAxeViolations } from "./journeys";
 
 // The admin states the J-12 journey cannot reach (WP-2.3 design review 1),
 // on the development-only page /dev/admin. Runs in the `gallery` project,
@@ -38,6 +42,8 @@ async function openExample(page: Page, address: string, name: string) {
     );
   }
   await page.goto(address);
+  // Once the page's code has loaded, a press reaches the control.
+  await page.waitForLoadState("networkidle");
   const example = page.getByRole("region", { name });
   await expect(example).toBeVisible();
   // The example is in the server's HTML before its code runs, and a field
@@ -57,7 +63,10 @@ const leavesWithoutAsking = new WeakSet<Page>();
 test("[FR-ADM-02] every admin state shows, with no axe violation, at 1280 px", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/dev/admin");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(adminGallery.pages.course.title);
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(
+    adminGallery.pages.course.title,
+  );
   await expect(page.getByText(dashboard.empty)).toBeVisible();
   await expect(page.getByText(dashboard.loadFailed)).toBeVisible();
   await expect(page.getByRole("rowheader", { name: adminGallery.sampleCourse })).toBeVisible();
@@ -78,7 +87,15 @@ test("[FR-ADM-02] every admin state shows, with no axe violation, at 1280 px", a
   await buttons.nth(1).click();
   await expect(page.getByRole("button", { name: secondStep.checking })).toBeDisabled();
 
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // This page also holds the course editors, each with its breadcrumb and
+  // its section, as the dashboard shows one at a time; each is checked alone
+  // in the tests below, and here the examples this test drives.
+  for (const id of ["empty", "failed", "rows", "setup", "limited", "checking"]) {
+    const result = await new AxeBuilder({ page })
+      .include(`section:has(> #gallery-${id})`)
+      .analyze();
+    expect(result.violations).toEqual([]);
+  }
   // This page holds every admin state, so each picture is of one example.
   for (const [region, name] of [
     [adminGallery.courseListEmpty, "admin-courses-empty"],
@@ -95,17 +112,34 @@ test("[FR-ADM-02] every admin state shows, with no axe violation, at 1280 px", a
   }
 });
 
+/** Shows one tab of the editor inside an example. */
+async function showTab(region: Locator, name: string) {
+  const tab = region.getByRole("tab", { name, exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+}
+
 test("[FR-ADM-03] [FR-ADM-10] the course editor's refusals and empty states, at 1280 px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/dev/admin");
-  const refusing = page.getByRole("region", { name: adminGallery.editorRefusing });
+  const shot = (name: string, element: Locator) =>
+    saveScreen(page, name, 1280, { workPackage: "WP-10.4", element });
+
+  const refusing = await openExample(
+    page,
+    "/dev/admin?example=gallery-editor-refusing",
+    adminGallery.editorRefusing,
+  );
+  await showTab(refusing, editorFrame.settings);
   await refusing.getByRole("button", { name: courseEditor.statusAction.published }).click();
   await expect(refusing.getByRole("alert")).toContainText(structure.failure.no_published_lesson);
   await refusing.getByRole("button", { name: courseEditor.save }).click();
   await expect(refusing.getByRole("alert").first()).toContainText(structure.failure.stale);
   await expect(refusing.getByRole("button", { name: structure.reload })).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-course-settings-refusals", refusing);
+  await showTab(refusing, editorFrame.chapters);
   await refusing
     .getByRole("button", { name: structure.moveDown(adminGallery.sampleChapter) })
     .click();
@@ -119,43 +153,59 @@ test("[FR-ADM-03] [FR-ADM-10] the course editor's refusals and empty states, at 
   await expect(
     refusing.getByRole("button", { name: courseEditor.deleteChapter(adminGallery.secondChapter) }),
   ).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-course-chapters-refusals", refusing);
 
-  const empty = page.getByRole("region", { name: adminGallery.editorEmpty });
+  const empty = await openExample(
+    page,
+    "/dev/admin?example=gallery-editor-empty",
+    adminGallery.editorEmpty,
+  );
+  await showTab(empty, editorFrame.chapters);
   await expect(empty.getByText(courseEditor.chaptersEmpty)).toBeVisible();
-  const created = page.getByRole("region", { name: adminGallery.newCourse });
+  await noAxeViolations(page);
+  await shot("admin-course-chapters-empty", empty);
+
+  const created = await openExample(
+    page,
+    "/dev/admin?example=gallery-new-course",
+    adminGallery.newCourse,
+  );
   await created.getByRole("button", { name: courseEditor.create }).click();
   await expect(created.getByText(courseEditor.fieldInvalid.title)).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-new-course-form-invalid", created);
 
-  const rows = page.getByRole("region", { name: adminGallery.courseListRows });
+  const rows = await openExample(
+    page,
+    "/dev/admin?example=gallery-rows",
+    adminGallery.courseListRows,
+  );
   await rows.getByRole("button", { name: structure.moveDown(adminGallery.sampleCourse) }).click();
   await expect(rows.getByRole("alert")).toContainText(structure.failure.cannot_move);
-
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  for (const [region, name] of [
-    [refusing, "admin-course-editor-refusals"],
-    [empty, "admin-course-editor-empty"],
-    [created, "admin-new-course-form-invalid"],
-    [rows, "admin-courses-move-refused"],
-  ] as const) {
-    await saveScreen(page, name, 1280, { workPackage: "WP-4.1", element: region });
-  }
+  await noAxeViolations(page);
+  await shot("admin-courses-move-refused", rows);
 });
 
 test("[FR-ADM-03] [FR-ADM-09] [FR-ADM-10] the course editor's pending, saved, question and failure states, at 1280 px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/dev/admin");
-  // This page holds every admin state: a question is saved at the window's
-  // size, as a dialog is seen, and any other state as its one example.
+  // A question is saved at the window's size, as a dialog is seen, and any
+  // other state as its one example.
   const shot = (name: string, element?: Locator) =>
     saveScreen(page, name, 1280, {
-      workPackage: "WP-4.1",
+      workPackage: "WP-10.4",
       ...(element === undefined ? { fullPage: false } : { element }),
     });
 
   // A published course: its own moves, and each question before it acts.
-  const published = page.getByRole("region", { name: adminGallery.editorPublished });
+  const published = await openExample(
+    page,
+    "/dev/admin?example=gallery-editor-published",
+    adminGallery.editorPublished,
+  );
+  await showTab(published, editorFrame.settings);
   await expect(
     published.getByText(courseEditor.statusNow(courseEditor.statusName.published)),
   ).toBeVisible();
@@ -165,7 +215,7 @@ test("[FR-ADM-03] [FR-ADM-09] [FR-ADM-10] the course editor's pending, saved, qu
   await published.getByRole("button", { name: courseEditor.statusAction.archived }).click();
   const archive = page.getByRole("alertdialog", { name: courseEditor.confirmStatusTitle.archived });
   await expect(archive).toContainText(courseEditor.confirmStatusBody.archived);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-course-archive-question");
   await archive.getByRole("button", { name: courseEditor.cancel }).click();
   await published.getByRole("button", { name: courseEditor.statusAction.draft }).click();
@@ -173,6 +223,7 @@ test("[FR-ADM-03] [FR-ADM-09] [FR-ADM-10] the course editor's pending, saved, qu
   await expect(draft).toContainText(courseEditor.confirmStatusBody.draft);
   await shot("admin-course-draft-question");
   await draft.getByRole("button", { name: courseEditor.cancel }).click();
+  await showTab(published, editorFrame.chapters);
   await published
     .getByRole("button", { name: courseEditor.deleteChapter(adminGallery.secondChapter) })
     .click();
@@ -190,26 +241,44 @@ test("[FR-ADM-03] [FR-ADM-09] [FR-ADM-10] the course editor's pending, saved, qu
   ).toBeFocused();
   await published.getByRole("button", { name: courseEditor.saveChapter }).click();
   await expect(published.getByRole("button", { name: courseEditor.savingChapter })).toBeFocused();
+  await showTab(published, editorFrame.english);
   await published.getByLabel(courseEditor.summaryLabel, { exact: true }).fill("Changed.");
   await published.getByRole("button", { name: courseEditor.save }).click();
   await expect(published.getByRole("button", { name: courseEditor.saving })).toBeFocused();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-course-editor-pending", published);
 
   // Saves that succeed: the saved line, and focus on the new status.
-  const saving = page.getByRole("region", { name: adminGallery.editorSaving });
+  const saving = await openExample(
+    page,
+    "/dev/admin?example=gallery-editor-saving",
+    adminGallery.editorSaving,
+  );
   await saving.getByLabel(courseEditor.summaryLabel, { exact: true }).fill("Saved here.");
   await saving.getByRole("button", { name: courseEditor.save }).click();
   await expect(saving.getByRole("status").filter({ hasText: courseEditor.saved })).toBeVisible();
+  await showTab(saving, editorFrame.settings);
   await saving.getByRole("button", { name: courseEditor.statusAction.published }).click();
   await expect(
     saving.getByText(courseEditor.statusNow(courseEditor.statusName.published)),
   ).toBeFocused();
+  await noAxeViolations(page);
   await shot("admin-course-editor-saved", saving);
 
-  const failed = page.getByRole("region", { name: adminGallery.editorFailed });
+  const failed = await openExample(
+    page,
+    "/dev/admin?example=gallery-editor-failed",
+    adminGallery.editorFailed,
+  );
   await expect(failed.getByText(courseEditor.loadFailed)).toBeVisible();
-  const taken = page.getByRole("region", { name: adminGallery.newCourseTaken });
+  await noAxeViolations(page);
+  await shot("admin-course-failures", failed);
+
+  const taken = await openExample(
+    page,
+    "/dev/admin?example=gallery-new-course-taken",
+    adminGallery.newCourseTaken,
+  );
   await taken.getByLabel(courseEditor.titleLabel, { exact: true }).fill("Taken");
   await taken.getByLabel(courseEditor.slugLabel).fill("sample-course");
   await taken
@@ -218,8 +287,7 @@ test("[FR-ADM-03] [FR-ADM-09] [FR-ADM-10] the course editor's pending, saved, qu
   await taken.getByRole("button", { name: courseEditor.create }).click();
   await expect(taken.getByLabel(courseEditor.slugLabel)).toBeFocused();
   await expect(taken.getByText(structure.failure.slug_taken)).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await shot("admin-course-failures", failed);
+  await noAxeViolations(page);
   await shot("admin-new-course-taken", taken);
 });
 
@@ -228,6 +296,7 @@ test("[FR-ADM-12] [T-23] export and import: every state, with no axe violation, 
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/dev/admin");
+  await page.waitForLoadState("networkidle");
   // This page holds every admin state, so each picture is of one example.
   const shot = async (region: Locator, name: string) => {
     if (!["chromium", "gallery"].includes(test.info().project.name)) return;
@@ -321,6 +390,7 @@ test("[FR-ADM-12] [T-23] export and import: every state, with no axe violation, 
 
   // A course with no chapter cannot take a lesson yet.
   const empty = page.getByRole("region", { name: adminGallery.editorEmpty });
+  await showTab(empty, editorFrame.settings);
   await expect(empty.getByText(transfer.importNeedsChapter)).toBeVisible();
 
   expect((await axe()).violations).toEqual([]);
@@ -338,14 +408,14 @@ for (const width of [375, 800]) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(adminArea.narrowHeading);
     await expect(page.getByText(adminArea.narrowScreen)).toBeVisible();
     expect(await page.getByRole("heading", { level: 1 }).count()).toBe(1);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await noAxeViolations(page);
     await saveScreen(page, "admin-narrow", width, { workPackage: "WP-2.3" });
   });
 }
 
 test("[FR-ADM-04] [FR-ADM-10] the lesson editor's states, at 1280 px", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-4.2" });
+  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-10.4" });
 
   // Saves that succeed, and a preview that renders as the learner sees it.
   const editing = await openExample(
@@ -353,25 +423,22 @@ test("[FR-ADM-04] [FR-ADM-10] the lesson editor's states, at 1280 px", async ({ 
     "/dev/admin/lessons?example=gallery-lesson-editor",
     adminGallery.lessonEditor,
   );
-  // The top bar's link to the lesson in the real workspace (FR-ADM-08).
-  await expect(editing.getByRole("link", { name: lessonEditor.previewLesson })).toHaveAttribute(
-    "href",
-    /^\/admin\/lessons\/[^/]+\/preview$/,
-  );
-  await editing.getByRole("heading", { level: 2 }).first().scrollIntoViewIfNeeded();
-  await saveScreen(page, "admin-lesson-editor-preview-link", 1280, {
-    workPackage: "WP-5.4",
-    fullPage: false,
-  });
+  // The header's link to the lesson in the real workspace (FR-ADM-08).
+  await expect(
+    editing.getByRole("link", { name: editorFrame.preview, exact: true }),
+  ).toHaveAttribute("href", /^\/admin\/lessons\/[^/]+\/preview$/);
   await expect(editing.getByTestId("instructions-preview").getByRole("heading")).toHaveText(
     adminGallery.previewHeading,
   );
-  await editing.getByLabel(lessonEditor.titleLabel).fill("Renamed");
-  await expect(editing.getByText(lessonEditor.unsaved)).toBeVisible();
-  await editing.getByRole("button", { name: lessonEditor.save }).click();
-  await expect(editing.getByRole("status").filter({ hasText: lessonEditor.saved })).toBeVisible();
-  await expect(editing.getByText(lessonEditor.allSaved)).toBeVisible();
-  await shot("admin-lesson-editor-saved");
+  await editing.getByLabel(lessonEditor.titleLabel, { exact: true }).fill("Renamed");
+  await expect(editing.getByText(editorFrame.unsaved)).toBeVisible();
+  await editing.getByRole("button", { name: editorFrame.saveDraft }).click();
+  await expect(
+    editing.getByRole("status").filter({ hasText: editorFrame.savedDraft }),
+  ).toBeVisible();
+  await expect(editing.getByText(editorFrame.allSaved)).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-lesson-saved");
 
   // A refused save and a preview that fails keep what was typed.
   const refusing = await openExample(
@@ -379,13 +446,15 @@ test("[FR-ADM-04] [FR-ADM-10] the lesson editor's states, at 1280 px", async ({ 
     "/dev/admin/lessons?example=gallery-lesson-refusing",
     adminGallery.lessonRefusing,
   );
-  await refusing.getByLabel(lessonEditor.instructionsLabel).fill("## Changed");
-  await expect(refusing.getByText(lessonEditor.previewFailed)).toBeVisible();
-  await refusing.getByRole("button", { name: lessonEditor.save }).click();
+  const instructions = refusing.getByLabel(lessonEditor.instructionsLabel, { exact: true });
+  await instructions.fill("## Changed");
+  await expect(refusing.getByText(lessonEditor.previewFailed).first()).toBeVisible();
+  await refusing.getByRole("button", { name: editorFrame.saveDraft }).click();
   await expect(refusing.getByRole("alert").first()).toContainText(lessonEditor.failure.stale);
-  await expect(refusing.getByLabel(lessonEditor.instructionsLabel)).toHaveValue("## Changed");
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await shot("admin-lesson-editor-refused");
+  await expect(refusing.getByRole("button", { name: structure.reload })).toBeVisible();
+  await expect(instructions).toHaveValue("## Changed");
+  await noAxeViolations(page);
+  await shot("admin-lesson-refused");
 
   // A published lesson says how its code changes are saved; a save that never answers stays pending.
   const published = await openExample(
@@ -393,11 +462,16 @@ test("[FR-ADM-04] [FR-ADM-10] the lesson editor's states, at 1280 px", async ({ 
     "/dev/admin/lessons?example=gallery-lesson-published",
     adminGallery.lessonPublished,
   );
+  await showTab(published, editorFrame.codeAndTests);
   await expect(published.getByText(lessonEditor.publishedCodeNote)).toBeVisible();
-  await published.getByLabel(lessonEditor.titleLabel).fill("Pending");
-  await published.getByRole("button", { name: lessonEditor.save }).click();
-  await expect(published.getByRole("button", { name: lessonEditor.saving })).toBeVisible();
-  await shot("admin-lesson-editor-pending");
+  await showTab(published, editorFrame.english);
+  await published.getByLabel(lessonEditor.titleLabel, { exact: true }).fill("Pending");
+  await expect(published.getByRole("button", { name: editorFrame.saveDraft })).toHaveCount(0);
+  await published.getByRole("button", { name: editorFrame.saveAndPublish }).click();
+  await expect(published.getByRole("button", { name: editorFrame.publishing })).toBeVisible({
+    timeout: 30_000,
+  });
+  await shot("admin-lesson-pending");
 
   // An empty lesson: the empty preview and no wrong answers; invalid fields are named.
   const empty = await openExample(
@@ -405,20 +479,65 @@ test("[FR-ADM-04] [FR-ADM-10] the lesson editor's states, at 1280 px", async ({ 
     "/dev/admin/lessons?example=gallery-lesson-empty",
     adminGallery.lessonEmpty,
   );
-  await expect(empty.getByText(lessonEditor.previewEmpty)).toBeVisible();
-  await expect(empty.getByText(lessonEditor.wrongAnswersEmpty)).toBeVisible();
-  await empty.getByLabel(lessonEditor.titleLabel).fill("");
-  await empty.getByRole("button", { name: lessonEditor.save }).click();
+  await expect(empty.getByText(lessonEditor.previewEmpty).first()).toBeVisible();
+  await empty.getByLabel(lessonEditor.titleLabel, { exact: true }).fill("");
+  await empty.getByRole("button", { name: editorFrame.saveDraft }).click();
   await expect(empty.getByText(lessonEditor.fieldInvalid.title)).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await shot("admin-lesson-editor-empty");
+  await noAxeViolations(page);
+  await shot("admin-lesson-empty");
+  await showTab(empty, editorFrame.codeAndTests);
+  await expect(empty.getByText(lessonEditor.wrongAnswersEmpty)).toBeVisible();
+});
+
+test("[FR-ADM-04] [NFR-I18N-04] the lesson editor's Arabic and Settings tabs, at 1280 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-10.4" });
+  const editing = await openExample(
+    page,
+    "/dev/admin/lessons?example=gallery-lesson-editor",
+    adminGallery.lessonEditor,
+  );
+
+  // Arabic: missing until the title and instructions are written; the preview is right to left.
+  await showTab(editing, editorFrame.arabicMissing);
+  await editing.getByLabel(arabicFields.titleLabel, { exact: true }).fill("اسأل ثم أجب");
+  await editing
+    .getByLabel(arabicFields.instructionsLabel, { exact: true })
+    .fill("## اسأل\n\nاطبع `Hello`.");
+  await expect(editing.getByRole("tab", { name: editorFrame.arabic, exact: true })).toBeVisible();
+  const preview = editing.getByTestId("instructions-preview-ar");
+  await expect(preview).toHaveAttribute("dir", "rtl");
+  // The gallery's renderer answers with its sample document whatever it is given.
+  await expect(preview.getByRole("heading")).toHaveText(adminGallery.previewHeading);
+  await noAxeViolations(page);
+  await shot("admin-lesson-arabic");
+
+  // Settings: address, XP, chapter, status, place, Duplicate, Export JSON and Delete.
+  await showTab(editing, editorFrame.settings);
+  await expect(editing.getByLabel(lessonEditor.slugLabel, { exact: true })).toBeVisible();
+  await expect(editing.getByRole("button", { name: lessonSettings.duplicate })).toBeVisible();
+  await expect(editing.getByRole("button", { name: lessonSettings.exportLesson })).toBeVisible();
+  await expect(editing.getByRole("button", { name: lessonSettings.delete })).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-lesson-settings");
+  await editing.getByRole("button", { name: lessonSettings.delete }).click();
+  const remove = page.getByRole("alertdialog", { name: lessonSettings.deleteTitle });
+  await expect(remove).toBeVisible();
+  await noAxeViolations(page);
+  await saveScreen(page, "admin-lesson-delete-question", 1280, {
+    workPackage: "WP-10.4",
+    fullPage: false,
+  });
+  await remove.getByRole("button", { name: lessonSettings.cancel }).click();
 });
 
 test("[FR-ADM-04] [FR-ADM-10] the lesson editor's failures, limits and learner content, at 1280 px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-4.2" });
+  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-10.4" });
 
   // Three wrong answers: no Add; a save that fails says so and keeps the text.
   const full = await openExample(
@@ -426,37 +545,46 @@ test("[FR-ADM-04] [FR-ADM-10] the lesson editor's failures, limits and learner c
     "/dev/admin/lessons?example=gallery-lesson-full",
     adminGallery.lessonFull,
   );
+  await showTab(full, editorFrame.codeAndTests);
   await expect(full.getByRole("button", { name: lessonEditor.addWrongAnswer })).toHaveCount(0);
-  await full.getByLabel(lessonEditor.titleLabel).fill("Kept");
-  await full.getByRole("button", { name: lessonEditor.save }).click();
+  await showTab(full, editorFrame.english);
+  await full.getByLabel(lessonEditor.titleLabel, { exact: true }).fill("Kept");
+  await full.getByRole("button", { name: editorFrame.saveDraft }).click();
   await expect(full.getByRole("alert").first()).toContainText(lessonEditor.failure.unavailable);
-  await expect(full.getByLabel(lessonEditor.titleLabel)).toHaveValue("Kept");
-  await shot("admin-lesson-editor-save-failed");
+  await expect(full.getByLabel(lessonEditor.titleLabel, { exact: true })).toHaveValue("Kept");
+  await shot("admin-lesson-save-failed");
 
-  // A taken address is said once, under its field.
+  // A taken address is said once, under its field, on Settings.
   const taken = await openExample(
     page,
     "/dev/admin/lessons?example=gallery-lesson-taken",
     adminGallery.lessonTaken,
   );
-  await taken.getByRole("button", { name: lessonEditor.save }).click();
+  await taken.getByRole("button", { name: editorFrame.saveDraft }).click();
+  await expect(taken.getByRole("tab", { name: editorFrame.settings })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   await expect(taken.getByText(lessonEditor.failure.slug_taken)).toHaveCount(1);
-  await expect(taken.getByLabel(lessonEditor.slugLabel)).toHaveAttribute("aria-invalid", "true");
-  await shot("admin-lesson-editor-slug-taken");
+  await expect(taken.getByLabel(lessonEditor.slugLabel, { exact: true })).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await shot("admin-lesson-slug-taken");
 
-  // A starter over the limit: the editor itself is invalid, focused and described.
+  // A starter over the limit: Code and tests shows, and the editor is invalid, focused and described.
   const tooLong = await openExample(
     page,
     "/dev/admin/lessons?example=gallery-lesson-too-long",
     adminGallery.lessonTooLong,
   );
-  await tooLong.getByRole("button", { name: lessonEditor.save }).click();
+  await tooLong.getByRole("button", { name: editorFrame.saveDraft }).click();
   const starter = tooLong.getByRole("textbox", { name: lessonEditor.starterLabel });
   await expect(starter).toHaveAttribute("aria-invalid", "true");
   await expect(starter).toBeFocused();
   await expect(tooLong.getByText(lessonEditor.fieldInvalid.starterCode)).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await shot("admin-lesson-editor-code-invalid");
+  await noAxeViolations(page);
+  await shot("admin-lesson-code-invalid");
 
   // The editor's chrome is the design's, not CodeMirror's light theme
   // (DESIGN.md section 4.4): a focused editor has the 2 px focus ring, the
@@ -501,7 +629,7 @@ test("[FR-ADM-05] the test case list: empty, full, and a test case with problems
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-4.3" });
+  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-10.4" });
 
   // No test case yet: the empty sentence, and Add opens a new one with its name focused.
   const empty = await openExample(
@@ -509,13 +637,19 @@ test("[FR-ADM-05] the test case list: empty, full, and a test case with problems
     "/dev/admin/lessons?example=gallery-lesson-empty",
     adminGallery.lessonEmpty,
   );
+  await showTab(empty, editorFrame.codeAndTests);
   await expect(empty.getByText(testCaseList.empty)).toBeVisible();
   await shot("admin-test-cases-empty");
   await empty.getByRole("button", { name: testCaseList.add }).click();
   const added = empty.getByRole("group", { name: testCaseList.group(1) });
   await expect(added.getByRole("textbox", { name: testCaseList.nameLabel })).toBeFocused();
-  await expect(empty.getByText(lessonEditor.unsaved)).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expect(empty.getByText(editorFrame.unsaved)).toBeVisible();
+  // The Arabic name and hint are collapsed until opened.
+  const arabic = added.getByRole("button", { name: arabicFields.testCaseArabic });
+  await expect(arabic).toHaveAttribute("aria-expanded", "false");
+  await arabic.click();
+  await expect(added.getByLabel(arabicFields.testNameLabel(1), { exact: true })).toBeVisible();
+  await noAxeViolations(page);
   await shot("admin-test-case-open");
 
   // Twelve: no Add and no Duplicate, and the sentence that says why.
@@ -524,6 +658,7 @@ test("[FR-ADM-05] the test case list: empty, full, and a test case with problems
     "/dev/admin/lessons?example=gallery-lesson-tests-full",
     adminGallery.lessonTestCasesFull,
   );
+  await showTab(full, editorFrame.codeAndTests);
   await expect(full.getByText(testCaseList.full(CHECK_TEST_LIMIT))).toBeVisible();
   await expect(full.getByRole("button", { name: testCaseList.add })).toHaveCount(0);
   await full
@@ -538,14 +673,18 @@ test("[FR-ADM-05] the test case list: empty, full, and a test case with problems
     "/dev/admin/lessons?example=gallery-lesson-test-problem",
     adminGallery.lessonTestCaseProblem,
   );
-  await problem.getByRole("button", { name: lessonEditor.save }).click();
+  await problem.getByRole("button", { name: editorFrame.saveDraft }).click();
   const second = problem.getByRole("group", { name: testCaseList.group(2) });
   await expect(second.getByRole("textbox", { name: testCaseList.nameLabel })).toBeFocused();
   await expect(second.getByText(testCaseList.problem.nameMissing)).toBeVisible();
   await expect(second.getByText(testCaseList.problem.tooLong.expected(5_000))).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-test-case-problems");
 });
+
+/** The checklist on Code and tests, which Validate shows. */
+const checklist = (region: Locator) =>
+  region.getByRole("list", { name: validation.checklistLabel });
 
 // The Validate states are split by example, so that each test runs a few
 // axe checks and screenshots, not a dozen; every check is kept.
@@ -553,11 +692,9 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: Python loading, stopped, could not start
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-4.3" });
-  const validate = (region: ReturnType<typeof page.getByRole>) =>
+  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-10.4" });
+  const validate = (region: Locator) =>
     region.getByRole("button", { name: validation.validate }).click();
-  const publishHeading = (region: ReturnType<typeof page.getByRole>) =>
-    region.getByRole("heading", { level: 2, name: lessonEditor.publishHeading, exact: true });
 
   // Python loading: Validate waits for it, and Stop ends the wait.
   const loading = await openExample(
@@ -565,16 +702,17 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: Python loading, stopped, could not start
     "/dev/admin/validation?example=gallery-lesson-python-loading",
     adminGallery.lessonPythonLoading,
   );
+  await showTab(loading, editorFrame.codeAndTests);
   await expect(loading.getByText(validation.python.loading)).toBeVisible();
   await validate(loading);
   await expect(loading.getByRole("button", { name: validation.stop })).toBeVisible();
-  await publishHeading(loading).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await checklist(loading).scrollIntoViewIfNeeded();
+  await noAxeViolations(page);
   await shot("admin-validate-python-loading");
   await loading.getByRole("button", { name: validation.stop }).click();
   await expect(loading.getByText(validation.status.stopped)).toBeVisible();
-  await publishHeading(loading).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await checklist(loading).scrollIntoViewIfNeeded();
+  await noAxeViolations(page);
   await shot("admin-validation-stopped");
 
   // Python could not start: Try again, and Validate says nothing was checked.
@@ -583,14 +721,15 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: Python loading, stopped, could not start
     "/dev/admin/validation?example=gallery-lesson-python-failed",
     adminGallery.lessonPythonFailed,
   );
+  await showTab(failed, editorFrame.codeAndTests);
   await expect(failed.getByRole("button", { name: validation.retry })).toBeVisible();
   await validate(failed);
   await expect(failed.getByText(validation.unavailableStart)).toBeVisible();
-  await publishHeading(failed).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await checklist(failed).scrollIntoViewIfNeeded();
+  await noAxeViolations(page);
   await shot("admin-validate-python-failed");
 
-  // Validating: the pending Validate and Stop.
+  // Validating: the pending Validate and Stop, and Code and tests shown.
   const running = await openExample(
     page,
     "/dev/admin/validation?example=gallery-lesson-validating",
@@ -598,8 +737,12 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: Python loading, stopped, could not start
   );
   await validate(running);
   await expect(running.getByText(validation.status.running)).toBeVisible();
-  await publishHeading(running).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expect(running.getByRole("tab", { name: editorFrame.codeAndTests })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await checklist(running).scrollIntoViewIfNeeded();
+  await noAxeViolations(page);
   await shot("admin-validating");
 
   // Python started but could not run the programs: nothing was checked.
@@ -610,8 +753,8 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: Python loading, stopped, could not start
   );
   await validate(cannotRun);
   await expect(cannotRun.getByText(validation.unavailable)).toBeVisible();
-  await publishHeading(cannotRun).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await checklist(cannotRun).scrollIntoViewIfNeeded();
+  await noAxeViolations(page);
   await shot("admin-validation-python-cannot-run");
 });
 
@@ -619,11 +762,9 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: a failed rule, its test case and verdict
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-4.3" });
-  const validate = (region: ReturnType<typeof page.getByRole>) =>
+  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-10.4" });
+  const validate = (region: Locator) =>
     region.getByRole("button", { name: validation.validate }).click();
-  const publishHeading = (region: ReturnType<typeof page.getByRole>) =>
-    region.getByRole("heading", { level: 2, name: lessonEditor.publishHeading, exact: true });
 
   // A failed rule names the test case; its verdict shows what the solution printed.
   const wrong = await openExample(
@@ -633,8 +774,9 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: a failed rule, its test case and verdict
   );
   await validate(wrong);
   await expect(wrong.getByText(validation.status.failed(1))).toBeVisible();
-  await publishHeading(wrong).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expect(wrong.getByText(editorFrame.notValidated)).toBeVisible();
+  await checklist(wrong).scrollIntoViewIfNeeded();
+  await noAxeViolations(page);
   await shot("admin-validation-failed");
   // Open, under the failed rule, opens the test case and focuses its title.
   await wrong
@@ -648,11 +790,11 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: a failed rule, its test case and verdict
   });
   await expect(secondTitle).toBeFocused();
   await expect(secondTitle).toHaveAttribute("aria-expanded", "true");
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-test-case-opened");
   await expect(second.getByText(validation.reason.mismatch)).toBeVisible();
   await second.getByRole("heading", { name: validation.solutionHeading }).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-test-case-verdict");
   await second
     .getByRole("button", { name: validation.fillLabel(adminGallery.sampleTestName2) })
@@ -661,16 +803,17 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: a failed rule, its test case and verdict
   await expect(second.getByText(validation.verdictOutdated)).toBeVisible();
   await expect(wrong.getByText(validation.outdated)).toBeVisible();
   await second.getByRole("heading", { name: validation.solutionHeading }).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-verdict-outdated");
-  await publishHeading(wrong).scrollIntoViewIfNeeded();
+  await checklist(wrong).scrollIntoViewIfNeeded();
   await shot("admin-validation-outdated");
 
-  // Validate again: every rule passes.
+  // Validate again: every rule passes, and the header says when.
   await validate(wrong);
   await expect(wrong.getByText(validation.status.passed)).toBeVisible();
-  await publishHeading(wrong).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expect(wrong.getByText(editorFrame.validatedAgo(0))).toBeVisible();
+  await checklist(wrong).scrollIntoViewIfNeeded();
+  await noAxeViolations(page);
   await shot("admin-validation-passed");
 });
 
@@ -678,11 +821,7 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: an empty lesson names what is missing, a
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-4.3" });
-  const validate = (region: ReturnType<typeof page.getByRole>) =>
-    region.getByRole("button", { name: validation.validate }).click();
-  const publishHeading = (region: ReturnType<typeof page.getByRole>) =>
-    region.getByRole("heading", { level: 2, name: lessonEditor.publishHeading, exact: true });
+  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-10.4" });
 
   // An empty lesson: rule 1 names what is missing, and nothing runs.
   const empty = await openExample(
@@ -690,12 +829,12 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: an empty lesson names what is missing, a
     "/dev/admin/validation?example=gallery-lesson-empty",
     adminGallery.lessonEmpty,
   );
-  await validate(empty);
+  await empty.getByRole("button", { name: validation.validate }).click();
   await expect(
     empty.getByText(validation.missing([validation.part.instructions, validation.part.test_cases])),
   ).toBeVisible();
-  await publishHeading(empty).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await checklist(empty).scrollIntoViewIfNeeded();
+  await noAxeViolations(page);
   await shot("admin-validation-missing");
 });
 
@@ -703,9 +842,7 @@ test("[FR-ADM-06] [FR-ADM-07] [T-07] Validate: a time limit, an error on a line,
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-4.3" });
-  const publishHeading = (region: ReturnType<typeof page.getByRole>) =>
-    region.getByRole("heading", { level: 2, name: lessonEditor.publishHeading, exact: true });
+  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-10.4" });
 
   // The starter reaches the time limit; the solution fails three ways.
   const odd = await openExample(
@@ -717,8 +854,8 @@ test("[FR-ADM-06] [FR-ADM-07] [T-07] Validate: a time limit, an error on a line,
   await expect(
     odd.getByText(validation.timedOut(TIME_LIMIT_MS / 1000, [validation.program.starter])),
   ).toBeVisible();
-  await publishHeading(odd).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await checklist(odd).scrollIntoViewIfNeeded();
+  await noAxeViolations(page);
   await shot("admin-validation-time-limit");
 
   // Output with escape sequences is shown without them, and Fill is not offered.
@@ -732,7 +869,7 @@ test("[FR-ADM-06] [FR-ADM-07] [T-07] Validate: a time limit, an error on a line,
     first.getByRole("button", { name: validation.fillLabel(adminGallery.sampleTestName) }),
   ).toHaveCount(0);
   await first.getByRole("heading", { name: validation.solutionHeading }).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-verdict-cleaned");
 
   // An error names its line.
@@ -743,7 +880,7 @@ test("[FR-ADM-06] [FR-ADM-07] [T-07] Validate: a time limit, an error on a line,
   await expect(second.getByText(validation.reason.program_error)).toBeVisible();
   await expect(second.getByText(validation.error(adminGallery.oddErrorMessage, 2))).toBeVisible();
   await second.getByRole("heading", { name: validation.solutionHeading }).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-verdict-error-line");
 
   // Output past the limit is cut, said so, and not fillable.
@@ -761,49 +898,44 @@ test("[FR-ADM-06] [FR-ADM-07] [T-07] Validate: a time limit, an error on a line,
   expect(cut.whole).toBeGreaterThan(cut.shown);
   expect(cut.shown).toBeLessThan(400);
   await third.getByRole("heading", { name: validation.solutionHeading }).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-verdict-truncated");
 });
 
-test("[FR-ADM-06] [FR-ADM-07] Save on a published lesson validates first, and saves nothing when it cannot pass, at 1280 px", async ({
+test("[FR-ADM-06] [FR-ADM-07] Save and publish validates first, and saves nothing when it cannot pass, at 1280 px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-4.3" });
-  const publishHeading = (region: ReturnType<typeof page.getByRole>) =>
-    region.getByRole("heading", { level: 2, name: lessonEditor.publishHeading, exact: true });
-  const save = (region: ReturnType<typeof page.getByRole>) =>
-    region.getByRole("button", { name: lessonEditor.save }).click();
+  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-10.4" });
+  const publish = (region: Locator) =>
+    region.getByRole("button", { name: editorFrame.saveAndPublish }).click();
 
-  // Save on a published lesson validates first; Stop saves nothing.
+  // Save and publish validates first; Stop saves nothing.
   const validating = await openExample(
     page,
     "/dev/admin/validation?example=gallery-lesson-save-validating",
     adminGallery.lessonSaveValidating,
   );
-  await save(validating);
+  await publish(validating);
   await expect(validating.getByText(validation.status.running)).toBeVisible();
   await expect(validating.getByRole("button", { name: validation.stop })).toBeVisible();
-  await publishHeading(validating).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await shot("admin-save-validating");
+  await noAxeViolations(page);
+  await shot("admin-publish-validating");
   await validating.getByRole("button", { name: validation.stop }).click();
-  await expect(validating.getByText(lessonEditor.validateFirst.stopped)).toBeVisible();
-  await validating.getByText(lessonEditor.validateFirst.stopped).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await shot("admin-save-refused-stopped");
+  await expect(validating.getByText(editorFrame.notPublishedStopped)).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-publish-refused-stopped");
 
-  // Python could not start: nothing is saved, and the way out is named.
+  // Python could not start: nothing is saved.
   const noPython = await openExample(
     page,
     "/dev/admin/validation?example=gallery-lesson-save-python-failed",
     adminGallery.lessonSavePythonFailed,
   );
-  await save(noPython);
-  await expect(noPython.getByText(lessonEditor.validateFirst.unavailableStart)).toBeVisible();
-  await noPython.getByText(lessonEditor.validateFirst.unavailableStart).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await shot("admin-save-refused-python");
+  await publish(noPython);
+  await expect(noPython.getByText(editorFrame.notPublishedUnavailable)).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-publish-refused-python");
 
   // Python started but could not run the programs: nothing is saved.
   const cannotRun = await openExample(
@@ -811,74 +943,63 @@ test("[FR-ADM-06] [FR-ADM-07] Save on a published lesson validates first, and sa
     "/dev/admin/validation?example=gallery-lesson-save-python-cannot-run",
     adminGallery.lessonSavePythonCannotRun,
   );
-  await save(cannotRun);
-  await expect(cannotRun.getByText(lessonEditor.validateFirst.unavailable)).toBeVisible();
-  await expect(cannotRun.getByText(validation.unavailable)).toBeVisible();
-  await cannotRun.getByText(lessonEditor.validateFirst.unavailable).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await shot("admin-save-refused-cannot-run");
+  await publish(cannotRun);
+  await expect(cannotRun.getByText(editorFrame.notPublishedUnavailable)).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-publish-refused-cannot-run");
 
-  // A rule failed: nothing is saved, and the checklist says what to fix.
+  // A rule failed: nothing is saved, the failed rule is named, and the checklist says what to fix.
   const ruleFailed = await openExample(
     page,
     "/dev/admin/validation?example=gallery-lesson-save-rule-failed",
     adminGallery.lessonSaveRuleFailed,
   );
-  await save(ruleFailed);
-  await expect(ruleFailed.getByText(lessonEditor.validateFirst.failed)).toBeVisible();
+  await publish(ruleFailed);
+  await expect(ruleFailed.getByText(editorFrame.notPublished)).toBeVisible();
+  await expect(ruleFailed.getByText(editorFrame.seeChecklist)).toBeVisible();
   await expect(ruleFailed.getByText(validation.status.failed(1))).toBeVisible();
-  await ruleFailed.getByText(lessonEditor.validateFirst.failed).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await shot("admin-save-refused-rule");
+  await noAxeViolations(page);
+  await shot("admin-publish-refused-rule");
 });
 
-test("[FR-ADM-09] [FR-ADM-07] the lesson status: Publish after a pass, refused, published, archived, at 1280 px", async ({
+test("[FR-ADM-09] [FR-ADM-07] the lesson status: published with one click, refused, published, archived, at 1280 px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-4.3" });
-  const statusGroup = (region: ReturnType<typeof page.getByRole>) =>
+  const shot = (name: string) => saveScreen(page, name, 1280, { workPackage: "WP-10.4" });
+  const statusGroup = (region: Locator) =>
     region.getByRole("group", { name: lessonStatus.heading });
-  const publish = (region: ReturnType<typeof page.getByRole>) =>
-    region.getByRole("button", { name: lessonStatus.action.published });
 
-  // A draft: Publish waits for a pass, then saves and publishes.
+  // A draft: Save and publish validates, saves and publishes in one press.
   const draft = await openExample(
     page,
     "/dev/admin/lessons?example=gallery-lesson-editor",
     adminGallery.lessonEditor,
   );
-  await expect(draft.getByText(lessonStatus.publishWaits)).toBeVisible();
-  await expect(publish(draft)).toHaveCount(0);
-  await draft.getByRole("button", { name: validation.validate }).click();
-  await expect(draft.getByText(validation.status.passed)).toBeVisible();
-  await statusGroup(draft).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await shot("admin-lesson-publish-ready");
-  await publish(draft).click();
-  // Read out by the live region; the focused status line shows it.
-  await expect(draft.getByText(lessonStatus.changed(lessonStatus.name.published))).toBeAttached();
-  // The published note says the same words, so the check is on what has focus.
-  await expect(draft.locator(":focus")).toContainText(
-    lessonStatus.now(lessonStatus.name.published),
-  );
+  await expect(draft.getByText(editorFrame.notValidated)).toBeVisible();
+  await draft.getByRole("button", { name: editorFrame.saveAndPublish }).click();
+  await expect(draft.getByRole("status").filter({ hasText: editorFrame.published })).toBeVisible();
+  await expect(draft.getByText(lessonEditor.statusNow.published, { exact: true })).toBeVisible();
+  await expect(draft.getByText(editorFrame.validatedAgo(0))).toBeVisible();
+  await noAxeViolations(page);
   await shot("admin-lesson-published-now");
 
-  // The status change is refused: the reason, in the Publish section.
+  // The status change is refused: the reason, in the Status group.
   const refusing = await openExample(
     page,
     "/dev/admin/lessons?example=gallery-lesson-refusing",
     adminGallery.lessonRefusing,
   );
+  await showTab(refusing, editorFrame.settings);
   await refusing.getByRole("button", { name: lessonStatus.action.archived }).click();
   const confirm = page.getByRole("alertdialog", { name: lessonStatus.confirmTitle.archived });
   await expect(confirm.getByText(lessonStatus.confirmBody.archived)).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-lesson-archive-confirm");
   await confirm.getByRole("button", { name: lessonStatus.action.archived }).click();
   await expect(refusing.getByText(lessonStatus.failure.status_not_allowed)).toBeVisible();
   await statusGroup(refusing).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-lesson-status-refused");
 
   // A published lesson: Move back to draft asks and says what learners will see.
@@ -887,25 +1008,35 @@ test("[FR-ADM-09] [FR-ADM-07] the lesson status: Publish after a pass, refused, 
     "/dev/admin/lessons?example=gallery-lesson-published",
     adminGallery.lessonPublished,
   );
+  await showTab(published, editorFrame.settings);
   await published.getByRole("button", { name: lessonStatus.action.draft }).click();
   const unpublish = page.getByRole("alertdialog", { name: lessonStatus.confirmTitle.draft });
   await expect(unpublish.getByText(lessonStatus.confirmBody.draft)).toBeVisible();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-lesson-unpublish-confirm");
   await unpublish.getByRole("button", { name: lessonStatus.cancel }).click();
   await statusGroup(published).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-lesson-published");
 
-  // An archived lesson: only Move back to draft, which asks nothing.
+  // An archived lesson: Save, no Save and publish, and Restore as draft asks first.
   const archived = await openExample(
     page,
     "/dev/admin/lessons?example=gallery-lesson-archived",
     adminGallery.lessonArchived,
   );
-  await expect(archived.getByRole("button", { name: lessonStatus.action.draft })).toBeVisible();
-  await expect(publish(archived)).toHaveCount(0);
+  await expect(
+    archived.getByRole("button", { name: editorFrame.saveArchived, exact: true }),
+  ).toBeVisible();
+  await expect(archived.getByRole("button", { name: editorFrame.saveAndPublish })).toHaveCount(0);
+  await showTab(archived, editorFrame.settings);
+  await archived.getByRole("button", { name: lessonStatus.action.restore }).click();
+  const restore = page.getByRole("alertdialog", { name: lessonStatus.confirmTitle.restore });
+  await expect(restore.getByText(lessonStatus.confirmBody.restore)).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-lesson-restore-confirm");
+  await restore.getByRole("button", { name: lessonStatus.cancel }).click();
   await statusGroup(archived).scrollIntoViewIfNeeded();
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await noAxeViolations(page);
   await shot("admin-lesson-archived");
 });

@@ -49,6 +49,16 @@ const succeed =
     Promise.resolve({ ok: true as const, value });
 const SAVED_AT = "2026-11-21T08:10:00.000000+00:00";
 const SAVED_DRAFT = { updatedAt: SAVED_AT, status: "draft" as const, validated: false };
+/** A save that does what was asked: Save and publish publishes, Save draft keeps a draft. */
+const saveAsAsked = ({ publish }: { publish?: true }) =>
+  Promise.resolve({
+    ok: true as const,
+    value: {
+      updatedAt: SAVED_AT,
+      status: publish === true ? ("published" as const) : ("draft" as const),
+      validated: publish === true,
+    },
+  });
 
 const COURSE_ID = "5eed0000-0000-4000-8000-000000000001";
 
@@ -585,7 +595,7 @@ function LessonStates({ nonce }: { nonce: string }) {
           initialPreview={samplePreview}
           initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
-          save={succeed(SAVED_DRAFT)}
+          save={saveAsAsked}
           setStatus={succeed({ updatedAt: SAVED_AT })}
           renderPreview={succeed(samplePreview)}
           reorder={never}

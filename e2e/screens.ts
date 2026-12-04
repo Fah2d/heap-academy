@@ -65,7 +65,9 @@ export async function saveScreen(
     [...document.body.querySelectorAll("*")].some((node) => {
       if (getComputedStyle(node).position !== "fixed") return false;
       const box = node.getBoundingClientRect();
-      return box.width > 0 && box.height > 0;
+      // A visually hidden live region, such as the one dnd-kit keeps for
+      // drag announcements, is fixed but paints nothing.
+      return box.width > 1 && box.height > 1;
     }),
   );
   const whole = clip === undefined && fullPage && !fixed;

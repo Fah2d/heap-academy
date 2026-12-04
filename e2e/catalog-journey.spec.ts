@@ -186,7 +186,7 @@ async function expectNoindex(page: Page, label: string) {
 /** Moves the course to a status in its editor, as the owner does. */
 async function setCourseStatus(page: Page, to: "published" | "draft") {
   const [row] = sqlRows(`select id from public.courses where slug = '${SLUG}'`);
-  await page.goto(`/admin/courses/${row?.[0] ?? ""}`);
+  await page.goto(`/admin/courses/${row?.[0] ?? ""}?tab=settings`);
   await page.getByRole("button", { name: courseEditor.statusAction[to], exact: true }).click();
   const dialog = page.getByRole("alertdialog");
   if (to === "draft")

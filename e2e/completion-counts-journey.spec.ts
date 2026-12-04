@@ -60,8 +60,8 @@ test("[FR-ADM-13] the course editor shows each lesson's completion count from th
   await signInAsAdmin(page, request, address);
   try {
     const course = sqlRows(`select id from public.courses where slug = '${SLUG}'`)[0]?.[0] ?? "";
-    await page.goto(`/admin/courses/${course}`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(courseEditor.editTitle(TITLE));
+    await page.goto(`/admin/courses/${course}?tab=chapters`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
     const rows = page
       .getByRole("list", { name: courseEditor.chapterLessonsLabel("First steps") })
       .getByRole("listitem");
@@ -70,7 +70,7 @@ test("[FR-ADM-13] the course editor shows each lesson's completion count from th
     await expect(rows.nth(1)).toContainText(courseEditor.completions(1));
     await expect(rows.nth(2)).toContainText(courseEditor.completions(0));
     await noAxeViolations(page);
-    await saveScreen(page, "admin-completion-counts", 1280, { workPackage: "WP-7.5" });
+    await saveScreen(page, "admin-completion-counts", 1280, { workPackage: "WP-10.4" });
 
     // A new completion shows on the next read.
     sql(`insert into public.completions (user_id, lesson_id)

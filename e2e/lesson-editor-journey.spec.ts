@@ -1,12 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MALICIOUS } from "../src/content/markdown/malicious-fixtures";
-import { courseEditor, dashboard, lessonEditor, lessonRows } from "../src/messages/admin";
+import { contentTree, editorFrame, lessonEditor } from "../src/messages/admin";
 import { removeAdmin, signInAsAdmin } from "./admin-helpers";
+import { addChapter, createCourse, openTab, tree } from "./admin-content";
 import { saveScreen } from "./screens";
 import { noAxeViolations } from "./journeys";
 
-// WP-4.2 against the local stack (FR-ADM-04, FR-ADM-10, NFR-SEC-07, T-06): an
-// admin at aal2 adds a lesson to a new chapter, writes its instructions while
+// WP-4.2, redrawn in WP-10.4, against the local stack (FR-ADM-04, FR-ADM-10,
+// NFR-SEC-07, T-06): an admin at aal2 adds a lesson to a new chapter from the
+// content tree, writes its instructions while
 // the preview renders them through the server's renderer, is shown none of
 // the hostile Markdown as markup, types code in the code editor with no
 // policy violation, saves, has a stale save refused, and is asked before
@@ -35,30 +37,31 @@ test("[FR-ADM-04] [FR-ADM-10] [NFR-SEC-07] [T-06] add a lesson, write it with a 
   const dialogs: string[] = [];
   await signInAsAdmin(page, request, address);
 
-  await page.getByRole("link", { name: dashboard.newCourse }).click();
-  await page.getByLabel(courseEditor.titleLabel).fill("Lesson check");
-  await page.getByLabel(courseEditor.slugLabel).fill(`lesson-check-${Date.now()}`);
-  await page.getByLabel(courseEditor.summaryLabel).fill("A course made by the lesson journey.");
-  await page.getByLabel(courseEditor.outcomeLabel(1)).fill("Write a lesson");
-  await page.getByRole("button", { name: courseEditor.create }).click();
-  await page.getByLabel(courseEditor.newChapterTitleLabel).fill("Basics");
-  await page.getByRole("button", { name: courseEditor.addChapter }).click();
+  await createCourse(page, {
+    title: "Lesson check",
+    slug: `lesson-check-${Date.now()}`,
+    summary: "A course made by the lesson journey.",
+    outcome: "Write a lesson",
+  });
+  await addChapter(page, "Lesson check", "Basics");
 
-  // Add lesson opens the new lesson's editor.
-  await page.getByLabel(lessonRows.newLessonTitleLabel("Basics")).fill("Ask, then answer");
-  await page.getByRole("button", { name: lessonRows.addLesson }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    lessonEditor.editTitle("Ask, then answer"),
-  );
-  await expect(page.getByLabel(lessonEditor.slugLabel)).toHaveValue("ask-then-answer");
-  await expect(page.getByText(lessonEditor.previewEmpty)).toBeVisible();
+  // The tree's Lesson adds a draft with the default title and opens its editor.
+  await tree(page)
+    .getByRole("button", { name: contentTree.addLessonLabel("Basics"), exact: true })
+    .click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(contentTree.newLessonTitle);
+  await expect(page.getByText(lessonEditor.previewEmpty).first()).toBeVisible();
+  await openTab(page, editorFrame.settings);
+  await expect(page.getByLabel(lessonEditor.slugLabel, { exact: true })).toHaveValue("new-lesson");
+  await openTab(page, editorFrame.english);
+  await page.getByLabel(lessonEditor.titleLabel, { exact: true }).fill("Ask, then answer");
 
   // Hostile Markdown: the preview shows text, never markup, and nothing runs.
   page.on("dialog", (dialog) => {
     dialogs.push(dialog.message());
     void dialog.dismiss();
   });
-  const instructions = page.getByLabel(lessonEditor.instructionsLabel);
+  const instructions = page.getByLabel(lessonEditor.instructionsLabel, { exact: true });
   const preview = page.getByTestId("instructions-preview");
   for (const [name, markdown] of MALICIOUS) {
     await instructions.fill(`${markdown}\n\nMarker ${name}`);
@@ -85,43 +88,43 @@ test("[FR-ADM-04] [FR-ADM-10] [NFR-SEC-07] [T-06] add a lesson, write it with a 
   await instructions.fill(
     "## Ask, then answer\n\nAsk for a name with `input()`, then greet that person.\n\n```python\nname = input()\n```",
   );
-  // The lesson's own headings sit under the preview's, two levels down.
-  await expect(preview.getByRole("heading", { level: 4 })).toHaveText("Ask, then answer");
+  // The lesson's own headings sit one level under the preview's.
+  await expect(preview.getByRole("heading", { level: 3 })).toHaveText("Ask, then answer");
 
   // The code editor: typed code is kept, and its styles break no policy.
+  await openTab(page, editorFrame.codeAndTests);
   const solution = page.getByRole("textbox", { name: lessonEditor.solutionLabel });
   await solution.click();
   await page.keyboard.type('name = input("Name? ")\nprint(f"Hello, {name}!")');
   await expect(solution).toContainText('print(f"Hello, {name}!")');
-  await page.getByRole("button", { name: lessonEditor.save }).click();
-  await expect(page.getByRole("status").filter({ hasText: lessonEditor.saved })).toBeVisible();
-  await expect(page.getByText(lessonEditor.allSaved)).toBeVisible();
+  await page.getByRole("button", { name: editorFrame.saveDraft }).click();
+  await expect(page.getByRole("status").filter({ hasText: editorFrame.savedDraft })).toBeVisible();
+  await expect(page.getByText(editorFrame.allSaved)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ask, then answer");
   await noAxeViolations(page);
-  await saveScreen(page, "admin-lesson-editor", 1280, { workPackage: "WP-4.2" });
-  // CodeMirror sizes its line numbers once an editor is in view, so a
-  // whole-page capture draws the code editors' gutters collapsed. The Code
-  // section is also saved on its own, in view (WP-9.1 design review, m2).
-  const codeSection = page.getByRole("group", { name: lessonEditor.codeHeading, exact: true });
-  await codeSection.scrollIntoViewIfNeeded();
-  await expect(solution).toContainText('print(f"Hello, {name}!")');
-  await saveScreen(page, "admin-lesson-editor-code", 1280, {
-    workPackage: "WP-9.1",
-    element: codeSection,
-  });
+  await saveScreen(page, "admin-lesson-code", 1280, { workPackage: "WP-10.4" });
+  await openTab(page, editorFrame.english);
+  await noAxeViolations(page);
+  await saveScreen(page, "admin-lesson-english", 1280, { workPackage: "WP-10.4" });
 
   // A second tab saves first; this tab's save is refused with a prompt.
   const other = await browser.newContext({ storageState: await page.context().storageState() });
   const otherPage = await other.newPage();
   await otherPage.goto(page.url());
-  await otherPage.getByLabel(lessonEditor.titleLabel).fill("Saved in the other tab");
-  await otherPage.getByRole("button", { name: lessonEditor.save }).click();
-  await expect(otherPage.getByRole("status").filter({ hasText: lessonEditor.saved })).toBeVisible();
+  await otherPage
+    .getByLabel(lessonEditor.titleLabel, { exact: true })
+    .fill("Saved in the other tab");
+  await otherPage.getByRole("button", { name: editorFrame.saveDraft }).click();
+  await expect(
+    otherPage.getByRole("status").filter({ hasText: editorFrame.savedDraft }),
+  ).toBeVisible();
   await other.close();
-  await page.getByLabel(lessonEditor.titleLabel).fill("Saved in this tab");
-  await page.getByRole("button", { name: lessonEditor.save }).click();
+  await page.getByLabel(lessonEditor.titleLabel, { exact: true }).fill("Saved in this tab");
+  await page.getByRole("button", { name: editorFrame.saveDraft }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(lessonEditor.failure.stale);
-  await expect(page.getByText(lessonEditor.unsaved)).toBeVisible();
-  await saveScreen(page, "admin-lesson-editor-stale", 1280, { workPackage: "WP-4.2" });
+  await expect(page.getByText(editorFrame.unsaved)).toBeVisible();
+  await noAxeViolations(page);
+  await saveScreen(page, "admin-lesson-stale", 1280, { workPackage: "WP-10.4" });
 
   // Leaving with the unsaved change asks first; staying keeps the page.
   page.removeAllListeners("dialog");
@@ -129,11 +132,18 @@ test("[FR-ADM-04] [FR-ADM-10] [NFR-SEC-07] [T-06] add a lesson, write it with a 
     expect(dialog.message()).toBe(lessonEditor.unsavedWarning);
     void dialog.dismiss();
   });
-  await page.getByRole("link", { name: lessonEditor.backToCourse("Lesson check") }).click();
-  await expect(page.getByLabel(lessonEditor.titleLabel)).toHaveValue("Saved in this tab");
+  await page
+    .getByRole("navigation", { name: editorFrame.breadcrumbLabel })
+    .getByRole("link", { name: "Lesson check" })
+    .click();
+  await expect(page.getByLabel(lessonEditor.titleLabel, { exact: true })).toHaveValue(
+    "Saved in this tab",
+  );
   page.once("dialog", (dialog) => void dialog.accept());
   await page.reload();
-  await expect(page.getByLabel(lessonEditor.titleLabel)).toHaveValue("Saved in the other tab");
+  await expect(page.getByLabel(lessonEditor.titleLabel, { exact: true })).toHaveValue(
+    "Saved in the other tab",
+  );
 
   expect(await violations()).toEqual([]);
   removeAdmin(address);
