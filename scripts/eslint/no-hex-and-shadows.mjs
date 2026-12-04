@@ -4,8 +4,8 @@
 //   color is a token, so a second theme stays one file. It reads every string
 //   and template in the file, wherever the value ends up.
 // - `noShadows`: depth comes from surfaces and 1 px borders. No Tailwind
-//   shadow or blur class, and no `boxShadow` or `backdropFilter` in an inline
-//   style. Stylesheets get the same rule from stylelint.
+//   shadow or blur class, and no `boxShadow`, `backdropFilter`, or a
+//   `filter` with `drop-shadow()` in an inline style. Stylesheets get the same rule from stylelint.
 
 /** @typedef {import("estree").Node} Node */
 
@@ -18,8 +18,9 @@ const SHADOW_CLASS =
   /^(?:[^:\s]+:)*!?(?:shadow|drop-shadow|inset-shadow|text-shadow|backdrop-[a-z-]+)(?:-|$)/;
 const SHADOW_STYLE_KEYS = new Set(["boxShadow", "backdropFilter", "WebkitBackdropFilter"]);
 
-/** @param {Node} node */
+/** @param {Node | { type: "JSXText", value: string }} node */
 function stringValue(node) {
+  if (node.type === "JSXText") return node.value;
   if (node.type === "Literal" && typeof node.value === "string") return node.value;
   if (node.type === "TemplateElement") return node.value.cooked ?? node.value.raw;
   return undefined;
@@ -87,6 +88,15 @@ export const noShadows = {
               : undefined;
         if (key !== undefined && SHADOW_STYLE_KEYS.has(key)) {
           context.report({ node, messageId: "shadow", data: { value: key } });
+        }
+        const value = node.value;
+        if (
+          key === "filter" &&
+          value.type === "Literal" &&
+          typeof value.value === "string" &&
+          value.value.includes("drop-shadow")
+        ) {
+          context.report({ node, messageId: "shadow", data: { value: value.value } });
         }
       },
     };

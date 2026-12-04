@@ -7,6 +7,7 @@
 // Usage: node scripts/check-messages.mjs [reference.json translation.json]
 
 import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 /**
  * Every leaf key, as a dotted path. A value that is neither text nor a
@@ -60,4 +61,7 @@ function main() {
   console.log(`check-messages: ${String(leafKeys(read(referencePath)).length)} keys match.`);
 }
 
-if (import.meta.url === `file://${process.argv[1] ?? ""}`) main();
+// As a command, not when a test imports it. `pathToFileURL` encodes the path
+// as `import.meta.url` does, so a path with a space still runs the check.
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main();
