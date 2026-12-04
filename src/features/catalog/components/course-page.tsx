@@ -44,15 +44,16 @@ export function CourseView({ course }: { course: PublishedCourse }) {
     <CatalogPage>
       <CourseProgress lessons={lessons}>
         <header className="flex max-inline-prose flex-col items-start gap-3">
-          {/* me-auto follows each block's own direction, so an English title
-              and summary on an Arabic page start at the left edge. */}
+          {/* The header's width limit has no visible edge, so an English title
+              and summary on an Arabic page stay on the page's start side,
+              beside the action, as items-start places them. */}
           <h1
-            className="me-auto text-xl font-semibold text-balance text-text"
+            className="text-xl font-semibold text-balance text-text"
             {...textLanguage(course.lang, locale)}
           >
             {course.title}
           </h1>
-          <p className="me-auto text-prose text-text" {...textLanguage(course.lang, locale)}>
+          <p className="text-prose text-text" {...textLanguage(course.lang, locale)}>
             {course.summary}
           </p>
           {/* The course's size and the learner's progress read as one block. */}
