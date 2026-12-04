@@ -68,9 +68,9 @@ export function LessonStatusControls({
 
   return (
     <div role="group" aria-labelledby={headingId} className="flex max-w-prose flex-col gap-4">
-      <h3 id={headingId} className="text-base font-medium text-text">
+      <h2 id={headingId} className="text-lg font-semibold text-text">
         {words.heading}
-      </h3>
+      </h2>
       <p ref={statusLine} tabIndex={-1} className="text-base text-text">
         {words.now(words.name[status])} {words.explain[status]}
       </p>

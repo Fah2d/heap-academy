@@ -108,7 +108,7 @@ export function LessonSettings({
 
   const deletable = lesson.status === "draft" && lesson.completions === 0;
   return (
-    <div className="flex max-w-prose flex-col gap-6">
+    <div className="flex max-w-prose flex-col gap-7">
       {failure !== null && (
         <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
           {failure}
@@ -119,9 +119,9 @@ export function LessonSettings({
       </p>
 
       <div role="group" aria-labelledby={ids.place} className="flex flex-col gap-3">
-        <h3 id={ids.place} className="text-base font-medium text-text">
+        <h2 id={ids.place} className="text-lg font-semibold text-text">
           {words.placeHeading}
-        </h3>
+        </h2>
         <p className="text-sm text-text-muted">
           {words.place(lesson.place.index, lesson.place.count)}
         </p>
@@ -136,9 +136,9 @@ export function LessonSettings({
       </div>
 
       <div role="group" aria-labelledby={ids.tools} className="flex flex-col gap-3">
-        <h3 id={ids.tools} className="text-base font-medium text-text">
+        <h2 id={ids.tools} className="text-lg font-semibold text-text">
           {words.toolsHeading}
-        </h3>
+        </h2>
         <p className="text-sm text-text-muted">{words.duplicateExplain}</p>
         <p className="text-sm text-text-muted">{words.exportExplain}</p>
         <div className="flex flex-wrap gap-3">
@@ -177,9 +177,9 @@ export function LessonSettings({
 
       {deletable && (
         <div role="group" aria-labelledby={ids.delete} className="flex flex-col gap-3">
-          <h3 id={ids.delete} className="text-base font-medium text-text">
+          <h2 id={ids.delete} className="text-lg font-semibold text-text">
             {words.deleteHeading}
-          </h3>
+          </h2>
           <p className="text-sm text-text-muted">{words.deleteExplain}</p>
           <div>
             <ConfirmDialog

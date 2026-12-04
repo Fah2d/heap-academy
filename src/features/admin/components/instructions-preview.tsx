@@ -84,7 +84,7 @@ export function InstructionsPreview({
             {words.previewEmpty}
           </p>
         ) : (
-          <LessonContent document={document} topHeadingLevel={4} />
+          <LessonContent document={document} topHeadingLevel={3} />
         )}
       </div>
     </div>

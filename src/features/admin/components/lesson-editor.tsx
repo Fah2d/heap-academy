@@ -876,7 +876,7 @@ export function LessonEditor({
   );
 
   const settings = (
-    <div data-lesson-tab="settings" className="flex flex-col gap-8">
+    <div data-lesson-tab="settings" className="flex flex-col gap-7">
       <div role="group" aria-labelledby={ids.details} className="flex max-w-prose flex-col gap-5">
         <h2 id={ids.details} className="text-lg font-semibold text-text">
           {words.detailsHeading}
