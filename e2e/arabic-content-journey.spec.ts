@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { sql } from "./admin-helpers";
 import { arT, arWords, t, words } from "./messages";
-import { noAxeViolations, READY_MS } from "./journeys";
+import { noAxeViolations, READY_MS, type Target } from "./journeys";
 import { saveScreen } from "./screens";
 import { signInWithCode } from "./sign-in-helpers";
+import { ON_SITE_MS, stackCourse } from "./stack-course";
 
 // WP-10.3 (docs/spec/10-redesign-plan.md section 4.2): content in two
 // languages on the production build, with the seed's sample course. On /ar a
@@ -152,7 +153,11 @@ for (const width of [375, 768, 1280]) {
       page.getByText("دورة نموذجية لقاعدة البيانات المحلية ولبيئة التجربة قبل النشر."),
     ).toBeVisible();
     await noAxeViolations(page);
-    await saveScreen(page, "courses-ar", width, { workPackage: WORK_PACKAGE });
+    // The seed course's card: other journeys add courses to the shared list.
+    await saveScreen(page, "courses-ar", width, {
+      workPackage: WORK_PACKAGE,
+      element: page.getByRole("listitem").filter({ hasText: "دورة نموذجية" }),
+    });
 
     await page.goto(`/ar${COURSE}`);
     await expect(page.getByRole("heading", { level: 1, name: "دورة نموذجية" })).toBeVisible();
@@ -165,6 +170,78 @@ for (const width of [375, 768, 1280]) {
     await saveScreen(page, "course-ar", width, { workPackage: WORK_PACKAGE });
   });
 }
+
+test.describe("a course with no Arabic", () => {
+  const stamp = String(Date.now());
+  const english = stackCourse(
+    `english-only-${stamp}`,
+    `English only ${stamp}`,
+    [{ slug: "only", title: "Say hello" }],
+    "A course written in English only, shown on Arabic pages as it is.",
+  );
+  const [lesson] = english.lessons as [Target];
+
+  test.beforeAll(() => {
+    english.write();
+  });
+
+  test.afterAll(() => {
+    english.remove();
+  });
+
+  for (const width of [375, 768, 1280]) {
+    test(`[NFR-I18N-04] at ${String(width)} px an English course on /ar is marked English and starts at the left edge`, async ({
+      page,
+      request,
+    }) => {
+      test.setTimeout(2 * ON_SITE_MS + 60_000);
+      await english.onSite(request);
+      // Each language has its own cached answers, so the Arabic list may
+      // still lack the course for up to a minute after the English one has it.
+      await expect
+        .poll(
+          async () => {
+            const [list, coursePage] = await Promise.all([
+              request.get("/ar/courses"),
+              request.get(`/ar/courses/${english.slug}`),
+            ]);
+            return [(await list.text()).includes(english.title), coursePage.status()];
+          },
+          { timeout: ON_SITE_MS, intervals: [1_000] },
+        )
+        .toEqual([true, 200]);
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/ar/courses");
+      // Its own card, so other journeys' courses on the shared list do not
+      // change the screen.
+      const card = page.getByRole("listitem").filter({ hasText: english.title });
+      const summary = card.getByText("A course written in English only", { exact: false });
+      await expect(summary).toHaveAttribute("lang", "en");
+      await expect(summary).toHaveAttribute("dir", "ltr");
+      // The English summary's box starts where the card's content starts, on
+      // the left, not after the free space of a right-to-left row.
+      const cardBox = await card.boundingBox();
+      const summaryBox = await summary.boundingBox();
+      const titleBox = await card
+        .getByRole("link", { name: english.title, exact: true })
+        .boundingBox();
+      expect(summaryBox?.x).toBeCloseTo(titleBox?.x ?? Number.NaN, 0);
+      expect((summaryBox?.x ?? 0) - (cardBox?.x ?? 0)).toBeLessThan(40);
+      await noAxeViolations(page);
+      await saveScreen(page, "courses-ar-english-card", width, {
+        workPackage: WORK_PACKAGE,
+        element: card,
+      });
+
+      await page.goto(`/ar/courses/${english.slug}`);
+      const heading = page.getByRole("heading", { level: 1, name: english.title });
+      await expect(heading).toHaveAttribute("lang", "en");
+      await expect(page.getByRole("link", { name: lesson.title })).toBeVisible();
+      await noAxeViolations(page);
+      await saveScreen(page, "course-ar-english", width, { workPackage: WORK_PACKAGE });
+    });
+  }
+});
 
 test("[NFR-I18N-04] the English addresses show the English texts and no notice", async ({
   page,
