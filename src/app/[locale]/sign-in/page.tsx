@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { SignInPage } from "@/features/auth";
-import { signIn } from "@/messages/sign-in";
 
-export const metadata: Metadata = {
-  title: signIn.title,
-  // Sign-in is never a search result (FR-SEO-01).
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("signIn");
+  return {
+    title: t("title"),
+    // Sign-in is never a search result (FR-SEO-01).
+    robots: { index: false, follow: false },
+  };
+}
 
 export default function Page({
   searchParams,

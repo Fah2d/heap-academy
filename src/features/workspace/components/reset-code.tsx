@@ -1,6 +1,6 @@
 "use client";
 
-import { workspace as words } from "@/messages/workspace";
+import { useTranslations } from "next-intl";
 import { Button, Dialog, DialogActions } from "@/ui";
 import { Reset } from "@/ui/icons";
 
@@ -11,21 +11,22 @@ import { Reset } from "@/ui/icons";
  * so focus that returns to it from the dialog stays on the page.
  */
 export function ResetCode({ disabled, onReset }: { disabled: boolean; onReset: () => void }) {
+  const t = useTranslations("workspace");
   return (
     <Dialog
-      title={words.resetTitle}
+      title={t("resetTitle")}
       trigger={
         <Button variant="secondary" icon={<Reset size={16} />} isPending={disabled}>
-          {words.reset}
+          {t("reset")}
         </Button>
       }
     >
       {(close) => (
         <>
-          <p className="text-base text-text">{words.resetBody}</p>
+          <p className="text-base text-text">{t("resetBody")}</p>
           <DialogActions>
             <Button variant="secondary" surface="raised" onPress={close}>
-              {words.cancel}
+              {t("cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -35,7 +36,7 @@ export function ResetCode({ disabled, onReset }: { disabled: boolean; onReset: (
                 close();
               }}
             >
-              {words.resetConfirm}
+              {t("resetConfirm")}
             </Button>
           </DialogActions>
         </>

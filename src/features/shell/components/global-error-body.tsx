@@ -1,5 +1,5 @@
+import { useTranslations } from "next-intl";
 import { pageTitle } from "@/messages/shell";
-import { errorPage } from "@/messages/system";
 import { ErrorView } from "./error-view";
 import { SiteFooter } from "./site-footer";
 
@@ -9,9 +9,10 @@ import { SiteFooter } from "./site-footer";
  * legal links are on this page too (FR-SYS-03).
  */
 export function GlobalErrorBody({ error, retry }: { error: unknown; retry: () => void }) {
+  const t = useTranslations();
   return (
     <>
-      <title>{pageTitle(errorPage.title)}</title>
+      <title>{pageTitle(t("shell.titleTemplate"), t("system.errorPage.title"))}</title>
       <main id="main" className="flex-1">
         <ErrorView error={error} retry={retry} />
       </main>

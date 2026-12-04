@@ -173,7 +173,12 @@ describe("proxy session refresh", () => {
     stubSupabaseEnvironment();
     const fetchSpy = vi.fn<typeof fetch>();
     vi.stubGlobal("fetch", fetchSpy);
-    const response = await run("https://heap.test/courses", { cookie: "theme=dark; other=1" });
+    // A browser always says which language it reads; then no locale cookie is
+    // written either (next-intl writes one only when the two differ).
+    const response = await run("https://heap.test/courses", {
+      cookie: "theme=dark; other=1",
+      "accept-language": "en",
+    });
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(response.headers.get("set-cookie")).toBeNull();
   });
@@ -214,6 +219,7 @@ describe("proxy session refresh", () => {
       new NextRequest("https://heap.test/courses", {
         headers: {
           cookie: `${SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(EXPIRED_SESSION))}`,
+          "accept-language": "en",
         },
       }),
     );
@@ -236,3 +242,71 @@ const EXPIRED_SESSION = {
   refresh_token: "refresh-token",
   user: { id: "00000000-0000-4000-8000-000000000001" },
 };
+
+// Locale routing composed with the proxy (ADR-0035,
+// docs/spec/10-redesign-plan.md section 4.1).
+describe("proxy locale", () => {
+  const rewrite = (response: Response) => response.headers.get("x-middleware-rewrite");
+
+  it("[NFR-I18N-03] [NFR-SEC-02] gives an /ar page both the nonce policy and the Arabic locale", async () => {
+    const response = await run("https://heap.test/ar/courses", { "accept-language": "en" });
+    const policy = response.headers.get("content-security-policy") ?? "";
+    expect(policy).toMatch(/'nonce-[^']+'/);
+    expect(forwarded(response, "content-security-policy")).toBe(policy);
+    expect(forwarded(response, "x-next-intl-locale")).toBe("ar");
+    expect(forwarded(response, "x-request-id")).toBe(response.headers.get("x-request-id"));
+  });
+
+  it("[NFR-I18N-03] serves an English address unchanged, from the English locale segment", async () => {
+    const response = await run("https://heap.test/courses", { "accept-language": "en" });
+    expect(response.status).toBe(200);
+    expect(rewrite(response)).toBe("https://heap.test/en/courses");
+    expect(forwarded(response, "x-next-intl-locale")).toBe("en");
+    expect(forwarded(response, "content-security-policy")).toContain("nonce-");
+  });
+
+  it("[NFR-I18N-03] redirects /en addresses to the unprefixed one and records the choice", async () => {
+    const response = await run("https://heap.test/en/courses?x=1", {
+      "accept-language": "ar",
+      "sec-fetch-dest": "document",
+    });
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("https://heap.test/courses?x=1");
+    expect(response.headers.get("set-cookie")).toContain("NEXT_LOCALE=en");
+    expect(response.headers.get("content-security-policy")).toContain("nonce-");
+  });
+
+  it("[NFR-I18N-03] takes a learner who chose Arabic from an English address to the Arabic one", async () => {
+    const response = await run("https://heap.test/courses", { cookie: "NEXT_LOCALE=ar" });
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("https://heap.test/ar/courses");
+  });
+
+  it("[FR-AUTH-05] makes no call to the auth service for a request that only needs a locale redirect", async () => {
+    stubSupabaseEnvironment();
+    const fetchSpy = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchSpy);
+    const response = await run("https://heap.test/en/courses", {
+      cookie: `${SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(EXPIRED_SESSION))}`,
+    });
+    expect(response.status).toBe(307);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("[NFR-I18N-03] keeps the admin area, route handlers and crawler files out of the locale segment", async () => {
+    for (const path of ["/admin/courses", "/api/health", "/auth/callback", "/robots.txt"]) {
+      const response = await run(`https://heap.test${path}`, { "x-next-intl-locale": "ar" });
+      expect(rewrite(response), path).toBeNull();
+      expect(response.headers.get("location"), path).toBeNull();
+      // A locale the client sent is never passed on.
+      expect(forwarded(response, "x-next-intl-locale"), path).toBeNull();
+    }
+  });
+
+  it("[NFR-SEC-02] [FR-AUTH-06] frames the bot challenge on the Arabic sign-in page too", async () => {
+    const response = await run("https://heap.test/ar/sign-in");
+    expect(response.headers.get("content-security-policy")).toContain(
+      "frame-src https://challenges.cloudflare.com",
+    );
+  });
+});

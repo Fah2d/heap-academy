@@ -1,9 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
-import { type NextRequest, NextResponse } from "next/server";
+import createIntlMiddleware from "next-intl/middleware";
+import { NextRequest, NextResponse } from "next/server";
 import { AUTH_UNAVAILABLE_HEADER, refreshSession } from "@/infrastructure/auth/session-refresh";
 import { parsePublicEnvironment } from "@/infrastructure/env/schema";
 import { AUTH_TIMEOUT_MS, fetchWithin } from "@/infrastructure/http/fetch-within";
-import { createRequestId, REQUEST_ID_HEADER } from "@/infrastructure/http/request-id";
+import {
+  createRequestId,
+  REQUEST_ID_HEADER,
+  type RequestId,
+} from "@/infrastructure/http/request-id";
 import {
   contentSecurityPolicy,
   createNonce,
@@ -13,6 +18,13 @@ import {
 } from "@/infrastructure/http/security-headers";
 import { log } from "@/infrastructure/logging/logger";
 import { logRoute } from "@/infrastructure/logging/route";
+import { isLocalizedPath, pathWithoutLocale, routing } from "@/messages/routing";
+
+const resolveLocale = createIntlMiddleware(routing);
+
+// The header next-intl reads the request's locale from. Only this proxy sets
+// it: a value the client sent never reaches a page outside the locale segment.
+const LOCALE_HEADER = "x-next-intl-locale";
 
 // Runs before every page and route handler (docs/spec/02-architecture.md
 // sections 11.1 and 12). Its only network work is the session refresh, for a
@@ -23,6 +35,14 @@ import { logRoute } from "@/infrastructure/logging/route";
 // reads the nonce from the policy on the request and puts it on its own
 // scripts, which is why the policy is set on the request as well as on the
 // response. The request ID replaces any value the client sent (NFR-OBS-01).
+//
+// Locale (ADR-0035, docs/spec/10-redesign-plan.md section 4.1): for a
+// localized address next-intl decides the locale and either redirects (the
+// /en prefix, or a remembered Arabic choice on an unprefixed address) or
+// rewrites to the locale segment. A redirect is answered straight away with
+// no session work. Otherwise the session is refreshed and next-intl runs again
+// on the request this proxy built, so its rewrite carries the policy, the
+// request ID and the refreshed cookies to the page. It is pure and cheap.
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const started = performance.now();
   const nonce = createNonce();
@@ -31,8 +51,16 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     nonce,
     development: process.env.NODE_ENV === "development",
     secure: request.nextUrl.protocol === "https:",
-    signInPage: request.nextUrl.pathname === SIGN_IN_PATH,
+    signInPage: pathWithoutLocale(request.nextUrl.pathname) === SIGN_IN_PATH,
   });
+  const localized = isLocalizedPath(request.nextUrl.pathname);
+
+  if (localized) {
+    const decision = resolveLocale(request);
+    if (decision.headers.has("location")) {
+      return finish(decision, { request, policy, requestId, started, refresh: undefined });
+    }
+  }
 
   const refresh = await refreshSession(request.cookies.getAll(), {
     createClient: (cookies) => {
@@ -54,19 +82,45 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(REQUEST_ID_HEADER, requestId);
   requestHeaders.set("content-security-policy", policy);
-  // Never the client's value: only this proxy decides it.
+  // Never the client's values: only this proxy decides them. next-intl sets
+  // the locale again below for a localized address.
   requestHeaders.delete(AUTH_UNAVAILABLE_HEADER);
+  requestHeaders.delete(LOCALE_HEADER);
   if (refresh.status === "timed-out" || refresh.status === "failed") {
     requestHeaders.set(AUTH_UNAVAILABLE_HEADER, "1");
   }
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  const response = localized
+    ? resolveLocale(
+        new NextRequest(request.url, { headers: requestHeaders, method: request.method }),
+      )
+    : NextResponse.next({ request: { headers: requestHeaders } });
   for (const { name, value, options } of refresh.cookies) {
     response.cookies.set(name, value, options);
   }
   // The provider asks for `cache-control: private, no-store` with new
   // cookies, so no shared cache keeps one visitor's session.
   for (const [name, value] of Object.entries(refresh.headers)) response.headers.set(name, value);
+  return finish(response, { request, policy, requestId, started, refresh: refresh.status });
+}
+
+/** The headers every answer carries, and the request's log lines. */
+function finish(
+  response: NextResponse,
+  {
+    request,
+    policy,
+    requestId,
+    started,
+    refresh,
+  }: {
+    request: NextRequest;
+    policy: string;
+    requestId: RequestId;
+    started: number;
+    refresh: Awaited<ReturnType<typeof refreshSession>>["status"] | undefined;
+  },
+): NextResponse {
   if (isAdminPath(request.nextUrl.pathname)) {
     response.headers.set("cache-control", "private, no-store");
   }
@@ -76,12 +130,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const route = logRoute(request.method, request.nextUrl.pathname);
   log({ level: "info", requestId, route, outcome: "request" });
-  if (refresh.status !== "no-session" && refresh.status !== "checked") {
+  if (refresh !== undefined && refresh !== "no-session" && refresh !== "checked") {
     log({
       level: "warn",
       requestId,
       route,
-      outcome: `session-refresh:${refresh.status}`,
+      outcome: `session-refresh:${refresh}`,
       durationMs: Math.round(performance.now() - started),
     });
   }

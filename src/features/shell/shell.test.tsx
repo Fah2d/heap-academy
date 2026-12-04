@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render as renderInPage, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { StrictMode } from "react";
+import { type ReactElement, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as Navigation from "next/navigation";
 import { gallery } from "@/messages/gallery";
-import { legal, privacy, terms } from "@/messages/legal";
-import { errorPage, notFound } from "@/messages/system";
-import { pageTitle, shell } from "@/messages/shell";
+import { privacy, terms } from "@/messages/legal";
+import { pageTitle } from "@/messages/shell";
+import { catalogs, MessagesProvider } from "@/messages/testing";
 import type { ErrorReporter } from "@/domain/client-error";
 import { ErrorView, errorReference } from "./components/error-view";
 import { GlobalErrorBody } from "./components/global-error-body";
@@ -20,9 +21,22 @@ import { PrimitiveGallery } from "./components/primitive-gallery";
 import { FOOTER_LINKS, SiteFooter } from "./components/site-footer";
 import { LessonBar, SiteBar, SiteShell } from "./components/site-shell";
 
-// The footer reads the current address to mark its current link.
+const { legal, shell, system } = catalogs.en;
+const { errorPage, notFound } = system;
+
+/** A view inside the messages its components read. */
+function render(ui: ReactElement) {
+  return renderInPage(ui, { wrapper: MessagesProvider });
+}
+
+// The footer reads the current address to mark its current link. The rest of
+// the module stays real: next-intl's navigation is built from it, and its
+// `usePathname` reads this one.
 const navigation = vi.hoisted(() => ({ pathname: "/courses" }));
-vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof Navigation>()),
+  usePathname: () => navigation.pathname,
+}));
 
 beforeEach(() => {
   navigation.pathname = "/courses";
@@ -259,7 +273,10 @@ describe("site footer", () => {
 
   it("[FR-SYS-03] links only to pages that exist under src/app", () => {
     for (const { href } of FOOTER_LINKS) {
-      expect(existsSync(join(process.cwd(), "src", "app", href, "page.tsx")), href).toBe(true);
+      expect(
+        existsSync(join(process.cwd(), "src", "app", "[locale]", href, "page.tsx")),
+        href,
+      ).toBe(true);
     }
   });
 
@@ -330,12 +347,16 @@ describe("legal pages", () => {
 
 describe("page title", () => {
   it("[FR-SYS-01] builds the error pages' title from the one template", () => {
-    expect(pageTitle(errorPage.title)).toBe(`${errorPage.title} | ${shell.productName}`);
+    expect(pageTitle(shell.titleTemplate, errorPage.title)).toBe(
+      `${errorPage.title} | ${shell.productName}`,
+    );
     expect(shell.titleTemplate).toContain("%s");
   });
 
   it("[ADR-0014] keeps a dollar sign in a title as written", () => {
-    expect(pageTitle("Cost: $' and $&")).toBe(`Cost: $' and $& | ${shell.productName}`);
+    expect(pageTitle(shell.titleTemplate, "Cost: $' and $&")).toBe(
+      `Cost: $' and $& | ${shell.productName}`,
+    );
   });
 });
 

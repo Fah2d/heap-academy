@@ -1,5 +1,6 @@
 import type { PublishedCourseSummary } from "@/content";
-import { courseList } from "@/messages/catalog";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedPath } from "@/messages/routing";
 import { Link } from "@/ui";
 import { coursePath } from "../paths";
 import { CourseRowProgress } from "./course-progress";
@@ -21,8 +22,10 @@ export type CourseRowsProps = {
  * one size step below the heading that names the list.
  */
 export function CourseRows({ courses, labelledBy, titleLevel }: CourseRowsProps) {
+  const t = useTranslations("catalog.courseList");
+  const locale = useLocale();
   if (courses.length === 0) {
-    return <p className="max-inline-prose text-base text-text-muted">{courseList.empty}</p>;
+    return <p className="max-inline-prose text-base text-text-muted">{t("empty")}</p>;
   }
   const Title = titleLevel === 2 ? "h2" : "h3";
   return (
@@ -33,7 +36,7 @@ export function CourseRows({ courses, labelledBy, titleLevel }: CourseRowsProps)
           className="flex flex-col gap-2 rounded-panel border border-border bg-surface p-4 md:p-5"
         >
           <Title className={titleLevel === 2 ? "text-lg" : "text-base"}>
-            <Link href={coursePath(course.slug)} variant="heading">
+            <Link href={localizedPath(locale, coursePath(course.slug))} variant="heading">
               {course.title}
             </Link>
           </Title>

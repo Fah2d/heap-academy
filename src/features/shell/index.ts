@@ -6,6 +6,7 @@ export { reportClientError } from "./client/report-client-error";
 export { BrowserErrorTrigger } from "./components/browser-error-trigger";
 export { ErrorView, errorReference } from "./components/error-view";
 export { GlobalErrorBody } from "./components/global-error-body";
+export { LanguageSwitchLink } from "./components/language-switch-link";
 export { LegalPage } from "./components/legal-page";
 export { NotFoundView } from "./components/not-found-view";
 export { PrimitiveGallery } from "./components/primitive-gallery";

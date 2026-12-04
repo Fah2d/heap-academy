@@ -65,6 +65,12 @@ describe("safeReturnPath", () => {
     expect(safeReturnPath("/sign-in-help")).toBe("/sign-in-help");
   });
 
+  it("[FR-AUTH-04] never sends the learner back into sign-in in another language, and keeps an Arabic page", () => {
+    expect(safeReturnPath("/ar/sign-in")).toBe("/courses");
+    expect(safeReturnPath("/en/sign-in?x=1")).toBe("/courses");
+    expect(safeReturnPath("/ar/courses/basics")).toBe("/ar/courses/basics");
+  });
+
   it("[FR-AUTH-04] resolves dot segments before it decides", () => {
     expect(safeReturnPath("/courses/../profile")).toBe("/profile");
     expect(safeReturnPath("/courses/../sign-in")).toBe("/courses");

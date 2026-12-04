@@ -12,6 +12,11 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({ connection: () => Promise.resolve() }));
 // The shell's fonts are built by Next.js; the not-found page imports them.
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", variable: "" }) }));
+// The English words, as next-intl's server functions give them on an English page.
+vi.mock("next-intl/server", async () => {
+  const { serverMessages } = await import("@/messages/testing");
+  return serverMessages();
+});
 
 const state = vi.hoisted(() => ({
   decision: "allow" as "not_found" | "setup" | "verify" | "allow",
@@ -116,7 +121,12 @@ function pageFiles(directory: string): Map<string, string> {
     if (entry.isDirectory()) {
       for (const [route, file] of pageFiles(path)) pages.set(route, file);
     } else if (isPageFile(entry.name)) {
-      const folder = relative(APP, directory);
+      // The locale segment is not part of the address: English pages are
+      // served unprefixed, and the same page answers under /ar (ADR-0035).
+      const folder = relative(APP, directory)
+        .split(sep)
+        .filter((part) => part !== "[locale]")
+        .join(sep);
       pages.set(folder === "" ? "/" : `/${folder.split(sep).join("/")}`, relative(APP, path));
     }
   }
@@ -133,14 +143,14 @@ type PageModule = {
 // One fixed import per page, because the import rule refuses a computed one.
 // A new page without a line here fails the test below.
 const LOADERS: Record<string, () => Promise<unknown>> = {
-  "/": () => import("./page"),
-  "/courses": () => import("./courses/page"),
-  "/courses/[course]": () => import("./courses/[course]/page"),
-  "/learn/[course]/[lesson]": () => import("./learn/[course]/[lesson]/page"),
-  "/privacy": () => import("./privacy/page"),
-  "/terms": () => import("./terms/page"),
-  "/sign-in": () => import("./sign-in/page"),
-  "/profile": () => import("./profile/page"),
+  "/": () => import("./[locale]/page"),
+  "/courses": () => import("./[locale]/courses/page"),
+  "/courses/[course]": () => import("./[locale]/courses/[course]/page"),
+  "/learn/[course]/[lesson]": () => import("./[locale]/learn/[course]/[lesson]/page"),
+  "/privacy": () => import("./[locale]/privacy/page"),
+  "/terms": () => import("./[locale]/terms/page"),
+  "/sign-in": () => import("./[locale]/sign-in/page"),
+  "/profile": () => import("./[locale]/profile/page"),
   "/admin": () => import("./admin/page"),
   "/admin/courses/new": () => import("./admin/courses/new/page"),
   "/admin/courses/[id]": () => import("./admin/courses/[id]/page"),
@@ -213,6 +223,8 @@ describe("[FR-SEO-01] which pages are indexed", () => {
 
   it("the not-found page asks not to be indexed", async () => {
     const page = (await import("./not-found")) as PageModule;
-    expect(isIndexed(page.metadata ?? {})).toBe(false);
+    const metadata = await page.generateMetadata?.({ params: Promise.resolve({}) });
+    expect(metadata).toBeDefined();
+    expect(isIndexed(metadata ?? {})).toBe(false);
   });
 });

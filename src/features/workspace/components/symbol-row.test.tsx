@@ -1,16 +1,23 @@
 // @vitest-environment jsdom
 import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render as renderBare, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { symbolRow as words } from "@/messages/workspace";
+import { catalogs, MessagesProvider } from "@/messages/testing";
+import { SYMBOL_KEYS } from "@/messages/workspace";
 import { CodeEditor } from "./code-editor";
 import { SymbolRow } from "./symbol-row";
 
 // FR-WSP-21: the phone's symbol row offers the symbols of section 6.8 in
 // order, and each key inserts at the editor's cursor. The workspace shows the
 // row in the Code view below 768 px only (workspace.test.tsx).
+
+const words = catalogs.en.workspace.symbolRow;
+
+/** Renders under the English catalog, as the app does. */
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: MessagesProvider });
 
 afterEach(cleanup);
 
@@ -33,7 +40,7 @@ describe("[FR-WSP-21] the symbol row", () => {
     ]);
     // Each key is named; the Tab key's name holds the word on its face.
     expect(keys.map((key) => key.getAttribute("aria-label"))).toEqual(
-      words.keys.map((key) => key.name),
+      SYMBOL_KEYS.map((key) => words.names[key.name]),
     );
     expect(keys[0]?.getAttribute("aria-label")).toBe("Tab");
   });

@@ -46,7 +46,7 @@ const NON_TEXT = 3;
 
 const surfaces = ["--bg", "--bg-deep", "--surface", "--surface-2", "--surface-3"];
 
-// Every text color on every surface it can sit on (DESIGN.md section 4.2).
+// Every text color on every surface it can sit on (DESIGN.md section 4.3).
 // --text-ghost is decorative only and is never text under 24 px, so it has no
 // text pair.
 const textPairs: Array<[string, string]> = [
@@ -64,7 +64,7 @@ const textPairs: Array<[string, string]> = [
   ["--accent-fg", "--accent"],
   ["--accent-fg", "--accent-hover"],
   ["--accent-fg", "--accent-press"],
-  // Syntax colors on the editor and on a selection inside it (section 4.3).
+  // Syntax colors on the editor and on a selection inside it (DESIGN.md section 4.4).
   ...[
     "--code-text",
     "--code-keyword",

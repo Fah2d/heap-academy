@@ -1,7 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
-import { workspace as words } from "@/messages/workspace";
+import { useTranslations } from "next-intl";
 import type { InputRequest } from "@/runtime/controller";
 import { OUTPUT_LIMIT, STDIN_LINE_LENGTH_LIMIT } from "@/runtime/protocol";
 import { Button, TextArea } from "@/ui";
@@ -57,6 +57,7 @@ export function ConsolePanel({
   answered: () => boolean;
   setAnswered: (sent: boolean) => void;
 }) {
+  const t = useTranslations("workspace");
   const result = view.result;
   useEffect(() => {
     if (result !== undefined) setAnswered(false);
@@ -77,8 +78,8 @@ export function ConsolePanel({
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       {showBatch && (
         <TextArea
-          label={words.batchLabel}
-          description={words.batchHint}
+          label={t("batchLabel")}
+          description={t("batchHint")}
           value={batchInput}
           onChange={onBatchInput}
           rows={3}
@@ -92,11 +93,11 @@ export function ConsolePanel({
         <div
           tabIndex={0}
           role="region"
-          aria-label={words.consoleLabel}
+          aria-label={t("consoleLabel")}
           className="min-h-(--workspace-console-min) max-md:max-h-(--workspace-console-max) flex-1 overflow-auto rounded-panel border border-border bg-surface p-3 focus-visible:-outline-offset-2"
         >
           {empty ? (
-            <p className="text-base text-text-muted">{words.consoleEmpty}</p>
+            <p className="text-base text-text-muted">{t("consoleEmpty")}</p>
           ) : (
             <pre
               data-testid="console-output"
@@ -109,7 +110,7 @@ export function ConsolePanel({
                     data-stream="stderr"
                     className="block border-s-2 border-danger ps-2 text-danger"
                   >
-                    <span className="text-text-muted">{words.errorOutput}: </span>
+                    <span className="text-text-muted">{t("errorOutput")}: </span>
                     {chunk.text}
                   </span>
                 ) : (
@@ -138,7 +139,9 @@ export function ConsolePanel({
             />
           )}
           {result?.truncated === true && (
-            <p className="mbs-2 text-base text-text-muted">{words.truncated(OUTPUT_LIMIT)}</p>
+            <p className="mbs-2 text-base text-text-muted">
+              {t("truncated", { limit: OUTPUT_LIMIT })}
+            </p>
           )}
         </div>
       )}
@@ -160,6 +163,7 @@ function InputLine({
   /** Whether this run's last answer was sent from an input line. */
   afterAnswer: () => boolean;
 }) {
+  const t = useTranslations("workspace");
   const [answer, setAnswer] = useState("");
   const [refused, setRefused] = useState(false);
   const field = useRef<HTMLInputElement>(null);
@@ -187,7 +191,7 @@ function InputLine({
       }}
     >
       <label htmlFor={id} className="font-mono text-code whitespace-pre-wrap text-text">
-        {prompt ?? <span className="font-sans text-base text-text-muted">{words.answerLabel}</span>}
+        {prompt ?? <span className="font-sans text-base text-text-muted">{t("answerLabel")}</span>}
       </label>
       <input
         ref={field}
@@ -205,14 +209,14 @@ function InputLine({
         }}
       />
       <Button variant="secondary" type="submit">
-        {words.send}
+        {t("send")}
       </Button>
       <Button variant="secondary" onPress={endInput}>
-        {words.endInput}
+        {t("endInput")}
       </Button>
       {refused && (
         <p id={`${id}-refused`} className="w-full text-base text-danger">
-          {words.answerRefused(STDIN_LINE_LENGTH_LIMIT)}
+          {t("answerRefused", { limit: STDIN_LINE_LENGTH_LIMIT })}
         </p>
       )}
     </form>

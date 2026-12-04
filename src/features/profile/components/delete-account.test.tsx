@@ -2,8 +2,10 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { profile as words } from "@/messages/profile";
+import { catalogs, MessagesProvider } from "@/messages/testing";
 import { DeleteAccount, type DeleteAccountActions } from "./delete-account";
+
+const words = catalogs.en.profile;
 
 const mocks = vi.hoisted(() => ({ clear: vi.fn(async () => {}) }));
 vi.mock("@/features/progress", () => ({ deviceProgress: () => ({ clear: mocks.clear }) }));
@@ -20,7 +22,7 @@ async function open(over: Partial<DeleteAccountActions> = {}) {
   const spies = defaults();
   const actions = { ...spies, ...over };
   const user = userEvent.setup();
-  render(<DeleteAccount {...actions} />);
+  render(<DeleteAccount {...actions} />, { wrapper: MessagesProvider });
   await user.click(screen.getByRole("button", { name: words.deleteAccount }));
   const type = async (text: string) => {
     await user.type(screen.getByRole("textbox", { name: words.confirmLabel }), text);

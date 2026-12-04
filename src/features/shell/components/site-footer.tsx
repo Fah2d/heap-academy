@@ -1,13 +1,14 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { shell } from "@/messages/shell";
+import { useLocale, useTranslations } from "next-intl";
+import { usePathname } from "@/messages/navigation";
+import { localizedPath } from "@/messages/routing";
 import { Link } from "@/ui";
 
-/** The footer's destinations, in the order they are shown. */
+/** The footer's destinations, in the order they are shown, with their catalog keys. */
 export const FOOTER_LINKS = [
-  { href: "/privacy", label: shell.footer.privacy },
-  { href: "/terms", label: shell.footer.terms },
+  { href: "/privacy", label: "privacy" },
+  { href: "/terms", label: "terms" },
 ] as const;
 
 /**
@@ -23,14 +24,17 @@ export const FOOTER_LINKS = [
  * does (WP-9.1 design review, m1).
  */
 export function SiteFooter() {
+  const t = useTranslations("shell.footer");
+  const locale = useLocale();
+  // The page's path without the locale, so /ar/privacy marks Privacy too.
   const pathname = usePathname();
   return (
     <footer className="border-bs border-border">
       <ul className="mx-auto flex max-inline-page flex-wrap items-center gap-x-5 px-gutter py-3 md:[body:has([data-lesson-bar])_&]:max-inline-none md:[body:has([data-workspace])_&]:py-0">
         {FOOTER_LINKS.map(({ href, label }) => (
           <li key={href}>
-            <Link href={href} variant="nav" current={pathname === href}>
-              {label}
+            <Link href={localizedPath(locale, href)} variant="nav" current={pathname === href}>
+              {t(label)}
             </Link>
           </li>
         ))}

@@ -1,7 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { catalogCommon } from "@/messages/catalog";
+import { useLocale, useTranslations } from "next-intl";
+import { usePathname } from "@/messages/navigation";
+import { localizedPath } from "@/messages/routing";
 import { Link } from "@/ui";
 import { COURSES_PATH } from "../paths";
 
@@ -11,10 +12,12 @@ import { COURSES_PATH } from "../paths";
  * course page would name the wrong page.
  */
 export function CoursesNavLink() {
+  const t = useTranslations("catalog.common");
+  const locale = useLocale();
   const current = usePathname() === COURSES_PATH;
   return (
-    <Link href={COURSES_PATH} variant="nav" current={current}>
-      {catalogCommon.coursesLink}
+    <Link href={localizedPath(locale, COURSES_PATH)} variant="nav" current={current}>
+      {t("coursesLink")}
     </Link>
   );
 }

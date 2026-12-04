@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
-import { catalogCommon } from "@/messages/catalog";
-import { profile as words } from "@/messages/profile";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedPath } from "@/messages/routing";
 import { Link } from "@/ui";
 import type { CourseProgressRow, ProfileSummary } from "../server/profile";
 import { DisplayName } from "./display-name";
@@ -22,10 +22,13 @@ export function ProfileView({
   deleteAccount?: ReactNode;
   updateProfile: ComponentProps<typeof DisplayName>["updateProfile"];
 }) {
+  const t = useTranslations("profile");
+  const tc = useTranslations("catalog.common");
+  const locale = useLocale();
   const numbers = [
-    [words.xp, words.xpValue(summary.xp)],
-    [words.currentStreak, words.days(summary.currentStreak)],
-    [words.longestStreak, words.days(summary.longestStreak)],
+    [t("xp"), t("xpValue", { xp: summary.xp })],
+    [t("currentStreak"), t("days", { count: summary.currentStreak })],
+    [t("longestStreak"), t("days", { count: summary.longestStreak })],
   ] as const;
   return (
     // Sections are spaced as on the catalog's pages (RHYTHM 1: screens of a
@@ -33,7 +36,7 @@ export function ProfileView({
     <div className="mx-auto flex max-inline-page flex-col gap-7 px-gutter py-7">
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold text-text">{words.heading}</h1>
+          <h1 className="text-xl font-semibold text-text">{t("heading")}</h1>
           <DisplayName name={summary.displayName} updateProfile={updateProfile} />
         </div>
         {/* DESIGN.md: XP and streak numerals at --text-2xl, tabular. Below
@@ -50,23 +53,23 @@ export function ProfileView({
       </div>
       {summary.lessons === 0 && (
         <div className="flex flex-col items-start gap-2">
-          <p className="max-inline-prose text-base text-text">{words.empty}</p>
-          <Link href="/courses" variant="standalone">
-            {words.coursesLink}
+          <p className="max-inline-prose text-base text-text">{t("empty")}</p>
+          <Link href={localizedPath(locale, "/courses")} variant="standalone">
+            {t("coursesLink")}
           </Link>
         </div>
       )}
       {courses.length > 0 && (
         <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold text-text">{words.coursesHeading}</h2>
+          <h2 className="text-lg font-semibold text-text">{t("coursesHeading")}</h2>
           <ul className="flex flex-col gap-3">
             {courses.map((course) => (
               <li key={course.slug} className="flex flex-col items-start gap-1">
-                <Link href={coursePath(course.slug)} variant="standalone">
+                <Link href={localizedPath(locale, coursePath(course.slug))} variant="standalone">
                   {course.title}
                 </Link>
                 <p className="text-xs text-text-muted tabular-nums">
-                  {catalogCommon.progress(course.completed, course.total)}
+                  {tc("progress", { completed: course.completed, total: course.total })}
                 </p>
               </li>
             ))}
@@ -74,7 +77,7 @@ export function ProfileView({
         </section>
       )}
       <section className="flex flex-col items-start gap-4">
-        <h2 className="text-lg font-semibold text-text">{words.accountHeading}</h2>
+        <h2 className="text-lg font-semibold text-text">{t("accountHeading")}</h2>
         {signOut}
         {deleteAccount}
       </section>

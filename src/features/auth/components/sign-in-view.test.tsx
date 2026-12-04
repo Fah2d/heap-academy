@@ -3,9 +3,12 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { signIn as words } from "@/messages/sign-in";
+import { catalogs, MessagesProvider, translator } from "@/messages/testing";
 import type { BotChallengeProps } from "./bot-challenge";
 import { RESEND_SECONDS, type SignInActions, SignInView } from "./sign-in-view";
+
+const words = catalogs.en.signIn;
+const t = translator();
 
 afterEach(() => {
   cleanup();
@@ -66,6 +69,7 @@ function view(
       Challenge={PassingChallenge}
       {...props}
     />,
+    { wrapper: MessagesProvider },
   );
   return { navigate, actions: given };
 }
@@ -135,7 +139,9 @@ describe("sign-in view", () => {
       email: "ada@example.test",
       challengeToken: expect.stringMatching(/^token-0-/),
     });
-    expect(await screen.findByText(words.codeSentTo("ada@example.test"))).toBeTruthy();
+    expect(
+      await screen.findByText(t("signIn.codeSentTo", { email: "ada@example.test" })),
+    ).toBeTruthy();
     const field = screen.getByRole("textbox", { name: words.codeLabel });
     expect(document.activeElement).toBe(field);
     expect(field.getAttribute("autocomplete")).toBe("one-time-code");
@@ -247,12 +253,12 @@ describe("sign-in view", () => {
     await user.click(screen.getByRole("button", { name: words.sendCode }));
     const resend = await screen.findByRole("button", { name: words.resend });
     expect(resend.hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText(words.resendWait(RESEND_SECONDS))).toBeTruthy();
+    expect(screen.getByText(t("signIn.resendWait", { seconds: RESEND_SECONDS }))).toBeTruthy();
     // One second at a time: each tick renders, and the render sets the next timer.
     for (let second = 0; second < RESEND_SECONDS; second += 1) {
       await act(() => vi.advanceTimersByTimeAsync(1000));
     }
-    expect(screen.queryByText(words.resendWait(1))).toBeNull();
+    expect(screen.queryByText(t("signIn.resendWait", { seconds: 1 }))).toBeNull();
     expect(screen.getByRole("button", { name: words.resend }).hasAttribute("disabled")).toBe(false);
     await user.click(screen.getByRole("button", { name: words.resend }));
     expect(given.requestEmailCode).toHaveBeenCalledTimes(2);
@@ -309,7 +315,9 @@ describe("sign-in view", () => {
     await act(async () => {
       answer({ ok: true, value: null });
     });
-    expect(await screen.findByText(words.codeSentTo("ada@example.test"))).toBeTruthy();
+    expect(
+      await screen.findByText(t("signIn.codeSentTo", { email: "ada@example.test" })),
+    ).toBeTruthy();
   });
 
   it("[FR-AUTH-02] says it is checking the code, and holds the button, until the server answers", async () => {

@@ -1,19 +1,26 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { deviceProgress } from "@/features/progress";
+import { localizedPath, pathWithoutLocale } from "@/messages/routing";
 import { Button, Link } from "@/ui";
 
 const SIGN_IN = "/sign-in";
 
-/** The sign-in page, carrying the page the visitor is on so sign-in returns there (FR-AUTH-04). */
+/**
+ * The sign-in page in the page's language, carrying the page the visitor is on
+ * (with its locale prefix) so sign-in returns there (FR-AUTH-04).
+ */
 export function useSignInHref(): { href: string; current: boolean } {
+  const locale = useLocale();
   const pathname = usePathname();
   const query = useSearchParams().toString();
-  const current = pathname === SIGN_IN;
+  const current = pathWithoutLocale(pathname) === SIGN_IN;
+  const signIn = localizedPath(locale, SIGN_IN);
   const returnTo = query === "" ? pathname : `${pathname}?${query}`;
-  return { href: current ? SIGN_IN : `${SIGN_IN}?${new URLSearchParams({ returnTo })}`, current };
+  return { href: current ? signIn : `${signIn}?${new URLSearchParams({ returnTo })}`, current };
 }
 
 /**

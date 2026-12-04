@@ -1,6 +1,6 @@
+import { useLocale, useTranslations } from "next-intl";
 import type { LegalBlock, LegalDocument } from "@/messages/legal";
-import { legal } from "@/messages/legal";
-import { Link } from "@/ui";
+import { Link, Notice } from "@/ui";
 
 function Block({ block }: { block: LegalBlock }) {
   switch (block.kind) {
@@ -34,14 +34,31 @@ function Block({ block }: { block: LegalBlock }) {
  * no accessible name, so they are not landmarks; the headings give the
  * structure.
  */
+//
+// The text exists in English only. An Arabic page says so in one line and
+// sets the English text left to right, with its language, until the owner
+// supplies an Arabic text (docs/spec/10-redesign-plan.md section 3).
 export function LegalPage({ content }: { content: LegalDocument }) {
+  const t = useTranslations("legal");
+  const english = useLocale() === "en";
   return (
-    <div className="mx-auto max-inline-page px-gutter py-7">
-      <article className="flex max-inline-prose flex-col gap-6 text-base text-text">
+    <div className="mx-auto flex max-inline-page flex-col gap-5 px-gutter py-7">
+      {!english && (
+        <div className="max-inline-legal">
+          <Notice kind="information" kindLabel={t("noteLabel")}>
+            {t("englishOnly")}
+          </Notice>
+        </div>
+      )}
+      <article
+        lang={english ? undefined : "en"}
+        dir={english ? undefined : "ltr"}
+        className="flex max-inline-legal flex-col gap-6 text-base text-text"
+      >
         <div className="flex flex-col gap-3">
           <h1 className="text-xl font-semibold text-balance">{content.title}</h1>
           <p className="text-xs text-text-muted">
-            {legal.updatedLabel} <time dateTime={content.updated.iso}>{content.updated.text}</time>
+            {t("updatedLabel")} <time dateTime={content.updated.iso}>{content.updated.text}</time>
           </p>
           <p>{content.intro}</p>
         </div>

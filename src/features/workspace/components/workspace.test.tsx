@@ -1,16 +1,32 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as renderBare,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createTranslator } from "next-intl";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LessonId } from "@/domain/ids";
 import { EXAMPLE_LESSON } from "@/grader/example-lesson";
-import { goToLine, symbolRow, workspace as words } from "@/messages/workspace";
+import { catalogs, MessagesProvider } from "@/messages/testing";
 import type { RunId } from "@/runtime/protocol";
 import { SOURCE_LIMIT } from "@/runtime/protocol";
 import type { WorkspaceEvent, WorkspaceState } from "@/runtime/workspace-chart";
 import { NARROW_QUERY } from "../client/phone-layout";
 import { INITIAL_VIEW, type RuntimeView } from "../client/runtime-view";
 import { runAnnouncement } from "../client/workspace-view";
+
+const words = catalogs.en.workspace;
+const t = createTranslator({ locale: "en", messages: catalogs.en, namespace: "workspace" });
+
+/** Renders under the English catalog, as the app does. */
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: MessagesProvider });
 
 // The workspace's own rules, with the runtime, the editor and the device
 // store replaced: the shortcuts and their labels (FR-WSP-12), what the live
@@ -182,7 +198,9 @@ describe("[FR-WSP-12] shortcuts", () => {
     show();
     expect(button(words.run).getAttribute("aria-keyshortcuts")).toBe("Control+Enter");
     expect(button(words.check).getAttribute("aria-keyshortcuts")).toBe("Control+Shift+Enter");
-    expect(within(button(words.run)).getByText(words.shortcut(false, false))).toBeTruthy();
+    expect(
+      within(button(words.run)).getByText(t("shortcut", { keys: "other", shift: "no" })),
+    ).toBeTruthy();
   });
 
   it("Ctrl Enter runs, Ctrl Shift Enter checks, and a held key presses nothing more", () => {
@@ -216,7 +234,7 @@ describe("[NFR-A11Y-04] the live region", () => {
       ended: "run",
     };
     rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
-    expect(region()?.textContent).toBe(runAnnouncement(result, 1));
+    expect(region()?.textContent).toBe(runAnnouncement(t, result, 1));
 
     runtime.view = {
       ...runtime.view,
@@ -224,7 +242,7 @@ describe("[NFR-A11Y-04] the live region", () => {
       ended: "check",
     };
     rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
-    expect(region()?.textContent).toBe(words.summary(1, 2));
+    expect(region()?.textContent).toBe(t("summary", { passed: 1, total: 2 }));
   });
 });
 
@@ -255,9 +273,9 @@ describe("[FR-WSP-04] a program the worker would refuse", () => {
     fireEvent.change(editor(), { target: { value: "#".repeat(SOURCE_LIMIT + 1) } });
     await userEvent.click(button(words.run));
     expect(runtime.dispatch.mock.calls.map(([event]) => event.type)).toEqual(["CODE_EDITED"]);
-    expect(await screen.findByText(words.tooLarge("source", SOURCE_LIMIT))).toBeTruthy();
+    expect(await screen.findByText(t("tooLarge.source", { limit: SOURCE_LIMIT }))).toBeTruthy();
     fireEvent.change(editor(), { target: { value: "print()" } });
-    expect(screen.queryByText(words.tooLarge("source", SOURCE_LIMIT))).toBeNull();
+    expect(screen.queryByText(t("tooLarge.source", { limit: SOURCE_LIMIT }))).toBeNull();
   });
 });
 
@@ -315,20 +333,20 @@ describe("[FR-WSP-13] below 768 px", () => {
   it("[FR-WSP-21] shows the symbol row in the Code view only, and its keys reach the editor", async () => {
     narrow = true;
     show();
-    expect(screen.queryByRole("group", { name: symbolRow.label })).toBeNull();
+    expect(screen.queryByRole("group", { name: words.symbolRow.label })).toBeNull();
     await userEvent.click(tab(words.viewCode));
-    const row = screen.getByRole("group", { name: symbolRow.label });
+    const row = screen.getByRole("group", { name: words.symbolRow.label });
     await userEvent.click(within(row).getByRole("button", { name: "Colon" }));
     expect(inserted.last).toEqual({ text: ":", request: 1 });
     await userEvent.click(within(row).getByRole("button", { name: "Tab" }));
     expect(inserted.last).toEqual({ text: { indent: true }, request: 2 });
     await userEvent.click(tab(words.viewOutput));
-    expect(screen.queryByRole("group", { name: symbolRow.label })).toBeNull();
+    expect(screen.queryByRole("group", { name: words.symbolRow.label })).toBeNull();
   });
 
   it("[FR-WSP-21] shows no symbol row at 768 px and wider", () => {
     show();
-    expect(screen.queryByRole("group", { name: symbolRow.label })).toBeNull();
+    expect(screen.queryByRole("group", { name: words.symbolRow.label })).toBeNull();
   });
   // A view that is not selected stays in the page, hidden and inert.
   const shown = (element: Element) => element.closest("[inert]") === null;
@@ -421,7 +439,7 @@ describe("[FR-WSP-13] below 768 px", () => {
     };
     show();
     await userEvent.click(tab(words.viewOutput));
-    await userEvent.click(screen.getByRole("button", { name: goToLine(2) }));
+    await userEvent.click(screen.getByRole("button", { name: t("goToLine", { line: 2 }) }));
     expect(tab(words.viewCode).getAttribute("aria-selected")).toBe("true");
     expect(shown(hiddenEditor())).toBe(true);
   });
@@ -479,7 +497,7 @@ describe("[FR-WSP-13] below 768 px", () => {
     rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
     const region = screen
       .getAllByRole("status")
-      .find((element) => element.textContent === runAnnouncement(result, 0));
+      .find((element) => element.textContent === runAnnouncement(t, result, 0));
     expect(region).toBeDefined();
     expect(region?.closest("[inert], [hidden]")).toBeNull();
   });
@@ -537,12 +555,14 @@ describe("[FR-WSP-06] [FR-PRG-01] [NFR-REL-01] the completion moment", () => {
       code: 'print("mine")',
     });
     await waitFor(() => {
-      expect(line()).toBe(words.completeFirst(10));
+      expect(line()).toBe(t("completeFirst", { xp: 10 }));
     });
     // Two regions: the summary is not said again when the completion arrives.
-    expect(regions()).toContain(words.summary(2, 2));
-    expect(regions()).not.toContain(`${words.summary(2, 2)}. ${words.completeFirst(10)}`);
-    expect(completionRegion()).toBe(words.completeFirst(10));
+    expect(regions()).toContain(t("summary", { passed: 2, total: 2 }));
+    expect(regions()).not.toContain(
+      `${t("summary", { passed: 2, total: 2 })}. ${t("completeFirst", { xp: 10 })}`,
+    );
+    expect(completionRegion()).toBe(t("completeFirst", { xp: 10 }));
   });
 
   it("keeps the code the check started with, not the code typed since", async () => {
@@ -573,7 +593,7 @@ describe("[FR-WSP-06] [FR-PRG-01] [NFR-REL-01] the completion moment", () => {
     });
     again("check", rerender);
     await waitFor(() => {
-      expect(line()).toBe(words.completeFirst(10));
+      expect(line()).toBe(t("completeFirst", { xp: 10 }));
     });
     expect(progress.record).toHaveBeenCalledOnce();
   });
@@ -596,7 +616,7 @@ describe("[FR-WSP-06] [FR-PRG-01] [NFR-REL-01] the completion moment", () => {
     await waitFor(() => {
       expect(line()).toBe(words.completeAgain);
     });
-    expect(screen.queryAllByText(words.completeFirst(10))).toEqual([]);
+    expect(screen.queryAllByText(t("completeFirst", { xp: 10 }))).toEqual([]);
   });
 
   it("keeps one pass once, however often the same result renders", async () => {
@@ -612,7 +632,7 @@ describe("[FR-WSP-06] [FR-PRG-01] [NFR-REL-01] the completion moment", () => {
     await check(passedOne, rerender);
     expect(progress.record).not.toHaveBeenCalled();
     expect(line()).toBeNull();
-    expect(regions()).toContain(words.summary(1, 2));
+    expect(regions()).toContain(t("summary", { passed: 1, total: 2 }));
     expect(completionRegion()).toBe("");
   });
 
@@ -620,7 +640,7 @@ describe("[FR-WSP-06] [FR-PRG-01] [NFR-REL-01] the completion moment", () => {
     const { rerender } = show();
     await check(passedAll, rerender);
     await waitFor(() => {
-      expect(line()).toBe(words.completeFirst(10));
+      expect(line()).toBe(t("completeFirst", { xp: 10 }));
     });
     runtime.view = { ...runtime.view, summary: { ...passedOne }, ended: "check" };
     rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
@@ -663,7 +683,7 @@ describe("[FR-WSP-06] [FR-PRG-01] [NFR-REL-01] the completion moment", () => {
     const { rerender } = show();
     await check(passedAll, rerender);
     await waitFor(() => {
-      expect(line()).toBe(words.completeFirst(10));
+      expect(line()).toBe(t("completeFirst", { xp: 10 }));
     });
     expect(document.querySelector("[data-invitation-host]")).toBeNull();
   });
@@ -674,7 +694,7 @@ describe("[FR-WSP-06] [FR-PRG-01] [NFR-REL-01] the completion moment", () => {
     const { rerender } = show();
     await check(passedAll, rerender);
     await waitFor(() => {
-      expect(line()).toBe(words.completeFirst(10));
+      expect(line()).toBe(t("completeFirst", { xp: 10 }));
     });
     expect(invitation()).toBeNull();
   });
@@ -735,7 +755,7 @@ describe("[FR-ADM-08] the admin's preview", () => {
     const back = screen.getByRole("link", { name: preview.backLabel });
     expect(back.getAttribute("href")).toBe(preview.backHref);
     expect(
-      screen.queryByRole("link", { name: words.backToCourse(lesson.course.title) }),
+      screen.queryByRole("link", { name: t("backToCourse", { course: lesson.course.title }) }),
     ).toBeNull();
     expect(screen.queryByRole("navigation", { name: words.lessons })).toBeNull();
   });

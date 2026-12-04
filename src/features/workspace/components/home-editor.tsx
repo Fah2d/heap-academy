@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Component,
   lazy,
@@ -12,8 +13,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { homeEditor as homeWords } from "@/messages/catalog";
-import { workspace as words } from "@/messages/workspace";
 import { STDIN_LINE_LENGTH_LIMIT, STDIN_LINE_LIMIT, SOURCE_LIMIT } from "@/runtime/protocol";
 import { canStart, canStop, isRemembered } from "@/runtime/workspace-chart";
 import { Button, Notice, Play } from "@/ui";
@@ -22,6 +21,7 @@ import { supportsPython } from "../client/browser-support";
 import { type Program, useRuntime } from "../client/use-runtime";
 import { runAnnouncement, type TooLarge, tooLarge, transcript } from "../client/workspace-view";
 import { ConsolePanel } from "./console-panel";
+import { HOME_PROGRAM } from "./home-program";
 import { inputLines } from "./input-lines";
 import { PythonStatus } from "./python-status";
 
@@ -80,10 +80,12 @@ function afterLoad(ready: () => void): () => void {
  * is ready (FR-WSP-17). Nothing is saved and there is no Check.
  */
 export function HomeEditor({ nonce }: { nonce: string }) {
+  const t = useTranslations("workspace");
+  const homeWords = useTranslations("catalog.homeEditor");
   const root = useRef<HTMLDivElement>(null);
   const labelId = useId();
   const supported = useSyncExternalStore(subscribeToNothing, isSupported, () => undefined);
-  const [code, setCode] = useState<string>(homeWords.program);
+  const [code, setCode] = useState<string>(HOME_PROGRAM);
   const [batchInput, setBatchInput] = useState("");
   const [refusal, setRefusal] = useState<TooLarge | undefined>(undefined);
   const [editorWanted, setEditorWanted] = useState(false);
@@ -156,16 +158,15 @@ export function HomeEditor({ nonce }: { nonce: string }) {
     runtime.name !== "idle" && !canStart(chart) && !isRemembered(runtime.name, "RUN");
   const announcement =
     view.ended === "run" && view.result !== undefined
-      ? runAnnouncement(view.result, transcript(view.output, false).lines)
+      ? runAnnouncement(t, view.result, transcript(view.output, false).lines)
       : "";
 
   // No program is shown, so no heading names one.
   if (supported === false) {
     return (
       <div data-home-editor>
-        <Notice kind="warning" kindLabel={words.warningKind}>
-          <strong className="font-semibold">{words.unsupportedTitle}</strong>{" "}
-          {words.unsupportedBody}
+        <Notice kind="warning" kindLabel={t("warningKind")}>
+          <strong className="font-semibold">{t("unsupportedTitle")}</strong> {t("unsupportedBody")}
         </Notice>
       </div>
     );
@@ -176,7 +177,7 @@ export function HomeEditor({ nonce }: { nonce: string }) {
   // scroll it; the passing one clips, so no region scrolls without focus.
   const programText = (lasting: boolean) => (
     <div
-      {...(lasting && { tabIndex: 0, role: "region", "aria-label": homeWords.programLabel })}
+      {...(lasting && { tabIndex: 0, role: "region", "aria-label": homeWords("programLabel") })}
       className={`code-surface min-h-0 flex-1 ${lasting ? "overflow-auto" : "overflow-hidden"} rounded-panel border border-border-control focus-visible:-outline-offset-2`}
     >
       <pre className="px-3 py-3 font-mono text-code text-text">{code}</pre>
@@ -193,10 +194,10 @@ export function HomeEditor({ nonce }: { nonce: string }) {
     >
       <div className="flex flex-col gap-1">
         <h2 id={labelId} className="text-lg font-semibold text-text">
-          {editorFailed ? homeWords.headingRunOnly : homeWords.heading}
+          {editorFailed ? homeWords("headingRunOnly") : homeWords("heading")}
         </h2>
         <p className="text-base text-text-muted">
-          {editorFailed ? homeWords.introRunOnly : homeWords.intro}
+          {editorFailed ? homeWords("introRunOnly") : homeWords("intro")}
         </p>
       </div>
       <div className="flex h-(--home-editor-size) flex-col">
@@ -222,10 +223,10 @@ export function HomeEditor({ nonce }: { nonce: string }) {
           fallback
         )}
       </div>
-      {editorFailed && <p className="text-sm text-text-muted">{homeWords.editorFailed}</p>}
+      {editorFailed && <p className="text-sm text-text-muted">{homeWords("editorFailed")}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="secondary" icon={<Play size={16} />} isPending={runBlocked} onPress={run}>
-          {runPending ? words.runPending : words.run}
+          {runPending ? t("runPending") : t("run")}
         </Button>
         <Button
           variant="secondary"
@@ -235,7 +236,7 @@ export function HomeEditor({ nonce }: { nonce: string }) {
             dispatch({ type: "STOP" });
           }}
         >
-          {words.stop}
+          {t("stop")}
         </Button>
         {started && (
           <PythonStatus
@@ -248,15 +249,15 @@ export function HomeEditor({ nonce }: { nonce: string }) {
         )}
       </div>
       {refusal !== undefined && (
-        <Notice kind="error" kindLabel={words.errorKind} announce="assertive">
-          {words.tooLarge(
-            refusal,
-            refusal === "source"
-              ? SOURCE_LIMIT
-              : refusal === "input_lines"
-                ? STDIN_LINE_LIMIT
-                : STDIN_LINE_LENGTH_LIMIT,
-          )}
+        <Notice kind="error" kindLabel={t("errorKind")} announce="assertive">
+          {t(`tooLarge.${refusal}`, {
+            limit:
+              refusal === "source"
+                ? SOURCE_LIMIT
+                : refusal === "input_lines"
+                  ? STDIN_LINE_LIMIT
+                  : STDIN_LINE_LENGTH_LIMIT,
+          })}
         </Notice>
       )}
       <ConsolePanel

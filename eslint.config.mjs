@@ -23,6 +23,8 @@ const NEXT_DEFAULT_EXPORTS = [
   "src/app/**/page.dev.tsx",
   "src/app/**/page.preview.tsx",
   "*.config.{ts,mjs}",
+  // next-intl reads the request configuration from this file's default export.
+  "src/messages/request.ts",
 ];
 
 export default defineConfig([

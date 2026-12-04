@@ -1,10 +1,10 @@
+import { getTranslations } from "next-intl/server";
 import { renderMarkdown } from "@/content/markdown";
 import { parseLessonId } from "@/domain/ids";
 import { LessonContent, Workspace } from "@/features/workspace";
 import { EXAMPLE_LESSON } from "@/grader/example-lesson";
 import { requestNonce } from "@/infrastructure/http/nonce";
 import { workspaceGallery as words } from "@/messages/gallery";
-import { workspace } from "@/messages/workspace";
 import { coursePath } from "../paths";
 
 // A fixed ID for the example lesson, so its completion is kept across visits.
@@ -40,9 +40,16 @@ export async function WorkspaceGallery() {
 }
 
 /** The gallery's compact bar, as the real workspace's (`lessonBar`). */
-export function workspaceGalleryBar(): { back: { href: string; label: string }; title: string } {
+export async function workspaceGalleryBar(): Promise<{
+  back: { href: string; label: string };
+  title: string;
+}> {
+  const t = await getTranslations("workspace");
   return {
-    back: { href: coursePath(words.courseSlug), label: workspace.backToCourse(words.courseTitle) },
+    back: {
+      href: coursePath(words.courseSlug),
+      label: t("backToCourse", { course: words.courseTitle }),
+    },
     title: EXAMPLE_LESSON.title,
   };
 }

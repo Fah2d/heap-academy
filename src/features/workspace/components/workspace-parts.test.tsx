@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render as renderBare, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { type ReactElement, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { workspace as words } from "@/messages/workspace";
-import { useState } from "react";
+import { catalogs, MessagesProvider, translator } from "@/messages/testing";
 import { Hints } from "./hints";
 import { LessonNav } from "./lesson-nav";
 import { PythonStatus } from "./python-status";
+
+const words = catalogs.en.workspace;
+const t = translator();
+
+/** Renders under the English catalog, as the app does. */
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: MessagesProvider });
 
 afterEach(() => {
   cleanup();
@@ -36,7 +42,7 @@ describe("[FR-WSP-17] Python's status", () => {
       />,
     );
     expect(screen.getByRole("progressbar", { name: words.starting })).toBeTruthy();
-    expect(screen.getByText(words.progress(2_700_000, 5_500_000))).toBeTruthy();
+    expect(screen.getByText("2.7 of 5.5 MB")).toBeTruthy();
   });
 
   it("offers Retry when Python failed to start, and says it", async () => {
@@ -94,8 +100,40 @@ describe("[FR-WSP-11] previous and next", () => {
     expect(ended.hasAttribute("href")).toBe(false);
     expect(
       screen
-        .getByRole("link", { name: words.neighbour(words.next, "Add two numbers") })
+        .getByRole("link", {
+          name: t("workspace.neighbour", { direction: words.next, title: "Add two numbers" }),
+        })
         .getAttribute("href"),
     ).toBe("/learn/python-basics/add");
+  });
+
+  it("[NFR-I18N-03] keeps the Arabic prefix on the lesson links", () => {
+    renderBare(
+      <MessagesProvider locale="ar">
+        <LessonNav
+          course="python-basics"
+          neighbours={{
+            previous: { slug: "hello", title: "Hello" },
+            next: { slug: "add", title: "Add two numbers" },
+          }}
+          passed={false}
+        />
+      </MessagesProvider>,
+    );
+    const next = screen.getByRole("link", {
+      name: translator("ar")("workspace.neighbour", {
+        direction: catalogs.ar.workspace.next,
+        title: "Add two numbers",
+      }),
+    });
+    expect(next.getAttribute("href")?.startsWith("/ar/learn/")).toBe(true);
+    expect(next.getAttribute("href")).toBe("/ar/learn/python-basics/add");
+    const previous = screen.getByRole("link", {
+      name: translator("ar")("workspace.neighbour", {
+        direction: catalogs.ar.workspace.previous,
+        title: "Hello",
+      }),
+    });
+    expect(previous.getAttribute("href")).toBe("/ar/learn/python-basics/hello");
   });
 });

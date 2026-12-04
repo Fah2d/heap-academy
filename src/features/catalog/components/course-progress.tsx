@@ -1,10 +1,11 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { createContext, type ReactNode, useContext } from "react";
 import { type CourseStanding, courseStanding, type LessonState } from "@/domain/course-progress";
 import { totalXp } from "@/domain/streak";
 import { useDeviceCompletions } from "@/features/progress";
-import { catalogCommon, coursePage as words } from "@/messages/catalog";
+import { localizedPath } from "@/messages/routing";
 import { Link, type LinkVariant, Status, type StatusState } from "@/ui";
 import { lessonPath } from "../paths";
 
@@ -67,11 +68,13 @@ function ActionLink({
   /** The course's title, for a screen reader, where several courses each have an action. */
   title?: string;
 }) {
+  const t = useTranslations("catalog.common");
+  const locale = useLocale();
   if (standing.target === undefined) return null;
   return (
-    <Link href={lessonPath(course, standing.target.slug)} variant={variant}>
-      {catalogCommon.action[standing.action]}
-      {title !== undefined && <span className="sr-only">{catalogCommon.actionCourse(title)}</span>}
+    <Link href={localizedPath(locale, lessonPath(course, standing.target.slug))} variant={variant}>
+      {t(`action.${standing.action}`)}
+      {title !== undefined && <span className="sr-only">{t("actionCourse", { title })}</span>}
     </Link>
   );
 }
@@ -83,12 +86,13 @@ export function CourseAction({ course }: { course: string }) {
 
 /** Lessons completed and XP earned of total (FR-CRS-05), once the device has answered. */
 export function CourseCount() {
+  const t = useTranslations("catalog");
   const { standing, known, xp } = useCourse();
   if (!known) return null;
   return (
     <div className="flex flex-col gap-1 text-xs text-text-muted tabular-nums">
-      <p>{catalogCommon.progress(standing.completed, standing.total)}</p>
-      <p>{words.xpEarned(xp.earned, xp.total)}</p>
+      <p>{t("common.progress", { completed: standing.completed, total: standing.total })}</p>
+      <p>{t("coursePage.xpEarned", { earned: xp.earned, total: xp.total })}</p>
     </div>
   );
 }
@@ -101,10 +105,11 @@ const STATUS: Record<LessonState, StatusState> = {
 
 /** One lesson row's state in an icon and a word, once the device has answered. */
 export function LessonMark({ index }: { index: number }) {
+  const t = useTranslations("catalog.coursePage.lessonState");
   const { standing, known } = useCourse();
   const state = standing.states[index];
   if (!known || state === undefined) return null;
-  return <Status state={STATUS[state]} label={words.lessonState[state]} />;
+  return <Status state={STATUS[state]} label={t(state)} />;
 }
 
 /**
@@ -139,13 +144,14 @@ export function CourseRowProgress({
   title: string;
   lessons: readonly Lesson[];
 }) {
+  const t = useTranslations("catalog.common");
   const { standing, known } = useStanding(lessons);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
       <p className="text-xs text-text-muted tabular-nums">
         {known
-          ? catalogCommon.progress(standing.completed, standing.total)
-          : catalogCommon.lessonCount(standing.total)}
+          ? t("progress", { completed: standing.completed, total: standing.total })
+          : t("lessonCount", { count: standing.total })}
       </p>
       <ActionLink course={course} standing={standing} variant="standalone" title={title} />
     </div>

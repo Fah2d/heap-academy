@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { type DisplayNameProblem, parseDisplayName } from "@/domain/display-name";
-import { profile as words } from "@/messages/profile";
+import { useTranslations } from "next-intl";
 import { Button, Notice, TextField } from "@/ui";
 
 type Answer = { ok: true } | { ok: false; error: string };
@@ -16,6 +16,7 @@ export function DisplayName({
   name: string;
   updateProfile: (input: { displayName: string }) => Promise<Answer>;
 }) {
+  const t = useTranslations("profile");
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   // Set on leaving the form, so focus returns to the button that opened it.
@@ -57,7 +58,7 @@ export function DisplayName({
         answer = { ok: false, error: "unavailable" };
       }
       if (!answer.ok) {
-        setFailure(answer.error === "not_signed_in" ? words.signedOut : words.saveFailed);
+        setFailure(answer.error === "not_signed_in" ? t("signedOut") : t("saveFailed"));
         return;
       }
       setSaved(parsed.value);
@@ -72,7 +73,7 @@ export function DisplayName({
         {/* The learner's name is content, not metadata (WP-9.1 design review, m8). */}
         <p className="text-lg font-medium break-words text-text">{shown}</p>
         <Button variant="secondary" onPress={open} autoFocus={closed}>
-          {words.changeName}
+          {t("changeName")}
         </Button>
       </div>
     );
@@ -80,7 +81,7 @@ export function DisplayName({
   return (
     <form noValidate onSubmit={save} className="flex max-inline-prose flex-col items-start gap-3">
       <TextField
-        label={words.nameLabel}
+        label={t("nameLabel")}
         value={draft}
         onChange={(value) => {
           setDraft(value);
@@ -90,19 +91,19 @@ export function DisplayName({
         autoComplete="nickname"
         {...(problem === null
           ? { isInvalid: false as const }
-          : { isInvalid: true as const, errorMessage: words.nameProblem[problem] })}
+          : { isInvalid: true as const, errorMessage: t(`nameProblem.${problem}`) })}
       />
       {failure !== null && (
-        <Notice kind="error" kindLabel={words.errorLabel} announce="assertive">
+        <Notice kind="error" kindLabel={t("errorLabel")} announce="assertive">
           {failure}
         </Notice>
       )}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="primary" isPending={pending}>
-          {pending ? words.savingName : words.saveName}
+          {pending ? t("savingName") : t("saveName")}
         </Button>
         <Button variant="secondary" onPress={close} isDisabled={pending}>
-          {words.cancel}
+          {t("cancel")}
         </Button>
       </div>
     </form>

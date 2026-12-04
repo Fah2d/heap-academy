@@ -3,8 +3,8 @@
 import { indentUnit } from "@codemirror/language";
 import { Compartment, EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef } from "react";
-import { codeEditor as words } from "@/messages/lesson";
 import { editorAttributes, editorExtensions } from "./code-editor-extensions";
 
 // The code editor (docs/spec/03-experience.md sections 6 and 7.4): the one
@@ -70,6 +70,7 @@ export function CodeEditor({
   const changed = useRef(onChange);
   // The latest value from the page: the text a newly built editor opens with.
   const initial = useRef(value);
+  const t = useTranslations("lesson.codeEditor");
   const hintId = useId();
   const attributeSlot = useRef(new Compartment());
   const description = describedBy === undefined ? hintId : `${hintId} ${describedBy}`;
@@ -154,7 +155,7 @@ export function CodeEditor({
       className={`code-surface overflow-hidden rounded-panel border ${invalid ? "border-danger" : "border-border-control"} ${fill ? "code-fill flex h-full min-h-0 flex-col" : ""}`}
     >
       <span id={hintId} className="sr-only">
-        {words.leaveHint}
+        {t("leaveHint")}
       </span>
       <div ref={host} className={fill ? "min-h-0 flex-1" : "min-h-(--code-editor-min)"} />
     </div>

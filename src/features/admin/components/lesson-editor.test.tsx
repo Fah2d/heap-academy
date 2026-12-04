@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render as renderInPage,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LessonDocument } from "@/content/markdown";
 import type { TestResult } from "@/grader/grade";
@@ -13,6 +21,7 @@ import {
   testCaseList,
   validation,
 } from "@/messages/admin";
+import { MessagesProvider } from "@/messages/testing";
 import type { CheckProgram } from "../client/validate-lesson";
 import type { OpenValidationRuntime, PythonState } from "../client/validation-runtime";
 import { gradableHash } from "../gradable-hash";
@@ -31,6 +40,11 @@ const emptyRect = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, 
 Range.prototype.getClientRects = () =>
   Object.assign([], { item: () => null }) as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => ({ ...emptyRect, toJSON: () => emptyRect });
+
+/** The editor inside the messages its shared parts (the code editor, the preview) read. */
+function render(ui: ReactElement) {
+  return renderInPage(ui, { wrapper: MessagesProvider });
+}
 
 afterEach(() => {
   cleanup();

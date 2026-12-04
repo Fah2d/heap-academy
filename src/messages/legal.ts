@@ -1,4 +1,5 @@
-// The privacy policy and the terms (FR-SYS-03). Drafted in WP-6.3 from the
+// The privacy policy and the terms (FR-SYS-03), in English only: an Arabic
+// page shows this text with a note that it is English (ADR-0035). Drafted in WP-6.3 from the
 // data inventory and the processors of docs/spec/06-security-privacy.md
 // section 7; the owner approves the words before they are published, because
 // they are his statement (section 8).
@@ -44,10 +45,6 @@ function list(...items: string[]): LegalBlock {
 function link(before: string, label: string, href: string, after: string): LegalBlock {
   return { kind: "link", before, label, href, after };
 }
-
-export const legal = {
-  updatedLabel: "Last updated",
-} as const;
 
 export const privacy: LegalDocument = {
   title: "Privacy policy",

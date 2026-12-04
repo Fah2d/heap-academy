@@ -1,11 +1,37 @@
-// The one setting for the interface language (ADR-0016, NFR-I18N-03). The
-// document's `lang` and `dir` come from it; nothing else names a language.
-export type Locale = "en" | "ar";
+// The interface languages (ADR-0035, NFR-I18N-03). The document's `lang` and
+// `dir` come from the locale; nothing else names a direction.
+export const LOCALES = ["en", "ar"] as const;
 
-export const LOCALE: Locale = "en";
+export type Locale = (typeof LOCALES)[number];
+
+/** English is the default and has no prefix in the address (`/courses`). */
+export const DEFAULT_LOCALE: Locale = "en";
 
 const DIRECTIONS = { en: "ltr", ar: "rtl" } as const satisfies Record<Locale, "ltr" | "rtl">;
+
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+}
 
 export function documentAttributes(locale: Locale): { lang: Locale; dir: "ltr" | "rtl" } {
   return { lang: locale, dir: DIRECTIONS[locale] };
 }
+
+/**
+ * A number as the interface shows it: grouped for the locale, always in
+ * Western digits, in Arabic too (docs/spec/10-redesign-plan.md section 0).
+ */
+export function formatNumber(
+  locale: Locale,
+  value: number,
+  options: Intl.NumberFormatOptions = {},
+): string {
+  return new Intl.NumberFormat(locale, { ...options, numberingSystem: "latn" }).format(value);
+}
+
+/**
+ * The time zone next-intl formats dates in. The interface formats no date
+ * through the catalog (a learner's own dates use their profile's time zone,
+ * in the clock helpers), so one fixed zone keeps server and browser equal.
+ */
+export const MESSAGE_TIME_ZONE = "UTC";

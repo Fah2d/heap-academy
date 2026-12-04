@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { ProfilePage } from "@/features/profile";
-import { profile } from "@/messages/profile";
 
-export const metadata: Metadata = {
-  title: profile.title,
-  // A learner's own page is never a search result (FR-SEO-01).
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("profile");
+  return {
+    title: t("title"),
+    // A learner's own page is never a search result (FR-SEO-01).
+    robots: { index: false, follow: false },
+  };
+}
 
 export default function Page() {
   return <ProfilePage />;

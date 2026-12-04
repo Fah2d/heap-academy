@@ -1,15 +1,23 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render as renderInPage, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { catalogCommon } from "@/messages/catalog";
-import { profile as words } from "@/messages/profile";
+import { catalogs, MessagesProvider, translator } from "@/messages/testing";
 import { updateProfile } from "../server/actions";
 import type { CourseProgressRow } from "../server/profile";
 import { DisplayName } from "./display-name";
 import { ProfilePage } from "./profile-page";
 import { ProfileView } from "./profile-view";
 import { TimeZoneReporter } from "./time-zone-reporter";
+
+const words = catalogs.en.profile;
+const t = translator();
+
+/** A view inside the messages its client components read. */
+function render(ui: ReactElement) {
+  return renderInPage(ui, { wrapper: MessagesProvider });
+}
 
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
@@ -89,7 +97,7 @@ describe("[FR-PRF-01] the profile", () => {
     expect(screen.getByRole("link", { name: "Basics" }).getAttribute("href")).toBe(
       "/courses/basics",
     );
-    expect(screen.getByText(catalogCommon.progress(2, 5))).toBeTruthy();
+    expect(screen.getByText(t("catalog.common.progress", { completed: 2, total: 5 }))).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: words.accountHeading })).toBeTruthy();
     expect(screen.getByRole("button", { name: "out" })).toBeTruthy();
   });
@@ -120,7 +128,7 @@ describe("[FR-PRF-01] the profile", () => {
     });
     render(await ProfilePage());
     expect(screen.getByRole("link", { name: "Basics" })).toBeTruthy();
-    expect(screen.getByText(catalogCommon.progress(1, 2))).toBeTruthy();
+    expect(screen.getByText(t("catalog.common.progress", { completed: 1, total: 2 }))).toBeTruthy();
     expect(screen.getByRole("button", { name: "sign-out-form" })).toBeTruthy();
   });
 

@@ -1,6 +1,7 @@
+import { useLocale, useTranslations } from "next-intl";
 import { notFound } from "next/navigation";
 import type { PublishedCourse } from "@/content";
-import { coursePage as words } from "@/messages/catalog";
+import { localizedPath } from "@/messages/routing";
 import { Link } from "@/ui";
 import { catalogCourse } from "../server/reads";
 import { lessonPath } from "../paths";
@@ -28,6 +29,8 @@ export async function CoursePage({ params }: { params: Promise<{ course: string 
 }
 
 export function CourseView({ course }: { course: PublishedCourse }) {
+  const t = useTranslations("catalog.coursePage");
+  const locale = useLocale();
   const lessons = course.chapters.flatMap((chapter) => chapter.lessons);
   const outcomes = course.outcomes.filter((outcome) => outcome.trim() !== "");
   // Where each chapter's first lesson sits in the whole course: a lesson's
@@ -46,7 +49,7 @@ export function CourseView({ course }: { course: PublishedCourse }) {
           {/* The course's size and the learner's progress read as one block. */}
           <div className="flex flex-col gap-1">
             <p className="text-xs text-text-muted tabular-nums">
-              {words.size(lessons.length, course.chapters.length)}
+              {t("size", { lessons: lessons.length, chapters: course.chapters.length })}
             </p>
             <CourseCount />
           </div>
@@ -58,7 +61,7 @@ export function CourseView({ course }: { course: PublishedCourse }) {
             className="flex max-inline-prose flex-col gap-4"
           >
             <h2 id="course-outcomes" className="text-lg font-semibold text-text">
-              {words.outcomesHeading}
+              {t("outcomesHeading")}
             </h2>
             <ul
               aria-labelledby="course-outcomes"
@@ -72,7 +75,7 @@ export function CourseView({ course }: { course: PublishedCourse }) {
         )}
         <section aria-labelledby="course-chapters" className="flex flex-col gap-4">
           <h2 id="course-chapters" className="text-lg font-semibold text-text">
-            {words.chaptersHeading}
+            {t("chaptersHeading")}
           </h2>
           <ol aria-labelledby="course-chapters" className="flex flex-col gap-4">
             {course.chapters.map((chapter, chapterIndex) => {
@@ -87,7 +90,7 @@ export function CourseView({ course }: { course: PublishedCourse }) {
                     className="flex flex-col gap-1 text-base font-semibold text-text"
                   >
                     <span className="font-mono text-sm font-normal text-text-muted">
-                      {words.chapterNumber(chapterIndex + 1)}
+                      {t("chapterNumber", { chapter: chapterIndex + 1 })}
                     </span>{" "}
                     <span>{chapter.title}</span>
                   </h3>
@@ -95,7 +98,7 @@ export function CourseView({ course }: { course: PublishedCourse }) {
                     <p className="max-inline-prose text-base text-text-muted">{chapter.summary}</p>
                   )}
                   <ol
-                    aria-label={words.chapterLessonsLabel(chapter.title)}
+                    aria-label={t("chapterLessonsLabel", { title: chapter.title })}
                     className="flex flex-col"
                   >
                     {chapter.lessons.map((lesson, lessonIndex) => {
@@ -103,16 +106,22 @@ export function CourseView({ course }: { course: PublishedCourse }) {
                       return (
                         <LessonRow key={lesson.slug} index={index}>
                           <span className="shrink-0 font-mono text-sm text-text-muted tabular-nums">
-                            {words.lessonNumber(chapterIndex + 1, lessonIndex + 1)}
+                            {t("lessonNumber", {
+                              chapter: chapterIndex + 1,
+                              lesson: lessonIndex + 1,
+                            })}
                           </span>{" "}
                           <span className="min-w-0 grow basis-1/2 break-words">
-                            <Link href={lessonPath(course.slug, lesson.slug)} variant="standalone">
+                            <Link
+                              href={localizedPath(locale, lessonPath(course.slug, lesson.slug))}
+                              variant="standalone"
+                            >
                               {lesson.title}
                             </Link>
                           </span>{" "}
                           <span className="ms-auto flex shrink-0 items-center gap-4">
                             <span className="text-sm text-text-muted tabular-nums">
-                              {words.lessonXp(lesson.xp)}
+                              {t("lessonXp", { xp: lesson.xp })}
                             </span>
                             <LessonMark index={index} />
                           </span>

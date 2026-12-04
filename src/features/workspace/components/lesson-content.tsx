@@ -1,5 +1,5 @@
+import { useTranslations } from "next-intl";
 import type { CellAlign, DocumentBlock, Inline, LessonDocument, Run } from "@/content/markdown";
-import { lessonContent as words } from "@/messages/lesson";
 import { ExternalLink } from "@/ui";
 import { CopyCodeButton } from "./copy-code-button";
 
@@ -28,6 +28,7 @@ const cellClass = (base: string, align: CellAlign | undefined) =>
   `${base} ${ALIGN_CLASS[align ?? "start"]}`;
 
 function Inlines({ nodes }: { nodes: readonly Inline[] }) {
+  const t = useTranslations("lesson.content");
   return nodes.map((node, index) => {
     switch (node.kind) {
       case "text":
@@ -52,7 +53,7 @@ function Inlines({ nodes }: { nodes: readonly Inline[] }) {
         );
       case "link":
         return (
-          <ExternalLink key={index} href={node.href} newTabLabel={words.opensInNewTab}>
+          <ExternalLink key={index} href={node.href} newTabLabel={t("opensInNewTab")}>
             <Inlines nodes={node.children} />
           </ExternalLink>
         );
@@ -65,10 +66,12 @@ function Inlines({ nodes }: { nodes: readonly Inline[] }) {
 }
 
 function CodeBlock({ block }: { block: Extract<DocumentBlock, { kind: "code_block" }> }) {
+  const t = useTranslations("lesson.content");
+  const language = block.python ? "Python" : block.language;
   return (
     <div
       role="group"
-      aria-label={words.codeBlock(block.python ? "Python" : block.language)}
+      aria-label={language === undefined ? t("codeBlock") : t("codeBlockIn", { language })}
       className="flex flex-col gap-2 rounded-panel border border-border bg-bg-deep p-3"
     >
       <pre className="code-surface scroll-visible overflow-x-auto pbe-1" tabIndex={0}>
@@ -94,6 +97,7 @@ function CodeBlock({ block }: { block: Extract<DocumentBlock, { kind: "code_bloc
 type HeadingLevel = 2 | 3 | 4 | 5 | 6;
 
 function Blocks({ blocks, top }: { blocks: readonly DocumentBlock[]; top: 2 | 3 | 4 }) {
+  const t = useTranslations("lesson.content");
   return blocks.map((block, index) => {
     switch (block.kind) {
       case "paragraph":
@@ -152,7 +156,7 @@ function Blocks({ blocks, top }: { blocks: readonly DocumentBlock[]; top: 2 | 3 
           <div
             key={index}
             role="region"
-            aria-label={words.table}
+            aria-label={t("table")}
             className="scroll-visible overflow-x-auto"
             tabIndex={0}
           >

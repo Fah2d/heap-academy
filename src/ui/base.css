@@ -83,7 +83,7 @@
     color: var(--text);
   }
 
-  /* One focus ring on every focusable element (DESIGN.md section 6). */
+  /* One focus ring on every focusable element (DESIGN.md section 4.5). */
   :focus-visible {
     outline: var(--focus-ring-width) solid var(--focus);
     outline-offset: var(--focus-ring-offset);

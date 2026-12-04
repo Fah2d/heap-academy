@@ -1,6 +1,7 @@
+import { useLocale, useTranslations } from "next-intl";
 import type { Neighbours } from "@/domain/workspace/neighbours";
 import { learnPath } from "../paths";
-import { workspace as words } from "@/messages/workspace";
+import { localizedPath } from "@/messages/routing";
 import { Link } from "@/ui";
 
 /**
@@ -17,24 +18,29 @@ export function LessonNav({
   neighbours: Neighbours;
   passed: boolean;
 }) {
+  const t = useTranslations("workspace");
+  const locale = useLocale();
   const { previous, next } = neighbours;
   return (
     <nav
-      aria-label={words.lessons}
+      aria-label={t("lessons")}
       className="flex flex-wrap items-center justify-between gap-x-3 border-bs border-border px-gutter"
     >
       {previous === null ? (
-        <Disabled>{words.noPrevious}</Disabled>
+        <Disabled>{t("noPrevious")}</Disabled>
       ) : (
-        <Link href={learnPath(course, previous.slug)} variant="standalone">
-          {words.neighbour(words.previous, previous.title)}
+        <Link href={localizedPath(locale, learnPath(course, previous.slug))} variant="standalone">
+          {t("neighbour", { direction: t("previous"), title: previous.title })}
         </Link>
       )}
       {next === null ? (
-        <Disabled>{words.noNext}</Disabled>
+        <Disabled>{t("noNext")}</Disabled>
       ) : (
-        <Link href={learnPath(course, next.slug)} variant={passed ? "action" : "standalone"}>
-          {words.neighbour(words.next, next.title)}
+        <Link
+          href={localizedPath(locale, learnPath(course, next.slug))}
+          variant={passed ? "action" : "standalone"}
+        >
+          {t("neighbour", { direction: t("next"), title: next.title })}
         </Link>
       )}
     </nav>

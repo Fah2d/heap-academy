@@ -1,9 +1,10 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { type ErrorReporter, reportedRoute } from "@/domain/client-error";
-import { errorPage } from "@/messages/system";
+import { usePathname } from "@/messages/navigation";
+import { localizedPath } from "@/messages/routing";
 import { Button, Link } from "@/ui";
 import { reportClientError } from "../client/report-client-error";
 import { SystemPage } from "./system-page";
@@ -87,24 +88,26 @@ export function ErrorView({
   retry: () => void;
   report?: ErrorReporter;
 }) {
+  const t = useTranslations("system.errorPage");
+  const locale = useLocale();
   const reference = useReference(error, report);
   // On the home page itself, the home link would lead back to what failed.
   const onHome = usePathname() === "/";
   return (
-    <SystemPage heading={errorPage.heading} body={errorPage.body}>
+    <SystemPage heading={t("heading")} body={t("body")}>
       <Button variant="primary" onPress={retry}>
-        {errorPage.retry}
+        {t("retry")}
       </Button>
       {!onHome && (
-        <Link href="/" variant="standalone">
-          {errorPage.homeLink}
+        <Link href={localizedPath(locale, "/")} variant="standalone">
+          {t("homeLink")}
         </Link>
       )}
       {reference !== undefined && (
         <div className="flex basis-full flex-col gap-1 text-sm text-text-muted">
-          <p>{errorPage.referenceHint}</p>
+          <p>{t("referenceHint")}</p>
           <p>
-            {errorPage.referenceLabel}{" "}
+            {t("referenceLabel")}{" "}
             <code className="text-text select-all wrap-anywhere">
               <Breakable value={reference} />
             </code>

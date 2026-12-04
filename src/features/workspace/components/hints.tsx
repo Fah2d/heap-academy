@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { workspace as words } from "@/messages/workspace";
+import { useTranslations } from "next-intl";
 import { Button } from "@/ui";
 
 /**
@@ -22,6 +22,7 @@ export function Hints({
   shown: number;
   onShow: () => void;
 }) {
+  const t = useTranslations("workspace");
   const latest = useRef<HTMLHeadingElement>(null);
   const asked = useRef(false);
 
@@ -35,7 +36,7 @@ export function Hints({
   return (
     <section aria-labelledby="workspace-hints" className="flex flex-col gap-3">
       <h2 id="workspace-hints" className="text-lg font-semibold text-text">
-        {words.hints}
+        {t("hints")}
       </h2>
       {hints.slice(0, shown).map((hint, index) => (
         <div key={index} className="flex flex-col gap-1">
@@ -44,7 +45,7 @@ export function Hints({
             tabIndex={-1}
             className="text-base font-medium text-text-muted outline-none focus-visible:outline-2"
           >
-            {words.hintHeading(index + 1, hints.length)}
+            {t("hintHeading", { index: index + 1, total: hints.length })}
           </h3>
           <p className="max-w-prose text-prose text-text">{hint}</p>
         </div>
@@ -58,7 +59,7 @@ export function Hints({
               onShow();
             }}
           >
-            {shown === 0 ? words.showHint : words.showNextHint}
+            {shown === 0 ? t("showHint") : t("showNextHint")}
           </Button>
         </div>
       )}

@@ -2,7 +2,10 @@
 
 import { type FormEvent, useState, useTransition } from "react";
 import { deviceProgress } from "@/features/progress";
-import { profile as words } from "@/messages/profile";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedPath } from "@/messages/routing";
+import type { Translator } from "@/messages/translator";
+import { DELETE_CONFIRMATION } from "../confirmation";
 import { Button, Dialog, DialogActions, Link, Notice, TextField } from "@/ui";
 
 type Answer = { ok: true } | { ok: false; error: string };
@@ -13,20 +16,21 @@ export type DeleteAccountActions = {
   signOut: () => Promise<void>;
 };
 
-function failureWords(error: string): string {
-  if (error === "sign_in_again") return words.deleteSignInAgain;
-  if (error === "not_signed_in") return words.deleteSignedOut;
-  return words.deleteFailed;
+function failureWords(t: Translator<"profile">, error: string): string {
+  if (error === "sign_in_again") return t("deleteSignInAgain");
+  if (error === "not_signed_in") return t("deleteSignedOut");
+  return t("deleteFailed");
 }
 
 /** "Delete my account", confirmed by typing (FR-PRF-03; J-10). */
 export function DeleteAccount({ deleteAccount, signOut }: DeleteAccountActions) {
+  const t = useTranslations("profile");
   // Kept here so the dialog's title names the outcome once it is done.
   const [deleted, setDeleted] = useState(false);
   return (
     <Dialog
-      trigger={<Button variant="destructive">{words.deleteAccount}</Button>}
-      title={deleted ? words.deletedTitle : words.deleteTitle}
+      trigger={<Button variant="destructive">{t("deleteAccount")}</Button>}
+      title={deleted ? t("deletedTitle") : t("deleteTitle")}
     >
       {(close) => (
         <Confirm
@@ -50,6 +54,8 @@ function Confirm({
   deleted,
   onDeleted,
 }: DeleteAccountActions & { close: () => void; deleted: boolean; onDeleted: () => void }) {
+  const t = useTranslations("profile");
+  const locale = useLocale();
   const [draft, setDraft] = useState("");
   const [mistyped, setMistyped] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -58,7 +64,7 @@ function Confirm({
   function confirm(event: FormEvent) {
     event.preventDefault();
     if (pending || deleted) return;
-    if (draft !== words.deleteWord) {
+    if (draft !== DELETE_CONFIRMATION) {
       setMistyped(true);
       return;
     }
@@ -71,7 +77,7 @@ function Confirm({
         answer = { ok: false, error: "unavailable" };
       }
       if (!answer.ok) {
-        setFailure(failureWords(answer.error));
+        setFailure(failureWords(t, answer.error));
         return;
       }
       onDeleted();
@@ -87,19 +93,19 @@ function Confirm({
     return (
       <div className="flex flex-col items-start gap-4">
         <p role="status" className="text-base text-text">
-          {words.deleted}
+          {t("deleted")}
         </p>
-        <Link href="/" variant="standalone">
-          {words.deletedHome}
+        <Link href={localizedPath(locale, "/")} variant="standalone">
+          {t("deletedHome")}
         </Link>
       </div>
     );
   }
   return (
     <form noValidate onSubmit={confirm} className="flex flex-col gap-4">
-      <p className="text-base text-text">{words.deleteWarning}</p>
+      <p className="text-base text-text">{t("deleteWarning")}</p>
       <TextField
-        label={words.confirmLabel}
+        label={t("confirmLabel")}
         value={draft}
         onChange={(value) => {
           setDraft(value);
@@ -108,20 +114,20 @@ function Confirm({
         autoFocus
         autoComplete="off"
         {...(mistyped
-          ? { isInvalid: true as const, errorMessage: words.confirmProblem }
+          ? { isInvalid: true as const, errorMessage: t("confirmProblem") }
           : { isInvalid: false as const })}
       />
       {failure !== null && (
-        <Notice kind="error" kindLabel={words.errorLabel} announce="assertive">
+        <Notice kind="error" kindLabel={t("errorLabel")} announce="assertive">
           {failure}
         </Notice>
       )}
       <DialogActions>
         <Button variant="secondary" surface="raised" onPress={close} isDisabled={pending}>
-          {words.cancel}
+          {t("cancel")}
         </Button>
         <Button type="submit" variant="destructive" surface="raised" isPending={pending}>
-          {pending ? words.deleting : words.deleteAccount}
+          {pending ? t("deleting") : t("deleteAccount")}
         </Button>
       </DialogActions>
     </form>
