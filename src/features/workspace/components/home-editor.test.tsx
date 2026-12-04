@@ -13,8 +13,9 @@ import { HOME_PROGRAM } from "./home-program";
 
 // The home page's live editor (FR-LND-01), with the runtime and the editor
 // replaced: the program is on screen before the editor's code arrives,
-// Python is not started until the visitor runs or edits, and a Run pressed
-// before then is kept until Python is starting. e2e/home-editor-journey.spec.ts
+// Python is not started until the typed program runs on its own or the
+// visitor runs or edits, and a Run pressed before then is kept until Python
+// is starting. e2e/home-editor-journey.spec.ts
 // runs the real program in the real worker.
 
 const runtime = vi.hoisted(() => ({
@@ -292,6 +293,54 @@ describe("the home page's hero typing (docs/spec/10-redesign-plan.md section 2)"
     comeIntoView();
     fireEvent.pointerDown(editor);
     expect(editorValue()).toBe(HOME_PROGRAM);
+  });
+
+  it("[FR-LND-01] a key in the editor stops the typing too", async () => {
+    render(<HomeEditor nonce="nonce" />);
+    const editor = await screen.findByRole("textbox", { name: homeWords.heading });
+    comeIntoView();
+    fireEvent.keyDown(editor, { key: "a" });
+    expect(editorValue()).toBe(HOME_PROGRAM);
+  });
+
+  it("[FR-LND-01] [FR-WSP-17] Run during the typing ends it with the whole program, so it is not run a second time", async () => {
+    const { container } = render(<HomeEditor nonce="nonce" />);
+    await screen.findByRole("textbox", { name: homeWords.heading });
+    vi.useFakeTimers();
+    comeIntoView();
+    act(() => {
+      vi.advanceTimersByTime(45 * 3);
+    });
+    fireEvent.click(runButton());
+    expect(editorValue()).toBe(HOME_PROGRAM);
+    expect(container.querySelector("[data-typing]")).toBeNull();
+    // No tick is left to finish the typing and run it again.
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("[FR-LND-01] leaves no timer behind when the page goes before the typing ends", async () => {
+    const { unmount } = render(<HomeEditor nonce="nonce" />);
+    await screen.findByRole("textbox", { name: homeWords.heading });
+    vi.useFakeTimers();
+    comeIntoView();
+    act(() => {
+      vi.advanceTimersByTime(45 * 3);
+    });
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("[FR-LND-01] [FR-SYS-02] watches nothing and types nothing in a browser that cannot run Python", async () => {
+    runtime.supported = false;
+    // The support check runs once per page load, so this test loads the module afresh.
+    vi.resetModules();
+    const fresh = await import("./home-editor");
+    fresh.resetHeroTyping();
+    render(<fresh.HomeEditor nonce="nonce" />);
+    expect(screen.getByText(words.unsupportedTitle)).toBeTruthy();
+    expect(seen).toBeUndefined();
+    expect(runtime.enabled.every((enabled) => !enabled)).toBe(true);
   });
 
   it("[FR-LND-01] [NFR-A11Y-08] under reduced motion the program appears at once, with no caret blinking", async () => {

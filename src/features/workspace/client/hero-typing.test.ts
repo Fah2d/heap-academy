@@ -63,12 +63,4 @@ describe("heroTyping", () => {
       done,
     );
   });
-
-  it("[FR-LND-01] skipped shows the whole program and never runs it", () => {
-    const skipped = run([{ type: "SKIP" }]);
-    expect(skipped).toEqual({ phase: "skipped", shown: PROGRAM.length });
-    expect(run([{ type: "VIEW", reducedMotion: false }, { type: "TICK" }], skipped)).toEqual(
-      skipped,
-    );
-  });
 });

@@ -33,6 +33,24 @@ function CountedHints({ hints }: { hints: readonly string[] }) {
 }
 
 describe("[FR-WSP-17] Python's status", () => {
+  it("keeps a row of its own at tablet width in the workspace, and not beside the home editor's buttons", () => {
+    const { container, rerender } = render(
+      <PythonStatus runtime={{ name: "ready" }} progress={undefined} onRetry={() => undefined} />,
+    );
+    const status = () => container.querySelector("[data-python]")?.className ?? "";
+    expect(status()).toContain("md:max-lg:basis-full");
+    rerender(
+      <PythonStatus
+        reserveRow={false}
+        runtime={{ name: "ready" }}
+        progress={undefined}
+        onRetry={() => undefined}
+      />,
+    );
+    expect(status()).not.toContain("md:max-lg:basis-full");
+    expect(status()).not.toContain("md:max-lg:min-h-target");
+  });
+
   it("shows real download progress while Python starts", () => {
     render(
       <PythonStatus

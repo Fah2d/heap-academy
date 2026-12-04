@@ -15,15 +15,10 @@ export type TypingState =
   /** Typed to the end on its own: the program runs. */
   | { phase: "finished"; shown: number }
   /** Ended by the visitor: the whole program, not run. */
-  | { phase: "stopped"; shown: number }
-  /** Already played in this page load, or the browser cannot tell when the editor is in view. */
-  | { phase: "skipped"; shown: number };
+  | { phase: "stopped"; shown: number };
 
 export type TypingEvent =
-  | { type: "VIEW"; reducedMotion: boolean }
-  | { type: "TICK" }
-  | { type: "INTERRUPT" }
-  | { type: "SKIP" };
+  { type: "VIEW"; reducedMotion: boolean } | { type: "TICK" } | { type: "INTERRUPT" };
 
 export const INITIAL_TYPING: TypingState = { phase: "waiting", shown: 0 };
 
@@ -43,8 +38,6 @@ export function heroTyping(state: TypingState, event: TypingEvent, length: numbe
       return state.phase === "waiting" || state.phase === "typing"
         ? { phase: "stopped", shown: length }
         : state;
-    case "SKIP":
-      return state.phase === "waiting" ? { phase: "skipped", shown: length } : state;
     default: {
       const unknown: never = event;
       return unknown;

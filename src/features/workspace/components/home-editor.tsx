@@ -95,9 +95,11 @@ function afterLoad(ready: () => void): () => void {
 /**
  * The home page's live editor (FR-LND-01; docs/spec/03-experience.md section
  * 5.1): a short program in the real editor, run by the real Python worker.
- * Python is not fetched when the page opens: its 5.5 MB start on the first
- * Run or the first edit, and a Run pressed while it starts is kept until it
- * is ready (FR-WSP-17). Nothing is saved and there is no Check.
+ * Python is not fetched when the page opens: its 5.5 MB start when the typed
+ * program runs on its own (once the editor has been in view and the typing
+ * ends, at once under reduced motion; docs/spec/10-redesign-plan.md section
+ * 2), or on the first Run or edit. A Run pressed while it starts is kept until
+ * it is ready (FR-WSP-17). Nothing is saved and there is no Check.
  */
 export function HomeEditor({ nonce }: { nonce: string }) {
   const t = useTranslations("workspace");
@@ -143,10 +145,17 @@ export function HomeEditor({ nonce }: { nonce: string }) {
     typingNow.current = typing;
   }, [typing]);
 
-  // Typing starts when the editor is in view, once per page load.
+  // Typing starts when the editor is in view, once per page load. A browser
+  // that cannot run Python shows the notice instead, so nothing is watched.
   useEffect(() => {
     const element = root.current;
-    if (typingPlayed || element === null || typeof IntersectionObserver === "undefined") return;
+    if (
+      typingPlayed ||
+      supported === false ||
+      element === null ||
+      typeof IntersectionObserver === "undefined"
+    )
+      return;
     setTyping(INITIAL_TYPING);
     const observer = new IntersectionObserver(
       (entries) => {
@@ -161,7 +170,7 @@ export function HomeEditor({ nonce }: { nonce: string }) {
     return () => {
       observer.disconnect();
     };
-  }, [sendTyping]);
+  }, [sendTyping, supported]);
 
   const typingPhase = typing?.phase;
   useEffect(() => {
@@ -333,6 +342,7 @@ export function HomeEditor({ nonce }: { nonce: string }) {
         </Button>
         {started && (
           <PythonStatus
+            reserveRow={false}
             runtime={runtime}
             progress={view.progress}
             onRetry={() => {
