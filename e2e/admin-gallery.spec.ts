@@ -779,7 +779,8 @@ test("[FR-ADM-06] [FR-ADM-07] Validate: a failed rule, its test case and verdict
   );
   await validate(wrong);
   await expect(wrong.getByText(validation.status.failed(1))).toBeVisible();
-  await expect(wrong.getByText(editorFrame.notValidated)).toBeVisible();
+  // The result takes the validated line's place in the header.
+  await expect(wrong.getByText(editorFrame.notValidated)).toHaveCount(0);
   await checklist(wrong).scrollIntoViewIfNeeded();
   await noAxeViolations(page);
   await shot("admin-validation-failed");
