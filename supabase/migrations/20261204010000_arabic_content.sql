@@ -89,7 +89,7 @@ as $$
       -- Not blank: one character that is not whitespace as JavaScript's
       -- trim() counts it, which is what src/grader's parser applies.
       and (test_case ->> 'name')
-        ~ '[^ \t\n\u000b\f\r   -     　﻿]'
+        ~ '[^ \t\n\u000b\f\r\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]'
       and jsonb_typeof(test_case -> 'expected') = 'string'
       and char_length(test_case ->> 'expected') <= 5000
       and (not test_case ? 'stdin'
