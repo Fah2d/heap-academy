@@ -24,8 +24,8 @@ export type NoticeProps = {
 const icons: Record<NoticeKind, { icon: ReactNode | null; tone: string }> = {
   information: { icon: null, tone: "text-text" },
   warning: { icon: <WarningAltFilled size={20} />, tone: "text-text" },
-  error: { icon: <ErrorFilled size={20} />, tone: "text-fail" },
-  success: { icon: <CheckmarkFilled size={20} />, tone: "text-pass" },
+  error: { icon: <ErrorFilled size={20} />, tone: "text-danger" },
+  success: { icon: <CheckmarkFilled size={20} />, tone: "text-success" },
 };
 
 export function Notice({ kind, kindLabel, children, announce }: NoticeProps) {

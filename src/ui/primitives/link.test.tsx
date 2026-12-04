@@ -38,6 +38,6 @@ describe("Link", () => {
     expect(link.hasAttribute("data-client-navigation")).toBe(false);
     expect(link.getAttribute("href")).toBe("/sign-in?returnTo=%2F");
     expect(link.getAttribute("aria-current")).toBe("page");
-    expect(link.classList.contains("border-action")).toBe(true);
+    expect(link.classList.contains("border-accent")).toBe(true);
   });
 });

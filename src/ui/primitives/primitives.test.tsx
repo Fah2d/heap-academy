@@ -196,13 +196,13 @@ describe("Link", () => {
     );
     const current = screen.getByRole("link", { name: "Courses" }).classList;
     const rest = screen.getByRole("link", { name: "Profile" }).classList;
-    expect(current.contains("border-action")).toBe(true);
+    expect(current.contains("border-accent")).toBe(true);
     expect(current.contains("text-text")).toBe(true);
     expect(current.contains("border-transparent")).toBe(false);
     expect(current.contains("text-text-muted")).toBe(false);
     expect(rest.contains("border-transparent")).toBe(true);
     expect(rest.contains("text-text-muted")).toBe(true);
-    expect(rest.contains("border-action")).toBe(false);
+    expect(rest.contains("border-accent")).toBe(false);
   });
 
   it("[ADR-0014] underlines a link in running text, so it is not marked by color alone", () => {
@@ -275,14 +275,14 @@ describe("TextField", () => {
     ).toBe(field);
     // The hover border is more specific than the invalid one, so the invalid
     // field keeps its red border under the pointer too (DESIGN.md 4.5).
-    expect(field.className).toContain("data-invalid:data-hovered:border-fail");
+    expect(field.className).toContain("data-invalid:data-hovered:border-danger");
   });
 
   it("[ADR-0014] an invalid text area keeps its red border under the pointer too", () => {
     render(<TextArea label="Summary" isInvalid errorMessage="Write a summary." />);
     const area = screen.getByRole("textbox", { name: "Summary" });
     expect(area.getAttribute("aria-invalid")).toBe("true");
-    expect(area.className).toContain("data-invalid:data-hovered:border-fail");
+    expect(area.className).toContain("data-invalid:data-hovered:border-danger");
   });
 
   it("[ADR-0014] falls back to the field's own validation message when no sentence is given", () => {

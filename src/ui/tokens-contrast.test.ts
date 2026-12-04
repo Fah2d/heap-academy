@@ -5,9 +5,7 @@ import { describe, expect, it } from "vitest";
 // WCAG 2 formula, so a changed value that breaks contrast fails here
 // (NFR-A11Y-07, DESIGN.md sections 4.3 and 4.4).
 
-const css = ["primitives.css", "semantic.css", "components.css"]
-  .map((file) => readFileSync(new URL(`./${file}`, import.meta.url), "utf8"))
-  .join("\n");
+const css = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
 
 const declarations = new Map<string, string>();
 for (const match of css.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
@@ -46,65 +44,55 @@ function contrast(foreground: string, background: string): number {
 const TEXT = 4.5;
 const NON_TEXT = 3;
 
-const surfaces = [
-  "--color-bg",
-  "--color-surface-editor",
-  "--color-surface",
-  "--color-surface-raised",
-  "--color-surface-hover",
-  "--color-selection",
-];
+const surfaces = ["--bg", "--bg-deep", "--surface", "--surface-2", "--surface-3"];
 
-// Text pairs from DESIGN.md section 4.3. Subtle text appears only on the
-// first three surfaces (placeholder text and line numbers).
+// Every text color on every surface it can sit on (DESIGN.md section 4.2).
+// --text-ghost is decorative only and is never text under 24 px, so it has no
+// text pair.
 const textPairs: Array<[string, string]> = [
   ...[
-    "--color-text",
-    "--color-text-muted",
-    "--color-action",
-    "--color-pass",
-    "--color-fail",
+    "--text",
+    "--text-2",
+    "--text-muted",
+    "--text-dim",
+    "--text-faint",
+    "--accent",
+    "--success",
+    "--danger",
+    "--warn",
   ].flatMap((text) => surfaces.map((surface): [string, string] => [text, surface])),
-  ["--color-text-subtle", "--color-bg"],
-  ["--color-text-subtle", "--color-surface-editor"],
-  ["--color-text-subtle", "--color-surface"],
-  ["--color-on-action", "--color-action"],
-  ["--color-on-action", "--color-action-hover"],
-  ["--color-on-action", "--color-action-press"],
-  // Syntax colors on the editor and on a selection inside it (section 4.4).
+  ["--accent-fg", "--accent"],
+  ["--accent-fg", "--accent-hover"],
+  ["--accent-fg", "--accent-press"],
+  // Syntax colors on the editor and on a selection inside it (section 4.3).
   ...[
-    "--syntax-text",
-    "--syntax-keyword",
-    "--syntax-string",
-    "--syntax-number",
-    "--syntax-function",
-    "--syntax-builtin",
-    "--syntax-comment",
-    "--syntax-error",
+    "--code-text",
+    "--code-keyword",
+    "--code-string",
+    "--code-ident",
+    "--code-number",
+    "--code-function",
+    "--code-builtin",
+    "--code-comment",
+    "--code-error",
   ].flatMap((syntax): Array<[string, string]> => [
-    [syntax, "--color-surface-editor"],
+    [syntax, "--bg-deep"],
+    [syntax, "--surface"],
     [syntax, "--editor-selection"],
   ]),
 ];
 
 const nonTextPairs: Array<[string, string]> = [
-  ["--color-border-control", "--color-bg"],
-  ["--color-border-control", "--color-surface-editor"],
-  ["--color-border-control", "--color-surface"],
-  ["--color-border-control", "--color-surface-raised"],
-  ["--color-text-muted", "--color-bg"],
-  ...[
-    "--color-bg",
-    "--color-surface",
-    "--color-surface-raised",
-    "--color-surface-hover",
-    "--color-surface-editor",
-    "--color-selection-editor",
-  ].map((surface): [string, string] => ["--color-focus", surface]),
-  ["--color-action", "--color-surface-hover"],
-  ["--editor-bracket-match", "--color-surface-editor"],
+  // A text field's boundary (WCAG 1.4.11).
+  ...surfaces.map((surface): [string, string] => ["--border-field", surface]),
+  ...[...surfaces, "--editor-selection"].map((surface): [string, string] => ["--focus", surface]),
+  // The progress bar's fill on its track.
+  ["--accent", "--surface-3"],
+  ["--editor-bracket-match", "--bg-deep"],
   ["--editor-bracket-match", "--editor-selection"],
-  ["--color-fail", "--color-bg"],
+  ["--danger", "--bg"],
+  // The track glyph's dot on a card.
+  ["--track-python", "--surface"],
 ];
 
 describe("token contrast", () => {
@@ -120,8 +108,9 @@ describe("token contrast", () => {
   );
 
   it("[NFR-A11Y-07] measures the values DESIGN.md records", () => {
-    expect(contrast("--color-text", "--color-bg").toFixed(2)).toBe("16.94");
-    expect(contrast("--color-on-action", "--color-action-press").toFixed(2)).toBe("6.08");
-    expect(contrast("--syntax-comment", "--editor-selection").toFixed(2)).toBe("4.51");
+    expect(contrast("--text", "--bg").toFixed(2)).toBe("15.69");
+    expect(contrast("--text-faint", "--surface-3").toFixed(2)).toBe("4.64");
+    expect(contrast("--accent-fg", "--accent-press").toFixed(2)).toBe("6.83");
+    expect(contrast("--border-field", "--surface-3").toFixed(2)).toBe("3.06");
   });
 });

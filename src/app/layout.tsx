@@ -46,7 +46,7 @@ export default async function RootLayout({
   const { lang, dir } = documentAttributes(LOCALE);
   const [invitation, lessonIds] = await Promise.all([guestInvitation(), accountLessons()]);
   return (
-    <html lang={lang} dir={dir} className={fontVariables}>
+    <html lang={lang} dir={dir} className={fontVariables(lang)}>
       <head>
         <CspNonceMeta />
       </head>

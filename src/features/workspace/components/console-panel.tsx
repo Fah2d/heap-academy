@@ -107,7 +107,7 @@ export function ConsolePanel({
                   <span
                     key={index}
                     data-stream="stderr"
-                    className="block border-s-2 border-fail ps-2 text-fail"
+                    className="block border-s-2 border-danger ps-2 text-danger"
                   >
                     <span className="text-text-muted">{words.errorOutput}: </span>
                     {chunk.text}
@@ -199,7 +199,7 @@ function InputLine({
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        className="min-h-target min-w-(--console-answer-min) flex-1 rounded-control border border-border-control bg-bg px-3 font-mono text-code text-text aria-invalid:border-fail"
+        className="min-h-target min-w-(--console-answer-min) flex-1 rounded-control border border-border-control bg-bg px-3 font-mono text-code text-text aria-invalid:border-danger"
         onChange={(event) => {
           setAnswer(event.target.value);
         }}
@@ -211,7 +211,7 @@ function InputLine({
         {words.endInput}
       </Button>
       {refused && (
-        <p id={`${id}-refused`} className="w-full text-base text-fail">
+        <p id={`${id}-refused`} className="w-full text-base text-danger">
           {words.answerRefused(STDIN_LINE_LENGTH_LIMIT)}
         </p>
       )}

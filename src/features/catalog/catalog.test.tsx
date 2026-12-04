@@ -362,7 +362,7 @@ describe("the course page", () => {
     expect(current.map((row) => row.textContent?.endsWith(coursePage.lessonState.next))).toEqual([
       true,
     ]);
-    expect(current[0]?.className).toContain("border-s-action");
+    expect(current[0]?.className).toContain("border-s-accent");
     expect(screen.getByText(catalogCommon.progress(2, 3))).toBeTruthy();
     // The 10 XP and 20 XP lessons of 40 (FR-CRS-05).
     expect(screen.getByText(coursePage.xpEarned(30, 40))).toBeTruthy();

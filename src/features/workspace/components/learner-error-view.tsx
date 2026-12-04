@@ -41,7 +41,7 @@ export function LearnerErrorView({
       className="flex flex-col gap-2 rounded-panel border border-border-control bg-surface p-4"
     >
       <Heading className="flex items-center gap-2 text-base font-semibold text-text">
-        <span aria-hidden="true" className="inline-flex text-fail">
+        <span aria-hidden="true" className="inline-flex text-danger">
           <ErrorFilled size={16} />
         </span>
         <span className="sr-only">{words.errorKind}: </span>

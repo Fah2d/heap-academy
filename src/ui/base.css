@@ -3,8 +3,8 @@
  */
 @layer base {
   html {
-    background-color: var(--color-bg);
-    color: var(--color-text);
+    background-color: var(--bg);
+    color: var(--text);
     font-family: var(--font-sans);
     font-size: 100%;
     color-scheme: dark;
@@ -14,10 +14,33 @@
 
   body {
     min-block-size: 100dvh;
-    background-color: var(--color-bg);
+    background-color: var(--bg);
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
     font-weight: var(--font-weight-normal);
+  }
+
+  /*
+   * Arabic pages (docs/spec/10-redesign-plan.md section 1.2): Plex Sans
+   * Arabic, a taller line for body text, and no letter-spacing on display
+   * text. The card fade runs from the inline start, which is the right edge.
+   */
+  html:lang(ar) {
+    font-family: var(--font-arabic);
+  }
+
+  html:lang(ar) body {
+    line-height: var(--leading-arabic);
+  }
+
+  html:lang(ar) .text-display {
+    font-size: var(--text-display-arabic);
+    line-height: var(--text-display-arabic--line-height);
+    letter-spacing: normal;
+  }
+
+  [dir="rtl"] {
+    --card-fade-angle: 270deg;
   }
 
   /*
@@ -56,13 +79,13 @@
   }
 
   ::selection {
-    background-color: var(--color-selection);
-    color: var(--color-text);
+    background-color: var(--surface-3);
+    color: var(--text);
   }
 
   /* One focus ring on every focusable element (DESIGN.md section 6). */
   :focus-visible {
-    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline: var(--focus-ring-width) solid var(--focus);
     outline-offset: var(--focus-ring-offset);
   }
 

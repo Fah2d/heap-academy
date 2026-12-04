@@ -6,8 +6,8 @@
  */
 @layer components {
   .code-surface {
-    background-color: var(--color-surface-editor);
-    color: var(--syntax-text);
+    background-color: var(--bg-deep);
+    color: var(--code-text);
     font-family: var(--font-mono);
     font-size: var(--text-code);
     line-height: var(--text-code--line-height);
@@ -30,17 +30,17 @@
   }
 
   .scroll-visible::-webkit-scrollbar-track {
-    background-color: var(--color-surface);
+    background-color: var(--surface);
   }
 
   .scroll-visible::-webkit-scrollbar-thumb {
-    background-color: var(--color-border-control);
+    background-color: var(--border-control);
     border-radius: var(--radius-control);
   }
 
   @supports not selector(::-webkit-scrollbar) {
     .scroll-visible {
-      scrollbar-color: var(--color-border-control) var(--color-surface);
+      scrollbar-color: var(--border-control) var(--surface);
       scrollbar-width: thin;
     }
   }
@@ -51,28 +51,27 @@
   }
 
   .syntax-keyword {
-    color: var(--syntax-keyword);
-    font-weight: var(--syntax-keyword-weight);
+    color: var(--code-keyword);
   }
 
   .syntax-string {
-    color: var(--syntax-string);
+    color: var(--code-string);
   }
 
   .syntax-number {
-    color: var(--syntax-number);
+    color: var(--code-number);
   }
 
   .syntax-function {
-    color: var(--syntax-function);
+    color: var(--code-function);
   }
 
   .syntax-builtin {
-    color: var(--syntax-builtin);
+    color: var(--code-builtin);
   }
 
   .syntax-comment {
-    color: var(--syntax-comment);
+    color: var(--code-comment);
   }
 
   /* The code editor's own chrome is a CodeMirror theme in

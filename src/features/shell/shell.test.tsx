@@ -347,7 +347,7 @@ describe("primitive gallery", () => {
       .filter((button) => button.querySelector('[aria-hidden="true"] svg') !== null);
     // Run is a secondary action (DESIGN.md section 4.5), so it is shown only as one.
     expect(withIcon).toHaveLength(1);
-    expect(withIcon[0]?.className.split(/\s+/)).not.toContain("bg-action");
+    expect(withIcon[0]?.className.split(/\s+/)).not.toContain("bg-accent");
     const fullWidth = screen
       .getAllByRole("button", { name: gallery.check })
       .filter((button) => button.className.split(/\s+/).includes("w-full"));

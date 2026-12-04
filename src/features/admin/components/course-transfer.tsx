@@ -58,7 +58,7 @@ function failureText(error: string): string {
 type Imported = { id: string; title: string; chapter: string; slug: string; wanted: string };
 
 const fileInput =
-  "w-full text-base text-text file:me-3 file:min-h-target file:cursor-pointer file:rounded-control file:border file:border-border-control file:bg-bg file:px-3 file:text-base file:text-text hover:file:border-text-muted aria-invalid:file:border-fail";
+  "w-full text-base text-text file:me-3 file:min-h-target file:cursor-pointer file:rounded-control file:border file:border-border-control file:bg-bg file:px-3 file:text-base file:text-text hover:file:border-text-muted aria-invalid:file:border-danger";
 
 export function CourseTransfer({
   courseId,

@@ -9,7 +9,7 @@ import "@/ui/styles.css";
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   const { lang, dir } = documentAttributes(LOCALE);
   return (
-    <html lang={lang} dir={dir} className={fontVariables}>
+    <html lang={lang} dir={dir} className={fontVariables(lang)}>
       <body className="flex flex-col">
         <GlobalErrorBody error={error} retry={retry} />
       </body>

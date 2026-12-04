@@ -400,9 +400,7 @@ describe("logical properties", () => {
     ".panel { padding-right: 4px; }",
     ".panel { left: 0; }",
   ])("[NFR-I18N-02] fails lint for an inline-axis side in a stylesheet: %s", async (css) => {
-    expect(await ruleIds("src/ui/tokens/sample.css", css)).toContain(
-      "css/prefer-logical-properties",
-    );
+    expect(await ruleIds("src/ui/tokens.css", css)).toContain("css/prefer-logical-properties");
   });
 
   it.each([
@@ -412,7 +410,7 @@ describe("logical properties", () => {
   ])(
     "[NFR-I18N-02] allows block-axis sides and sizes in a stylesheet, as in classes: %s",
     async (css) => {
-      expect(await ruleIds("src/ui/tokens/sample.css", css)).toEqual([]);
+      expect(await ruleIds("src/ui/tokens.css", css)).toEqual([]);
     },
   );
 });
@@ -490,9 +488,40 @@ describe("no raw values", () => {
     expect(await ruleIds("src/ui/base.css", css)).not.toContain(cssRule);
   });
 
-  it("[ADR-0015] allows raw values only in the token files", async () => {
-    expect(await ruleIds("src/ui/tokens/primitives.css", ":root { --gray-950: #0e0e10; }")).toEqual(
-      [],
+  it("[ADR-0015] allows raw values only in the token file", async () => {
+    expect(await ruleIds("src/ui/tokens.css", ":root { --gray-950: #0e0e10; }")).toEqual([]);
+  });
+});
+
+describe("hex colors and shadows (docs/spec/10-redesign-plan.md section 7)", () => {
+  it.each([
+    ["src/features/catalog/components/card.tsx", 'export const tint = "#3776ab";'],
+    ["src/ui/primitives/card.tsx", "export const tint = `linear-gradient(#fff, #000)`;"],
+    ["src/app/page.tsx", 'export const theme = { color: "#0F1115" };'],
+    ["src/features/workspace/client/theme.ts", 'export const caret = "#e0a52680";'],
+  ])("[NFR-MAINT-05] fails lint for a hex color in %s", async (path, code) => {
+    expect(await ruleIds(path, code)).toContain("heap/no-hex-colors");
+  });
+
+  it("[NFR-MAINT-05] allows a fragment link and text that only looks like a number", async () => {
+    const code = 'export const a = "#main";\nexport const b = "Issue #12345 fixed";';
+    expect(await ruleIds("src/features/shell/components/skip.tsx", code)).not.toContain(
+      "heap/no-hex-colors",
     );
+  });
+
+  it.each([
+    'export const A = () => <div className="shadow-sm" />;',
+    'export const A = () => <div className="md:hover:drop-shadow" />;',
+    'export const A = () => <div className="backdrop-blur-sm" />;',
+    'export const A = () => <div style={{ boxShadow: "none" }} />;',
+    'export const A = () => <div style={{ backdropFilter: "blur(2px)" }} />;',
+  ])("[NFR-MAINT-05] fails lint for a shadow or blur: %s", async (code) => {
+    expect(await ruleIds("src/ui/primitives/card.tsx", code)).toContain("heap/no-shadows");
+  });
+
+  it("[NFR-MAINT-05] allows a class that only contains the word", async () => {
+    const code = 'export const A = () => <div className="shadowed-name border" />;';
+    expect(await ruleIds("src/ui/primitives/card.tsx", code)).not.toContain("heap/no-shadows");
   });
 });

@@ -29,7 +29,7 @@ export type TabsProps = {
 };
 
 const tab =
-  "-mbe-(--hairline) inline-flex min-h-target items-center justify-center border-be-(length:--marker-width) border-transparent px-4 text-base text-text-muted transition-colors data-hovered:text-text data-selected:border-action data-selected:font-semibold data-selected:text-text";
+  "-mbe-(--hairline) inline-flex min-h-target items-center justify-center border-be-(length:--marker-width) border-transparent px-4 text-base text-text-muted transition-colors data-hovered:text-text data-selected:border-accent data-selected:font-semibold data-selected:text-text";
 
 /** Selected: text color, weight 600, and the 2 px amber bar on the block-end edge. */
 export function Tabs({

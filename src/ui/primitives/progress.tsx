@@ -25,9 +25,9 @@ export function Progress({ label, value, maxValue, valueLabel }: ProgressProps) 
             <Label className="text-base font-medium text-text">{label}</Label>
             <span className="text-sm text-text-muted tabular-nums">{valueLabel}</span>
           </div>
-          <div className="h-2 w-full overflow-hidden bg-surface-hover">
+          <div className="h-2 w-full overflow-hidden bg-surface-3">
             <div
-              className="h-full bg-action transition-all"
+              className="h-full bg-accent transition-all"
               style={{ inlineSize: `${percentage ?? 0}%` }}
             />
           </div>

@@ -9,8 +9,8 @@ import { describe, expect, it } from "vitest";
 // browser and the build, so the utility would read an undefined value
 // (WP-5.2 code review 1, BLOCKER 1).
 
-const tokens = fileURLToPath(new URL(".", import.meta.url));
-const src = join(tokens, "..", "..");
+const ui = fileURLToPath(new URL(".", import.meta.url));
+const src = join(ui, "..");
 
 /** Custom properties declared inside a rule (a selector or `@theme`), not straight inside an at-rule. */
 function declaredInRules(css: string): Set<string> {
@@ -43,9 +43,7 @@ function sources(folder: string): string[] {
   });
 }
 
-const css = ["primitives.css", "semantic.css", "components.css"]
-  .map((file) => readFileSync(join(tokens, file), "utf8"))
-  .join("\n");
+const css = readFileSync(join(ui, "tokens.css"), "utf8");
 
 describe("tokens named by utilities", () => {
   it("finds a declaration only inside a rule", () => {
@@ -53,7 +51,7 @@ describe("tokens named by utilities", () => {
     expect([...declared].sort()).toEqual(["--a", "--b"]);
   });
 
-  it("are each declared inside a rule of the token files", () => {
+  it("are each declared inside a rule of the token file", () => {
     const declared = declaredInRules(css);
     const used = new Set(
       sources(src).flatMap((file) =>

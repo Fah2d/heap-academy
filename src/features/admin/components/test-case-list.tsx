@@ -377,7 +377,7 @@ function SolutionResult({ view }: { view: SolutionView }) {
         // The panel of a code block in a lesson. Output can be as long as the
         // harness limit, so the box scrolls, with the focus ring inset
         // (DESIGN.md section 4.5).
-        <div className="rounded-panel border border-border bg-surface-editor p-3">
+        <div className="rounded-panel border border-border bg-bg-deep p-3">
           <pre
             data-testid="solution-output"
             className="code-surface max-block-output overflow-auto whitespace-pre-wrap focus-visible:-outline-offset-2"

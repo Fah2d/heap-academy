@@ -32,7 +32,7 @@ export type LinkProps = {
 };
 
 const underlined =
-  "text-action underline decoration-1 underline-offset-(--link-underline-offset) hover:decoration-2";
+  "text-accent underline decoration-1 underline-offset-(--link-underline-offset) hover:decoration-2";
 
 const classes: Record<LinkVariant, string> = {
   inline: underlined,
@@ -44,13 +44,13 @@ const classes: Record<LinkVariant, string> = {
   heading: cx(underlined, "inline-flex min-block-target items-center -my-2 py-2 font-semibold"),
   nav: "inline-flex min-h-target min-w-target items-center justify-center border-be-(length:--marker-width) no-underline",
   action:
-    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-action px-4 text-base font-medium text-on-action no-underline transition-colors hover:bg-action-hover active:bg-action-press",
+    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-accent px-4 text-base font-medium text-on-action no-underline transition-colors hover:bg-accent-hover active:bg-accent-press",
 };
 
 // Exclusive sets: when two utilities set one property, the stylesheet's order
 // decides, not the class attribute's, so the current link must not also carry
 // the resting color and border.
-const navCurrent = "border-action font-semibold text-text";
+const navCurrent = "border-accent font-semibold text-text";
 const navRest = "border-transparent text-text-muted hover:text-text";
 
 export function Link({ href, variant, current = false, fullLoad = false, children }: LinkProps) {

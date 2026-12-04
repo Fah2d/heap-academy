@@ -7,7 +7,7 @@ import { ErrorFilled } from "../icons";
  */
 export function FieldErrorMessage({ id, children }: { id: string; children: string }) {
   return (
-    <p id={id} className="flex items-start gap-2 text-sm text-fail">
+    <p id={id} className="flex items-start gap-2 text-sm text-danger">
       <span aria-hidden="true" className="inline-flex pbs-1">
         <ErrorFilled size={16} />
       </span>

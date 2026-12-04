@@ -17,7 +17,7 @@ vi.mock("@/features/catalog", () => ({
   SITE_ORIGIN: "http://x.test",
 }));
 vi.mock("@/features/shell", () => ({
-  fontVariables: "",
+  fontVariables: () => "",
   SiteBar: ({ navigation }: { navigation: ReactNode }) => <nav>site bar {navigation}</nav>,
   SiteShell: ({ bar, children }: { bar: ReactNode; children: ReactNode }) => (
     <>

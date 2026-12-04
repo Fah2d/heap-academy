@@ -4,7 +4,7 @@
  * line as tall, so the swap to Plex Mono moves nothing. One family per local
  * font, with a face per weight Plex Mono ships; each bold measures the same as
  * its regular face. The overrides follow next/font's fallback formula, and
- * src/ui/tokens/font-fallbacks.test.ts recomputes them from the recorded
+ * src/ui/font-fallbacks.test.ts recomputes them from the recorded
  * metrics. Android is not covered: it ships none of these fonts, and no
  * Android font file was at hand to measure.
  */
@@ -31,7 +31,7 @@
 
 @font-face {
   font-family: plex-mono-fallback-menlo;
-  font-weight: 600;
+  font-weight: 500;
   src: local("Menlo Bold"), local("Menlo-Bold");
   size-adjust: 99.66%;
   ascent-override: 102.85%;
@@ -41,7 +41,7 @@
 
 @font-face {
   font-family: plex-mono-fallback-courier;
-  font-weight: 600;
+  font-weight: 500;
   src:
     local("Courier New Bold"), local("CourierNewPS-BoldMT"), local("Liberation Mono Bold"),
     local("LiberationMono-Bold");

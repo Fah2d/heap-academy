@@ -39,7 +39,7 @@ export function Dialog({ trigger, title, children, defaultOpen = false }: Dialog
         isDismissable
         className="fixed inset-0 z-10 flex items-center justify-center bg-backdrop p-gutter"
       >
-        <Modal className="w-full max-w-dialog rounded-dialog border border-border bg-surface-raised shadow-float">
+        <Modal className="w-full max-w-dialog rounded-panel border border-border bg-surface-2">
           <AriaDialog className="flex flex-col gap-4 p-5">
             {({ close }) => (
               <>

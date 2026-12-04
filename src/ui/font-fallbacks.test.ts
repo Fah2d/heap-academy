@@ -41,7 +41,7 @@ const fontkit = (
   require("next/dist/compiled/@next/font/dist/fontkit") as { default: (buffer: Buffer) => Font }
 ).default;
 
-function plexMono(weight: 400 | 600): Metrics {
+function plexMono(weight: 400 | 500): Metrics {
   const font = fontkit(
     readFileSync(join("src/ui/fonts", `ibm-plex-mono-latin-${weight}-normal.woff2`)),
   );
@@ -81,9 +81,9 @@ function overrides(main: Metrics, fallback: Metrics) {
   };
 }
 
-const css = readFileSync("src/ui/tokens/font-fallbacks.css", "utf8");
+const css = readFileSync("src/ui/font-fallbacks.css", "utf8");
 
-function face(family: string, weight: 400 | 600): Record<string, string> {
+function face(family: string, weight: 400 | 500): Record<string, string> {
   const blocks = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)]
     .map((match) => match[1] ?? "")
     .filter(
@@ -101,7 +101,7 @@ function face(family: string, weight: 400 | 600): Record<string, string> {
 }
 
 describe("mono fallback", () => {
-  it.each([400, 600] as const)(
+  it.each([400, 500] as const)(
     "[NFR-PERF-01] scales Menlo to Plex Mono's advance and line metrics at weight %i",
     (weight) => {
       expect(numbers(face("plex-mono-fallback-menlo", weight))).toEqual(
@@ -110,22 +110,22 @@ describe("mono fallback", () => {
     },
   );
 
-  it.each([400, 600] as const)(
+  it.each([400, 500] as const)(
     "[NFR-PERF-01] scales Courier New, and Liberation Mono with it, the same way at weight %i",
     (weight) => {
       const courier = face("plex-mono-fallback-courier", weight);
       expect(numbers(courier)).toEqual(overrides(plexMono(weight), COURIER_NEW));
       expect(courier["src"]).toContain(
-        weight === 600 ? 'local("Liberation Mono Bold")' : 'local("Liberation Mono")',
+        weight === 500 ? 'local("Liberation Mono Bold")' : 'local("Liberation Mono")',
       );
     },
   );
 
-  it("[NFR-PERF-01] draws bold code from each font's real bold, not a synthesized one", () => {
-    expect(face("plex-mono-fallback-menlo", 600)["src"]).toBe(
+  it("[NFR-PERF-01] draws medium code from each font's real bold, not a synthesized one", () => {
+    expect(face("plex-mono-fallback-menlo", 500)["src"]).toBe(
       'local("Menlo Bold"), local("Menlo-Bold")',
     );
-    expect(face("plex-mono-fallback-courier", 600)["src"]).toContain(
+    expect(face("plex-mono-fallback-courier", 500)["src"]).toContain(
       'local("CourierNewPS-BoldMT")',
     );
     expect(face("plex-mono-fallback-courier", 400)["src"]).not.toContain("Bold");
@@ -147,7 +147,7 @@ describe("mono fallback", () => {
   });
 
   it("[NFR-PERF-01] shares one set of metrics between the two Plex Mono weights", () => {
-    expect(plexMono(600)).toEqual(plexMono(400));
+    expect(plexMono(500)).toEqual(plexMono(400));
   });
 
   it("[NFR-PERF-01] puts the matched fallbacks ahead of the system monospace", () => {
@@ -157,18 +157,17 @@ describe("mono fallback", () => {
     );
     expect(order.every((position) => position > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(readFileSync("src/ui/styles.css", "utf8")).toContain(
-      '@import "./tokens/font-fallbacks.css";',
-    );
+    expect(readFileSync("src/ui/styles.css", "utf8")).toContain('@import "./font-fallbacks.css";');
   });
 
   it("[ADR-0031] ships the @fontsource files byte for byte, so their source is locked", () => {
-    for (const [family, weights] of [
-      ["sans", [400, 500, 600]],
-      ["mono", [400, 600]],
+    for (const [family, subset, weights] of [
+      ["sans", "latin", [400, 500, 600]],
+      ["mono", "latin", [400, 500]],
+      ["sans-arabic", "arabic", [400, 500, 600]],
     ] as const) {
       for (const weight of weights) {
-        const name = `ibm-plex-${family}-latin-${weight}-normal.woff2`;
+        const name = `ibm-plex-${family}-${subset}-${weight}-normal.woff2`;
         const shipped = readFileSync(join("src/ui/fonts", name));
         const source = readFileSync(
           require.resolve(`@fontsource/ibm-plex-${family}/files/${name}`),

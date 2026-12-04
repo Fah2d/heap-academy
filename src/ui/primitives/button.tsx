@@ -28,22 +28,22 @@ const shared =
   "inline-flex min-h-target min-w-target items-center justify-center gap-2 rounded-control border px-4 text-base font-medium transition-colors data-pressed:translate-y-(--press-shift) data-disabled:border-border data-disabled:bg-transparent data-disabled:text-text-muted data-pending:border-border data-pending:bg-transparent data-pending:text-text-muted data-pending:translate-y-0";
 
 const hover: Record<ButtonSurface, string> = {
-  base: "data-hovered:bg-surface-raised",
-  raised: "data-hovered:bg-surface-hover",
+  base: "data-hovered:bg-surface-2",
+  raised: "data-hovered:bg-surface-3",
 };
 
 function variantClasses(variant: ButtonVariant, surface: ButtonSurface): string {
   switch (variant) {
     case "primary":
-      return "border-transparent bg-action text-on-action data-hovered:bg-action-hover data-pressed:bg-action-press";
+      return "border-transparent bg-accent text-on-action data-hovered:bg-accent-hover data-pressed:bg-accent-press";
     case "secondary":
       return cx(
-        "border-border-control bg-surface text-text data-pressed:bg-surface-hover",
+        "border-border-control bg-surface text-text data-pressed:bg-surface-3",
         hover[surface],
       );
     case "destructive":
       return cx(
-        "border-fail bg-transparent text-fail data-pressed:bg-surface-hover",
+        "border-danger bg-transparent text-danger data-pressed:bg-surface-3",
         hover[surface],
       );
     default: {

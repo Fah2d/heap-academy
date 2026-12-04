@@ -34,7 +34,7 @@ function Inlines({ nodes }: { nodes: readonly Inline[] }) {
         return node.text;
       case "code":
         return (
-          <code key={index} className="rounded-control bg-surface-raised px-1 font-mono text-text">
+          <code key={index} className="rounded-control bg-surface-2 px-1 font-mono text-text">
             {node.text}
           </code>
         );
@@ -69,7 +69,7 @@ function CodeBlock({ block }: { block: Extract<DocumentBlock, { kind: "code_bloc
     <div
       role="group"
       aria-label={words.codeBlock(block.python ? "Python" : block.language)}
-      className="flex flex-col gap-2 rounded-panel border border-border bg-surface-editor p-3"
+      className="flex flex-col gap-2 rounded-panel border border-border bg-bg-deep p-3"
     >
       <pre className="code-surface scroll-visible overflow-x-auto pbe-1" tabIndex={0}>
         <code>

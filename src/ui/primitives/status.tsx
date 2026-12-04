@@ -15,8 +15,8 @@ export type StatusProps = {
 // The next item has no icon of its own (DESIGN.md section 8 lists none): its
 // row carries the current-item marker, and the word says the rest.
 const looks: Record<StatusState, { icon: ReactNode | null; tone: string }> = {
-  pass: { icon: <CheckmarkFilled size={16} />, tone: "text-pass" },
-  fail: { icon: <ErrorFilled size={16} />, tone: "text-fail" },
+  pass: { icon: <CheckmarkFilled size={16} />, tone: "text-success" },
+  fail: { icon: <ErrorFilled size={16} />, tone: "text-danger" },
   "not-run": { icon: <CircleDash size={16} />, tone: "text-text-muted" },
   next: { icon: null, tone: "text-text" },
 };

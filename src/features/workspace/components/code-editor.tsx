@@ -151,7 +151,7 @@ export function CodeEditor({
 
   return (
     <div
-      className={`code-surface overflow-hidden rounded-panel border ${invalid ? "border-fail" : "border-border-control"} ${fill ? "code-fill flex h-full min-h-0 flex-col" : ""}`}
+      className={`code-surface overflow-hidden rounded-panel border ${invalid ? "border-danger" : "border-border-control"} ${fill ? "code-fill flex h-full min-h-0 flex-col" : ""}`}
     >
       <span id={hintId} className="sr-only">
         {words.leaveHint}

@@ -89,7 +89,7 @@ export function TestsPanel({
       {completion !== undefined && (
         // DESIGN.md section 7: the pass icon and the words with the XP, at --text-2xl.
         <p data-completion className="flex items-center gap-2 text-2xl font-semibold text-text">
-          <span className="text-pass">
+          <span className="text-success">
             <CheckmarkFilled size={20} aria-hidden="true" />
           </span>
           {completion}
@@ -163,7 +163,7 @@ function Block({ label, text, empty }: { label: string; text: string; empty: str
           tabIndex={0}
           role="group"
           aria-label={label}
-          className="scroll-visible overflow-x-auto rounded-control bg-surface-editor p-2 font-mono text-code whitespace-pre text-text focus-visible:-outline-offset-2"
+          className="scroll-visible overflow-x-auto rounded-control bg-bg-deep p-2 font-mono text-code whitespace-pre text-text focus-visible:-outline-offset-2"
         >
           {text}
         </pre>
