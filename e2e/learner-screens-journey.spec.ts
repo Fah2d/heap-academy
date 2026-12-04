@@ -36,6 +36,17 @@ async function shot(page: Page, screen: string, locale: Locale, width: number) {
   await saveScreen(page, `${screen}-${locale}`, width, { workPackage: WORK_PACKAGE });
 }
 
+/** Whether the header's parts share one row, as they do on every signed-out page from 375 px. */
+async function headerOnOneRow(page: Page): Promise<boolean> {
+  return page
+    .getByRole("banner")
+    .locator(":scope > div")
+    .evaluate((row) => {
+      const tops = [...row.children].map((part) => Math.round(part.getBoundingClientRect().top));
+      return new Set(tops).size === 1;
+    });
+}
+
 async function check(page: Page, locale: Locale, phone: boolean) {
   const m = catalogs[locale].workspace;
   if (phone) await page.getByRole("tab", { name: m.viewCode }).click();
@@ -77,6 +88,7 @@ for (const locale of LOCALES) {
         "Hello, Sara!\nS\na\nr\na\nDone.\n",
         { timeout: READY_MS },
       );
+      expect(await headerOnOneRow(page)).toBe(true);
       await shot(page, "home", locale, width);
 
       await page.goto(address(locale, "/courses"));
@@ -89,10 +101,12 @@ for (const locale of LOCALES) {
       expect(await card.evaluate((element) => getComputedStyle(element).backgroundImage)).toMatch(
         new RegExp(`^linear-gradient\\(${locale === "ar" ? "270" : "90"}deg`),
       );
+      expect(await headerOnOneRow(page)).toBe(true);
       await shot(page, "courses", locale, width);
 
       await page.goto(address(locale, COURSE));
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await headerOnOneRow(page)).toBe(true);
       await shot(page, "course", locale, width);
 
       await page.goto(address(locale, TRANSLATED));
@@ -109,6 +123,7 @@ for (const locale of LOCALES) {
 
       await page.goto(address(locale, "/sign-in"));
       await expect(page.getByRole("heading", { level: 1, name: m.signIn.title })).toBeVisible();
+      expect(await headerOnOneRow(page)).toBe(true);
       await shot(page, "sign-in", locale, width);
 
       for (const legal of ["privacy", "terms"] as const) {

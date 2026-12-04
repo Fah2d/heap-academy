@@ -36,9 +36,9 @@ export function SiteShell({
         {t("skipLink")}
       </a>
       <header className="border-be border-border">
-        <div className="mx-auto flex min-h-target max-w-page flex-wrap items-center gap-x-3 gap-y-1 px-gutter py-3 sm:gap-x-5 has-[[data-lesson-bar]]:max-w-none has-[[data-lesson-bar]]:py-1">
+        <div className="mx-auto flex min-h-target max-w-page flex-wrap items-center gap-x-2 gap-y-1 px-gutter py-3 sm:gap-x-5 has-[[data-lesson-bar]]:max-w-none has-[[data-lesson-bar]]:py-1">
           {bar}
-          <div className="ms-auto flex items-center gap-x-3 sm:gap-x-5">
+          <div className="ms-auto flex items-center gap-x-2 sm:gap-x-5">
             {languageSwitch}
             <nav aria-label={t("accountNavigation")}>{account}</nav>
           </div>
