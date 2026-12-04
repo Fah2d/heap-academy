@@ -47,6 +47,25 @@ export function markControls(page: Page): Promise<string[]> {
   }, MARK);
 }
 
+/**
+ * Waits until React has hydrated every control it renders. Marking a control
+ * before then adds an attribute the server did not send: React reports a
+ * hydration mismatch and renders that part again, the marks are lost, and the
+ * walk sees focus on unmarked controls (index -1). Seen on the admin gallery
+ * in the development server, where hydration can finish after network idle.
+ * Controls that code builds outside React (the code editors, frames, the
+ * development overlay) never carry React's keys and are not waited for.
+ */
+async function hydrated(page: Page) {
+  await page.waitForFunction(() => {
+    const selector =
+      "a[href], button, input, select, textarea, summary, [tabindex], [contenteditable='true']";
+    return [...document.querySelectorAll(selector)]
+      .filter((element) => element.closest(".cm-editor, iframe, nextjs-portal") === null)
+      .every((element) => Object.keys(element).some((key) => key.startsWith("__reactFiber$")));
+  });
+}
+
 /** Where the keyboard is now. The editor draws its ring on its outer element. */
 export function focused(page: Page): Promise<Stop> {
   return page.evaluate((mark) => {
@@ -157,6 +176,7 @@ export async function walk(page: Page, limit: number): Promise<Stop[]> {
  */
 export async function expectEveryControlReached(page: Page) {
   await page.waitForLoadState("networkidle");
+  await hydrated(page);
   const controls = await markControls(page);
   // Every control once, then the wrap back to the first.
   const stops = await walk(page, controls.length + 5);
