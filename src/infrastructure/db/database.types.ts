@@ -300,10 +300,11 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_on_admin_list: { Args: Record<PropertyKey, never>; Returns: boolean };
       lesson_completion_counts: {
-        Args: Record<PropertyKey, never>;
+        Args: { p_days?: number };
         Returns: {
           completions: number;
           lesson_id: string;
+          recent_completions: number;
         }[];
       };
       reorder_chapters: {
@@ -326,8 +327,10 @@ export type Database = {
           p_slug: string;
           p_solution_code: string;
           p_starter_code: string;
+          p_status?: string;
           p_tests: Json;
           p_title: string;
+          p_translation?: Json;
           p_validated: boolean;
           p_wrong_answers: Json;
           p_xp: number;

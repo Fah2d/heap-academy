@@ -323,7 +323,10 @@ select lives_ok(
 
 -- Deletion and archiving (FR-ADM-09, FR-PRG-07).
 -- Postgres 18 reports ON DELETE RESTRICT as 23001 and earlier versions as
--- 23503; the message names the foreign key in both.
+-- 23503; the message names the foreign key in both. An admin deletes only a
+-- draft (20261204120100_delete_draft_lessons_only.sql), so the lesson goes
+-- back to draft first, and the foreign key is what refuses it.
+update public.lessons set status = 'draft' where id = '30000000-0000-4000-8000-000000000001';
 select throws_like(
   $$delete from public.lessons where id = '30000000-0000-4000-8000-000000000001'$$,
   '%violates %foreign key constraint "completions_lesson_id_fkey"%',
