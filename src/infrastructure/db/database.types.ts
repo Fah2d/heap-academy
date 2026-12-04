@@ -27,7 +27,10 @@ export type Database = {
           id: string;
           position: number;
           summary: string;
+          summary_ar: string | null;
           title: string;
+          title_ar: string | null;
+          updated_at: string;
         };
         ComputedFields: never;
         Insert: {
@@ -35,14 +38,20 @@ export type Database = {
           id?: string;
           position?: number;
           summary?: string;
+          summary_ar?: string | null;
           title: string;
+          title_ar?: string | null;
+          updated_at?: string;
         };
         Update: {
           course_id?: string;
           id?: string;
           position?: number;
           summary?: string;
+          summary_ar?: string | null;
           title?: string;
+          title_ar?: string | null;
+          updated_at?: string;
         };
         Relationships: [
           {
@@ -91,35 +100,50 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          level: string;
           outcomes: NonNullable<Json>;
+          outcomes_ar: Json | null;
           position: number;
           slug: string;
           status: string;
           summary: string;
+          summary_ar: string | null;
           title: string;
+          title_ar: string | null;
+          track: string;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
+          level?: string;
           outcomes?: NonNullable<Json>;
+          outcomes_ar?: Json | null;
           position?: number;
           slug: string;
           status?: string;
           summary: string;
+          summary_ar?: string | null;
           title: string;
+          title_ar?: string | null;
+          track?: string;
           updated_at?: string;
         };
         Update: {
           created_at?: string;
           id?: string;
+          level?: string;
           outcomes?: NonNullable<Json>;
+          outcomes_ar?: Json | null;
           position?: number;
           slug?: string;
           status?: string;
           summary?: string;
+          summary_ar?: string | null;
           title?: string;
+          title_ar?: string | null;
+          track?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -161,8 +185,10 @@ export type Database = {
           created_at: string;
           gradable_changed_at: string;
           hints: NonNullable<Json>;
+          hints_ar: Json | null;
           id: string;
           instructions_md: string;
+          instructions_md_ar: string | null;
           position: number;
           published_at: string | null;
           slug: string;
@@ -170,6 +196,7 @@ export type Database = {
           status: string;
           tests: NonNullable<Json>;
           title: string;
+          title_ar: string | null;
           updated_at: string;
           validated_at: string | null;
           xp: number;
@@ -181,8 +208,10 @@ export type Database = {
           created_at?: string;
           gradable_changed_at?: string;
           hints?: NonNullable<Json>;
+          hints_ar?: Json | null;
           id?: string;
           instructions_md?: string;
+          instructions_md_ar?: string | null;
           position?: number;
           published_at?: string | null;
           slug: string;
@@ -190,6 +219,7 @@ export type Database = {
           status?: string;
           tests?: NonNullable<Json>;
           title: string;
+          title_ar?: string | null;
           updated_at?: string;
           validated_at?: string | null;
           xp?: number;
@@ -200,8 +230,10 @@ export type Database = {
           created_at?: string;
           gradable_changed_at?: string;
           hints?: NonNullable<Json>;
+          hints_ar?: Json | null;
           id?: string;
           instructions_md?: string;
+          instructions_md_ar?: string | null;
           position?: number;
           published_at?: string | null;
           slug?: string;
@@ -209,6 +241,7 @@ export type Database = {
           status?: string;
           tests?: NonNullable<Json>;
           title?: string;
+          title_ar?: string | null;
           updated_at?: string;
           validated_at?: string | null;
           xp?: number;
@@ -260,12 +293,27 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      count_action: {
+        Args: { action_name: string; client_address: string; max_hits: number; signature: string };
+        Returns: boolean;
+      };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_on_admin_list: { Args: Record<PropertyKey, never>; Returns: boolean };
       lesson_completion_counts: {
         Args: Record<PropertyKey, never>;
         Returns: {
           completions: number;
           lesson_id: string;
         }[];
+      };
+      reorder_chapters: {
+        Args: { p_chapter_ids: string[]; p_course_id: string };
+        Returns: undefined;
+      };
+      reorder_courses: { Args: { p_course_ids: string[] }; Returns: undefined };
+      reorder_lessons: {
+        Args: { p_chapter_id: string; p_lesson_ids: string[] };
+        Returns: undefined;
       };
       save_lesson: {
         Args: {
