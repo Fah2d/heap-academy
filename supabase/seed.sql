@@ -9,7 +9,9 @@
 -- Arabic pages have real content; the fourth lesson has none, so an Arabic
 -- page shows it in English with the notice that says so. The English of the
 -- three content lessons is the content files' own; their test cases and
--- code are not translated.
+-- code are not translated. The example lesson's code block is fenced, as
+-- docs/spec/04-content-system.md section 7 has it (indented blocks are not
+-- in the renderer's allowlist, so they showed as a paragraph).
 --
 -- The deploy workflow runs it on staging with the migrations
 -- (scripts/apply-migrations.sh --include-seed). The CLI records the file's
@@ -59,8 +61,10 @@ values (
 
 تنتظر `input()` حتى يكتب الشخص شيئًا، ثم تعطيك ما كتبه.
 
-    name = input("What is your name? ")
-    print("Hello, " + name + "!")
+```python
+name = input("What is your name? ")
+print("Hello, " + name + "!")
+```
 
 ## مهمتك
 
@@ -80,8 +84,10 @@ perform public.save_lesson(
 
 `input()` waits for the person to type something, and gives you what they typed.
 
-    name = input("What is your name? ")
-    print("Hello, " + name + "!")
+```python
+name = input("What is your name? ")
+print("Hello, " + name + "!")
+```
 
 ## Your task
 
