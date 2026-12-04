@@ -38,6 +38,8 @@ const translators = { en: t, ar: arT } as const;
 const address = (locale: Locale, path: string) => `/${locale}${path === "/" ? "" : path}`;
 
 async function shot(page: Page, screen: string, locale: Locale, width: number) {
+  // The pointer rests off the page's links, so nothing is drawn hovered.
+  await page.mouse.move(0, 0);
   await noAxeViolations(page);
   await saveScreen(page, `${screen}-${locale}`, width, { workPackage: WORK_PACKAGE });
 }
@@ -118,16 +120,36 @@ for (const locale of LOCALES) {
       await page.goto(address(locale, TRANSLATED));
       await expect(page.locator("[data-lesson-bar] h1")).toBeVisible();
       await shot(page, "lesson", locale, width);
+      // A first check that fails, before any pass: Check stays the main action.
+      await check(page, locale, phone, NEAR_MISS, 0);
+      // The first failure is open, with the words that name the near miss.
+      await expect(page.getByText(m.workspace.nearMiss.punctuation).first()).toBeVisible();
+      await expect(page.locator("[data-test-status='failed'] [aria-expanded='true']")).toHaveCount(
+        1,
+      );
+      await shot(page, "lesson-failed", locale, width);
       await check(page, locale, phone);
       await shot(page, "lesson-checked", locale, width);
-      await check(page, locale, phone, NEAR_MISS, 0);
-      await shot(page, "lesson-failed", locale, width);
 
       // Python's files cannot be fetched: the lesson says so and offers Retry.
       await page.route("**/_runtime/**", (route) => route.abort());
       await page.goto(address(locale, TRANSLATED));
       await expect(page.getByText(m.workspace.failed).first()).toBeVisible({ timeout: READY_MS });
-      await expect(page.getByRole("button", { name: m.workspace.retry }).first()).toBeVisible();
+      const retry = page.getByRole("button", { name: m.workspace.retry }).first();
+      await expect(retry).toBeVisible();
+      // The failed sentence wraps; the workspace never grows past the page,
+      // and Retry sits inside it with the page's side margin.
+      const box = await retry.boundingBox();
+      expect(box).not.toBeNull();
+      if (box !== null) {
+        expect(box.x).toBeGreaterThanOrEqual(8);
+        expect(box.x + box.width).toBeLessThanOrEqual(width - 8);
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
       await shot(page, "lesson-python-failed", locale, width);
       await page.unroute("**/_runtime/**");
 
@@ -139,6 +161,10 @@ for (const locale of LOCALES) {
 
       await page.goto(address(locale, "/sign-in"));
       await expect(page.getByRole("heading", { level: 1, name: m.signIn.title })).toBeVisible();
+      // The bot check has drawn and answered, so every capture shows it alike.
+      await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, {
+        timeout: 15_000,
+      });
       expect(await headerOnOneRow(page)).toBe(true);
       await shot(page, "sign-in", locale, width);
 
@@ -206,6 +232,13 @@ test.describe("signed in", () => {
 
         await page.goto(address(locale, COURSE));
         await expect(page.locator('li[aria-current="step"]')).toBeVisible();
+        await expect(
+          page.getByText(m.catalog.coursePage.lessonState.completed, { exact: true }),
+        ).toHaveCount(1);
+        // Profile and Sign out are both in the header at every width (FR-AUTH-05).
+        await expect(
+          page.getByRole("banner").getByRole("button", { name: m.account.signOut }),
+        ).toBeVisible();
         await shot(page, "course-progress", locale, width);
 
         await page.goto(address(locale, "/profile"));

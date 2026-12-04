@@ -57,8 +57,7 @@ export async function requestCode(page: Page, address: string) {
 
 /**
  * Signs in with an email code from /sign-in, and waits for the header's
- * Profile link, which a signed-in learner has at every width (Sign out sits
- * in the header only from 640 px, WP-10.2).
+ * Profile link, which only a signed-in learner has.
  */
 export async function signInWithCode(page: Page, request: APIRequestContext, address: string) {
   await page.goto("/sign-in");
