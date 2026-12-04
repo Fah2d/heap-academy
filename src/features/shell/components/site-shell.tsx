@@ -37,9 +37,9 @@ export function SiteShell({
         {t("skipLink")}
       </a>
       <header className="border-be border-border">
-        <div className="mx-auto flex min-h-target max-w-page flex-wrap items-center gap-x-4 gap-y-1 px-gutter py-3 has-[[data-lesson-bar]]:max-w-none has-[[data-lesson-bar]]:py-1">
+        <div className="mx-auto flex min-h-target max-w-page flex-wrap items-center gap-x-3 gap-y-1 px-gutter py-3 sm:gap-x-5 has-[[data-lesson-bar]]:max-w-none has-[[data-lesson-bar]]:py-1">
           {bar}
-          <div className="ms-auto flex items-center gap-x-4">
+          <div className="ms-auto flex items-center gap-x-3 sm:gap-x-5">
             {languageSwitch}
             <nav aria-label={t("accountNavigation")}>{account}</nav>
           </div>
@@ -61,8 +61,11 @@ export function SiteBar({ navigation }: { navigation: ReactNode }) {
     <>
       <NextLink
         href={localizedPath(locale, "/")}
-        className="inline-flex min-h-target items-center text-lg font-semibold text-text underline-offset-(--link-underline-offset) hover:underline"
+        className="inline-flex min-h-target shrink-0 items-center gap-2 text-base font-semibold text-text underline-offset-(--link-underline-offset) hover:underline sm:text-lg"
       >
+        {/* The amber square mark, approved by the owner on 2026-12-04
+            (docs/spec/10-redesign-plan.md section 0). The words name the link. */}
+        <span aria-hidden="true" className="size-icon shrink-0 rounded-chip bg-accent" />
         {t("productName")}
       </NextLink>
       <nav aria-label={t("mainNavigation")} className="me-auto">
