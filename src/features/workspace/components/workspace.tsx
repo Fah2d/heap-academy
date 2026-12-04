@@ -25,7 +25,7 @@ import type { CheckSummary } from "@/grader/grade";
 import type { TestCase } from "@/grader/test-case";
 import { SOURCE_LIMIT, STDIN_LINE_LENGTH_LIMIT, STDIN_LINE_LIMIT } from "@/runtime/protocol";
 import { canStart, canStop, isRemembered } from "@/runtime/workspace-chart";
-import { Button, Link, Notice, Play, Tabs } from "@/ui";
+import { Button, Link, type Locale, Notice, Play, Tabs } from "@/ui";
 import { cx } from "@/ui/class-names";
 import { Checkmark, StopFilledAlt } from "@/ui/icons";
 import { supportsPython } from "../client/browser-support";
@@ -54,7 +54,20 @@ export type WorkspaceLesson = {
   starterCode: string;
   hints: readonly string[];
   tests: readonly TestCase[];
+  /**
+   * The language of each hint, by place, and of each test case's name and
+   * hint, by ID, where it may differ from the page's: an Arabic lesson shows
+   * the English text where no Arabic was written (NFR-I18N-04). Absent, every
+   * text is in the page's language, as in the admin's preview.
+   */
+  languages?: TextLanguages;
   neighbours: Neighbours;
+};
+
+/** The language of each hint and test case text, where it may differ from the page's. */
+export type TextLanguages = {
+  hints: readonly Locale[];
+  tests: Readonly<Record<string, { name: Locale; hint: Locale }>>;
 };
 
 /**
@@ -447,6 +460,7 @@ export function Workspace({
       {instructions}
       <Hints
         hints={lesson.hints}
+        languages={lesson.languages?.hints}
         shown={hintsShown}
         onShow={() => {
           setHintsShown((current) => Math.min(current + 1, lesson.hints.length));
@@ -632,6 +646,7 @@ export function Workspace({
             content: (
               <TestsPanel
                 tests={lesson.tests}
+                languages={lesson.languages?.tests}
                 results={view.tests}
                 summary={view.summary}
                 completion={completionText}

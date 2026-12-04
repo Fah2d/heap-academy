@@ -18,6 +18,8 @@ import {
   type Localized,
   localizedList,
   localizedTests,
+  testLanguages,
+  type TestLanguages,
 } from "./localize";
 
 // Published content for public pages (docs/spec/02-architecture.md sections
@@ -31,7 +33,7 @@ import {
 // resolved for it, English where Arabic is not written (section 4.2 of
 // docs/spec/10-redesign-plan.md; src/content/localize.ts).
 
-export const CONTENT_TAG = "content";
+const CONTENT_TAG = "content";
 
 /** The cache tag of one language's answers. */
 export function contentTag(locale: ContentLocale): string {
@@ -165,9 +167,12 @@ export type PublishedLesson = {
   hasTranslation: boolean;
   xp: number;
   instructionsMarkdown: string;
-  hints: string[];
+  /** Each hint with its language: in an Arabic lesson, English where no Arabic was written. */
+  hints: Localized[];
   starterCode: string;
   tests: unknown[];
+  /** The language of each test case's name and hint, by test case ID. */
+  testLanguages: Record<string, TestLanguages>;
   course: { slug: string; title: string; lang: ContentLocale };
 };
 
@@ -306,9 +311,10 @@ export async function readPublishedLesson(
     instructionsMarkdown: inArabic
       ? (row.instructions_md_ar ?? row.instructions_md)
       : row.instructions_md,
-    hints: localizedList(row.hints, row.hints_ar, inArabic).map(({ text }) => text),
+    hints: localizedList(row.hints, row.hints_ar, inArabic),
     starterCode: row.starter_code,
     tests: localizedTests(row.tests, inArabic),
+    testLanguages: testLanguages(row.tests, inArabic),
     course: {
       slug: row.courses.slug,
       title: courseLang === "ar" ? (row.courses.title_ar ?? row.courses.title) : row.courses.title,
@@ -329,14 +335,15 @@ const readerKeyParts = new Set<string>();
 export function cachedReader<Args extends unknown[], Value>(
   keyPart: string,
   read: (db: PublicClient, ...args: Args) => Promise<Value>,
-  tags: string[] = [CONTENT_TAG],
+  // Required, so no reader is cached under a tag that nothing expires.
+  tags: readonly [string, ...string[]],
 ): (...args: Args) => Promise<Value> {
   if (readerKeyParts.has(keyPart)) throw new Error(`content cache: key part ${keyPart} is taken`);
   readerKeyParts.add(keyPart);
   const cached = unstable_cache(
     (database: string, ...args: Args) => read(createPublicClient(database), ...args),
     [keyPart],
-    { tags, revalidate: CONTENT_REVALIDATE_SECONDS },
+    { tags: [...tags], revalidate: CONTENT_REVALIDATE_SECONDS },
   );
   return (...args: Args) => cached(publicDatabaseAddress(), ...args);
 }

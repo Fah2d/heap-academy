@@ -16,6 +16,7 @@ import { ConsolePanel } from "./console-panel";
 import { Hints } from "./hints";
 import { LearnerErrorView } from "./learner-error-view";
 import { TestsPanel, testNameFont } from "./tests-panel";
+import { codeParts } from "./text-with-code";
 
 // T-07: everything a program, a test case or a hint carries is shown as text.
 // Markup stays characters, and terminal control sequences are removed.
@@ -161,11 +162,33 @@ describe("[NFR-I18N-03] a test case name's family", () => {
     expect(testNameFont("يحيّي سارة باسمها")).toBe("font-sans");
     expect(testNameFont("يطبع `I am learning Python.`")).toBe("font-sans");
   });
+});
 
-  it("runs an English name left to right and an Arabic one right to left, by its own text", () => {
-    render(
+/** Renders under the Arabic catalog, as an `/ar` page does. */
+const renderArabic = (ui: ReactElement) =>
+  renderBare(ui, {
+    wrapper: ({ children }) => <MessagesProvider locale="ar">{children}</MessagesProvider>,
+  });
+
+describe("[NFR-I18N-04] test case texts on an Arabic page", () => {
+  const arabicTest: TestCase = {
+    ...hostileTest,
+    id: "arabic" as TestCaseId,
+    name: "`print` يطبع الرسالة",
+    hint: 'استخدم `print("Hello")`',
+  };
+  const englishTest: TestCase = {
+    ...hostileTest,
+    id: "english" as TestCaseId,
+    name: "Prints the message",
+    hint: "Use `print`",
+  };
+
+  it("draws a name's backticked code as code, so it keeps its order in a right-to-left name", () => {
+    renderArabic(
       <TestsPanel
-        tests={[{ ...hostileTest, name: "يحيّي سارة" }]}
+        tests={[arabicTest]}
+        languages={{ arabic: { name: "ar", hint: "ar" } }}
         results={[]}
         summary={undefined}
         checking={false}
@@ -174,9 +197,64 @@ describe("[NFR-I18N-03] a test case name's family", () => {
         onGoToLine={ignore}
       />,
     );
-    const name = screen.getByText("يحيّي سارة");
-    expect(name.getAttribute("dir")).toBe("auto");
-    expect(name.className).toContain("font-sans");
+    const code = screen.getByText("print", { selector: "code" });
+    const name = code.parentElement;
+    expect(name?.textContent).toBe("print يطبع الرسالة");
+    expect(name?.hasAttribute("lang")).toBe(false);
+    expect(name?.hasAttribute("dir")).toBe(false);
+    expect(name?.className).toContain("font-sans");
+  });
+
+  it("marks an English name and hint as English, left to right", () => {
+    renderArabic(
+      <TestsPanel
+        tests={[englishTest]}
+        languages={{ english: { name: "en", hint: "en" } }}
+        results={[{ ...failed(), testCaseId: englishTest.id }]}
+        summary={summary}
+        checking={false}
+        checkEnded
+        strategy="interactive"
+        onGoToLine={ignore}
+      />,
+    );
+    const name = screen.getByText("Prints the message");
+    expect(name.getAttribute("lang")).toBe("en");
+    expect(name.getAttribute("dir")).toBe("ltr");
+    const hint = screen.getByText("print", { selector: "code" }).parentElement;
+    expect(hint?.textContent).toBe("Use print");
+    expect(hint?.getAttribute("lang")).toBe("en");
+    expect(hint?.getAttribute("dir")).toBe("ltr");
+  });
+
+  it("marks an English hint as English and leaves an Arabic one to the page", () => {
+    renderArabic(
+      <Hints
+        hints={["تلميح بالعربية", "An English hint"]}
+        languages={["ar", "en"]}
+        shown={2}
+        onShow={ignore}
+      />,
+    );
+    expect(screen.getByText("تلميح بالعربية").hasAttribute("lang")).toBe(false);
+    const english = screen.getByText("An English hint");
+    expect(english.getAttribute("lang")).toBe("en");
+    expect(english.getAttribute("dir")).toBe("ltr");
+  });
+});
+
+describe("[NFR-I18N-04] backticks in a plain text", () => {
+  it("splits each pair into a code part and leaves a lone backtick as typed", () => {
+    expect(codeParts("Use `print` and `input`.")).toEqual([
+      { code: false, text: "Use " },
+      { code: true, text: "print" },
+      { code: false, text: " and " },
+      { code: true, text: "input" },
+      { code: false, text: "." },
+    ]);
+    expect(codeParts("`x`")).toEqual([{ code: true, text: "x" }]);
+    expect(codeParts("a ` b")).toEqual([{ code: false, text: "a ` b" }]);
+    expect(codeParts("empty `` pair")).toEqual([{ code: false, text: "empty `` pair" }]);
   });
 });
 

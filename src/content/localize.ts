@@ -94,3 +94,29 @@ export function localizedTests(tests: readonly unknown[], inArabic: boolean): un
     };
   });
 }
+
+/** The language of one test case's name and hint as a page shows them. */
+export type TestLanguages = { name: ContentLocale; hint: ContentLocale };
+
+/**
+ * The language of each test case's name and hint, by test case ID, on the
+ * same rule as `localizedTests`, so a page can mark an English name inside an
+ * Arabic lesson as English. A value that is not a test case with an ID has no
+ * entry; the grader's parser refuses it.
+ */
+export function testLanguages(
+  tests: readonly unknown[],
+  inArabic: boolean,
+): Record<string, TestLanguages> {
+  const languages: Record<string, TestLanguages> = {};
+  for (const test of tests) {
+    if (!isRecord(test) || typeof test["id"] !== "string") continue;
+    const nameAr = test["name_ar"];
+    const hintAr = test["hint_ar"];
+    languages[test["id"]] = {
+      name: inArabic && typeof nameAr === "string" && written(nameAr) ? "ar" : "en",
+      hint: inArabic && typeof hintAr === "string" && written(hintAr) ? "ar" : "en",
+    };
+  }
+  return languages;
+}

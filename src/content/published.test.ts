@@ -66,7 +66,7 @@ beforeEach(() => {
 });
 
 describe("published content [FR-ADM-11]", () => {
-  it("[NFR-I18N-01] is cached under its language's content tag for at most a minute", () => {
+  it("[NFR-I18N-04] is cached under its language's content tag for at most a minute", () => {
     const en = { tags: ["content:en"], revalidate: 60 };
     const ar = { tags: ["content:ar"], revalidate: 60 };
     expect(state.cacheOptions).toEqual([en, ar, en, ar, en, ar]);
@@ -75,7 +75,7 @@ describe("published content [FR-ADM-11]", () => {
   // An answer cached by an earlier build, in the old shape, must not be read
   // as the new one: the readers' key parts carry the shape's version. An
   // answer in one language must not serve the other: they carry the language.
-  it("[FR-CAT-02] [NFR-I18N-01] keys the answers by the version of their shape and by language", () => {
+  it("[FR-CAT-02] [NFR-I18N-04] keys the answers by the version of their shape and by language", () => {
     expect(state.cacheKeys).toEqual([
       ["published-courses-3-en"],
       ["published-courses-3-ar"],
@@ -417,9 +417,10 @@ describe("published content [FR-ADM-11]", () => {
         hasTranslation: true,
         xp: 10,
         instructionsMarkdown: "Print **hello**.",
-        hints: ["Use print."],
+        hints: [{ text: "Use print.", lang: "en" }],
         starterCode: "# Write here\n",
         tests: [{ id: "t1", name: "Says hello" }],
+        testLanguages: { t1: { name: "en", hint: "en" } },
         course: { slug: "python-basics", title: "Python basics", lang: "en" },
       },
     });
@@ -479,7 +480,7 @@ describe("published content [FR-ADM-11]", () => {
     },
   );
 
-  it("[NFR-I18N-01] expires both languages' tags when an admin changes content", () => {
+  it("[NFR-I18N-04] expires both languages' tags when an admin changes content", () => {
     content.contentChanged();
     expect(state.updated).toEqual(["content:en", "content:ar"]);
   });
@@ -491,10 +492,10 @@ describe("published content [FR-ADM-11]", () => {
     hints: ["Use print.", "Use quotes."],
     hints_ar: ["استخدم print."],
     tests: [{ id: "t1", name: "Says hello", name_ar: "يقول مرحبا", hint: "Check it", hint_ar: "" }],
-    courses: { ...lessonData.courses, title_ar: "أساسيات بايثون", summary_ar: "ملخص." },
+    courses: { ...lessonData.courses, title_ar: "أساسيات Python", summary_ar: "ملخص." },
   };
 
-  it("[NFR-I18N-01] reads a lesson in Arabic, each hint and test text falling back to English one by one", async () => {
+  it("[NFR-I18N-04] reads a lesson in Arabic, each hint and test text falling back to English one by one", async () => {
     state.db.answer({ data: arabicLesson });
     const result = await content.publishedLesson("python-basics", "printing", "ar");
     expect(result).toEqual({
@@ -507,15 +508,19 @@ describe("published content [FR-ADM-11]", () => {
         hasTranslation: true,
         xp: 10,
         instructionsMarkdown: "اطبع **مرحبا**.",
-        hints: ["استخدم print.", "Use quotes."],
+        hints: [
+          { text: "استخدم print.", lang: "ar" },
+          { text: "Use quotes.", lang: "en" },
+        ],
         starterCode: "# Write here\n",
         tests: [{ id: "t1", name: "يقول مرحبا", hint: "Check it" }],
-        course: { slug: "python-basics", title: "أساسيات بايثون", lang: "ar" },
+        testLanguages: { t1: { name: "ar", hint: "en" } },
+        course: { slug: "python-basics", title: "أساسيات Python", lang: "ar" },
       },
     });
   });
 
-  it("[NFR-I18N-01] reads the same lesson in English on an English page, with no Arabic field left", async () => {
+  it("[NFR-I18N-04] reads the same lesson in English on an English page, with no Arabic field left", async () => {
     state.db.answer({ data: arabicLesson });
     const result = await content.publishedLesson("python-basics", "printing", "en");
     expect(result.ok && result.value).toMatchObject({
@@ -523,14 +528,18 @@ describe("published content [FR-ADM-11]", () => {
       lang: "en",
       hasTranslation: true,
       instructionsMarkdown: "Print **hello**.",
-      hints: ["Use print.", "Use quotes."],
+      hints: [
+        { text: "Use print.", lang: "en" },
+        { text: "Use quotes.", lang: "en" },
+      ],
       tests: [{ id: "t1", name: "Says hello", hint: "Check it" }],
+      testLanguages: { t1: { name: "en", hint: "en" } },
       course: { title: "Python basics", lang: "en" },
     });
     expect(JSON.stringify(result)).not.toContain("_ar");
   });
 
-  it("[NFR-I18N-01] reads a lesson with partial Arabic in English on an Arabic page, and says it has no translation", async () => {
+  it("[NFR-I18N-04] reads a lesson with partial Arabic in English on an Arabic page, and says it has no translation", async () => {
     state.db.answer({ data: { ...arabicLesson, instructions_md_ar: null } });
     const result = await content.publishedLesson("python-basics", "printing", "ar");
     expect(result.ok && result.value).toMatchObject({
@@ -538,13 +547,17 @@ describe("published content [FR-ADM-11]", () => {
       lang: "en",
       hasTranslation: false,
       instructionsMarkdown: "Print **hello**.",
-      hints: ["Use print.", "Use quotes."],
+      hints: [
+        { text: "Use print.", lang: "en" },
+        { text: "Use quotes.", lang: "en" },
+      ],
       tests: [{ id: "t1", name: "Says hello", hint: "Check it" }],
+      testLanguages: { t1: { name: "en", hint: "en" } },
     });
     expect(JSON.stringify(result)).not.toContain("_ar");
   });
 
-  it("[NFR-I18N-01] lists courses in Arabic where the title and summary are written, in English where not", async () => {
+  it("[NFR-I18N-04] lists courses in Arabic where the title and summary are written, in English where not", async () => {
     state.db.answer({
       data: [
         {
@@ -575,7 +588,7 @@ describe("published content [FR-ADM-11]", () => {
     ]);
   });
 
-  it("[NFR-I18N-01] reads a course page in Arabic: outcomes one by one, chapters and lessons each by their own Arabic", async () => {
+  it("[NFR-I18N-04] reads a course page in Arabic: outcomes one by one, chapters and lessons each by their own Arabic", async () => {
     state.db.answer(listed("one"), {
       data: {
         slug: "one",

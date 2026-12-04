@@ -24,9 +24,10 @@ const lesson = {
   title: "Second",
   xp: 10,
   instructionsMarkdown: "Print hello.",
-  hints: ["Use print."],
+  hints: [{ text: "Use print.", lang: "en" }],
   starterCode: "print()",
   tests: [testCase],
+  testLanguages: { "prints-hello": { name: "en", hint: "en" } },
   lang: "en",
   hasTranslation: true,
   course: { slug: "python", title: "Python", lang: "en" },
@@ -86,11 +87,36 @@ describe("[FR-WSP-02] loadLesson", () => {
             hint: "",
           },
         ],
+        languages: {
+          hints: ["en"],
+          tests: { "prints-hello": { name: "en", hint: "en" } },
+        },
         neighbours: {
           previous: { slug: "first", title: "First" },
           next: { slug: "third", title: "Third" },
         },
       },
+    });
+  });
+
+  it("[NFR-I18N-04] passes each hint's and test text's language to the workspace", async () => {
+    publishedLesson.mockResolvedValue({
+      ok: true,
+      value: {
+        ...lesson,
+        lang: "ar",
+        hints: [
+          { text: "استخدم print.", lang: "ar" },
+          { text: "Use quotes.", lang: "en" },
+        ],
+        testLanguages: { "prints-hello": { name: "ar", hint: "en" } },
+      },
+    });
+    const loaded = await loadLesson("python", "second");
+    expect(loaded?.lesson.hints).toEqual(["استخدم print.", "Use quotes."]);
+    expect(loaded?.lesson.languages).toEqual({
+      hints: ["ar", "en"],
+      tests: { "prints-hello": { name: "ar", hint: "en" } },
     });
   });
 

@@ -4,9 +4,6 @@ export { contentChanged } from "./invalidate";
 export { CONTENT_LOCALES, type ContentLocale, type Localized } from "./localize";
 export {
   CONTENT_REVALIDATE_SECONDS,
-  CONTENT_TAG,
-  CONTENT_TAGS,
-  contentTag,
   type ContentResult,
   type PublishedCourse,
   type PublishedCourseSummary,

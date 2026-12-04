@@ -1,16 +1,17 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef } from "react";
 import { nearMiss } from "@/grader/compare";
 import type { CheckSummary, TestResult } from "@/grader/grade";
 import type { TestCase } from "@/grader/test-case";
 import { failureWords } from "@/messages/workspace";
-import { Disclosure, Status, type StatusState } from "@/ui";
+import { Disclosure, type Locale, Status, type StatusState, textLanguage } from "@/ui";
 import { CheckmarkFilled } from "@/ui/icons";
 import { consoleText } from "@/domain/workspace/console-text";
 import { testError, TIME_LIMIT_SECONDS } from "../client/workspace-view";
 import { LearnerErrorView } from "./learner-error-view";
+import { TextWithCode } from "./text-with-code";
 
 // Arabic letters, in the Arabic block and its supplements and presentation forms.
 const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
@@ -48,6 +49,7 @@ const LABEL = {
  */
 export function TestsPanel({
   tests,
+  languages,
   results,
   summary,
   completion,
@@ -58,6 +60,8 @@ export function TestsPanel({
   onGoToLine,
 }: {
   tests: readonly TestCase[];
+  /** The language of each test case's name and hint, by ID; absent, the page's. */
+  languages?: Readonly<Record<string, { name: Locale; hint: Locale }>> | undefined;
   results: readonly TestResult[];
   summary: CheckSummary | undefined;
   /** The completion line once a check passed and the pass is kept (section 6.6). */
@@ -71,6 +75,7 @@ export function TestsPanel({
   onGoToLine: (line: number) => void;
 }) {
   const t = useTranslations("workspace");
+  const locale = useLocale();
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const byId = new Map(results.map((result) => [result.testCaseId, result]));
   const firstFailure = results.find((result) => result.status === "failed")?.testCaseId;
@@ -137,12 +142,12 @@ export function TestsPanel({
                 <Status state={STATE[status]} label={t(LABEL[status])} />
               </span>
               {/* An English name in an Arabic lesson, where no Arabic was written,
-                  keeps its own direction. */}
+                  is marked English and keeps its own direction. */}
               <span
-                dir="auto"
+                {...textLanguage(languages?.[test.id]?.name ?? locale, locale)}
                 className={`min-w-0 ${testNameFont(test.name)} text-sm break-words text-text`}
               >
-                {test.name}
+                <TextWithCode text={test.name} />
               </span>
             </span>
           );
@@ -159,6 +164,7 @@ export function TestsPanel({
                 >
                   <TestDetails
                     test={test}
+                    hintLanguage={languages?.[test.id]?.hint ?? locale}
                     result={result}
                     strategy={strategy}
                     onGoToLine={onGoToLine}
@@ -197,16 +203,19 @@ function Block({ label, text, empty }: { label: string; text: string; empty: str
 
 function TestDetails({
   test,
+  hintLanguage,
   result,
   strategy,
   onGoToLine,
 }: {
   test: TestCase;
+  hintLanguage: Locale;
   result: Exclude<TestResult, { status: "not_run" }>;
   strategy: "interactive" | "batch";
   onGoToLine: (line: number) => void;
 }) {
   const t = useTranslations("workspace");
+  const locale = useLocale();
   const failed = result.status === "failed";
   // Only a plain mismatch: an error or a cut output is the reason itself.
   const almost =
@@ -242,8 +251,8 @@ function TestDetails({
       {failed && test.hint !== "" && (
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-text-muted">{t("hint")}</span>
-          <p dir="auto" className="text-base text-text">
-            {test.hint}
+          <p {...textLanguage(hintLanguage, locale)} className="text-base text-text">
+            <TextWithCode text={test.hint} />
           </p>
         </div>
       )}

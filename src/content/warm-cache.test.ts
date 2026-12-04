@@ -145,7 +145,7 @@ describe("published content with a warm cache [FR-ADM-11]", () => {
   });
 
   // An English answer must never serve an Arabic page, or the other way.
-  it("[NFR-I18N-01] keeps the answers of the two languages apart", async () => {
+  it("[NFR-I18N-04] keeps the answers of the two languages apart", async () => {
     state.db.answer(list, {
       data: [
         {
@@ -229,7 +229,7 @@ describe("published content with a warm cache [FR-ADM-11]", () => {
       "published-lesson-3-en",
       "published-lesson-3-ar",
     ]) {
-      expect(() => cachedReader(keyPart, () => Promise.resolve(null))).toThrow(
+      expect(() => cachedReader(keyPart, () => Promise.resolve(null), ["content:en"])).toThrow(
         `content cache: key part ${keyPart} is taken`,
       );
     }

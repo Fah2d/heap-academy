@@ -81,8 +81,12 @@ const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise
         slug: lesson.slug,
         title: lesson.title,
         starterCode: lesson.starterCode,
-        hints: lesson.hints,
+        hints: lesson.hints.map(({ text }) => text),
         tests: tests.value,
+        languages: {
+          hints: lesson.hints.map(({ lang }) => lang),
+          tests: lesson.testLanguages,
+        },
         neighbours,
       },
     },
