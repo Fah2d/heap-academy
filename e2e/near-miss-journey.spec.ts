@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { workspace as words } from "../src/messages/workspace";
+import { t, words, workspaceT } from "./messages";
+import { failureWords } from "../src/messages/workspace";
 import { noAxeViolations, READY_MS } from "./journeys";
 import { saveScreen } from "./screens";
 
@@ -19,10 +20,10 @@ const editor = (page: Page) => page.locator(".cm-content");
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name: new RegExp(`^${name}`) });
 const view = (page: Page, name: string) =>
-  page.getByRole("tablist", { name: words.views }).getByRole("tab", { name });
+  page.getByRole("tablist", { name: words.workspace.views }).getByRole("tab", { name });
 
 async function write(page: Page, code: string, phone: boolean) {
-  if (phone) await view(page, words.viewCode).click();
+  if (phone) await view(page, words.workspace.viewCode).click();
   await editor(page).click();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.press("Delete");
@@ -54,11 +55,13 @@ for (const width of [375, 768, 1280]) {
       await page.goto(LESSON);
       await write(page, code, phone);
       await expect(python(page)).toHaveAttribute("data-python", "ready", { timeout: READY_MS });
-      await button(page, words.check).click();
-      await expect(page.getByRole("heading", { name: words.summary(0, 2) })).toBeVisible();
+      await button(page, words.workspace.check).click();
+      await expect(
+        page.getByRole("heading", { name: t("workspace.summary", { passed: 0, total: 2 }) }),
+      ).toBeVisible();
       // Both test cases miss the same way; the first failure is the open one.
       const sentence = page
-        .getByText(`${words.failure("mismatch", 5)} ${words.nearMiss(kind)}`)
+        .getByText(`${failureWords(workspaceT, "mismatch", 5)} ${t(`workspace.nearMiss.${kind}`)}`)
         .first();
       await expect(sentence).toBeVisible();
       // The tests pane scrolls inside itself; the screen shows the sentence.

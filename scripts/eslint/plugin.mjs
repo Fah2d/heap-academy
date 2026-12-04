@@ -3,6 +3,7 @@
 
 import { logicalProperties } from "./logical-properties.mjs";
 import { moduleBoundaries } from "./module-boundaries.mjs";
+import { noHexColors, noShadows } from "./no-hex-and-shadows.mjs";
 import { noInlineStrings } from "./no-inline-strings.mjs";
 import { noRawCssValues, noRawValues } from "./no-raw-values.mjs";
 
@@ -17,6 +18,8 @@ export const heapPlugin = {
     "logical-properties": logicalProperties,
     "no-raw-values": noRawValues,
     "no-raw-css-values": noRawCssValues,
+    "no-hex-colors": noHexColors,
+    "no-shadows": noShadows,
   },
 };
 

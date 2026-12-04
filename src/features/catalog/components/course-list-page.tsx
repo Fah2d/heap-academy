@@ -1,5 +1,5 @@
 import type { PublishedCourseSummary } from "@/content";
-import { courseList } from "@/messages/catalog";
+import { useTranslations } from "next-intl";
 import { catalogCourses } from "../server/reads";
 import { CatalogPage } from "./catalog-page";
 import { CourseRows } from "./course-rows";
@@ -10,11 +10,12 @@ export async function CourseListPage() {
 }
 
 export function CourseListView({ courses }: { courses: PublishedCourseSummary[] }) {
+  const t = useTranslations("catalog.courseList");
   return (
     <CatalogPage>
       <section aria-labelledby="courses-heading" className="flex flex-col gap-5">
         <h1 id="courses-heading" className="text-xl font-semibold text-text">
-          {courseList.heading}
+          {t("heading")}
         </h1>
         <CourseRows courses={courses} labelledBy="courses-heading" titleLevel={2} />
       </section>

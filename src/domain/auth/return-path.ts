@@ -11,8 +11,8 @@ const BASE = "https://return-path.invalid";
 // Browsers drop tabs and newlines from a URL and treat a backslash as a slash,
 // so "/\t/evil.example" and "/\\evil.example" both mean "//evil.example".
 const UNSAFE_CHARACTER = /[\u0000- \u007f\\]/;
-// Returning into sign-in would only show the form again.
-const SIGN_IN_PATHS = [/^\/sign-in(?:[/?#]|$)/, /^\/auth(?:[/?#]|$)/];
+// Returning into sign-in would only show the form again, in either language.
+const SIGN_IN_PATHS = [/^\/(?:(?:en|ar)\/)?sign-in(?:[/?#]|$)/, /^\/auth(?:[/?#]|$)/];
 
 /** The path to send the learner to after sign-in. */
 export function safeReturnPath(raw: string | null | undefined): string {

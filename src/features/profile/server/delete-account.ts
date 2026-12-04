@@ -8,14 +8,14 @@ import { deletionEnvironment } from "@/infrastructure/env/schema";
 import type { RequestId } from "@/infrastructure/http/request-id";
 import { log, type Logger } from "@/infrastructure/logging/logger";
 import { actionLogRoute } from "@/infrastructure/logging/route";
-import { profile } from "@/messages/profile";
+import { DELETE_CONFIRMATION } from "../confirmation";
 
 // `deleteAccount` of docs/spec/02-architecture.md section 9.1 (FR-PRF-03,
 // J-10): the one use of the privileged client. The user ID is the caller's
 // own, from verified claims; the input names nobody.
 
 export const deleteAccountInput = z.strictObject({
-  confirmation: z.literal(profile.deleteWord),
+  confirmation: z.literal(DELETE_CONFIRMATION),
 });
 export const MAX_DELETE_BYTES = 64;
 

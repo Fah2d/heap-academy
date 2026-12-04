@@ -9,7 +9,7 @@ import {
   MAX_OUTCOMES,
 } from "@/domain/admin/course-details";
 import { courseEditor as words, structure } from "@/messages/admin";
-import { Button, Notice, TextField } from "@/ui";
+import { Button, Field, Input, Notice } from "@/ui";
 import type { AdminAction } from "../types";
 import { useFocusAfterCommit } from "./focus-after-commit";
 import { useLeaveWarning } from "./leave-warning";
@@ -151,17 +151,19 @@ export function CourseDetailsForm({
   const creating = course === undefined;
   return (
     <form ref={form} noValidate onSubmit={onSubmit} className="flex max-w-prose flex-col gap-5">
-      <TextField
+      <Field
         label={words.titleLabel}
-        description={words.titleHint}
+        help={words.titleHint}
         value={fields.title}
         onChange={(title) => edit({ title })}
         isInvalid={isInvalid("title")}
         errorMessage={words.fieldInvalid.title}
-      />
-      <TextField
+      >
+        <Input />
+      </Field>
+      <Field
         label={words.slugLabel}
-        description={words.slugHint}
+        help={words.slugHint}
         value={fields.slug}
         onChange={(slug) => {
           setSlugTaken(false);
@@ -169,22 +171,26 @@ export function CourseDetailsForm({
         }}
         isInvalid={slugTaken || isInvalid("slug")}
         errorMessage={slugTaken ? structure.failure.slug_taken : words.fieldInvalid.slug}
-      />
-      <TextField
+      >
+        <Input />
+      </Field>
+      <Field
         label={words.summaryLabel}
-        description={words.summaryHint}
+        help={words.summaryHint}
         value={fields.summary}
         onChange={(summary) => edit({ summary })}
         isInvalid={isInvalid("summary")}
         errorMessage={words.fieldInvalid.summary}
-      />
+      >
+        <Input />
+      </Field>
       <fieldset aria-describedby={outcomesHintId} className="flex flex-col gap-4">
         <legend className="pbe-1 text-base font-medium text-text">{words.outcomesLabel}</legend>
         <p id={outcomesHintId} className="text-sm text-text-muted">
           {words.outcomesHint}
         </p>
         {fields.outcomes.map((line, index) => (
-          <TextField
+          <Field
             // The five lines never move, so their place is their identity.
             key={index}
             label={words.outcomeLabel(index + 1)}
@@ -194,7 +200,9 @@ export function CourseDetailsForm({
             }
             isInvalid={isInvalid("outcome", index)}
             errorMessage={words.fieldInvalid.outcome}
-          />
+          >
+            <Input />
+          </Field>
         ))}
       </fieldset>
       {failure !== null && (

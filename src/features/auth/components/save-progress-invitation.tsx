@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { invitation as words } from "@/messages/sign-in";
+import { useTranslations } from "next-intl";
 import { Button, Link } from "@/ui";
 import { useSignInHref } from "./account-buttons";
 
@@ -43,6 +43,7 @@ function writeHidden(): void {
 const subscribeToNothing = () => () => undefined;
 
 export function SaveProgressInvitation() {
+  const t = useTranslations("invitation");
   const { href } = useSignInHref();
   const card = useRef<HTMLElement>(null);
   const [hidden, setHidden] = useState(false);
@@ -57,16 +58,16 @@ export function SaveProgressInvitation() {
   return (
     <section
       ref={card}
-      aria-label={words.label}
+      aria-label={t("label")}
       className="flex flex-col items-start gap-3 rounded-panel border border-border bg-surface p-4"
     >
-      <p className="max-inline-prose text-base text-text">{words.body}</p>
+      <p className="max-inline-prose text-base text-text">{t("body")}</p>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link href={href} variant="standalone" fullLoad>
-          {words.signIn}
+          {t("signIn")}
         </Link>
         <Button variant="secondary" onPress={hide}>
-          {words.dismiss}
+          {t("dismiss")}
         </Button>
       </div>
     </section>

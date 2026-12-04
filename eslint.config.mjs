@@ -23,6 +23,8 @@ const NEXT_DEFAULT_EXPORTS = [
   "src/app/**/page.dev.tsx",
   "src/app/**/page.preview.tsx",
   "*.config.{ts,mjs}",
+  // next-intl reads the request configuration from this file's default export.
+  "src/messages/request.ts",
 ];
 
 export default defineConfig([
@@ -120,6 +122,14 @@ export default defineConfig([
     },
   },
 
+  // No hex color outside src/ui/tokens.css, and no shadow or blur, in
+  // everything that renders (docs/spec/10-redesign-plan.md section 7).
+  {
+    files: ["src/app/**/*.{ts,tsx}", "src/features/**/*.{ts,tsx}", "src/ui/**/*.{ts,tsx}"],
+    ignores: TESTS,
+    rules: { "heap/no-hex-colors": "error", "heap/no-shadows": "error" },
+  },
+
   // src/domain and src/grader are pure, except the grader's test-only Node
   // runner (ADR-0032).
   {
@@ -172,7 +182,7 @@ export default defineConfig([
   // Semantic tokens only, outside the token files (ADR-0015).
   {
     files: ["src/**/*.css"],
-    ignores: ["src/ui/tokens/**"],
+    ignores: ["src/ui/tokens.css"],
     plugins: { heap: heapPlugin },
     rules: { "heap/no-raw-css-values": "error" },
   },

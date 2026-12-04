@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
-import { workspace as words } from "../src/messages/workspace";
+import { words } from "./messages";
 
 // WP-7.2: the workspace on a throttled phone profile (NFR-PERF-03), and the
 // time a one-line Run takes once Python is ready (NFR-PERF-06). The numbers
@@ -79,7 +79,7 @@ test("[NFR-PERF-03] on a throttled phone, the lesson reads and the editor takes 
       }),
   );
 
-  await page.getByRole("tab", { name: words.viewCode }).click();
+  await page.getByRole("tab", { name: words.workspace.viewCode }).click();
   await editor(page).click();
   await page.keyboard.insertText('print("typed early")');
   await expect(editor(page)).toContainText('print("typed early")');
@@ -110,7 +110,7 @@ test("[NFR-PERF-06] on a laptop, a one-line Run answers in 150 ms or less once P
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/dev/workspace");
   await expect(python(page)).toHaveAttribute("data-python", "ready", { timeout: READY_MS });
-  const run = page.getByRole("button", { name: new RegExp(`^${words.run}`) });
+  const run = page.getByRole("button", { name: new RegExp(`^${words.workspace.run}`) });
   // Six Runs, each measured in the page from the press to the output on
   // screen. Each prints its own line, so the previous output never counts.
   const timings: number[] = [];

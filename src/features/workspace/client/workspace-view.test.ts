@@ -1,4 +1,6 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import { catalogs } from "@/messages/testing";
 import {
   type RunId,
   SOURCE_LIMIT,
@@ -18,6 +20,8 @@ import {
 // What the workspace shows of a run: the error in learner language
 // (FR-WSP-09), the transcript made safe (T-07) with the prompt on the input
 // line (FR-WSP-08), and the words said when a run ends (NFR-A11Y-04).
+
+const t = createTranslator({ locale: "en", messages: catalogs.en, namespace: "workspace" });
 
 const result = (outcome: RunResult["outcome"]): RunResult => ({
   runId: 1 as unknown as RunId,
@@ -109,17 +113,17 @@ describe("transcript [T-07] [FR-WSP-08]", () => {
 
 describe("runAnnouncement [NFR-A11Y-04]", () => {
   it("says the run finished and how many lines it printed", () => {
-    expect(runAnnouncement(result({ kind: "ok" }), 3)).toBe("Run finished. 3 lines of output.");
-    expect(runAnnouncement(result({ kind: "ok" }), 1)).toBe("Run finished. 1 line of output.");
+    expect(runAnnouncement(t, result({ kind: "ok" }), 3)).toBe("Run finished. 3 lines of output.");
+    expect(runAnnouncement(t, result({ kind: "ok" }), 1)).toBe("Run finished. 1 line of output.");
   });
 
   it("names the error in learner language", () => {
-    expect(runAnnouncement(result({ kind: "time_limit" }), 0)).toBe(
+    expect(runAnnouncement(t, result({ kind: "time_limit" }), 0)).toBe(
       `The program ran for more than ${TIME_LIMIT_SECONDS} seconds. 0 lines of output.`,
     );
-    expect(runAnnouncement(result({ kind: "syntax", message: "invalid syntax", line: 3 }), 0)).toBe(
-      "Python could not read line 3. 0 lines of output.",
-    );
+    expect(
+      runAnnouncement(t, result({ kind: "syntax", message: "invalid syntax", line: 3 }), 0),
+    ).toBe("Python could not read line 3. 0 lines of output.");
   });
 });
 

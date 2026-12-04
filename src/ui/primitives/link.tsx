@@ -32,25 +32,27 @@ export type LinkProps = {
 };
 
 const underlined =
-  "text-action underline decoration-1 underline-offset-(--link-underline-offset) hover:decoration-2";
+  "text-accent underline decoration-1 underline-offset-(--link-underline-offset) hover:decoration-2";
 
 const classes: Record<LinkVariant, string> = {
   inline: underlined,
   standalone: cx(underlined, "inline-flex min-h-target items-center font-medium"),
   // The 44 px target reaches past the line box, by padding that a negative
-  // margin of the same size takes back, so a one-line title takes about the
-  // room of its line, as a wrapped title does: exactly at text-lg (28 px
-  // lines), 2.4 px more at text-base (25.6 px lines).
-  heading: cx(underlined, "inline-flex min-block-target items-center -my-2 py-2 font-semibold"),
-  nav: "inline-flex min-h-target min-w-target items-center justify-center border-be-(length:--marker-width) no-underline",
+  // margin of the same size takes back, so a one-line title takes exactly the
+  // room of its line, as a wrapped title does, at any line height.
+  heading: cx(
+    underlined,
+    "inline-flex min-block-target items-center -my-(--target-reach) py-(--target-reach) font-semibold",
+  ),
+  nav: "inline-flex min-h-target min-w-target items-center justify-center border-be-(length:--marker-width) text-sm no-underline",
   action:
-    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-action px-4 text-base font-medium text-on-action no-underline transition-colors hover:bg-action-hover active:bg-action-press",
+    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-accent px-4 text-base font-medium text-accent-fg no-underline transition-colors hover:bg-accent-hover active:bg-accent-press",
 };
 
 // Exclusive sets: when two utilities set one property, the stylesheet's order
 // decides, not the class attribute's, so the current link must not also carry
 // the resting color and border.
-const navCurrent = "border-action font-semibold text-text";
+const navCurrent = "border-accent font-semibold text-text";
 const navRest = "border-transparent text-text-muted hover:text-text";
 
 export function Link({ href, variant, current = false, fullLoad = false, children }: LinkProps) {

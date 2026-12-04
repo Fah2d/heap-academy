@@ -31,7 +31,7 @@ describe("the code editor's extensions", () => {
 
   it("[NFR-A11Y-01] takes the focus ring, caret, selection, gutter and font from the design tokens", () => {
     expect(EDITOR_THEME["&.cm-focused"]).toMatchObject({
-      outline: expect.stringContaining("var(--color-focus)"),
+      outline: expect.stringContaining("var(--focus)"),
     });
     expect(EDITOR_THEME[".cm-cursor, .cm-dropCursor"]).toMatchObject({
       borderInlineStartColor: "var(--editor-caret)",
@@ -42,7 +42,7 @@ describe("the code editor's extensions", () => {
       ],
     ).toMatchObject({ backgroundColor: "var(--editor-selection)" });
     expect(EDITOR_THEME[".cm-gutters"]).toMatchObject({
-      backgroundColor: "var(--color-surface-editor)",
+      backgroundColor: "var(--bg-deep)",
     });
     expect(EDITOR_THEME[".cm-activeLineGutter"]).toMatchObject({ backgroundColor: "transparent" });
     expect(EDITOR_THEME[".cm-scroller"]).toMatchObject({ fontFamily: "var(--font-mono)" });

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { NotFoundView } from "@/features/shell";
-import { notFound } from "@/messages/system";
 
-export const metadata: Metadata = {
-  title: notFound.title,
-  robots: { index: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("system.notFound");
+  return { title: t("title"), robots: { index: false } };
+}
 
 export default function NotFound() {
   return <NotFoundView />;

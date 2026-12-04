@@ -1,10 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { homeEditor } from "../src/messages/catalog";
-import {
-  learnerErrorHeading,
-  pythonErrorExplanations,
-  workspace as words,
-} from "../src/messages/workspace";
+import { HOME_PROGRAM } from "../src/features/workspace/components/home-program";
+import { t, words, workspaceT } from "./messages";
+import { learnerErrorHeading } from "../src/messages/workspace";
 import { SOURCE_LIMIT } from "../src/runtime/protocol";
 import { noAxeViolations } from "./journeys";
 import { saveScreen } from "./screens";
@@ -27,7 +24,7 @@ const section = (page: Page) => page.locator("[data-home-editor]");
 const editor = (page: Page) => section(page).locator(".cm-content");
 const consoleOutput = (page: Page) => section(page).getByTestId("console-output");
 const runButton = (page: Page) =>
-  section(page).getByRole("button", { name: new RegExp(`^${words.run}`) });
+  section(page).getByRole("button", { name: new RegExp(`^${words.workspace.run}`) });
 
 /** Records every request for the Python runtime's files. */
 function runtimeRequests(page: Page): string[] {
@@ -72,7 +69,7 @@ for (const width of WIDTHS) {
     }) => {
       const requests = runtimeRequests(page);
       await page.goto("/");
-      await expect(editor(page)).toHaveText(homeEditor.program.split("\n").join(""));
+      await expect(editor(page)).toHaveText(HOME_PROGRAM.split("\n").join(""));
       await page.waitForLoadState("networkidle");
       expect(requests).toEqual([]);
       await expect(runButton(page)).toBeEnabled();
@@ -87,7 +84,7 @@ for (const width of WIDTHS) {
       await page.goto("/");
       await expect(editor(page)).toBeVisible();
       await runButton(page).click();
-      await expect(runButton(page)).toHaveText(new RegExp(words.runPending));
+      await expect(runButton(page)).toHaveText(new RegExp(words.workspace.runPending));
       await expect(section(page).locator('[data-python="loading"]')).toBeVisible();
       await shot(page, "home-editor-starting", width);
       release();
@@ -108,11 +105,15 @@ for (const width of WIDTHS) {
       await expect(consoleOutput(page)).toContainText("Mine", { timeout: READY_MS });
       await expect(
         section(page).getByRole("heading", {
-          name: learnerErrorHeading("runtime", { line: 2, timeLimitSeconds: 0, outputLimit: 0 }),
+          name: learnerErrorHeading(workspaceT, "runtime", {
+            line: 2,
+            timeLimitSeconds: 0,
+            outputLimit: 0,
+          }),
         }),
       ).toBeVisible();
       await expect(
-        section(page).getByText(pythonErrorExplanations.ZeroDivisionError),
+        section(page).getByText(words.workspace.pythonErrors.ZeroDivisionError),
       ).toBeVisible();
       await shot(page, "home-editor-error", width);
     });
@@ -138,7 +139,9 @@ for (const width of WIDTHS) {
       await page.goto("/");
       await write(page, `# ${"x".repeat(SOURCE_LIMIT)}\n`);
       await runButton(page).click();
-      await expect(section(page).getByText(words.tooLarge("source", SOURCE_LIMIT))).toBeVisible();
+      await expect(
+        section(page).getByText(t("workspace.tooLarge.source", { limit: SOURCE_LIMIT })),
+      ).toBeVisible();
       await shot(page, "home-editor-too-large", width);
     });
 
@@ -149,10 +152,12 @@ for (const width of WIDTHS) {
       await page.goto("/");
       await expect(editor(page)).toBeVisible();
       await runButton(page).click();
-      await expect(section(page).getByText(words.failed).first()).toBeVisible({
+      await expect(section(page).getByText(words.workspace.failed).first()).toBeVisible({
         timeout: READY_MS,
       });
-      await expect(section(page).getByRole("button", { name: words.retry })).toBeVisible();
+      await expect(
+        section(page).getByRole("button", { name: words.workspace.retry }),
+      ).toBeVisible();
       await shot(page, "home-editor-failed", width);
     });
 
@@ -164,8 +169,10 @@ for (const width of WIDTHS) {
         Reflect.deleteProperty(window, "Worker");
       });
       await page.goto("/");
-      await expect(page.getByText(words.unsupportedTitle)).toBeVisible();
-      await expect(page.getByRole("button", { name: new RegExp(`^${words.run}`) })).toHaveCount(0);
+      await expect(page.getByText(words.workspace.unsupportedTitle)).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: new RegExp(`^${words.workspace.run}`) }),
+      ).toHaveCount(0);
       await shot(page, "home-editor-unsupported", width);
     });
 
@@ -180,7 +187,7 @@ for (const width of WIDTHS) {
         else await route.fulfill({ response, body });
       });
       await page.goto("/");
-      await expect(page.getByText(homeEditor.editorFailed)).toBeVisible();
+      await expect(page.getByText(words.catalog.homeEditor.editorFailed)).toBeVisible();
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await runButton(page).click();
       await expect(consoleOutput(page)).toContainText("Hello, Sara!", { timeout: READY_MS });

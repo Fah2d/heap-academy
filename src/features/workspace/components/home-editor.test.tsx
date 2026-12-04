@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderBare, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { homeEditor as homeWords } from "@/messages/catalog";
-import { workspace as words } from "@/messages/workspace";
+import { createTranslator } from "next-intl";
+import type { ReactElement } from "react";
+import { catalogs, MessagesProvider } from "@/messages/testing";
 import type { RunId } from "@/runtime/protocol";
 import type { WorkspaceEvent, WorkspaceState } from "@/runtime/workspace-chart";
 import { INITIAL_VIEW, type RuntimeView } from "../client/runtime-view";
 import { runAnnouncement } from "../client/workspace-view";
+import { HOME_PROGRAM } from "./home-program";
 
 // The home page's live editor (FR-LND-01), with the runtime and the editor
 // replaced: the program is on screen before the editor's code arrives,
@@ -66,6 +68,13 @@ vi.mock("./code-editor", () => ({
 
 const { HomeEditor } = await import("./home-editor");
 
+const words = catalogs.en.workspace;
+const homeWords = catalogs.en.catalog.homeEditor;
+const t = createTranslator({ locale: "en", messages: catalogs.en, namespace: "workspace" });
+
+/** Renders under the English catalog, as the app does. */
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: MessagesProvider });
+
 const idle: WorkspaceState = { runtime: { name: "idle" }, lesson: "untouched" };
 const loading: WorkspaceState = {
   runtime: { name: "loading", pending: null },
@@ -91,8 +100,8 @@ describe("the home page's live editor", () => {
     expect(screen.getByRole("heading", { level: 2, name: homeWords.heading })).toBeTruthy();
     // jsdom's document has finished loading, so the editor is asked for at once.
     const editor = await screen.findByRole("textbox", { name: homeWords.heading });
-    expect((editor as HTMLTextAreaElement).value).toBe(homeWords.program);
-    expect(runtime.source).toBe(homeWords.program);
+    expect((editor as HTMLTextAreaElement).value).toBe(HOME_PROGRAM);
+    expect(runtime.source).toBe(HOME_PROGRAM);
   });
 
   it("[FR-LND-01] [NFR-PERF-01] does not start Python when the page opens", () => {
@@ -142,7 +151,7 @@ describe("the home page's live editor", () => {
       ended: "run",
     } as RuntimeView;
     render(<HomeEditor nonce="nonce" />);
-    const said = runAnnouncement(runtime.view.result!, 1);
+    const said = runAnnouncement(t, runtime.view.result!, 1);
     expect(screen.getAllByRole("status").map((region) => region.textContent)).toContain(said);
     expect(screen.getByText("Hello, Sara!")).toBeTruthy();
   });
@@ -190,7 +199,7 @@ describe("the home page's live editor when the editor's code cannot be fetched",
     expect(screen.queryByText(homeWords.intro)).toBeNull();
     expect(
       screen.getByText(
-        (_, element) => element?.tagName === "PRE" && element.textContent === homeWords.program,
+        (_, element) => element?.tagName === "PRE" && element.textContent === HOME_PROGRAM,
       ),
     ).toBeTruthy();
     expect(runButton()).toBeTruthy();

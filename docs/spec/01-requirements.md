@@ -245,13 +245,13 @@ Controls and their tests are specified in `06-security-privacy.md`.
 | NFR-MAINT-07 | Every architectural decision has an ADR. | Review checklist |
 | NFR-MAINT-08 | No commit, pull request, or file credits an AI tool. | Attribution check, required |
 
-### 4.8 Readiness for Arabic (I18N)
+### 4.8 Arabic and English (I18N)
 
 | ID | Requirement | Verified by |
 |---|---|---|
-| NFR-I18N-01 | No user-facing string is written inline in a component. All copy comes from message modules. | Lint rule |
+| NFR-I18N-01 | No user-facing string is written inline in a component. All copy comes from the message catalogs, and the English and Arabic catalogs hold the same keys (ADR-0035). | Lint rule |
 | NFR-I18N-02 | Layout uses logical properties only (inline start and end, not left and right). | Lint rule |
-| NFR-I18N-03 | Document language and direction come from one configuration value. Code is always left to right. | Unit test |
+| NFR-I18N-03 | Document language and direction come from the page's locale: English left to right, Arabic right to left under `/ar`. Code is always left to right. | Unit test |
 
 ### 4.9 Cost (COST)
 

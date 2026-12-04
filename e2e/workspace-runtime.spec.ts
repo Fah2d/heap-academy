@@ -2,9 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
 import { workspaceGallery } from "../src/messages/gallery";
-import { goToLine, learnerErrorHeading, workspace as words } from "../src/messages/workspace";
+import { t, words, workspaceT } from "./messages";
+import { learnerErrorHeading } from "../src/messages/workspace";
 import { SOURCE_LIMIT } from "../src/runtime/protocol";
-import { invitation } from "../src/messages/sign-in";
 import { saveScreen } from "./screens";
 
 // WP-5.2: the lesson workspace on a laptop, on the development-only page
@@ -22,10 +22,12 @@ const WORK_PACKAGE = "WP-5.2";
 const python = (page: Page) => page.locator("[data-python]");
 const editor = (page: Page) => page.locator(".cm-content");
 const consoleOutput = (page: Page) => page.getByTestId("console-output");
-const runButton = (page: Page) => page.getByRole("button", { name: new RegExp(`^${words.run}`) });
+const runButton = (page: Page) =>
+  page.getByRole("button", { name: new RegExp(`^${words.workspace.run}`) });
 const checkButton = (page: Page) =>
-  page.getByRole("button", { name: new RegExp(`^${words.check}`) });
-const stopButton = (page: Page) => page.getByRole("button", { name: words.stop, exact: true });
+  page.getByRole("button", { name: new RegExp(`^${words.workspace.check}`) });
+const stopButton = (page: Page) =>
+  page.getByRole("button", { name: words.workspace.stop, exact: true });
 
 async function ready(page: Page) {
   await expect(python(page)).toHaveAttribute("data-python", "ready", { timeout: READY_MS });
@@ -96,9 +98,11 @@ test("[FR-WSP-01] [FR-WSP-02] [FR-WSP-17] the lesson, its instructions and Pytho
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(EXAMPLE_LESSON.title);
   await expect(page.getByRole("heading", { name: "Your task" })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: words.backToCourse(workspaceGallery.courseTitle) }),
+    page.getByRole("link", {
+      name: t("workspace.backToCourse", { course: workspaceGallery.courseTitle }),
+    }),
   ).toBeVisible();
-  await expect(page.getByText(words.consoleEmpty)).toBeVisible();
+  await expect(page.getByText(words.workspace.consoleEmpty)).toBeVisible();
   await ready(page);
   await noAxeViolations(page);
   await screens(page, "workspace-ready");
@@ -110,26 +114,31 @@ test("[FR-WSP-05] [FR-WSP-11] J-2: check, see a failure with expected and actual
   await ready(page);
   await checkButton(page).click();
   const summary = page.locator("[data-summary]");
-  await expect(summary).toHaveText(words.summary(0, 2));
+  await expect(summary).toHaveText(t("workspace.summary", { passed: 0, total: 2 }));
   await expect(summary).toBeFocused();
-  await expect(page.getByRole("status").filter({ hasText: words.summary(0, 2) })).toBeAttached();
-  await expect(page.getByText(words.expected).first()).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: t("workspace.summary", { passed: 0, total: 2 }) }),
+  ).toBeAttached();
+  await expect(page.getByText(words.workspace.expected).first()).toBeVisible();
   await expect(page.getByText(EXAMPLE_LESSON.testCases[0]?.expected ?? "").first()).toBeVisible();
   await noAxeViolations(page);
   await screens(page, "workspace-check-failed");
 
   await write(page, EXAMPLE_LESSON.wrongAnswer.code);
   await checkButton(page).click();
-  await expect(summary).toHaveText(words.summary(1, 2));
+  await expect(summary).toHaveText(t("workspace.summary", { passed: 1, total: 2 }));
   await expect(page.locator('li[data-test-status="passed"]')).toHaveCount(1);
   await expect(page.locator('li[data-test-status="failed"]')).toHaveCount(1);
 
   await write(page, EXAMPLE_LESSON.solution);
   await checkButton(page).click();
-  await expect(summary).toHaveText(words.summary(2, 2));
+  await expect(summary).toHaveText(t("workspace.summary", { passed: 2, total: 2 }));
   await expect(summary).toHaveAttribute("data-summary", "passed");
   const next = page.getByRole("link", {
-    name: words.neighbour(words.next, workspaceGallery.next.title),
+    name: t("workspace.neighbour", {
+      direction: words.workspace.next,
+      title: workspaceGallery.next.title,
+    }),
   });
   await expect(next).toHaveAttribute(
     "href",
@@ -147,11 +156,11 @@ test("[FR-WSP-06] [FR-PRG-01] a pass shows its XP once and is kept after a reloa
   await write(page, EXAMPLE_LESSON.solution);
   await checkButton(page).click();
   const completion = page.locator("[data-completion]");
-  await expect(completion).toHaveText(words.completeFirst(10));
+  await expect(completion).toHaveText(t("workspace.completeFirst", { xp: 10 }));
   await expect(
-    page.getByRole("status").filter({ hasText: words.completeFirst(10) }),
+    page.getByRole("status").filter({ hasText: t("workspace.completeFirst", { xp: 10 }) }),
   ).toBeAttached();
-  await expect(page.getByText(words.memoryTitle)).toHaveCount(0);
+  await expect(page.getByText(words.workspace.memoryTitle)).toHaveCount(0);
   // The pass is on the device with the code that was checked.
   const kept = await page.evaluate(
     () =>
@@ -182,9 +191,9 @@ test("[FR-WSP-06] [FR-PRG-01] a pass shows its XP once and is kept after a reloa
 
   await page.reload();
   await ready(page);
-  await expect(page.getByText(words.restored)).toBeVisible();
+  await expect(page.getByText(words.workspace.restored)).toBeVisible();
   await checkButton(page).click();
-  await expect(completion).toHaveText(words.completeAgain);
+  await expect(completion).toHaveText(words.workspace.completeAgain);
 });
 
 test("[FR-AUTH-07] [FR-PRG-01] a guest is invited to save progress after a first pass, and can hide it", async ({
@@ -193,19 +202,22 @@ test("[FR-AUTH-07] [FR-PRG-01] a guest is invited to save progress after a first
   await ready(page);
   await write(page, EXAMPLE_LESSON.solution);
   await checkButton(page).click();
-  await expect(page.locator("[data-completion]")).toHaveText(words.completeFirst(10));
-  const card = page.getByRole("region", { name: invitation.label });
-  await expect(card).toContainText(invitation.body);
-  await expect(card.getByRole("link", { name: invitation.signIn })).toHaveAttribute(
+  await expect(page.locator("[data-completion]")).toHaveText(
+    t("workspace.completeFirst", { xp: 10 }),
+  );
+  const card = page.getByRole("region", { name: words.invitation.label });
+  await expect(card).toContainText(words.invitation.body);
+  await expect(card.getByRole("link", { name: words.invitation.signIn })).toHaveAttribute(
     "href",
     `/sign-in?${new URLSearchParams({ returnTo: "/dev/workspace" }).toString()}`,
   );
   // Inline, not a dialog: the next action stays available.
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(checkButton(page)).toBeEnabled();
   await noAxeViolations(page);
   await screens(page, "workspace-invitation", { workPackage: "WP-5.4" });
-  await card.getByRole("button", { name: invitation.dismiss }).click();
+  await card.getByRole("button", { name: words.invitation.dismiss }).click();
   await expect(card).toHaveCount(0);
   // Focus goes on to the tests' summary, which is seen and read out.
   await expect(page.locator("[data-summary]")).toBeFocused();
@@ -214,7 +226,7 @@ test("[FR-AUTH-07] [FR-PRG-01] a guest is invited to save progress after a first
 test("[FR-WSP-08] J-3: a program that asks for input twice", async ({ page }) => {
   await ready(page);
   await write(page, 'a = input("First? ")\nb = input("Second? ")\nprint(a + b)\n');
-  const batch = page.getByLabel(words.batchLabel);
+  const batch = page.getByLabel(words.workspace.batchLabel);
   const interactive = !(await batch.isVisible());
   if (!interactive) await batch.fill("4\n2");
   await runButton(page).click();
@@ -246,7 +258,7 @@ test("[FR-WSP-07] [T-02] J-4: Stop ends a runaway loop, Python comes back, and t
   await stopButton(page).click();
   await expect(
     page.getByRole("heading", {
-      name: learnerErrorHeading("stopped", {
+      name: learnerErrorHeading(workspaceT, "stopped", {
         line: undefined,
         timeLimitSeconds: 0,
         outputLimit: 0,
@@ -278,7 +290,7 @@ test("[FR-WSP-07] [FR-WSP-17] output over the limit replaces Python, which says 
   await runButton(page).click();
   await expect(
     page.getByRole("heading", {
-      name: learnerErrorHeading("output_limit", {
+      name: learnerErrorHeading(workspaceT, "output_limit", {
         line: undefined,
         timeLimitSeconds: 0,
         outputLimit: 0,
@@ -286,13 +298,15 @@ test("[FR-WSP-07] [FR-WSP-17] output over the limit replaces Python, which says 
     }),
   ).toBeVisible();
   await expect(python(page)).toHaveAttribute("data-python", "restarting");
-  await expect(page.getByText(words.restarting).first()).toBeVisible();
+  await expect(page.getByText(words.workspace.restarting).first()).toBeVisible();
   await expect(editor(page)).toContainText('print("x" * 1000)');
   await noAxeViolations(page);
   // Below 768 px the console scrolls inside its 24 rem ceiling, so the error
   // card stays near the output instead of below thousands of lines.
   await resize(page, 375, true);
-  const consoleBox = await page.getByRole("region", { name: words.consoleLabel }).boundingBox();
+  const consoleBox = await page
+    .getByRole("region", { name: words.workspace.consoleLabel })
+    .boundingBox();
   expect(consoleBox?.height).toBeLessThanOrEqual(384);
   await screens(page, "workspace-restarting");
   release();
@@ -334,12 +348,16 @@ test("[FR-WSP-04] a program over the worker's limit is refused with the reason",
   await ready(page);
   await write(page, `#${"x".repeat(SOURCE_LIMIT)}`);
   await runButton(page).click();
-  await expect(page.getByText(words.tooLarge("source", SOURCE_LIMIT))).toBeVisible();
-  await expect(page.getByText(words.consoleEmpty)).toBeVisible();
+  await expect(
+    page.getByText(t("workspace.tooLarge.source", { limit: SOURCE_LIMIT })),
+  ).toBeVisible();
+  await expect(page.getByText(words.workspace.consoleEmpty)).toBeVisible();
   await noAxeViolations(page);
   await screens(page, "workspace-refused");
   await write(page, 'print("fits")\n');
-  await expect(page.getByText(words.tooLarge("source", SOURCE_LIMIT))).toHaveCount(0);
+  await expect(page.getByText(t("workspace.tooLarge.source", { limit: SOURCE_LIMIT }))).toHaveCount(
+    0,
+  );
 });
 
 test("[NFR-PERF-03] [FR-WSP-17] while Python loads, the lesson reads and the editor takes typing", async ({
@@ -359,7 +377,7 @@ test("[NFR-PERF-03] [FR-WSP-17] while Python loads, the lesson reads and the edi
   await expect(page.getByRole("heading", { name: "Your task" })).toBeVisible();
   await write(page, 'print("typed while loading")\n');
   await expect(editor(page)).toHaveText('print("typed while loading")');
-  await expect(page.getByText(words.starting).first()).toBeVisible();
+  await expect(page.getByText(words.workspace.starting).first()).toBeVisible();
   await noAxeViolations(page);
   await screens(page, "workspace-loading");
   release();
@@ -370,7 +388,7 @@ test("[FR-WSP-17] a failed load offers Retry", async ({ page }) => {
   await page.context().route("**/_runtime/pyodide/**", (route) => route.abort());
   await page.reload();
   await expect(python(page)).toHaveAttribute("data-python", "failed", { timeout: READY_MS });
-  const retry = page.getByRole("button", { name: words.retry });
+  const retry = page.getByRole("button", { name: words.workspace.retry });
   await expect(retry).toBeVisible();
   // On a phone the status sits in the fixed action bar, where a sideways-scroll
   // check cannot see a clipped control, so Retry is checked whole (WP-8.2).
@@ -382,7 +400,7 @@ test("[FR-WSP-17] a failed load offers Retry", async ({ page }) => {
   await noAxeViolations(page);
   await screens(page, "workspace-load-failed");
   await page.context().unroute("**/_runtime/pyodide/**");
-  await page.getByRole("button", { name: words.retry }).click();
+  await page.getByRole("button", { name: words.workspace.retry }).click();
   await ready(page);
 });
 
@@ -392,7 +410,7 @@ test("[FR-WSP-09] a syntax error names its line, and Go to line moves the cursor
   await ready(page);
   await write(page, 'name = "Ada"\nprint(name\n');
   await runButton(page).click();
-  const go = page.getByRole("button", { name: goToLine(2) });
+  const go = page.getByRole("button", { name: t("workspace.goToLine", { line: 2 }) });
   await expect(go).toBeVisible();
   await noAxeViolations(page);
   await screens(page, "workspace-syntax-error");
@@ -403,13 +421,16 @@ test("[FR-WSP-09] a syntax error names its line, and Go to line moves the cursor
 test("[FR-WSP-10] reset asks first, and Undo brings the code back", async ({ page }) => {
   await ready(page);
   await write(page, 'print("mine")\n');
-  await page.getByRole("button", { name: words.reset }).click();
-  await page.getByRole("dialog").getByRole("button", { name: words.resetConfirm }).click();
+  await page.getByRole("button", { name: words.workspace.reset }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: words.workspace.resetConfirm })
+    .click();
   await expect(editor(page)).toHaveText(EXAMPLE_LESSON.starter.trimEnd());
-  await expect(page.getByText(words.resetDone)).toBeVisible();
+  await expect(page.getByText(words.workspace.resetDone)).toBeVisible();
   await noAxeViolations(page);
   await screens(page, "workspace-reset");
-  await page.getByRole("button", { name: words.undo }).click();
+  await page.getByRole("button", { name: words.workspace.undo }).click();
   await expect(editor(page)).toHaveText('print("mine")');
 });
 
@@ -446,7 +467,7 @@ test("[FR-PRG-01] saved code comes back on the next visit", async ({ page }) => 
     )
     .toBe('print("kept")\n');
   await page.reload();
-  await expect(page.getByText(words.restored)).toBeVisible();
+  await expect(page.getByText(words.workspace.restored)).toBeVisible();
   await expect(editor(page)).toHaveText('print("kept")');
   await noAxeViolations(page);
   await screens(page, "workspace-restored");
@@ -459,7 +480,7 @@ test("[FR-SYS-02] a browser that cannot run Python sees why, not a broken worksp
     Reflect.deleteProperty(window, "Worker");
   });
   await page.reload();
-  await expect(page.getByText(words.unsupportedTitle)).toBeVisible();
+  await expect(page.getByText(words.workspace.unsupportedTitle)).toBeVisible();
   await expect(runButton(page)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Your task" })).toBeVisible();
   await noAxeViolations(page);

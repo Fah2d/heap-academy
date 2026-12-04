@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { notFound } from "../src/messages/system";
+import { words } from "./messages";
 
 // J-12, the guest's half (WP-2.3; FR-ADM-01, T-19): every /admin address
 // answers a visitor with no session exactly as a missing address does. The
@@ -31,7 +31,7 @@ test("[FR-ADM-01] [T-19] a guest gets the standard not-found page at every /admi
     const response = await page.goto(address);
     expect(response?.status(), address).toBe(404);
     expect(page.url(), address).toMatch(new RegExp(`${address}$`));
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(notFound.heading);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(words.system.notFound.heading);
     // The shell gets its title when the browser fills it in, so wait for it.
     await expect(page, address).toHaveTitle(missingTitle);
     expect(await page.getByRole("main").innerText(), address).toBe(missingMain);

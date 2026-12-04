@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { z } from "zod";
 import { runtimeHeaders, SECURITY_HEADERS } from "./src/infrastructure/http/security-headers";
@@ -33,13 +34,25 @@ const pollIntervalMs = z.coerce
   .optional()
   .parse(process.env["NEXT_WATCH_POLL_INTERVAL_MS"]);
 
+// The locale and messages of each request (ADR-0035). The plugin points
+// next-intl's server functions at this file.
+const withNextIntl = createNextIntlPlugin("./src/messages/request.ts");
+
 export default function config(phase: string): NextConfig {
-  return {
+  return withNextIntl({
     poweredByHeader: false,
     // next dev would otherwise write an AGENTS.md into the repository. Agent
     // instructions live in CLAUDE.md, which the owner keeps.
     agentRules: false,
     reactStrictMode: true,
+    // The proxy gets the address the server itself answers on. Otherwise a
+    // server started with `--hostname 127.0.0.1`, as the browser tests start
+    // it, hands the proxy `localhost`; next-intl's rewrite of an English
+    // address to its locale segment then names another origin, Next.js fetches
+    // it as an external address, and the proxy redirects it back: a loop
+    // (WP-10.1). Normalizing only matters for the Pages Router's data routes,
+    // which this app does not have.
+    skipProxyUrlNormalize: true,
     env: { HEAP_RELEASE: release, NEXT_PUBLIC_HEAP_RELEASE: release },
     // Development-only pages end in `.dev.tsx` (WP-1.4); pages also built for
     // Vercel previews end in `.preview.tsx` (WP-3.4). A production build
@@ -64,5 +77,5 @@ export default function config(phase: string): NextConfig {
         }),
       ]);
     },
-  };
+  });
 }

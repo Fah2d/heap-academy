@@ -113,10 +113,10 @@ describe("the catalog reads only through src/content", () => {
   it("finds the catalog's route files", () => {
     expect(routes.map((path) => relative(ROOT, path)).sort()).toEqual(
       expect.arrayContaining([
-        "src/app/courses/[course]/page.tsx",
-        "src/app/courses/page.tsx",
+        "src/app/[locale]/courses/[course]/page.tsx",
+        "src/app/[locale]/courses/page.tsx",
+        "src/app/[locale]/page.tsx",
         "src/app/dev/catalog/page.dev.tsx",
-        "src/app/page.tsx",
         "src/app/robots.ts",
         "src/app/sitemap.ts",
       ]),

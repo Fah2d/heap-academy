@@ -1,7 +1,7 @@
 // Components use semantic tokens only, so a second theme is a token file and
 // not a refactor (ADR-0015, docs/spec/03-experience.md section 10.4). These
 // rules forbid raw color, spacing, radius, font size, and shadow values
-// outside the token files in `src/ui/tokens/`.
+// outside the token file `src/ui/tokens.css`.
 //
 // - `noRawValues` checks Tailwind classes (an arbitrary value such as
 //   `p-[13px]` or `bg-[#fff]` bypasses the tokens) and inline `style` objects.
@@ -9,7 +9,7 @@
 //   lists kept in variables.
 // - `noRawCssValues` checks stylesheets.
 //
-// Tailwind's defaults are removed in `src/ui/tokens/semantic.css`, so a
+// Tailwind's defaults are removed in `src/ui/tokens.css`, so a
 // default class such as `bg-red-500` produces no style at all.
 
 /** @typedef {import("estree").Node} Node */
@@ -249,7 +249,7 @@ export const noRawValues = {
     ],
     messages: {
       className:
-        "Arbitrary value `{{name}}` bypasses the tokens. Use a token utility, or add a token in src/ui/tokens/ (ADR-0015).",
+        "Arbitrary value `{{name}}` bypasses the tokens. Use a token utility, or add a token in src/ui/tokens.css (ADR-0015).",
       style:
         "Raw value in style `{{name}}`. Use a token (`var(--space-4)`) or a token utility (ADR-0015).",
     },
@@ -367,7 +367,9 @@ export const noRawValues = {
 export const noRawCssValues = {
   meta: {
     type: "problem",
-    docs: { description: "Semantic tokens only in stylesheets outside src/ui/tokens/ (ADR-0015)" },
+    docs: {
+      description: "Semantic tokens only in stylesheets outside src/ui/tokens.css (ADR-0015)",
+    },
     schema: [],
     messages: {
       color:

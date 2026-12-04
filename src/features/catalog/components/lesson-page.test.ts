@@ -10,6 +10,10 @@ vi.mock("@/content", () => ({
 }));
 vi.mock("@/infrastructure/http/nonce", () => ({ requestNonce: () => "nonce" }));
 vi.mock("next/server", () => ({ connection: () => Promise.resolve() }));
+vi.mock("next-intl/server", async () => {
+  const { serverMessages } = await import("@/messages/testing");
+  return serverMessages();
+});
 
 const { lessonBar, loadLesson } = await import("./lesson-page");
 

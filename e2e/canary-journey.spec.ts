@@ -1,7 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type APIRequestContext, type Page, type Response } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type BrowserContext,
+  type Page,
+  type Response,
+} from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
 import { PUBLISHABLE_KEY, SUPABASE, accessToken, sql, sqlRows } from "./admin-helpers";
 import { signInWithCode } from "./sign-in-helpers";
@@ -208,6 +215,18 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
 
   const SHOWN_COURSE = () => `/courses/${SLUG}`;
   const SHOWN_LESSON = () => `/learn/${SLUG}/${PUBLISHED}`;
+  /** The same learner page in English and under /ar (ADR-0035). */
+  const inBothLanguages = (path: string) => [path, `/ar${path === "/" ? "" : path}`];
+  const isShownCourse = (path: string) => inBothLanguages(SHOWN_COURSE()).includes(path);
+  const isShownLesson = (path: string) => inBothLanguages(SHOWN_LESSON()).includes(path);
+  /** The learner addresses of hidden content, which answer not-found in either language. */
+  const HIDDEN = () =>
+    [
+      `/learn/${SLUG}/${DRAFT}`,
+      `/learn/${SLUG}/${ARCHIVED}`,
+      `/courses/${DRAFT_SLUG}`,
+      `/learn/${DRAFT_SLUG}/${DRAFT}`,
+    ].flatMap(inBothLanguages);
 
   /** The pages a visitor can reach, and the hidden ones that must answer not-found. */
   function pages(): string[] {
@@ -216,15 +235,8 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
     expect(courses, "the canary courses").toHaveLength(2);
     expect(lessons, "the canary lessons").toHaveLength(4);
     return [
-      "/",
-      "/courses",
-      SHOWN_COURSE(),
-      SHOWN_LESSON(),
-      `/learn/${SLUG}/${DRAFT}`,
-      `/learn/${SLUG}/${ARCHIVED}`,
-      `/courses/${DRAFT_SLUG}`,
-      `/learn/${DRAFT_SLUG}/${DRAFT}`,
-      "/sign-in",
+      ...["/", "/courses", SHOWN_COURSE(), SHOWN_LESSON(), "/sign-in"].flatMap(inBothLanguages),
+      ...HIDDEN(),
       "/admin",
       "/admin/setup",
       "/admin/verify",
@@ -232,6 +244,11 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
       ...courses.map((id) => `/admin/courses/${id}`),
       ...lessons.flatMap((id) => [`/admin/lessons/${id}`, `/admin/lessons/${id}/preview`]),
     ];
+  }
+
+  /** Drops the remembered language, so the next address answers in its own. */
+  async function forgetLanguage(context: BrowserContext): Promise<void> {
+    await context.clearCookies({ name: "NEXT_LOCALE" });
   }
 
   /** The other addresses a visitor can fetch, which have no router payload. */
@@ -271,9 +288,16 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
    * the page's cookies. The shown course and lesson must carry their public
    * text in both forms.
    */
-  async function fetchEvery(request: APIRequestContext, paths: string[]): Promise<string[]> {
+  async function fetchEvery(
+    request: APIRequestContext,
+    context: BrowserContext,
+    paths: string[],
+  ): Promise<string[]> {
     const bodies: string[] = [];
     for (const path of [...paths, ...FILES]) {
+      // Each address in its own language: the language an earlier /ar page
+      // remembered would send an English address to the Arabic page.
+      await forgetLanguage(context);
       const document = await request.get(path);
       const html = await document.text();
       bodies.push(`${path}\n${html}`);
@@ -283,7 +307,10 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
       expect(payload.headers()["content-type"], `${path} payload`).toMatch(/^text\/x-component/);
       const data = await payload.text();
       bodies.push(`${path} payload\n${data}`);
-      if (path === SHOWN_COURSE() || path === SHOWN_LESSON()) {
+      if (HIDDEN().includes(path)) {
+        expect(document.status(), path).toBe(404);
+      }
+      if (isShownCourse(path) || isShownLesson(path)) {
         expect(document.status(), path).toBe(200);
         expect(html, path).toContain(COURSE_TITLE);
         expect(payload.status(), `${path} payload`).toBe(200);
@@ -323,11 +350,12 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
     const captured = captureResponses(page);
     const paths = pages();
     for (const path of paths) {
+      await forgetLanguage(page.context());
       await page.goto(path);
-      if (path === SHOWN_COURSE()) {
+      if (isShownCourse(path)) {
         await expect(page.locator("main")).toContainText(COURSE_TITLE);
       }
-      if (path === SHOWN_LESSON()) {
+      if (isShownLesson(path)) {
         // The workspace's compact bar names the course and the lesson.
         await expect(page.getByRole("banner")).toContainText(COURSE_TITLE);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(EXAMPLE_LESSON.title);
@@ -337,7 +365,7 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
     }
     const seen = (await Promise.all(captured.bodies)).filter((body) => body !== "");
     expect(seen.length, "text responses read from the browser").toBeGreaterThan(paths.length);
-    return [...seen, ...(await fetchEvery(page.request, paths))];
+    return [...seen, ...(await fetchEvery(page.request, page.context(), paths))];
   }
 
   test("[T-21] [NFR-SEC-03] a guest receives no solution, wrong answer, draft or archived content", async ({

@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render as renderInPage, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { account } from "@/messages/sign-in";
+import type * as Navigation from "next/navigation";
+import { catalogs, MessagesProvider } from "@/messages/testing";
 import { AccountControl } from "./account-control";
+import { ProfileNavLink } from "./profile-nav-link";
+
+const account = catalogs.en.account;
 
 // `viewer` is a server module; its guard throws outside a server build.
 vi.mock("server-only", () => ({}));
@@ -13,12 +18,27 @@ vi.mock("@/features/progress", () => ({
   SignedInProgressSync: () => <span data-testid="sync" />,
   deviceProgress: () => ({ clear: vi.fn() }),
 }));
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
+vi.mock("next-intl/server", async () => {
+  const { serverMessages } = await import("@/messages/testing");
+  return serverMessages();
+});
+// The rest of the module stays real: next-intl's navigation is built from it.
+const navigation = vi.hoisted(() => ({ pathname: "/" }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof Navigation>()),
+  usePathname: () => navigation.pathname,
   useSearchParams: () => new URLSearchParams(),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  navigation.pathname = "/";
+});
+
+/** The control as a page draws it: inside the messages its client parts read. */
+function render(ui: ReactElement) {
+  return renderInPage(ui, { wrapper: MessagesProvider });
+}
 
 describe("[FR-PRG-02] the progress sync runs for a signed-in learner only", () => {
   it("is not rendered for a visitor", async () => {
@@ -35,5 +55,19 @@ describe("[FR-PRG-02] the progress sync runs for a signed-in learner only", () =
     expect(screen.getByRole("link", { name: account.profile }).getAttribute("href")).toBe(
       "/profile",
     );
+  });
+});
+
+describe("Profile in the header on an Arabic page", () => {
+  it("[NFR-I18N-03] links to the Arabic profile, and is current on it", () => {
+    navigation.pathname = "/ar/profile";
+    renderInPage(
+      <MessagesProvider locale="ar">
+        <ProfileNavLink />
+      </MessagesProvider>,
+    );
+    const link = screen.getByRole("link", { name: catalogs.ar.account.profile });
+    expect(link.getAttribute("href")).toBe("/ar/profile");
+    expect(link.getAttribute("aria-current")).toBe("page");
   });
 });

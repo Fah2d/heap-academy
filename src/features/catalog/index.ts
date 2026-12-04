@@ -10,6 +10,6 @@ export { lessonBar, lessonMetadata, LessonPage } from "./components/lesson-page"
 export { WorkspaceGallery, workspaceGalleryBar } from "./components/workspace-gallery";
 export { COURSES_PATH, coursePath, HOME_PATH } from "./paths";
 export { catalogRobots } from "./robots";
-export { courseListMetadata, courseMetadata, homeMetadata } from "./server/metadata";
+export { alternates, courseListMetadata, courseMetadata, homeMetadata } from "./server/metadata";
 export { catalogSitemap } from "./server/sitemap";
 export { SITE_ORIGIN } from "./site";

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Fragment,
   type KeyboardEvent,
@@ -22,7 +23,6 @@ import {
 } from "@/features/progress";
 import type { CheckSummary } from "@/grader/grade";
 import type { TestCase } from "@/grader/test-case";
-import { workspace as words } from "@/messages/workspace";
 import { SOURCE_LIMIT, STDIN_LINE_LENGTH_LIMIT, STDIN_LINE_LIMIT } from "@/runtime/protocol";
 import { canStart, canStop, isRemembered } from "@/runtime/workspace-chart";
 import { Button, Link, Notice, Play, Tabs } from "@/ui";
@@ -112,6 +112,7 @@ export function Workspace({
   /** Set only by the admin's preview, which records nothing. */
   preview?: WorkspacePreview;
 }) {
+  const t = useTranslations("workspace");
   const previewing = preview !== undefined;
   const root = useRef<HTMLDivElement>(null);
   const editorLabel = useId();
@@ -284,12 +285,12 @@ export function Workspace({
 
   const completionText = previewing
     ? view.ended === "check" && view.summary?.allPassed === true
-      ? words.previewComplete
+      ? t("previewComplete")
       : undefined
     : completion !== undefined && completion.summary === view.summary
       ? completion.first
-        ? words.completeFirst(lesson.xp)
-        : words.completeAgain
+        ? t("completeFirst", { xp: lesson.xp })
+        : t("completeAgain")
       : undefined;
 
   const runtime = chart.runtime;
@@ -320,9 +321,9 @@ export function Workspace({
   const awaitingInput = runtime.name === "awaitingInput";
   const announcement =
     view.ended === "run" && view.result !== undefined
-      ? runAnnouncement(view.result, transcript(view.output, false).lines)
+      ? runAnnouncement(t, view.result, transcript(view.output, false).lines)
       : view.ended === "check" && view.summary !== undefined
-        ? words.summary(view.summary.passed, view.summary.total)
+        ? t("summary", { passed: view.summary.passed, total: view.summary.total })
         : "";
 
   const moveTo = (line: number) => {
@@ -332,8 +333,8 @@ export function Workspace({
 
   const passed = chart.lesson === "passed";
   const strategy = view.interactiveInput ? "interactive" : "batch";
-  const runLabel = pending === "run" ? words.runPending : words.run;
-  const checkLabel = pending === "check" ? words.checkPending : words.check;
+  const runLabel = pending === "run" ? t("runPending") : t("run");
+  const checkLabel = pending === "check" ? t("checkPending") : t("check");
 
   // The three views exist only when the workspace can run Python.
   const phone = narrow === true && supported !== false;
@@ -432,8 +433,8 @@ export function Workspace({
         </Link>
         <h1 className="text-lg font-semibold text-text">{lesson.title}</h1>
       </div>
-      <Notice kind="information" kindLabel={words.previewKind}>
-        {words.previewBody}
+      <Notice kind="information" kindLabel={t("previewKind")}>
+        {t("previewBody")}
       </Notice>
     </div>
   ) : null;
@@ -441,7 +442,7 @@ export function Workspace({
   const lessonText = (
     <>
       <h2 id="workspace-instructions" className="sr-only">
-        {words.instructions}
+        {t("instructions")}
       </h2>
       {instructions}
       <Hints
@@ -458,7 +459,7 @@ export function Workspace({
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={editorLabel} className="text-lg font-semibold text-text">
-          {words.work}
+          {t("work")}
         </h2>
         <ResetCode
           disabled={code === lesson.starterCode}
@@ -469,20 +470,20 @@ export function Workspace({
           }}
         />
       </div>
-      {restored && <p className="text-sm text-text-muted">{words.restored}</p>}
+      {restored && <p className="text-sm text-text-muted">{t("restored")}</p>}
       {durability === "memory" && (
-        <Notice kind="warning" kindLabel={words.warningKind}>
-          <strong className="font-semibold">{words.memoryTitle}</strong> {words.memoryBody}
+        <Notice kind="warning" kindLabel={t("warningKind")}>
+          <strong className="font-semibold">{t("memoryTitle")}</strong> {t("memoryBody")}
         </Notice>
       )}
       {unsynced && (
-        <Notice kind="warning" kindLabel={words.warningKind} announce="polite">
-          <strong className="font-semibold">{words.unsyncedTitle}</strong> {words.unsyncedBody}
+        <Notice kind="warning" kindLabel={t("warningKind")} announce="polite">
+          <strong className="font-semibold">{t("unsyncedTitle")}</strong> {t("unsyncedBody")}
         </Notice>
       )}
       {/* Always present, so the words are announced when they appear. */}
       <div role="status" className={beforeReset === undefined ? "sr-only" : "text-base text-text"}>
-        {beforeReset === undefined ? "" : words.resetDone}
+        {beforeReset === undefined ? "" : t("resetDone")}
       </div>
       {beforeReset !== undefined && (
         <div className="flex flex-wrap items-center gap-3">
@@ -494,7 +495,7 @@ export function Workspace({
               replaceCode(previous);
             }}
           >
-            {words.undo}
+            {t("undo")}
           </Button>
         </div>
       )}
@@ -539,7 +540,7 @@ export function Workspace({
         {runLabel}
         {!phone && (
           <kbd aria-hidden="true" className="font-mono text-xs text-text-muted max-lg:hidden">
-            {words.shortcut(apple, false)}
+            {t("shortcut", { keys: apple ? "apple" : "other", shift: "no" })}
           </kbd>
         )}
       </Button>
@@ -556,7 +557,7 @@ export function Workspace({
         {checkLabel}
         {!phone && (
           <kbd aria-hidden="true" className="font-mono text-xs opacity-80 max-lg:hidden">
-            {words.shortcut(apple, true)}
+            {t("shortcut", { keys: apple ? "apple" : "other", shift: "yes" })}
           </kbd>
         )}
       </Button>
@@ -568,7 +569,7 @@ export function Workspace({
           dispatch({ type: "STOP" });
         }}
       >
-        {words.stop}
+        {t("stop")}
       </Button>
       <PythonStatus
         runtime={runtime}
@@ -584,20 +585,20 @@ export function Workspace({
   const outputPart = (
     <>
       {refusal !== undefined && (
-        <Notice kind="error" kindLabel={words.errorKind} announce="assertive">
-          {words.tooLarge(
-            refusal,
-            refusal === "source"
-              ? SOURCE_LIMIT
-              : refusal === "input_lines"
-                ? STDIN_LINE_LIMIT
-                : STDIN_LINE_LENGTH_LIMIT,
-          )}
+        <Notice kind="error" kindLabel={t("errorKind")} announce="assertive">
+          {t(`tooLarge.${refusal}`, {
+            limit:
+              refusal === "source"
+                ? SOURCE_LIMIT
+                : refusal === "input_lines"
+                  ? STDIN_LINE_LIMIT
+                  : STDIN_LINE_LENGTH_LIMIT,
+          })}
         </Notice>
       )}
-      <h2 className="sr-only">{words.output}</h2>
+      <h2 className="sr-only">{t("output")}</h2>
       <Tabs
-        label={words.output}
+        label={t("output")}
         selectedKey={tab}
         onSelectionChange={(selected) => {
           setTab(selected === "tests" ? "tests" : "console");
@@ -606,7 +607,7 @@ export function Workspace({
         items={[
           {
             id: "console",
-            title: words.console,
+            title: t("console"),
             content: (
               <ConsolePanel
                 view={view}
@@ -627,7 +628,7 @@ export function Workspace({
           },
           {
             id: "tests",
-            title: words.tests,
+            title: t("tests"),
             content: (
               <TestsPanel
                 tests={lesson.tests}
@@ -687,7 +688,7 @@ export function Workspace({
         <Tabs
           key="views"
           kind="views"
-          label={words.views}
+          label={t("views")}
           selectedKey={phoneView}
           onSelectionChange={(key) => {
             if (isPhoneView(key)) setPhoneView(key);
@@ -695,7 +696,7 @@ export function Workspace({
           items={[
             {
               id: "lesson",
-              title: words.viewLesson,
+              title: t("viewLesson"),
               content: (
                 <section
                   aria-labelledby="workspace-instructions"
@@ -709,14 +710,14 @@ export function Workspace({
                       setPhoneView("code");
                     }}
                   >
-                    {words.toCode}
+                    {t("toCode")}
                   </Button>
                 </section>
               ),
             },
             {
               id: "code",
-              title: words.viewCode,
+              title: t("viewCode"),
               content: (
                 <section
                   aria-labelledby={editorLabel}
@@ -728,10 +729,10 @@ export function Workspace({
             },
             {
               id: "output",
-              title: words.viewOutput,
+              title: t("viewOutput"),
               content: (
                 <section
-                  aria-label={words.output}
+                  aria-label={t("output")}
                   className="flex flex-1 flex-col gap-3 px-gutter py-4"
                 >
                   {outputPart}
@@ -780,11 +781,11 @@ export function Workspace({
           className="flex flex-col gap-3 px-gutter py-4 max-md:order-first md:row-span-3"
         >
           <h2 id={editorLabel} className="sr-only">
-            {words.work}
+            {t("work")}
           </h2>
-          <Notice kind="warning" kindLabel={words.warningKind}>
-            <strong className="font-semibold">{words.unsupportedTitle}</strong>{" "}
-            {words.unsupportedBody}
+          <Notice kind="warning" kindLabel={t("warningKind")}>
+            <strong className="font-semibold">{t("unsupportedTitle")}</strong>{" "}
+            {t("unsupportedBody")}
           </Notice>
         </section>
       )}
@@ -801,7 +802,7 @@ export function Workspace({
       {supported !== false && (
         <section
           key="output"
-          aria-label={words.output}
+          aria-label={t("output")}
           className={cx(
             "flex min-h-(--workspace-output-min) flex-col gap-3 px-gutter pbs-3 pbe-4 md:min-h-0",
             beforeWidth,

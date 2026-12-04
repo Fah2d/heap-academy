@@ -1,13 +1,18 @@
+import { createTranslator } from "next-intl";
 import { beforeAll, describe, expect, it } from "vitest";
 import { parseHarnessResult } from "@/grader/grade";
 import { type HarnessHost, loadHarness } from "@/grader/node-runner/host";
-import { learnerErrorSuggestion, pythonErrorExplanations } from "@/messages/workspace";
+import { catalogs } from "@/messages/testing";
+import { type ExplainedPythonError, learnerErrorSuggestion } from "@/messages/workspace";
 import { errorExplanation, errorFacts, pythonErrorType, testError } from "./workspace-view";
 
 // FR-WSP-23: a common Python error comes with one sentence on what it means.
 // The table is keyed by the name of the error's type; the last block runs
 // real programs in Pyodide through the harness (never by mocking Python), so
 // each name is checked against the message Python really writes.
+
+const t = createTranslator({ locale: "en", messages: catalogs.en, namespace: "workspace" });
+const pythonErrorExplanations = catalogs.en.workspace.pythonErrors;
 
 describe("pythonErrorType [FR-WSP-23]", () => {
   it("reads the type's name before the first colon", () => {
@@ -33,32 +38,40 @@ describe("errorExplanation [FR-WSP-23]", () => {
   const runtime = (message: string) => ({ kind: "runtime" as const, message, line: 2 });
 
   it("explains a common runtime error in its own sentence", () => {
-    expect(errorExplanation(runtime("ZeroDivisionError: division by zero"))).toBe(
+    expect(errorExplanation(t, runtime("ZeroDivisionError: division by zero"))).toBe(
       pythonErrorExplanations.ZeroDivisionError,
     );
   });
 
   it("explains nothing for an error type it does not list, so Python's message stands alone", () => {
-    expect(errorExplanation(runtime("Exception: my own"))).toBeUndefined();
-    expect(errorExplanation(runtime("LookupError: x"))).toBeUndefined();
+    expect(errorExplanation(t, runtime("Exception: my own"))).toBeUndefined();
+    expect(errorExplanation(t, runtime("LookupError: x"))).toBeUndefined();
   });
 
   it("does not take a name the table inherits, such as constructor", () => {
-    expect(errorExplanation(runtime("constructor: x"))).toBeUndefined();
-    expect(errorExplanation(runtime("toString"))).toBeUndefined();
+    expect(errorExplanation(t, runtime("constructor: x"))).toBeUndefined();
+    expect(errorExplanation(t, runtime("toString"))).toBeUndefined();
   });
 
   it("explains the two indentation errors among syntax errors, and leaves the others their suggestion", () => {
     expect(
-      errorExplanation({ kind: "syntax", message: "IndentationError: unexpected indent", line: 2 }),
+      errorExplanation(t, {
+        kind: "syntax",
+        message: "IndentationError: unexpected indent",
+        line: 2,
+      }),
     ).toBe(pythonErrorExplanations.IndentationError);
     expect(
-      errorExplanation({ kind: "syntax", message: "TabError: inconsistent use of tabs", line: 2 }),
+      errorExplanation(t, {
+        kind: "syntax",
+        message: "TabError: inconsistent use of tabs",
+        line: 2,
+      }),
     ).toBe(pythonErrorExplanations.TabError);
     expect(
-      errorExplanation({ kind: "syntax", message: "SyntaxError: invalid syntax", line: 2 }),
+      errorExplanation(t, { kind: "syntax", message: "SyntaxError: invalid syntax", line: 2 }),
     ).toBeUndefined();
-    expect(learnerErrorSuggestion("syntax", errorFacts(2), "interactive")).toBeDefined();
+    expect(learnerErrorSuggestion(t, "syntax", errorFacts(2), "interactive")).toBeDefined();
   });
 
   it("explains nothing for the errors that already say what happened", () => {
@@ -70,7 +83,9 @@ describe("errorExplanation [FR-WSP-23]", () => {
       "stopped",
       "crashed",
     ] as const) {
-      expect(errorExplanation({ kind, message: "ZeroDivisionError: x", line: 1 })).toBeUndefined();
+      expect(
+        errorExplanation(t, { kind, message: "ZeroDivisionError: x", line: 1 }),
+      ).toBeUndefined();
     }
   });
 
@@ -89,7 +104,7 @@ describe("the names match what Python writes [FR-WSP-23]", () => {
     host = await loadHarness();
   }, 60_000);
 
-  const PROGRAMS: Record<keyof typeof pythonErrorExplanations, string> = {
+  const PROGRAMS: Record<ExplainedPythonError, string> = {
     NameError: "print(nmae)",
     UnboundLocalError: "count = 0\ndef add():\n    count += 1\nadd()",
     TypeError: 'print("age: " + 5)',
@@ -112,6 +127,6 @@ describe("the names match what Python writes [FR-WSP-23]", () => {
     if (graded === undefined || !("message" in graded)) throw new Error(`${name}: no message`);
     const error = testError(graded);
     expect(pythonErrorType(error.message)).toBe(name);
-    expect(errorExplanation(error)).toBe(pythonErrorExplanations[name as keyof typeof PROGRAMS]);
+    expect(errorExplanation(t, error)).toBe(pythonErrorExplanations[name as ExplainedPythonError]);
   });
 });

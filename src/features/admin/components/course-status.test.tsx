@@ -116,13 +116,13 @@ describe("CourseStatusPanel [FR-ADM-03, FR-ADM-09]", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: words.statusAction.draft }));
-    let dialog = screen.getByRole("dialog", { name: words.confirmStatusTitle.draft });
+    let dialog = screen.getByRole("alertdialog", { name: words.confirmStatusTitle.draft });
     expect(dialog.textContent).toContain(words.confirmStatusBody.draft);
     await user.click(within(dialog).getByRole("button", { name: words.cancel }));
     expect(setStatus).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: words.statusAction.archived }));
-    dialog = screen.getByRole("dialog", { name: words.confirmStatusTitle.archived });
+    dialog = screen.getByRole("alertdialog", { name: words.confirmStatusTitle.archived });
     await user.click(within(dialog).getByRole("button", { name: words.statusAction.archived }));
     expect(setStatus).toHaveBeenCalledWith({ id: ID, loadedAt: LOADED, status: "archived" });
     expect(onChanged).toHaveBeenCalledWith("archived", NEWER);

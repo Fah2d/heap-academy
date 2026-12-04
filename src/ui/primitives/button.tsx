@@ -4,7 +4,10 @@ import { type ReactNode, useEffect, useId, useRef } from "react";
 import { Button as AriaButton, type ButtonProps as AriaButtonProps } from "react-aria-components";
 import { cx } from "../class-names";
 
-export type ButtonVariant = "primary" | "secondary" | "destructive";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
+
+/** `sm` (13 px) for dense rows such as the dashboard's tables; `md` (14 px) everywhere else. */
+export type ButtonSize = "sm" | "md";
 
 /** The surface the button sits on. Hover is one step above it (DESIGN.md section 4.5). */
 export type ButtonSurface = "base" | "raised";
@@ -12,6 +15,7 @@ export type ButtonSurface = "base" | "raised";
 export type ButtonProps = Omit<AriaButtonProps, "className" | "style" | "children"> & {
   variant: ButtonVariant;
   surface?: ButtonSurface;
+  size?: ButtonSize;
   /** An icon shown before the label; it is hidden from assistive technology. */
   icon?: ReactNode;
   /** Full width, as a view's main action is on a phone (03-experience.md section 6.8). */
@@ -24,26 +28,38 @@ export type ButtonProps = Omit<AriaButtonProps, "className" | "style" | "childre
   children: ReactNode;
 };
 
+// Both sizes keep the 44 px target (NFR-A11Y-06): `sm` is smaller type and
+// padding, not a smaller hit area.
 const shared =
-  "inline-flex min-h-target min-w-target items-center justify-center gap-2 rounded-control border px-4 text-base font-medium transition-colors data-pressed:translate-y-(--press-shift) data-disabled:border-border data-disabled:bg-transparent data-disabled:text-text-muted data-pending:border-border data-pending:bg-transparent data-pending:text-text-muted data-pending:translate-y-0";
+  "inline-flex min-h-target min-w-target items-center justify-center gap-2 rounded-control border font-medium transition-colors data-pressed:translate-y-(--press-shift) data-disabled:border-border data-disabled:bg-transparent data-disabled:text-text-faint data-pending:border-border data-pending:bg-transparent data-pending:text-text-faint data-pending:translate-y-0";
+
+const sizes: Record<ButtonSize, string> = {
+  sm: "px-3 text-xs",
+  md: "px-4 text-sm",
+};
 
 const hover: Record<ButtonSurface, string> = {
-  base: "data-hovered:bg-surface-raised",
-  raised: "data-hovered:bg-surface-hover",
+  base: "data-hovered:bg-surface-2",
+  raised: "data-hovered:bg-surface-3",
 };
 
 function variantClasses(variant: ButtonVariant, surface: ButtonSurface): string {
   switch (variant) {
     case "primary":
-      return "border-transparent bg-action text-on-action data-hovered:bg-action-hover data-pressed:bg-action-press";
+      return "border-transparent bg-accent text-accent-fg data-hovered:bg-accent-hover data-pressed:bg-accent-press";
     case "secondary":
       return cx(
-        "border-border-control bg-surface text-text data-pressed:bg-surface-hover",
+        "border-border-control bg-transparent text-text-muted data-hovered:text-text data-pressed:bg-surface-3",
+        hover[surface],
+      );
+    case "ghost":
+      return cx(
+        "border-transparent bg-transparent text-text-muted data-hovered:text-text data-pressed:bg-surface-3",
         hover[surface],
       );
     case "destructive":
       return cx(
-        "border-fail bg-transparent text-fail data-pressed:bg-surface-hover",
+        "border-danger bg-transparent text-danger data-pressed:bg-surface-3",
         hover[surface],
       );
     default: {
@@ -100,12 +116,14 @@ function watchAnnouncements(page: Document) {
 }
 
 /**
- * One primary button per screen; secondary for the other actions; destructive
- * for deleting and archiving, never with a red fill.
+ * One primary button per screen; secondary for the other actions; ghost for a
+ * quiet action beside others, such as Cancel in a toolbar; destructive for
+ * deleting and archiving, never with a red fill.
  */
 export function Button({
   variant,
   surface = "base",
+  size = "md",
   icon,
   block = false,
   keyShortcuts,
@@ -130,7 +148,7 @@ export function Button({
       ref={element}
       {...props}
       id={id}
-      className={cx(shared, variantClasses(variant, surface), block && "w-full")}
+      className={cx(shared, sizes[size], variantClasses(variant, surface), block && "w-full")}
     >
       {icon !== undefined && (
         <span aria-hidden="true" className="inline-flex">

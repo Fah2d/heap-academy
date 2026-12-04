@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { profileGallery } from "../src/messages/gallery";
-import { profile } from "../src/messages/profile";
-import { errorPage } from "../src/messages/system";
+import { DELETE_CONFIRMATION } from "../src/features/profile/confirmation";
+import { words } from "./messages";
 import { noAxeViolations } from "./journeys";
 import { saveScreen } from "./screens";
 
@@ -36,12 +36,14 @@ for (const width of WIDTHS) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/dev/profile");
-    await expect(page.getByRole("heading", { level: 1, name: profile.heading })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: words.profile.heading }),
+    ).toBeVisible();
     await expect(page.getByText(profileGallery.sampleName, { exact: true })).toBeVisible();
     await expect(
-      page.getByRole("heading", { level: 2, name: profile.coursesHeading }),
+      page.getByRole("heading", { level: 2, name: words.profile.coursesHeading }),
     ).toBeVisible();
-    await expect(page.getByText(profile.empty)).toHaveCount(0);
+    await expect(page.getByText(words.profile.empty)).toHaveCount(0);
     await noSidewaysScroll(page);
     await noAxeViolations(page);
     if (width !== 320)
@@ -56,11 +58,11 @@ for (const width of WIDTHS) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/dev/profile?state=empty");
-    await expect(page.getByText(profile.empty)).toBeVisible();
-    await expect(page.getByRole("link", { name: profile.coursesLink })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: profile.coursesHeading })).toHaveCount(
-      0,
-    );
+    await expect(page.getByText(words.profile.empty)).toBeVisible();
+    await expect(page.getByRole("link", { name: words.profile.coursesLink })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: words.profile.coursesHeading }),
+    ).toHaveCount(0);
     await noSidewaysScroll(page);
     await noAxeViolations(page);
     if (width !== 320)
@@ -75,12 +77,12 @@ for (const width of WIDTHS) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/dev/profile");
-    await page.getByRole("button", { name: profile.changeName }).click();
-    const field = page.getByRole("textbox", { name: profile.nameLabel });
+    await page.getByRole("button", { name: words.profile.changeName }).click();
+    const field = page.getByRole("textbox", { name: words.profile.nameLabel });
     await field.fill("");
-    await page.getByRole("button", { name: profile.saveName }).click();
+    await page.getByRole("button", { name: words.profile.saveName }).click();
     await expect(field).toHaveAttribute("aria-invalid", "true");
-    await expect(page.getByText(profile.nameProblem.empty)).toBeVisible();
+    await expect(page.getByText(words.profile.nameProblem.empty)).toBeVisible();
     await noSidewaysScroll(page);
     await noAxeViolations(page);
     if (width !== 320) {
@@ -95,9 +97,9 @@ for (const width of WIDTHS) {
 async function openDeletion(page: Page, width: number, deletion: string) {
   await page.setViewportSize({ width, height: 800 });
   await page.goto(`/dev/profile?deletion=${deletion}`);
-  await page.getByRole("button", { name: profile.deleteAccount }).click();
-  const dialog = page.getByRole("dialog", { name: profile.deleteTitle });
-  await expect(dialog.getByText(profile.deleteWarning, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: words.profile.deleteAccount }).click();
+  const dialog = page.getByRole("dialog", { name: words.profile.deleteTitle });
+  await expect(dialog.getByText(words.profile.deleteWarning, { exact: true })).toBeVisible();
   // Once the account is deleted the dialog's title names the outcome, so the
   // states after it find the one dialog by its role alone.
   return page.getByRole("dialog");
@@ -113,9 +115,9 @@ for (const width of DIALOG_WIDTHS) {
       workPackage: WORK_PACKAGE,
       element: dialog,
     });
-    await dialog.getByRole("textbox", { name: profile.confirmLabel }).fill("delete");
-    await dialog.getByRole("button", { name: profile.deleteAccount }).click();
-    await expect(dialog.getByText(profile.confirmProblem, { exact: true })).toBeVisible();
+    await dialog.getByRole("textbox", { name: words.profile.confirmLabel }).fill("delete");
+    await dialog.getByRole("button", { name: words.profile.deleteAccount }).click();
+    await expect(dialog.getByText(words.profile.confirmProblem, { exact: true })).toBeVisible();
     await noAxeViolations(page);
     await saveScreen(page, "profile-delete-mistyped", width, {
       workPackage: WORK_PACKAGE,
@@ -124,19 +126,21 @@ for (const width of DIALOG_WIDTHS) {
   });
 
   for (const { deletion, name, shows } of [
-    { deletion: "hangs", name: "profile-deleting", shows: profile.deleting },
-    { deletion: "succeeds", name: "profile-deleted", shows: profile.deleted },
-    { deletion: "fails", name: "profile-delete-failed", shows: profile.deleteFailed },
+    { deletion: "hangs", name: "profile-deleting", shows: words.profile.deleting },
+    { deletion: "succeeds", name: "profile-deleted", shows: words.profile.deleted },
+    { deletion: "fails", name: "profile-delete-failed", shows: words.profile.deleteFailed },
   ]) {
     test(`[FR-PRF-03] the deletion state ${name} at ${String(width)} px`, async ({ page }) => {
       const dialog = await openDeletion(page, width, deletion);
-      await dialog.getByRole("textbox", { name: profile.confirmLabel }).fill(profile.deleteWord);
-      await dialog.getByRole("button", { name: profile.deleteAccount }).click();
+      await dialog
+        .getByRole("textbox", { name: words.profile.confirmLabel })
+        .fill(DELETE_CONFIRMATION);
+      await dialog.getByRole("button", { name: words.profile.deleteAccount }).click();
       // A failure is a notice, which names its kind before the sentence.
       await expect(dialog).toContainText(shows);
       if (deletion === "succeeds") {
-        await expect(dialog).toHaveAccessibleName(profile.deletedTitle);
-        await expect(dialog.getByRole("link", { name: profile.deletedHome })).toBeVisible();
+        await expect(dialog).toHaveAccessibleName(words.profile.deletedTitle);
+        await expect(dialog.getByRole("link", { name: words.profile.deletedHome })).toBeVisible();
       }
       await noAxeViolations(page);
       await saveScreen(page, name, width, { workPackage: WORK_PACKAGE, element: dialog });
@@ -153,8 +157,10 @@ for (const width of [375, 1280]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/dev/error");
-    await expect(page.getByRole("heading", { level: 1, name: errorPage.heading })).toBeVisible();
-    await expect(page.getByRole("button", { name: errorPage.retry })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: words.system.errorPage.heading }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: words.system.errorPage.retry })).toBeVisible();
     await noAxeViolations(page);
     await saveScreen(page, "profile-could-not-load", width, { workPackage: WORK_PACKAGE });
   });

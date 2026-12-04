@@ -10,6 +10,10 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
     environment: "node",
+    // next-intl imports `next/server` without a file extension, which Node's
+    // resolver refuses outside a bundler; inlined, Vite resolves it
+    // (next-intl's testing guide).
+    server: { deps: { inline: ["next-intl"] } },
     // Interactive input runs real Pyodide with WebAssembly stack switching
     // (src/runtime/worker/interactive.test.ts). Node 25 and later have it;
     // Node 24, which CI uses, has it behind this flag. Newer Node refuses the

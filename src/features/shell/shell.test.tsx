@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render as renderInPage, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { StrictMode } from "react";
+import { type ReactElement, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as Navigation from "next/navigation";
 import { gallery } from "@/messages/gallery";
-import { legal, privacy, terms } from "@/messages/legal";
-import { errorPage, notFound } from "@/messages/system";
-import { pageTitle, shell } from "@/messages/shell";
+import { privacy, terms } from "@/messages/legal";
+import { pageTitle } from "@/messages/shell";
+import { catalogs, MessagesProvider } from "@/messages/testing";
 import type { ErrorReporter } from "@/domain/client-error";
 import { ErrorView, errorReference } from "./components/error-view";
 import { GlobalErrorBody } from "./components/global-error-body";
@@ -20,9 +21,29 @@ import { PrimitiveGallery } from "./components/primitive-gallery";
 import { FOOTER_LINKS, SiteFooter } from "./components/site-footer";
 import { LessonBar, SiteBar, SiteShell } from "./components/site-shell";
 
-// The footer reads the current address to mark its current link.
+const { shell, system } = catalogs.en;
+const { errorPage, notFound } = system;
+
+/** A view inside the messages its components read. */
+function render(ui: ReactElement) {
+  return renderInPage(ui, { wrapper: MessagesProvider });
+}
+
+/** The same view in Arabic, as it is drawn under /ar. */
+function renderArabic(ui: ReactElement) {
+  return renderInPage(<MessagesProvider locale="ar">{ui}</MessagesProvider>);
+}
+
+const arabic = catalogs.ar;
+
+// The footer reads the current address to mark its current link. The rest of
+// the module stays real: next-intl's navigation is built from it, and its
+// `usePathname` reads this one.
 const navigation = vi.hoisted(() => ({ pathname: "/courses" }));
-vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof Navigation>()),
+  usePathname: () => navigation.pathname,
+}));
 
 beforeEach(() => {
   navigation.pathname = "/courses";
@@ -42,6 +63,14 @@ describe("not-found page", () => {
     expect(screen.getByText(notFound.body)).toBeTruthy();
     expect(screen.getByRole("link", { name: notFound.homeLink }).getAttribute("href")).toBe("/");
   });
+
+  it("[NFR-I18N-03] offers the Arabic home page on an Arabic page", () => {
+    navigation.pathname = "/ar/nothing-here";
+    renderArabic(<NotFoundView />);
+    expect(
+      screen.getByRole("link", { name: arabic.system.notFound.homeLink }).getAttribute("href"),
+    ).toBe("/ar");
+  });
 });
 
 describe("error page", () => {
@@ -58,6 +87,14 @@ describe("error page", () => {
     await userEvent.click(screen.getByRole("button", { name: errorPage.retry }));
     expect(retry).toHaveBeenCalledOnce();
     expect(screen.getByRole("link", { name: errorPage.homeLink }).getAttribute("href")).toBe("/");
+  });
+
+  it("[NFR-I18N-03] offers the Arabic home page on an Arabic page", () => {
+    navigation.pathname = "/ar/courses";
+    renderArabic(<ErrorView error={serverError("2741609137")} retry={() => undefined} />);
+    expect(
+      screen.getByRole("link", { name: arabic.system.errorPage.homeLink }).getAttribute("href"),
+    ).toBe("/ar");
   });
 
   it("[FR-SYS-01] offers no way back to the home page when the home page is what failed", () => {
@@ -184,6 +221,18 @@ describe("site shell", () => {
     expect(screen.getByRole("link", { name: shell.productName }).getAttribute("href")).toBe("/");
   });
 
+  it("[NFR-I18N-03] links the wordmark to the Arabic home page on an Arabic page", () => {
+    navigation.pathname = "/ar/courses";
+    renderArabic(
+      <SiteShell bar={<SiteBar navigation={null} />} account={null}>
+        <p>Content</p>
+      </SiteShell>,
+    );
+    expect(screen.getByRole("link", { name: arabic.shell.productName }).getAttribute("href")).toBe(
+      "/ar",
+    );
+  });
+
   it("[FR-AUTH-05] puts the account control in a labelled navigation landmark in the header", () => {
     render(
       <SiteShell bar={<SiteBar navigation={null} />} account={<a href="/sign-in">Account</a>}>
@@ -259,7 +308,10 @@ describe("site footer", () => {
 
   it("[FR-SYS-03] links only to pages that exist under src/app", () => {
     for (const { href } of FOOTER_LINKS) {
-      expect(existsSync(join(process.cwd(), "src", "app", href, "page.tsx")), href).toBe(true);
+      expect(
+        existsSync(join(process.cwd(), "src", "app", "[locale]", href, "page.tsx")),
+        href,
+      ).toBe(true);
     }
   });
 
@@ -273,6 +325,22 @@ describe("site footer", () => {
     expect(
       within(footer).getByRole("link", { name: shell.footer.privacy }).getAttribute("aria-current"),
     ).toBeNull();
+  });
+
+  it("[NFR-I18N-03] links to the Arabic pages on an Arabic page, and marks the one that is open", () => {
+    navigation.pathname = "/ar/privacy";
+    renderArabic(<SiteFooter />);
+    const links = within(screen.getByRole("contentinfo")).getAllByRole("link");
+    expect(
+      links.map((link) => [
+        link.textContent,
+        link.getAttribute("href"),
+        link.getAttribute("aria-current"),
+      ]),
+    ).toEqual([
+      [arabic.shell.footer.privacy, "/ar/privacy", "page"],
+      [arabic.shell.footer.terms, "/ar/terms", null],
+    ]);
   });
 
   it("[FR-SYS-03] is on the page that replaces a failed root layout", () => {
@@ -295,7 +363,9 @@ describe("legal pages", () => {
       expect(screen.getByRole("heading", { level: 1, name: content.title })).toBeTruthy();
       const time = container.querySelector("time");
       expect(time?.getAttribute("dateTime")).toBe(content.updated.iso);
-      expect(time?.closest("p")?.textContent).toBe(`${legal.updatedLabel} ${content.updated.text}`);
+      expect(time?.closest("p")?.textContent).toBe(
+        `${content.updated.label} ${content.updated.text}`,
+      );
       expect(screen.getByText(content.intro)).toBeTruthy();
       const headings = screen.getAllByRole("heading", { level: 2 });
       expect(headings.map((heading) => heading.textContent)).toEqual(
@@ -328,14 +398,42 @@ describe("legal pages", () => {
   }
 });
 
+describe("legal pages in Arabic", () => {
+  it("[NFR-I18N-03] writes the date line in English, inside the English text, so it reads in order", () => {
+    navigation.pathname = "/ar/privacy";
+    const { container } = renderArabic(<LegalPage content={privacy} />);
+    const line = container.querySelector("time")?.closest("p");
+    expect(line?.textContent).toBe("Last updated 26 November 2026");
+    expect(line?.closest("[lang]")?.getAttribute("lang")).toBe("en");
+  });
+
+  it("[NFR-I18N-03] keeps a link to another page of the site in Arabic", () => {
+    navigation.pathname = "/ar/terms";
+    renderArabic(<LegalPage content={terms} />);
+    const links = terms.sections
+      .flatMap((section) => section.blocks)
+      .flatMap((block) => (block.kind === "link" && block.href.startsWith("/") ? [block] : []));
+    expect(links.length).toBeGreaterThan(0);
+    for (const block of links) {
+      expect(screen.getByRole("link", { name: block.label }).getAttribute("href")).toBe(
+        `/ar${block.href}`,
+      );
+    }
+  });
+});
+
 describe("page title", () => {
   it("[FR-SYS-01] builds the error pages' title from the one template", () => {
-    expect(pageTitle(errorPage.title)).toBe(`${errorPage.title} | ${shell.productName}`);
+    expect(pageTitle(shell.titleTemplate, errorPage.title)).toBe(
+      `${errorPage.title} | ${shell.productName}`,
+    );
     expect(shell.titleTemplate).toContain("%s");
   });
 
   it("[ADR-0014] keeps a dollar sign in a title as written", () => {
-    expect(pageTitle("Cost: $' and $&")).toBe(`Cost: $' and $& | ${shell.productName}`);
+    expect(pageTitle(shell.titleTemplate, "Cost: $' and $&")).toBe(
+      `Cost: $' and $& | ${shell.productName}`,
+    );
   });
 });
 
@@ -347,7 +445,7 @@ describe("primitive gallery", () => {
       .filter((button) => button.querySelector('[aria-hidden="true"] svg') !== null);
     // Run is a secondary action (DESIGN.md section 4.5), so it is shown only as one.
     expect(withIcon).toHaveLength(1);
-    expect(withIcon[0]?.className.split(/\s+/)).not.toContain("bg-action");
+    expect(withIcon[0]?.className.split(/\s+/)).not.toContain("bg-accent");
     const fullWidth = screen
       .getAllByRole("button", { name: gallery.check })
       .filter((button) => button.className.split(/\s+/).includes("w-full"));

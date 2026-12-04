@@ -1,5 +1,5 @@
+import { getTranslations } from "next-intl/server";
 import { SignedInProgressSync } from "@/features/progress";
-import { account } from "@/messages/sign-in";
 import { viewer } from "../server/viewer";
 import { SignInLink } from "./account-buttons";
 import { ProfileNavLink } from "./profile-nav-link";
@@ -12,8 +12,8 @@ import { SignOutForm } from "./sign-out-form";
  * the progress sync for a signed-in learner (FR-PRG-02).
  */
 export async function AccountControl() {
-  const identity = await viewer();
-  if (identity === null) return <SignInLink label={account.signIn} />;
+  const [identity, t] = await Promise.all([viewer(), getTranslations("account")]);
+  if (identity === null) return <SignInLink label={t("signIn")} />;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <SignedInProgressSync />

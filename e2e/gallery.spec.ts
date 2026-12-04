@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { errorPage } from "../src/messages/system";
+import { words } from "./messages";
 import { gallery } from "../src/messages/gallery";
 import { saveScreen } from "./screens";
 
@@ -28,7 +28,7 @@ async function hideDevelopmentOverlay(page: Page) {
 
 async function openDialog(page: Page) {
   await page.getByRole("button", { name: gallery.openDialog }).click();
-  await expect(page.getByRole("dialog", { name: gallery.dialogTitle })).toBeVisible();
+  await expect(page.getByRole("alertdialog", { name: gallery.dialogTitle })).toBeVisible();
 }
 
 for (const width of WIDTHS) {
@@ -77,9 +77,11 @@ for (const width of WIDTHS) {
       page,
     }) => {
       await page.goto("/dev/error");
-      await expect(page.getByRole("heading", { level: 1, name: errorPage.heading })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: words.system.errorPage.heading }),
+      ).toBeVisible();
       await hideDevelopmentOverlay(page);
-      await expect(page.getByRole("button", { name: errorPage.retry })).toBeVisible();
+      await expect(page.getByRole("button", { name: words.system.errorPage.retry })).toBeVisible();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await saveScreen(page, "error", width);
     });
@@ -91,10 +93,12 @@ for (const width of WIDTHS) {
       await page.goto("/dev/client-error");
       const reference = (await stored).headers()["x-request-id"] ?? "";
       expect(reference).toMatch(REQUEST_ID);
-      await expect(page.getByRole("heading", { level: 1, name: errorPage.heading })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: words.system.errorPage.heading }),
+      ).toBeVisible();
       await hideDevelopmentOverlay(page);
       await expect(page.locator("code")).toHaveText(reference);
-      await expect(page.getByText(errorPage.referenceHint)).toBeVisible();
+      await expect(page.getByText(words.system.errorPage.referenceHint)).toBeVisible();
       expect(await sidewaysScroll(page)).toBe(0);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await saveScreen(page, "error-browser", width, { workPackage: "WP-7.3" });
@@ -107,11 +111,15 @@ for (const width of WIDTHS) {
       const refused = page.waitForResponse("**/api/client-error");
       await page.goto("/dev/client-error");
       expect((await refused).status()).toBe(503);
-      await expect(page.getByRole("heading", { level: 1, name: errorPage.heading })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: words.system.errorPage.heading }),
+      ).toBeVisible();
       await hideDevelopmentOverlay(page);
-      await expect(page.getByRole("button", { name: errorPage.retry })).toBeVisible();
-      await expect(page.getByText(errorPage.referenceLabel, { exact: false })).toHaveCount(0);
-      await expect(page.getByText(errorPage.referenceHint)).toHaveCount(0);
+      await expect(page.getByRole("button", { name: words.system.errorPage.retry })).toBeVisible();
+      await expect(
+        page.getByText(words.system.errorPage.referenceLabel, { exact: false }),
+      ).toHaveCount(0);
+      await expect(page.getByText(words.system.errorPage.referenceHint)).toHaveCount(0);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await saveScreen(page, "error-browser-unreported", width, { workPackage: "WP-7.3" });
     });
@@ -153,7 +161,7 @@ test("[ADR-0014] the current navigation link shows the text color and the amber 
   // bar of the same width, so becoming current shifts nothing.
   expect(current).toEqual({
     color: await token("--color-text"),
-    marker: await token("--color-action"),
+    marker: await token("--color-accent"),
     markerWidth: "2px",
     weight: "600",
   });

@@ -8,9 +8,10 @@ import {
   useState,
   useTransition,
 } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { signIn as words } from "@/messages/sign-in";
-import { Button, LiveRegion, Notice, TextField } from "@/ui";
+import type { Translator } from "@/messages/translator";
+import { Button, Field, Input, LiveRegion, Notice } from "@/ui";
 import type { ActionOutcome, StartGoogleState } from "../types";
 import { BotChallenge, type BotChallengeProps } from "./bot-challenge";
 
@@ -50,23 +51,23 @@ export type SignInViewProps = {
 type Step = { name: "email" } | { name: "code"; email: string };
 type Message = { kind: "error" | "information" | "success"; text: string };
 
-function sendFailureText(error: string): string {
+function sendFailureText(t: Translator<"signIn">, error: string): string {
   switch (error) {
     case "rate_limited":
-      return words.sendRateLimited;
+      return t("sendRateLimited");
     case "challenge_failed":
-      return words.challengeFailed;
+      return t("challengeFailed");
     default:
-      return words.unavailable;
+      return t("unavailable");
   }
 }
 
-function verifyFailureText(error: string): string {
+function verifyFailureText(t: Translator<"signIn">, error: string): string {
   switch (error) {
     case "rate_limited":
-      return words.tooManyAttempts;
+      return t("tooManyAttempts");
     default:
-      return words.unavailable;
+      return t("unavailable");
   }
 }
 
@@ -83,11 +84,9 @@ async function settle<Value>(call: Promise<ActionOutcome<Value>>): Promise<Actio
   }
 }
 
-const noticeLabel = {
-  error: words.errorLabel,
-  information: words.informationLabel,
-  success: words.successLabel,
-} as const;
+function noticeLabel(t: Translator<"signIn">, kind: Message["kind"]): string {
+  return t(`${kind}Label`);
+}
 
 export function SignInView({
   returnTo,
@@ -98,6 +97,7 @@ export function SignInView({
   navigate = (path) => window.location.assign(path),
   Challenge = BotChallenge,
 }: SignInViewProps) {
+  const t = useTranslations("signIn");
   const [step, setStep] = useState<Step>({ name: "email" });
   const [email, setEmail] = useState("");
   const [emailInvalid, setEmailInvalid] = useState(false);
@@ -130,7 +130,7 @@ export function SignInView({
 
   function sendCode(address: string, resend: boolean) {
     if (token === null) {
-      setMessage({ kind: "error", text: words.challengeNeeded });
+      setMessage({ kind: "error", text: t("challengeNeeded") });
       return;
     }
     const challengeToken = token;
@@ -146,7 +146,7 @@ export function SignInView({
         setCooldown(RESEND_SECONDS);
         setCode("");
         setCodeRejected(false);
-        setMessage(resend ? { kind: "success", text: words.resent } : null);
+        setMessage(resend ? { kind: "success", text: t("resent") } : null);
         setStep({ name: "code", email: address });
         return;
       }
@@ -155,7 +155,7 @@ export function SignInView({
         setMessage(null);
         return;
       }
-      setMessage({ kind: "error", text: sendFailureText(result.error) });
+      setMessage({ kind: "error", text: sendFailureText(t, result.error) });
     });
   }
 
@@ -200,19 +200,19 @@ export function SignInView({
         setMessage(null);
         return;
       }
-      setMessage({ kind: "error", text: verifyFailureText(result.error) });
+      setMessage({ kind: "error", text: verifyFailureText(t, result.error) });
     });
   }
 
   const challenge = challengeMissing ? (
-    <Notice kind="error" kindLabel={words.errorLabel} announce="assertive">
-      {words.challengeNotLoaded}
+    <Notice kind="error" kindLabel={t("errorLabel")} announce="assertive">
+      {t("challengeNotLoaded")}
     </Notice>
   ) : (
     <div className="flex flex-col gap-2">
       {/* Kept in the layout when hidden, so the button below does not move. */}
       <p className={token === null ? "text-sm text-text-muted" : "invisible text-sm"}>
-        {words.challengeLoading}
+        {t("challengeLoading")}
       </p>
       <Challenge
         siteKey={challengeSiteKey}
@@ -226,7 +226,7 @@ export function SignInView({
   const notice = message !== null && (
     <Notice
       kind={message.kind}
-      kindLabel={noticeLabel[message.kind]}
+      kindLabel={noticeLabel(t, message.kind)}
       announce={message.kind === "error" ? "assertive" : "polite"}
     >
       {message.text}
@@ -237,12 +237,12 @@ export function SignInView({
     step.name === "email" ? (
       <section aria-labelledby="sign-in-email" className="flex flex-col gap-5">
         <h2 id="sign-in-email" className="text-lg font-semibold text-text">
-          {words.emailHeading}
+          {t("emailHeading")}
         </h2>
         <form noValidate onSubmit={onEmailSubmit} className="flex flex-col gap-5">
-          <TextField
-            label={words.emailLabel}
-            description={words.emailDescription}
+          <Field
+            label={t("emailLabel")}
+            help={t("emailDescription")}
             type="email"
             name="email"
             autoComplete="email"
@@ -253,25 +253,27 @@ export function SignInView({
               setEmailInvalid(false);
             }}
             isInvalid={emailInvalid}
-            errorMessage={words.emailInvalid}
+            errorMessage={t("emailInvalid")}
             autoFocus={focusEmail}
-          />
+          >
+            <Input ltr />
+          </Field>
           {challenge}
           {notice}
           <Button type="submit" variant="primary" isDisabled={pending}>
-            {pendingKind === "send" ? words.sending : words.sendCode}
+            {pendingKind === "send" ? t("sending") : t("sendCode")}
           </Button>
         </form>
       </section>
     ) : (
       <section aria-labelledby="sign-in-code" className="flex flex-col gap-5">
         <h2 id="sign-in-code" className="text-lg font-semibold text-text">
-          {words.codeHeading}
+          {t("codeHeading")}
         </h2>
-        <p className="text-base text-text-muted">{words.codeSentTo(step.email)}</p>
+        <p className="text-base text-text-muted">{t("codeSentTo", { email: step.email })}</p>
         <form noValidate onSubmit={onCodeSubmit} className="flex flex-col gap-5">
-          <TextField
-            label={words.codeLabel}
+          <Field
+            label={t("codeLabel")}
             name="code"
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -283,23 +285,25 @@ export function SignInView({
               setCodeRejected(false);
             }}
             isInvalid={codeInvalid || codeRejected}
-            errorMessage={codeRejected ? words.codeRejected : words.codeInvalid}
+            errorMessage={codeRejected ? t("codeRejected") : t("codeInvalid")}
             // The code step replaces the email form, so focus moves to the
             // field the learner needs next.
             autoFocus
-          />
+          >
+            <Input ltr />
+          </Field>
           {/* The field shows the refusal; this says it once to a screen reader.
               The wrapper takes it out of the form's flow, so it adds no gap. */}
           {codeRejected && (
             <div key={rejections} className="sr-only">
               <LiveRegion role="alert">
-                <p>{words.codeRejected}</p>
+                <p>{t("codeRejected")}</p>
               </LiveRegion>
             </div>
           )}
           {notice}
           <Button type="submit" variant="primary" isDisabled={pending}>
-            {pendingKind === "verify" ? words.verifying : words.verify}
+            {pendingKind === "verify" ? t("verifying") : t("verify")}
           </Button>
         </form>
         <div className="flex flex-col gap-3">
@@ -311,11 +315,11 @@ export function SignInView({
             isDisabled={pending || cooldown > 0}
             onPress={() => sendCode(step.email, true)}
           >
-            {pendingKind === "send" ? words.sending : words.resend}
+            {pendingKind === "send" ? t("sending") : t("resend")}
           </Button>
           {cooldown > 0 && (
             <p className="text-sm text-text-muted" aria-live="off">
-              {words.resendWait(cooldown)}
+              {t("resendWait", { seconds: cooldown })}
             </p>
           )}
           <Button
@@ -329,7 +333,7 @@ export function SignInView({
               setFocusEmail(true);
             }}
           >
-            {words.changeEmail}
+            {t("changeEmail")}
           </Button>
         </div>
       </section>
@@ -346,18 +350,18 @@ export function SignInView({
   return (
     <div className="mx-auto flex w-full max-w-dialog flex-col gap-6 px-gutter py-7">
       <div className="flex flex-col gap-3">
-        <h1 className="text-xl font-semibold text-text">{words.title}</h1>
-        <p className="text-base text-text-muted">{words.intro}</p>
+        <h1 className="text-xl font-semibold text-text">{t("title")}</h1>
+        <p className="text-base text-text-muted">{t("intro")}</p>
       </div>
       {googleFailed && (
-        <Notice kind="error" kindLabel={words.errorLabel}>
-          {words.googleFailed}
+        <Notice kind="error" kindLabel={t("errorLabel")}>
+          {t("googleFailed")}
         </Notice>
       )}
       {inAppBrowser ? (
         <>
-          <Notice kind="information" kindLabel={words.informationLabel}>
-            {words.inAppBrowser}
+          <Notice kind="information" kindLabel={t("informationLabel")}>
+            {t("inAppBrowser")}
           </Notice>
           {emailSection}
           {showGoogle ? (
@@ -370,7 +374,7 @@ export function SignInView({
                 setFocusGoogle(true);
               }}
             >
-              {words.showGoogle}
+              {t("showGoogle")}
             </Button>
           )}
         </>
@@ -393,18 +397,22 @@ function GoogleSection({
   startGoogleSignIn: SignInActions["startGoogleSignIn"];
   focusOnMount: boolean;
 }) {
+  const t = useTranslations("signIn");
   const [state, formAction, pending] = useActionState(startGoogleSignIn, { failed: false });
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="returnTo" value={returnTo} />
       {/* Google's own dark button, unaltered (DESIGN.md section 8). The
-          image carries Google's words; the button's name says the same. */}
+          image carries Google's English words, so the button's name says the
+          same in English on every page (WCAG 2.5.3), until Google's Arabic
+          image is supplied. */}
       <button
         type="submit"
+        lang="en"
         disabled={pending}
         // True only after the learner asked to see this button.
         autoFocus={focusOnMount}
-        aria-label={words.google}
+        aria-label={t("google")}
         className="inline-flex min-h-target items-center self-start rounded-control disabled:cursor-not-allowed"
       >
         <Image
@@ -417,12 +425,12 @@ function GoogleSection({
       </button>
       {pending && (
         <p role="status" className="text-sm text-text-muted">
-          {words.googleOpening}
+          {t("googleOpening")}
         </p>
       )}
       {state.failed && !pending && (
-        <Notice kind="error" kindLabel={words.errorLabel} announce="assertive">
-          {words.googleUnavailable}
+        <Notice kind="error" kindLabel={t("errorLabel")} announce="assertive">
+          {t("googleUnavailable")}
         </Notice>
       )}
     </form>

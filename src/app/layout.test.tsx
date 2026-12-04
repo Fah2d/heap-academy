@@ -1,9 +1,27 @@
+import type * as NextIntl from "next-intl";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({ connection: () => Promise.resolve() }));
+// What next-intl's server side gives the layout on a page: the locale from
+// the proxy, and the provider that hands the messages to client components.
+const intl = vi.hoisted(() => ({ locale: "en" as "en" | "ar" }));
+vi.mock("next-intl/server", async () => {
+  const { serverMessages } = await import("@/messages/testing");
+  return serverMessages(() => intl.locale);
+});
+vi.mock("next-intl", async (original) => {
+  const actual = await original<typeof NextIntl>();
+  const { MessagesProvider } = await import("@/messages/testing");
+  return {
+    ...actual,
+    NextIntlClientProvider: ({ children }: { children: ReactNode }) => (
+      <MessagesProvider locale={intl.locale}>{children}</MessagesProvider>
+    ),
+  };
+});
 
 const LESSON = "00000000-0000-4000-8000-00000000000a";
 
@@ -17,11 +35,21 @@ vi.mock("@/features/catalog", () => ({
   SITE_ORIGIN: "http://x.test",
 }));
 vi.mock("@/features/shell", () => ({
-  fontVariables: "",
+  fontVariables: (locale: string) => `fonts-${locale}`,
+  LanguageSwitchLink: () => <a href="/ar">switch</a>,
   SiteBar: ({ navigation }: { navigation: ReactNode }) => <nav>site bar {navigation}</nav>,
-  SiteShell: ({ bar, children }: { bar: ReactNode; children: ReactNode }) => (
+  SiteShell: ({
+    bar,
+    languageSwitch,
+    children,
+  }: {
+    bar: ReactNode;
+    languageSwitch: ReactNode;
+    children: ReactNode;
+  }) => (
     <>
       <header>{bar}</header>
+      <aside>{languageSwitch}</aside>
       {children}
     </>
   ),
@@ -53,5 +81,19 @@ describe("the root layout", () => {
   it("[NFR-A11Y-03] shows the page's own bar when it has one", async () => {
     const html = renderToString(await RootLayout({ children: null, bar: <p>lesson bar</p> }));
     expect(html).toContain("<header><p>lesson bar</p></header>");
+  });
+
+  it("[NFR-I18N-03] sets English, left to right, on an English page", async () => {
+    intl.locale = "en";
+    const html = renderToString(await RootLayout({ children: null, bar: null }));
+    expect(html).toMatch(/<html lang="en" dir="ltr" class="fonts-en">/);
+    expect(html).toContain('<aside><a href="/ar">switch</a></aside>');
+  });
+
+  it("[NFR-I18N-03] sets Arabic, right to left, with the Arabic font, on an Arabic page", async () => {
+    intl.locale = "ar";
+    const html = renderToString(await RootLayout({ children: null, bar: null }));
+    intl.locale = "en";
+    expect(html).toMatch(/<html lang="ar" dir="rtl" class="fonts-ar">/);
   });
 });

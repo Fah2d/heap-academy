@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { workspace as words } from "../src/messages/workspace";
+import { t, words } from "./messages";
 import { expectEveryControlReached } from "./keyboard";
 import { saveScreen } from "./screens";
 
@@ -19,7 +19,7 @@ const WORK_PACKAGE = "WP-5.3";
 const HEIGHT = 740;
 
 const python = (page: Page) => page.locator("[data-python]");
-const views = (page: Page) => page.getByRole("tablist", { name: words.views });
+const views = (page: Page) => page.getByRole("tablist", { name: words.workspace.views });
 const view = (page: Page, name: string) => views(page).getByRole("tab", { name });
 const editor = (page: Page) => page.locator(".cm-content");
 const consoleOutput = (page: Page) => page.getByTestId("console-output");
@@ -116,7 +116,7 @@ for (const width of [320, 375, 430]) {
     await page.goto("/dev/workspace");
 
     // The Lesson view first, readable at once.
-    await expect(view(page, words.viewLesson)).toHaveAttribute("aria-selected", "true");
+    await expect(view(page, words.workspace.viewLesson)).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("heading", { name: "Your task" })).toBeVisible();
     await expect(editor(page)).toBeHidden();
     await noSidewaysScroll(page);
@@ -125,9 +125,9 @@ for (const width of [320, 375, 430]) {
     await screen(page, "phone-lesson", width);
 
     // The Lesson view ends with the action that shows the Code view.
-    await page.getByRole("button", { name: words.toCode }).tap();
-    await expect(view(page, words.viewCode)).toHaveAttribute("aria-selected", "true");
-    await expect(view(page, words.viewCode)).toBeFocused();
+    await page.getByRole("button", { name: words.workspace.toCode }).tap();
+    await expect(view(page, words.workspace.viewCode)).toHaveAttribute("aria-selected", "true");
+    await expect(view(page, words.workspace.viewCode)).toBeFocused();
     await expect(page.getByRole("heading", { name: "Your task" })).toBeHidden();
 
     // The editor takes typing while Python is still starting.
@@ -139,7 +139,7 @@ for (const width of [320, 375, 430]) {
     await expect(editor(page)).toContainText('print("hello from a phone")');
 
     // Run and Check sit in the bar at the bottom of the screen, over the view.
-    const run = page.getByRole("button", { name: new RegExp(`^${words.run}`) });
+    const run = page.getByRole("button", { name: new RegExp(`^${words.workspace.run}`) });
     const bar = await run.boundingBox();
     expect(bar).not.toBeNull();
     expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeLessThanOrEqual(HEIGHT);
@@ -154,9 +154,9 @@ for (const width of [320, 375, 430]) {
 
     // Run shows the Output view with the console.
     await run.tap();
-    await expect(view(page, words.viewOutput)).toHaveAttribute("aria-selected", "true");
+    await expect(view(page, words.workspace.viewOutput)).toHaveAttribute("aria-selected", "true");
     await expect(consoleOutput(page)).toHaveText("hello from a phone\n");
-    await expect(page.getByRole("tab", { name: words.console })).toHaveAttribute(
+    await expect(page.getByRole("tab", { name: words.workspace.console })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -166,9 +166,11 @@ for (const width of [320, 375, 430]) {
     await screen(page, "phone-output", width);
 
     // Check shows the Output view with the tests.
-    await page.getByRole("button", { name: new RegExp(`^${words.check}`) }).tap();
-    await expect(page.locator("[data-summary]")).toHaveText(words.summary(0, 2));
-    await expect(page.getByRole("tab", { name: words.tests })).toHaveAttribute(
+    await page.getByRole("button", { name: new RegExp(`^${words.workspace.check}`) }).tap();
+    await expect(page.locator("[data-summary]")).toHaveText(
+      t("workspace.summary", { passed: 0, total: 2 }),
+    );
+    await expect(page.getByRole("tab", { name: words.workspace.tests })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -177,7 +179,7 @@ for (const width of [320, 375, 430]) {
     await noAxeViolations(page);
     await screen(page, "phone-tests", width);
     await endClearsTheBar(page);
-    await view(page, words.viewLesson).tap();
+    await view(page, words.workspace.viewLesson).tap();
     await endClearsTheBar(page);
   });
 }
@@ -191,9 +193,9 @@ test("[NFR-A11Y-03] [FR-WSP-13] at 375 px, the keyboard moves between the views 
   await page.setViewportSize({ width: 375, height: HEIGHT });
   await page.goto("/dev/workspace");
   await expect(python(page)).toHaveAttribute("data-python", "ready", { timeout: READY_MS });
-  const order = [words.viewLesson, words.viewCode, words.viewOutput];
+  const order = [words.workspace.viewLesson, words.workspace.viewCode, words.workspace.viewOutput];
   for (const [index, name] of order.entries()) {
-    const next = order[(index + 1) % order.length] ?? words.viewLesson;
+    const next = order[(index + 1) % order.length] ?? words.workspace.viewLesson;
     await expect(view(page, name)).toHaveAttribute("aria-selected", "true");
     await settled(page);
     await expectEveryControlReached(page);
@@ -212,7 +214,7 @@ test("[FR-SYS-02] [FR-WSP-13] below 768 px, a browser that cannot run Python see
   });
   await page.setViewportSize({ width: 375, height: HEIGHT });
   await page.goto("/dev/workspace");
-  await expect(page.getByText(words.unsupportedTitle)).toBeVisible();
+  await expect(page.getByText(words.workspace.unsupportedTitle)).toBeVisible();
   await expect(views(page)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Your task" })).toBeVisible();
   await noSidewaysScroll(page);

@@ -1,8 +1,17 @@
 <!-- The sign-in email (FR-AUTH-02). It shows the code and no link, so sign-in
-     finishes in the tab that asked for it. Local stack: supabase/config.toml.
-     Staging and production: pasted into the project's email templates by
-     docs/runbooks/infrastructure-setup.md step 10. -->
-<p>Your Heap Academy sign-in code is:</p>
-<p style="font-size: 24px; font-family: monospace; letter-spacing: 4px">{{ .Token }}</p>
-<p>Type it on the sign-in page. It works for 10 minutes.</p>
-<p>If you did not ask to sign in, you can ignore this email.</p>
+     finishes in the tab that asked for it. One message in both interface
+     languages, English first (docs/spec/10-redesign-plan.md section 4.1):
+     the email cannot know which language the visitor reads. The subject
+     stays English, as scripts/infra-verify.mjs checks it. Local stack:
+     supabase/config.toml. Staging and production: pasted into the project's
+     email templates by docs/runbooks/infrastructure-setup.md step 10. -->
+<div lang="en" dir="ltr">
+  <p>Your Heap Academy sign-in code is:</p>
+  <p style="font-size: 24px; font-family: monospace; letter-spacing: 4px" dir="ltr">{{ .Token }}</p>
+  <p>Type it on the sign-in page. It works for 10 minutes.</p>
+  <p>If you did not ask to sign in, you can ignore this email.</p>
+</div>
+<div lang="ar" dir="rtl">
+  <p>اكتب الرمز أعلاه في صفحة تسجيل الدخول إلى Heap Academy. الرمز صالح لمدة 10 دقائق.</p>
+  <p>إذا لم تطلب تسجيل الدخول، فيمكنك تجاهل هذه الرسالة.</p>
+</div>

@@ -15,7 +15,7 @@ import {
   validation,
 } from "../src/messages/admin";
 import { adminGallery } from "../src/messages/gallery";
-import { codeEditor, lessonContent } from "../src/messages/lesson";
+import { t, words } from "./messages";
 import { TIME_LIMIT_MS } from "../src/runtime/controller";
 import { fileText, lessonFile } from "../src/features/admin/lesson-file";
 import { saveScreen } from "./screens";
@@ -45,7 +45,9 @@ async function openExample(page: Page, address: string, name: string) {
   // instructions read "## Changed## Ask, then answer"). Each code editor is
   // built by an effect, beside its hint, so once every one is built the
   // page's code has run.
-  const editors = await example.getByText(codeEditor.leaveHint, { exact: true }).count();
+  const editors = await example
+    .getByText(words.lesson.codeEditor.leaveHint, { exact: true })
+    .count();
   await expect(example.locator(".cm-editor")).toHaveCount(editors);
   return example;
 }
@@ -161,20 +163,20 @@ test("[FR-ADM-03] [FR-ADM-09] [FR-ADM-10] the course editor's pending, saved, qu
     published.getByRole("button", { name: courseEditor.statusAction.draft }),
   ).toBeVisible();
   await published.getByRole("button", { name: courseEditor.statusAction.archived }).click();
-  const archive = page.getByRole("dialog", { name: courseEditor.confirmStatusTitle.archived });
+  const archive = page.getByRole("alertdialog", { name: courseEditor.confirmStatusTitle.archived });
   await expect(archive).toContainText(courseEditor.confirmStatusBody.archived);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await shot("admin-course-archive-question");
   await archive.getByRole("button", { name: courseEditor.cancel }).click();
   await published.getByRole("button", { name: courseEditor.statusAction.draft }).click();
-  const draft = page.getByRole("dialog", { name: courseEditor.confirmStatusTitle.draft });
+  const draft = page.getByRole("alertdialog", { name: courseEditor.confirmStatusTitle.draft });
   await expect(draft).toContainText(courseEditor.confirmStatusBody.draft);
   await shot("admin-course-draft-question");
   await draft.getByRole("button", { name: courseEditor.cancel }).click();
   await published
     .getByRole("button", { name: courseEditor.deleteChapter(adminGallery.secondChapter) })
     .click();
-  const remove = page.getByRole("dialog", { name: courseEditor.deleteConfirmTitle });
+  const remove = page.getByRole("alertdialog", { name: courseEditor.deleteConfirmTitle });
   await expect(remove).toContainText(courseEditor.deleteConfirmBody(adminGallery.secondChapter));
   await shot("admin-chapter-delete-question");
   await remove.getByRole("button", { name: courseEditor.cancel }).click();
@@ -484,11 +486,11 @@ test("[FR-ADM-04] [FR-ADM-10] the lesson editor's failures, limits and learner c
     adminGallery.lessonContent,
   );
   await expect(
-    content.getByRole("group", { name: lessonContent.codeBlock("Python") }),
+    content.getByRole("group", { name: t("lesson.content.codeBlockIn", { language: "Python" }) }),
   ).toBeVisible();
-  await expect(content.getByRole("region", { name: lessonContent.table })).toBeVisible();
-  await expect(content.getByRole("button", { name: lessonContent.copyCode })).toBeVisible();
-  await expect(content.getByRole("link")).toContainText(lessonContent.opensInNewTab);
+  await expect(content.getByRole("region", { name: words.lesson.content.table })).toBeVisible();
+  await expect(content.getByRole("button", { name: words.lesson.content.copyCode })).toBeVisible();
+  await expect(content.getByRole("link")).toContainText(words.lesson.content.opensInNewTab);
   await shot("admin-lesson-content");
 });
 
@@ -866,7 +868,7 @@ test("[FR-ADM-09] [FR-ADM-07] the lesson status: Publish after a pass, refused, 
     adminGallery.lessonRefusing,
   );
   await refusing.getByRole("button", { name: lessonStatus.action.archived }).click();
-  const confirm = page.getByRole("dialog", { name: lessonStatus.confirmTitle.archived });
+  const confirm = page.getByRole("alertdialog", { name: lessonStatus.confirmTitle.archived });
   await expect(confirm.getByText(lessonStatus.confirmBody.archived)).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await shot("admin-lesson-archive-confirm");
@@ -883,7 +885,7 @@ test("[FR-ADM-09] [FR-ADM-07] the lesson status: Publish after a pass, refused, 
     adminGallery.lessonPublished,
   );
   await published.getByRole("button", { name: lessonStatus.action.draft }).click();
-  const unpublish = page.getByRole("dialog", { name: lessonStatus.confirmTitle.draft });
+  const unpublish = page.getByRole("alertdialog", { name: lessonStatus.confirmTitle.draft });
   await expect(unpublish.getByText(lessonStatus.confirmBody.draft)).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await shot("admin-lesson-unpublish-confirm");

@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { account, signIn } from "../src/messages/sign-in";
+import { t, words } from "./messages";
 
 // Helpers for the journeys that sign in against the local stack (the `stack`
 // project). The code comes from the stack's mail catcher.
@@ -43,7 +43,7 @@ export async function latestCode(
 }
 
 export async function requestCode(page: Page, address: string) {
-  await page.getByRole("textbox", { name: signIn.emailLabel }).fill(address);
+  await page.getByRole("textbox", { name: words.signIn.emailLabel }).fill(address);
   // The send button stays enabled while the bot challenge runs, and a press
   // before its token arrives only says the check is needed. Turnstile writes
   // the token into this field when it has one; it loads from Cloudflare, so
@@ -51,8 +51,8 @@ export async function requestCode(page: Page, address: string) {
   await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, {
     timeout: 15_000,
   });
-  await page.getByRole("button", { name: signIn.sendCode }).click();
-  await expect(page.getByText(signIn.codeSentTo(address))).toBeVisible();
+  await page.getByRole("button", { name: words.signIn.sendCode }).click();
+  await expect(page.getByText(t("signIn.codeSentTo", { email: address }))).toBeVisible();
 }
 
 /** Signs in with an email code from /sign-in, and waits for the header's Sign out. */
@@ -61,8 +61,8 @@ export async function signInWithCode(page: Page, request: APIRequestContext, add
   const before = await newestMessage(request, address);
   await requestCode(page, address);
   await page
-    .getByRole("textbox", { name: signIn.codeLabel })
+    .getByRole("textbox", { name: words.signIn.codeLabel })
     .fill(await latestCode(request, address, before));
-  await page.getByRole("button", { name: signIn.verify, exact: true }).click();
-  await expect(page.getByRole("button", { name: account.signOut })).toBeVisible();
+  await page.getByRole("button", { name: words.signIn.verify, exact: true }).click();
+  await expect(page.getByRole("button", { name: words.account.signOut })).toBeVisible();
 }

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { account, signIn } from "../src/messages/sign-in";
+import { words } from "./messages";
 import { expectEveryControlReached } from "./keyboard";
 import { saveScreen } from "./screens";
 
@@ -18,7 +18,7 @@ test("[FR-AUTH-04] the header's sign-in link carries the page the visitor is on"
   page,
 }) => {
   await page.goto("/no-such-page");
-  await expect(page.getByRole("link", { name: account.signIn })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: words.account.signIn })).toHaveAttribute(
     "href",
     "/sign-in?returnTo=%2Fno-such-page",
   );
@@ -33,7 +33,7 @@ test("[FR-AUTH-06] the header's sign-in link loads the page with the policy that
     (response) =>
       response.request().isNavigationRequest() && new URL(response.url()).pathname === "/sign-in",
   );
-  await page.getByRole("link", { name: account.signIn }).click();
+  await page.getByRole("link", { name: words.account.signIn }).click();
   expect((await document).headers()["content-security-policy"]).toContain(
     "frame-src https://challenges.cloudflare.com",
   );
@@ -43,9 +43,9 @@ test("[FR-AUTH-01] [FR-AUTH-02] offers Google and the email code, and is not ind
   page,
 }) => {
   await page.goto("/sign-in");
-  await expect(page.getByRole("heading", { level: 1, name: signIn.title })).toBeVisible();
-  await expect(page.getByRole("button", { name: signIn.google })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: signIn.emailLabel })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: words.signIn.title })).toBeVisible();
+  await expect(page.getByRole("button", { name: words.signIn.google })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: words.signIn.emailLabel })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
 
@@ -71,7 +71,7 @@ test("[FR-AUTH-01] [T-11] a callback without this browser's PKCE verifier goes b
 
 test("[FR-AUTH-01] says when Google sign-in did not finish", async ({ page }) => {
   await page.goto("/sign-in?failed=google&returnTo=%2Fcourses");
-  await expect(page.getByText(signIn.googleFailed)).toBeVisible();
+  await expect(page.getByText(words.signIn.googleFailed)).toBeVisible();
 });
 
 test.describe("in an in-app browser", () => {
@@ -83,10 +83,10 @@ test.describe("in an in-app browser", () => {
     // The button is in the server's HTML; a click before the page's code runs
     // does nothing.
     await openWithStandIn(page, "/sign-in");
-    await expect(page.getByText(signIn.inAppBrowser)).toBeVisible();
-    await expect(page.getByRole("button", { name: signIn.google })).toHaveCount(0);
-    await page.getByRole("button", { name: signIn.showGoogle }).click();
-    await expect(page.getByRole("button", { name: signIn.google })).toBeVisible();
+    await expect(page.getByText(words.signIn.inAppBrowser)).toBeVisible();
+    await expect(page.getByRole("button", { name: words.signIn.google })).toHaveCount(0);
+    await page.getByRole("button", { name: words.signIn.showGoogle }).click();
+    await expect(page.getByRole("button", { name: words.signIn.google })).toBeVisible();
   });
 });
 
@@ -175,13 +175,13 @@ test.describe("with a keyboard in an in-app browser", () => {
     page,
   }) => {
     await openWithStandIn(page, "/sign-in");
-    await expect(page.getByText(signIn.inAppBrowser)).toBeVisible();
+    await expect(page.getByText(words.signIn.inAppBrowser)).toBeVisible();
     await expectEveryControlReached(page);
     // Show Google by keyboard: focus moves to the new button, and the walk
     // from there reaches it with the rest.
-    await page.getByRole("button", { name: signIn.showGoogle }).focus();
+    await page.getByRole("button", { name: words.signIn.showGoogle }).focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("button", { name: signIn.google })).toBeFocused();
+    await expect(page.getByRole("button", { name: words.signIn.google })).toBeFocused();
     await expectEveryControlReached(page);
   });
 });

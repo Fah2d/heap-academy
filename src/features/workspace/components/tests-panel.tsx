@@ -1,10 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef } from "react";
 import { nearMiss } from "@/grader/compare";
 import type { CheckSummary, TestResult } from "@/grader/grade";
 import type { TestCase } from "@/grader/test-case";
-import { workspace as words } from "@/messages/workspace";
+import { failureWords } from "@/messages/workspace";
 import { Disclosure, Status, type StatusState } from "@/ui";
 import { CheckmarkFilled } from "@/ui/icons";
 import { consoleText } from "@/domain/workspace/console-text";
@@ -17,11 +18,12 @@ const STATE: Record<TestResult["status"], StatusState> = {
   not_run: "not-run",
 };
 
-const LABEL: Record<TestResult["status"], string> = {
-  passed: words.passed,
-  failed: words.failedTest,
-  not_run: words.notRun,
-};
+// The catalog key of each status's words.
+const LABEL = {
+  passed: "passed",
+  failed: "failedTest",
+  not_run: "notRun",
+} as const satisfies Record<TestResult["status"], string>;
 
 /**
  * The tests panel (docs/spec/03-experience.md section 6.4; FR-WSP-05). Before
@@ -55,6 +57,7 @@ export function TestsPanel({
   strategy: "interactive" | "batch";
   onGoToLine: (line: number) => void;
 }) {
+  const t = useTranslations("workspace");
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const byId = new Map(results.map((result) => [result.testCaseId, result]));
   const firstFailure = results.find((result) => result.status === "failed")?.testCaseId;
@@ -74,7 +77,7 @@ export function TestsPanel({
     <div className="flex flex-col gap-3">
       {summary === undefined ? (
         <p className="text-base text-text-muted">
-          {checking ? words.checking : tests.length === 0 ? words.noTests : words.testsBefore}
+          {checking ? t("checking") : tests.length === 0 ? t("noTests") : t("testsBefore")}
         </p>
       ) : (
         <h3
@@ -83,13 +86,13 @@ export function TestsPanel({
           data-summary={summary.allPassed ? "passed" : "failed"}
           className="text-lg font-semibold text-text outline-none focus-visible:outline-2"
         >
-          {words.summary(summary.passed, summary.total)}
+          {t("summary", { passed: summary.passed, total: summary.total })}
         </h3>
       )}
       {completion !== undefined && (
         // DESIGN.md section 7: the pass icon and the words with the XP, at --text-2xl.
         <p data-completion className="flex items-center gap-2 text-2xl font-semibold text-text">
-          <span className="text-pass">
+          <span className="text-success">
             <CheckmarkFilled size={20} aria-hidden="true" />
           </span>
           {completion}
@@ -118,7 +121,7 @@ export function TestsPanel({
             // row starts its name at the same place (WP-9.1 design review, m4).
             <span className="flex min-w-0 items-baseline gap-x-3">
               <span className="shrink-0">
-                <Status state={STATE[status]} label={LABEL[status]} />
+                <Status state={STATE[status]} label={t(LABEL[status])} />
               </span>
               <span className="min-w-0 font-mono text-sm break-words text-text">{test.name}</span>
             </span>
@@ -163,7 +166,7 @@ function Block({ label, text, empty }: { label: string; text: string; empty: str
           tabIndex={0}
           role="group"
           aria-label={label}
-          className="scroll-visible overflow-x-auto rounded-control bg-surface-editor p-2 font-mono text-code whitespace-pre text-text focus-visible:-outline-offset-2"
+          className="scroll-visible overflow-x-auto rounded-control bg-bg-deep p-2 font-mono text-code whitespace-pre text-text focus-visible:-outline-offset-2"
         >
           {text}
         </pre>
@@ -183,6 +186,7 @@ function TestDetails({
   strategy: "interactive" | "batch";
   onGoToLine: (line: number) => void;
 }) {
+  const t = useTranslations("workspace");
   const failed = result.status === "failed";
   // Only a plain mismatch: an error or a cut output is the reason itself.
   const almost =
@@ -193,19 +197,19 @@ function TestDetails({
     <div className="flex flex-col gap-3 text-sm">
       {failed && (
         <p className="text-base text-text">
-          {words.failure(result.reason, TIME_LIMIT_SECONDS)}
+          {failureWords(t, result.reason, TIME_LIMIT_SECONDS)}
           {result.error?.missingName !== undefined && (
-            <> {words.needsName(consoleText(result.error.missingName))}</>
+            <> {t("needsName", { name: consoleText(result.error.missingName) })}</>
           )}
-          {almost !== undefined && <> {words.nearMiss(almost)}</>}
+          {almost !== undefined && <> {t(`nearMiss.${almost}`)}</>}
         </p>
       )}
-      <Block label={words.input} text={test.stdin} empty={words.noInput} />
-      {test.afterCode !== "" && <Block label={words.thenThisRuns} text={test.afterCode} empty="" />}
-      <Block label={words.expected} text={test.expected} empty={words.nothingPrinted} />
-      <Block label={words.actual} text={consoleText(result.actual)} empty={words.nothingPrinted} />
+      <Block label={t("input")} text={test.stdin} empty={t("noInput")} />
+      {test.afterCode !== "" && <Block label={t("thenThisRuns")} text={test.afterCode} empty="" />}
+      <Block label={t("expected")} text={test.expected} empty={t("nothingPrinted")} />
+      <Block label={t("actual")} text={consoleText(result.actual)} empty={t("nothingPrinted")} />
       {failed && result.truncated && (
-        <p className="text-sm text-text-muted">{words.truncatedShort}</p>
+        <p className="text-sm text-text-muted">{t("truncatedShort")}</p>
       )}
       {failed && result.error !== undefined && result.error.missingName === undefined && (
         <LearnerErrorView
@@ -217,7 +221,7 @@ function TestDetails({
       )}
       {failed && test.hint !== "" && (
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-text-muted">{words.hint}</span>
+          <span className="text-sm font-medium text-text-muted">{t("hint")}</span>
           <p className="text-base text-text">{test.hint}</p>
         </div>
       )}

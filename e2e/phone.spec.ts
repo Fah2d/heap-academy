@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { gallery } from "../src/messages/gallery";
-import { errorPage, notFound } from "../src/messages/system";
+import { words } from "./messages";
 import { saveScreen } from "./screens";
 
 // The primitive gallery, the not-found page and the browser error page on an
@@ -45,7 +45,7 @@ test("[NFR-A11Y-06] every control can be tapped: at least 44 by 44 px", async ({
 test("[NFR-A11Y-06] the dialog's buttons can be tapped: at least 44 by 44 px", async ({ page }) => {
   await page.goto("/dev/primitives");
   await page.getByRole("button", { name: gallery.openDialog }).click();
-  const dialog = page.getByRole("dialog", { name: gallery.dialogTitle });
+  const dialog = page.getByRole("alertdialog", { name: gallery.dialogTitle });
   await expect(dialog).toBeVisible();
   const buttons = await dialog.getByRole("button").all();
   expect(buttons.length).toBeGreaterThan(0);
@@ -70,7 +70,9 @@ test("[FR-SYS-01] [NFR-A11Y-02] the not-found page fits the phone and has no axe
   page,
 }) => {
   await page.goto("/no-such-page");
-  await expect(page.getByRole("heading", { level: 1, name: notFound.heading })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: words.system.notFound.heading }),
+  ).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
@@ -85,7 +87,9 @@ test("[FR-SYS-01] [NFR-A11Y-02] a browser error's reference fits the phone and h
   const stored = page.waitForResponse("**/api/client-error");
   await page.goto("/dev/client-error");
   const reference = (await stored).headers()["x-request-id"] ?? "";
-  await expect(page.getByRole("heading", { level: 1, name: errorPage.heading })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: words.system.errorPage.heading }),
+  ).toBeVisible();
   await page.evaluate(() => {
     document.querySelectorAll("nextjs-portal").forEach((element) => {
       element.remove();

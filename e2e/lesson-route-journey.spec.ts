@@ -1,8 +1,6 @@
 import { devices, expect, test } from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
-import { catalogCommon } from "../src/messages/catalog";
-import { shell } from "../src/messages/shell";
-import { workspace } from "../src/messages/workspace";
+import { t, words } from "./messages";
 import {
   completeALesson,
   programThatAsksForInput,
@@ -110,23 +108,30 @@ test("[FR-WSP-08] the lesson's bar gives way to the site's bar on the next page,
 }) => {
   const banner = page.getByRole("banner");
   const siteBar = async () => {
-    await expect(banner.getByRole("link", { name: shell.productName })).toBeVisible();
-    await expect(banner.getByRole("link", { name: catalogCommon.coursesLink })).toBeVisible();
+    await expect(banner.getByRole("link", { name: words.shell.productName })).toBeVisible();
+    await expect(
+      banner.getByRole("link", { name: words.catalog.common.coursesLink }),
+    ).toBeVisible();
     await expect(banner.getByRole("heading")).toHaveCount(0);
   };
   const lessonBar = async () => {
     await expect(banner.getByRole("heading", { level: 1 })).toHaveText(EXAMPLE_LESSON.title);
-    await expect(banner.getByRole("link", { name: shell.productName })).toHaveCount(0);
+    await expect(banner.getByRole("link", { name: words.shell.productName })).toHaveCount(0);
   };
 
   await page.goto(firstLesson.address);
   await lessonBar();
-  await banner.getByRole("link", { name: workspace.backToCourse(course.title) }).click();
+  await banner
+    .getByRole("link", { name: t("workspace.backToCourse", { course: course.title }) })
+    .click();
   await expect(page).toHaveURL(new RegExp(`/courses/${course.slug}$`));
   await siteBar();
   await page.goBack();
   await lessonBar();
-  await page.getByRole("contentinfo").getByRole("link", { name: shell.footer.privacy }).click();
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: words.shell.footer.privacy })
+    .click();
   await expect(page).toHaveURL(/\/privacy$/);
   await siteBar();
 });

@@ -1,20 +1,24 @@
 import type { Metadata, Viewport } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { AccountControl, accountLessons, guestInvitation } from "@/features/auth";
 import { CoursesNavLink, SITE_ORIGIN } from "@/features/catalog";
 import { AccountLessonsProvider, GuestInvitationProvider } from "@/features/progress";
-import { fontVariables, SiteBar, SiteShell } from "@/features/shell";
+import { fontVariables, LanguageSwitchLink, SiteBar, SiteShell } from "@/features/shell";
 import { CspNonceMeta } from "@/features/system";
-import { documentAttributes, LOCALE } from "@/messages/locale";
-import { shell } from "@/messages/shell";
+import { documentAttributes } from "@/messages/locale";
 import "@/ui/styles.css";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_ORIGIN),
-  title: { default: shell.productName, template: shell.titleTemplate },
-  description: shell.description,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("shell");
+  return {
+    metadataBase: new URL(SITE_ORIGIN),
+    title: { default: t("productName"), template: t("titleTemplate") },
+    description: t("description"),
+  };
+}
 
 export const viewport: Viewport = {
   colorScheme: "dark",
@@ -24,6 +28,13 @@ export const viewport: Viewport = {
 // only at request time and a prerendered page carries none
 // (docs/spec/06-security-privacy.md section 5.2). scripts/check-static.mjs
 // fails the build on any page that is still prerendered.
+//
+// The language comes from the proxy, which puts the locale of every localized
+// address on the request; the admin area and the development pages are
+// English (ADR-0035). It sets the document's `lang` and `dir`, the fonts, and
+// the messages every client component reads. One root layout serves both
+// languages, so a change of language loads a new document (the switch is a
+// plain link).
 //
 // The invitation to save progress goes to a guest only (FR-AUTH-07). The
 // layout already reads the visitor for the header, once per request, so the
@@ -43,24 +54,27 @@ export default async function RootLayout({
   bar: ReactNode;
 }) {
   await connection();
-  const { lang, dir } = documentAttributes(LOCALE);
+  const { lang, dir } = documentAttributes(await getLocale());
   const [invitation, lessonIds] = await Promise.all([guestInvitation(), accountLessons()]);
   return (
-    <html lang={lang} dir={dir} className={fontVariables}>
+    <html lang={lang} dir={dir} className={fontVariables(lang)}>
       <head>
         <CspNonceMeta />
       </head>
       <body className="flex flex-col">
-        <AccountLessonsProvider lessonIds={lessonIds}>
-          <GuestInvitationProvider invitation={invitation}>
-            <SiteShell
-              bar={bar ?? <SiteBar navigation={<CoursesNavLink />} />}
-              account={<AccountControl />}
-            >
-              {children}
-            </SiteShell>
-          </GuestInvitationProvider>
-        </AccountLessonsProvider>
+        <NextIntlClientProvider>
+          <AccountLessonsProvider lessonIds={lessonIds}>
+            <GuestInvitationProvider invitation={invitation}>
+              <SiteShell
+                bar={bar ?? <SiteBar navigation={<CoursesNavLink />} />}
+                account={<AccountControl />}
+                languageSwitch={<LanguageSwitchLink />}
+              >
+                {children}
+              </SiteShell>
+            </GuestInvitationProvider>
+          </AccountLessonsProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

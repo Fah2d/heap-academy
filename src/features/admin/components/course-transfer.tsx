@@ -3,7 +3,7 @@
 import { type FormEvent, useId, useRef, useState, useTransition } from "react";
 import { adminLessonPath } from "@/domain/admin/gate";
 import { structure, transfer as words } from "@/messages/admin";
-import { Button, FieldErrorMessage, Link, Notice, SelectField } from "@/ui";
+import { Button, FieldErrorMessage, Link, Notice, Select } from "@/ui";
 import {
   jsonByteLength,
   LESSON_FILE_MAX_BYTES,
@@ -58,7 +58,7 @@ function failureText(error: string): string {
 type Imported = { id: string; title: string; chapter: string; slug: string; wanted: string };
 
 const fileInput =
-  "w-full text-base text-text file:me-3 file:min-h-target file:cursor-pointer file:rounded-control file:border file:border-border-control file:bg-bg file:px-3 file:text-base file:text-text hover:file:border-text-muted aria-invalid:file:border-fail";
+  "w-full text-base text-text file:me-3 file:min-h-target file:cursor-pointer file:rounded-control file:border file:border-border-control file:bg-bg file:px-3 file:text-base file:text-text hover:file:border-text-muted aria-invalid:file:border-danger";
 
 export function CourseTransfer({
   courseId,
@@ -199,7 +199,7 @@ export function CourseTransfer({
           <p className="text-base text-text-muted">{words.importNeedsChapter}</p>
         ) : (
           <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-            <SelectField
+            <Select
               label={words.chapterLabel}
               value={chapter.id}
               options={chapters.map((one) => ({ value: one.id, label: one.title }))}

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Locale } from "@/messages/locale";
 
 // The Google flow's glue with Next.js: the return path kept in a cookie by
 // the start action, and read, deleted and followed by the callback
@@ -36,6 +37,12 @@ vi.mock("next/navigation", () => ({
     throw Object.assign(new Error("NEXT_REDIRECT"), { url });
   },
 }));
+// The locale of the page the action is called from.
+const intl = vi.hoisted(() => ({ locale: "en" as Locale }));
+vi.mock("next-intl/server", async () => {
+  const { serverMessages } = await import("@/messages/testing");
+  return serverMessages(() => intl.locale);
+});
 vi.mock("@/infrastructure/db/session-client", () => ({
   createSessionClient: () => Promise.resolve({ auth, rpc: vi.fn() }),
 }));
@@ -56,6 +63,7 @@ beforeEach(() => {
   vi.stubEnv("ACTION_COUNTER_KEY", "test-only-action-counter-key-0123456789");
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   store.cookies.clear();
+  intl.locale = "en";
   store.headers = new Headers({ host: "heap.test", "x-forwarded-proto": "https" });
 });
 afterEach(() => {
@@ -84,6 +92,12 @@ describe("signOut", () => {
     expect(await redirectOf(signOut())).toBe("/");
     expect(auth.signOut).toHaveBeenCalledOnce();
     expect(counter.rpc).not.toHaveBeenCalled();
+  });
+
+  it("[NFR-I18N-03] goes to the Arabic home page when called from an Arabic page", async () => {
+    intl.locale = "ar";
+    expect(await redirectOf(signOut())).toBe("/ar");
+    expect(auth.signOut).toHaveBeenCalledOnce();
   });
 });
 

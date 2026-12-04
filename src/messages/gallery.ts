@@ -7,11 +7,13 @@ export const gallery = {
 
   buttons: "Buttons",
   rest: "At rest",
+  small: "Small, for dense rows",
   disabled: "Disabled",
   withIcon: "With an icon",
   fullWidth: "Full width, as on a phone",
   check: "Check",
   run: "Run",
+  showHint: "Show a hint",
   deleteTestCase: "Delete test case",
 
   links: "Links",
@@ -27,6 +29,14 @@ export const gallery = {
   navOther: "Links",
   navLabel: "Sections of this page",
 
+  containers: "Containers",
+  proseContainer:
+    "This paragraph sits in the prose container, which holds lesson text to 60 to 75 characters a line. The page around it sits in the page container, 1120 px at most.",
+
+  cards: "Cards",
+  plainCard: "A plain card: the surface and its border.",
+  trackCard: "A Python track card: the track's fade at the edge.",
+
   textFields: "Text fields",
   emailLabel: "Email address",
   emailPlaceholder: "name@example.com",
@@ -39,6 +49,28 @@ export const gallery = {
   withDescription: "With a description",
   filled: "Filled",
 
+  textAreas: "Text areas",
+  batchLabel: "Input for the program",
+  batchHelp: "Each line is one answer to input().",
+  instructionsLabel: "Instructions",
+  instructionsError: "Write the instructions for this lesson.",
+
+  selects: "Selects",
+  levelLabel: "Level",
+  levelHelp: "Shown on the course card.",
+  levelError: "Choose a level.",
+  levels: [
+    { value: "beginner", label: "Beginner" },
+    { value: "intermediate", label: "Intermediate" },
+    { value: "advanced", label: "Advanced" },
+  ],
+
+  pills: "Filter pills",
+  pillBeginner: "Beginner",
+  pillIntermediate: "Intermediate",
+  pillAdvanced: "Advanced",
+  selected: "Selected",
+
   tabs: "Tabs",
   tabsLabel: "Lesson views",
   tabLesson: "Lesson",
@@ -48,7 +80,7 @@ export const gallery = {
   tabCodeBody: "The editor appears here.",
   tabOutputBody: "The console and the tests appear here.",
 
-  dialogs: "Dialog",
+  dialogs: "Confirm dialog",
   openDialog: "Reset code",
   dialogTitle: "Reset your code?",
   dialogBody:
@@ -73,12 +105,53 @@ export const gallery = {
   success: "Done",
   successBody: "Lesson complete.",
 
-  progress: "Progress",
+  progress: "Progress bars",
   progressLabel: "Starting Python",
   // The Python runtime's transfer size with Brotli (docs/spec/09-evidence.md, E-02).
   progressEmpty: "0 of 5.5 MB",
   progressPart: "2.7 of 5.5 MB",
   progressFull: "5.5 of 5.5 MB",
+
+  badges: "Badges",
+  levelBadge: "Beginner",
+  published: "Published",
+  draft: "Draft",
+  archived: "Archived",
+
+  code: "Code blocks",
+  codeLabel: "Python code",
+  plainCode: "Plain",
+  highlightedCode: "Highlighted on the server",
+  sampleCode: 'name = input("What is your name? ")\nprint(f"Hello, {name}!")',
+  sampleTokens: [
+    [
+      { text: "name = " },
+      { text: "input", kind: "builtin" },
+      { text: "(" },
+      { text: '"What is your name? "', kind: "string" },
+      { text: ")" },
+    ],
+    [
+      { text: "print", kind: "builtin" },
+      { text: "(" },
+      { text: 'f"Hello, {name}!"', kind: "string" },
+      { text: ")" },
+    ],
+  ],
+
+  breadcrumbs: "Breadcrumb",
+  breadcrumbLabel: "Breadcrumb",
+  breadcrumbCourses: "Courses",
+  breadcrumbCourse: "Python basics",
+
+  emptyStates: "Empty state",
+  emptyTitle: "No lessons finished yet",
+  emptyBody: "Each lesson you finish shows here, with the course it belongs to.",
+  emptyAction: "Browse the courses",
+
+  languageSwitch: "Language switch",
+  // The other language's name in its own script, as the header shows it.
+  otherLanguage: "عربي",
 
   status: "Test case states",
   passed: "Passed",

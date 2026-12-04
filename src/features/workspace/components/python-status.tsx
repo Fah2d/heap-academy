@@ -1,8 +1,9 @@
 "use client";
 
-import { workspace as words } from "@/messages/workspace";
+import { useLocale, useTranslations } from "next-intl";
+import { formatNumber } from "@/messages/locale";
 import type { RuntimeState } from "@/runtime/workspace-chart";
-import { Button, Progress } from "@/ui";
+import { Button, ProgressBar } from "@/ui";
 import { cx } from "@/ui/class-names";
 
 /**
@@ -21,13 +22,21 @@ export function PythonStatus({
   progress: { loadedBytes: number; totalBytes: number } | undefined;
   onRetry: () => void;
 }) {
+  const t = useTranslations("workspace");
+  const locale = useLocale();
+  // Bytes in megabytes, with one digit after the point: "2.7 of 5.5 MB".
+  const megabytes = (bytes: number) =>
+    formatNumber(locale, bytes / 1_000_000, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
   const starting = runtime.name === "idle" || runtime.name === "loading";
   const said = starting
-    ? words.starting
+    ? t("starting")
     : runtime.name === "restarting"
-      ? words.restarting
+      ? t("restarting")
       : runtime.name === "failed"
-        ? words.failed
+        ? t("failed")
         : "";
   return (
     // From 768 to 1023 px the status cannot share the buttons' row, so it has
@@ -48,30 +57,33 @@ export function PythonStatus({
       {starting &&
         (progress === undefined ? (
           <span aria-hidden="true" className="text-base text-text-muted">
-            {words.starting}
+            {t("starting")}
           </span>
         ) : (
           <div className="w-full md:w-(--python-progress-width)">
-            <Progress
-              label={words.starting}
+            <ProgressBar
+              label={t("starting")}
               value={progress.loadedBytes}
               maxValue={Math.max(progress.totalBytes, 1)}
-              valueLabel={words.progress(progress.loadedBytes, progress.totalBytes)}
+              valueLabel={t("progress", {
+                loaded: megabytes(progress.loadedBytes),
+                total: megabytes(progress.totalBytes),
+              })}
             />
           </div>
         ))}
       {runtime.name === "restarting" && (
         <span aria-hidden="true" className="text-base text-text-muted">
-          {words.restarting}
+          {t("restarting")}
         </span>
       )}
       {runtime.name === "failed" && (
         <>
           <span aria-hidden="true" className="text-base text-text">
-            {words.failed}
+            {t("failed")}
           </span>
           <Button variant="secondary" onPress={onRetry}>
-            {words.retry}
+            {t("retry")}
           </Button>
         </>
       )}

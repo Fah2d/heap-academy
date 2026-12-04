@@ -11,7 +11,7 @@ import {
 } from "react";
 import { trimmedText } from "@/domain/admin/course-details";
 import { courseEditor as words, structure } from "@/messages/admin";
-import { Button, Dialog, DialogActions, Notice, TextField } from "@/ui";
+import { Button, ConfirmDialog, Field, Input, Notice } from "@/ui";
 import type { ActionOutcome, AdminAction, EditorChapter, MoveDirection } from "../types";
 import { AddLessonForm, addLessonFormKey, LessonRows, type LessonRowActions } from "./lesson-rows";
 import { focusMoved, MoveButtons, settle, structureFailureText } from "./structure-controls";
@@ -120,21 +120,25 @@ function ChapterForm({
 
   return (
     <form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-4">
-      <TextField
+      <Field
         label={titleLabel}
         value={title}
         onChange={setTitle}
         isInvalid={invalid === "title"}
         errorMessage={words.chapterTitleInvalid}
-      />
-      <TextField
+      >
+        <Input />
+      </Field>
+      <Field
         label={summaryLabel}
-        description={words.summaryHint}
+        help={words.summaryHint}
         value={summary}
         onChange={setSummary}
         isInvalid={invalid === "summary"}
         errorMessage={words.fieldInvalid.summary}
-      />
+      >
+        <Input />
+      </Field>
       <div className="flex gap-3">
         <Button type="submit" variant="secondary" isPending={pending}>
           {pending ? pendingLabel : submitLabel}
@@ -359,8 +363,20 @@ export function ChapterList({
                   </Button>
                 )}
                 {chapter.lessons.length === 0 && (
-                  <Dialog
+                  <ConfirmDialog
                     title={words.deleteConfirmTitle}
+                    body={words.deleteConfirmBody(chapter.title)}
+                    confirmLabel={words.deleteConfirm}
+                    cancelLabel={words.cancel}
+                    destructive
+                    onConfirm={() => {
+                      // The chapter's row goes, so focus moves to the heading.
+                      void run(
+                        () => deleteChapter({ id: chapter.id }),
+                        words.chapterDeleted,
+                        () => heading.current?.focus(),
+                      );
+                    }}
                     trigger={
                       <Button
                         variant="destructive"
@@ -370,35 +386,7 @@ export function ChapterList({
                         {words.deleteShort}
                       </Button>
                     }
-                  >
-                    {(close) => (
-                      <>
-                        <p className="text-base text-text">
-                          {words.deleteConfirmBody(chapter.title)}
-                        </p>
-                        <DialogActions>
-                          <Button variant="secondary" surface="raised" onPress={close}>
-                            {words.cancel}
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            surface="raised"
-                            onPress={() => {
-                              close();
-                              // The chapter's row goes, so focus moves to the heading.
-                              void run(
-                                () => deleteChapter({ id: chapter.id }),
-                                words.chapterDeleted,
-                                () => heading.current?.focus(),
-                              );
-                            }}
-                          >
-                            {words.deleteConfirm}
-                          </Button>
-                        </DialogActions>
-                      </>
-                    )}
-                  </Dialog>
+                  />
                 )}
               </div>
               <AddLessonForm

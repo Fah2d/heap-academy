@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound as notFoundWords } from "@/messages/system";
+import { getTranslations } from "next-intl/server";
 import { adminGateDecision } from "../server/gate";
 
 /**
@@ -8,9 +8,12 @@ import { adminGateDecision } from "../server/gate";
  * never a search result.
  */
 export async function adminMetadata(title: string): Promise<Metadata> {
-  const decision = await adminGateDecision();
+  const [decision, t] = await Promise.all([
+    adminGateDecision(),
+    getTranslations("system.notFound"),
+  ]);
   return {
-    title: decision === "not_found" ? notFoundWords.title : title,
+    title: decision === "not_found" ? t("title") : title,
     robots: { index: false, follow: false },
   };
 }

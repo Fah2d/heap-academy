@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render as renderInPage, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { catalogCommon, courseList, coursePage, home } from "@/messages/catalog";
+import type * as Navigation from "next/navigation";
 import { catalogGallery } from "@/messages/gallery";
-import { notFound as notFoundWords } from "@/messages/system";
+import { catalogs, MessagesProvider, translator } from "@/messages/testing";
 
 // The home page, the course list and the course page (WP-5.1;
 // docs/spec/03-experience.md sections 5.1 to 5.3), rendered from what
@@ -11,10 +12,32 @@ import { notFound as notFoundWords } from "@/messages/system";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({ connection: () => Promise.resolve() }));
+vi.mock("next-intl/server", async () => {
+  const { serverMessages } = await import("@/messages/testing");
+  return serverMessages();
+});
+
+const { catalog: words, shell, system } = catalogs.en;
+const { common: catalogCommon, courseList, coursePage, home } = words;
+const t = translator();
+
+/** A page inside the messages its components read. */
+function render(ui: ReactElement) {
+  return renderInPage(ui, { wrapper: MessagesProvider });
+}
+
+/** The same page in Arabic, as it is drawn under /ar. */
+function renderArabic(ui: ReactElement) {
+  return renderInPage(<MessagesProvider locale="ar">{ui}</MessagesProvider>);
+}
+
+const arabic = catalogs.ar.catalog;
 
 const NOT_FOUND = "NEXT_NOT_FOUND";
 const CONTENT_UNAVAILABLE = /could not be read/;
-vi.mock("next/navigation", () => ({
+// The rest of the module stays real: next-intl's navigation is built from it.
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof Navigation>()),
   notFound: () => {
     throw new Error(NOT_FOUND);
   },
@@ -170,7 +193,7 @@ describe("the course list", () => {
       "Loops",
     ]);
     expect(within(rows[0]!).getByText("Print, names and numbers.")).toBeTruthy();
-    expect(within(rows[0]!).getByText(catalogCommon.lessonCount(12))).toBeTruthy();
+    expect(within(rows[0]!).getByText(t("catalog.common.lessonCount", { count: 12 }))).toBeTruthy();
     expect(within(rows[1]!).getByRole("link", { name: "Loops" }).getAttribute("href")).toBe(
       "/courses/loops",
     );
@@ -187,9 +210,9 @@ describe("the course list", () => {
       // The visible label, then the course's title for a screen reader.
       const title = links[0]!.textContent ?? "";
       const name = links[1]!.textContent ?? "";
-      expect(name.endsWith(catalogCommon.actionCourse(title))).toBe(true);
+      expect(name.endsWith(t("catalog.common.actionCourse", { title: title }))).toBe(true);
       return [
-        name.slice(0, -catalogCommon.actionCourse(title).length),
+        name.slice(0, -t("catalog.common.actionCourse", { title: title }).length),
         links[1]!.getAttribute("href"),
       ];
     });
@@ -203,8 +226,8 @@ describe("the course list", () => {
       [catalogCommon.action.begin, "/learn/loops/for"],
     ]);
     expect(screen.queryByText(/completed$/)).toBeNull();
-    expect(screen.getByText(catalogCommon.lessonCount(12))).toBeTruthy();
-    expect(screen.getByText(catalogCommon.lessonCount(1))).toBeTruthy();
+    expect(screen.getByText(t("catalog.common.lessonCount", { count: 12 }))).toBeTruthy();
+    expect(screen.getByText(t("catalog.common.lessonCount", { count: 1 }))).toBeTruthy();
   });
 
   it("[FR-CAT-02] labels each course's action by progress: 0 percent, partial and 100 percent", async () => {
@@ -220,13 +243,35 @@ describe("the course list", () => {
       [catalogCommon.action.review, "/learn/loops/for"],
       [catalogCommon.action.review, "/learn/loops-2/for"],
     ]);
-    expect(screen.getByText(catalogCommon.progress(3, 12))).toBeTruthy();
-    expect(screen.getAllByText(catalogCommon.progress(1, 1))).toHaveLength(2);
+    expect(
+      screen.getByText(t("catalog.common.progress", { completed: 3, total: 12 })),
+    ).toBeTruthy();
+    expect(
+      screen.getAllByText(t("catalog.common.progress", { completed: 1, total: 1 })),
+    ).toHaveLength(2);
     cleanup();
     state.completed = new Set();
     render(await CourseListPage());
     expect(rowActions()[0]).toEqual([catalogCommon.action.begin, "/learn/python-basics/lesson-1"]);
-    expect(screen.getByText(catalogCommon.progress(0, 12))).toBeTruthy();
+    expect(
+      screen.getByText(t("catalog.common.progress", { completed: 0, total: 12 })),
+    ).toBeTruthy();
+  });
+
+  it("[NFR-I18N-03] keeps the Arabic prefix on each course's title and action", async () => {
+    state.courses = { ok: true, value: TWO_COURSES };
+    renderArabic(await CourseListPage());
+    const list = screen.getByRole("list", { name: arabic.courseList.heading });
+    expect(
+      within(list)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual([
+      "/ar/courses/python-basics",
+      "/ar/learn/python-basics/lesson-1",
+      "/ar/courses/loops",
+      "/ar/learn/loops/for",
+    ]);
   });
 
   it("[FR-CAT-04] says so in one sentence when no course is published", async () => {
@@ -247,7 +292,9 @@ describe("the course page", () => {
     render(await CoursePage({ params: params("python-basics") }));
     expect(screen.getByRole("heading", { level: 1, name: "Python basics" })).toBeTruthy();
     expect(screen.getByText("Print, names and numbers.")).toBeTruthy();
-    expect(screen.getByText(coursePage.size(3, 2))).toBeTruthy();
+    expect(
+      screen.getByText(t("catalog.coursePage.size", { lessons: 3, chapters: 2 })),
+    ).toBeTruthy();
     const outcomes = screen.getByRole("list", { name: coursePage.outcomesHeading });
     expect(
       within(outcomes)
@@ -263,16 +310,20 @@ describe("the course page", () => {
     expect(within(chapterList).getAllByRole("heading", { level: 3 })).toHaveLength(2);
     const chapters = screen.getAllByRole("heading", { level: 3 });
     expect(chapters.map((h) => h.textContent)).toEqual([
-      `${coursePage.chapterNumber(1)} First steps`,
-      `${coursePage.chapterNumber(2)} Numbers`,
+      `${t("catalog.coursePage.chapterNumber", { chapter: 1 })} First steps`,
+      `${t("catalog.coursePage.chapterNumber", { chapter: 2 })} Numbers`,
     ]);
-    const first = screen.getByRole("list", { name: coursePage.chapterLessonsLabel("First steps") });
+    const first = screen.getByRole("list", {
+      name: t("catalog.coursePage.chapterLessonsLabel", { title: "First steps" }),
+    });
     expect(
       within(first)
         .getAllByRole("listitem")
         .map((li) => li.textContent),
     ).toEqual(["1.1 Say hello 10 XP", "1.2 Names 10 XP"]);
-    const second = screen.getByRole("list", { name: coursePage.chapterLessonsLabel("Numbers") });
+    const second = screen.getByRole("list", {
+      name: t("catalog.coursePage.chapterLessonsLabel", { title: "Numbers" }),
+    });
     expect(
       within(second)
         .getAllByRole("listitem")
@@ -341,8 +392,10 @@ describe("the course page", () => {
       coursePage.lessonState.open,
       coursePage.lessonState.open,
     ]);
-    expect(screen.getByText(catalogCommon.progress(0, 3))).toBeTruthy();
-    expect(screen.getByText(coursePage.xpEarned(0, 40))).toBeTruthy();
+    expect(screen.getByText(t("catalog.common.progress", { completed: 0, total: 3 }))).toBeTruthy();
+    expect(
+      screen.getByText(t("catalog.coursePage.xpEarned", { earned: 0, total: 40 })),
+    ).toBeTruthy();
   });
 
   it("[FR-CAT-02] [FR-CRS-02] [FR-CRS-05] continues to the next incomplete lesson", async () => {
@@ -362,10 +415,12 @@ describe("the course page", () => {
     expect(current.map((row) => row.textContent?.endsWith(coursePage.lessonState.next))).toEqual([
       true,
     ]);
-    expect(current[0]?.className).toContain("border-s-action");
-    expect(screen.getByText(catalogCommon.progress(2, 3))).toBeTruthy();
+    expect(current[0]?.className).toContain("border-s-accent");
+    expect(screen.getByText(t("catalog.common.progress", { completed: 2, total: 3 }))).toBeTruthy();
     // The 10 XP and 20 XP lessons of 40 (FR-CRS-05).
-    expect(screen.getByText(coursePage.xpEarned(30, 40))).toBeTruthy();
+    expect(
+      screen.getByText(t("catalog.coursePage.xpEarned", { earned: 30, total: 40 })),
+    ).toBeTruthy();
   });
 
   it("[FR-CAT-02] [FR-CRS-02] reviews from the first lesson when every lesson is completed", async () => {
@@ -375,8 +430,10 @@ describe("the course page", () => {
     expect(courseAction()).toEqual([catalogCommon.action.review, "/learn/python-basics/hello"]);
     expect(lessonStates()).toEqual(Array(3).fill(coursePage.lessonState.completed));
     expect(document.querySelector("[aria-current]")).toBeNull();
-    expect(screen.getByText(catalogCommon.progress(3, 3))).toBeTruthy();
-    expect(screen.getByText(coursePage.xpEarned(40, 40))).toBeTruthy();
+    expect(screen.getByText(t("catalog.common.progress", { completed: 3, total: 3 }))).toBeTruthy();
+    expect(
+      screen.getByText(t("catalog.coursePage.xpEarned", { earned: 40, total: 40 })),
+    ).toBeTruthy();
   });
 
   it("[FR-CRS-02] says each state in words, with the icons of pass and not started hidden from assistive technology", async () => {
@@ -391,6 +448,26 @@ describe("the course page", () => {
     const icons = container.querySelectorAll("svg");
     expect(icons.length).toBe(2);
     for (const icon of icons) expect(icon.closest("[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("[NFR-I18N-03] keeps the Arabic prefix on the course's action and each lesson link", async () => {
+    state.course = { ok: true, value: COURSE };
+    state.completed = new Set([id(201)]);
+    renderArabic(await CoursePage({ params: params("python-basics") }));
+    expect(courseAction()).toEqual([
+      arabic.common.action.continue,
+      "/ar/learn/python-basics/names",
+    ]);
+    const chapters = screen.getByRole("list", { name: arabic.coursePage.chaptersHeading });
+    expect(
+      within(chapters)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual([
+      "/ar/learn/python-basics/hello",
+      "/ar/learn/python-basics/names",
+      "/ar/learn/python-basics/sums",
+    ]);
   });
 
   it("[FR-CAT-04] answers not found for a course that is not published", async () => {
@@ -450,12 +527,25 @@ describe("Courses in the header", () => {
   });
 });
 
+describe("Courses in the header on an Arabic page", () => {
+  it("[NFR-I18N-03] links to the Arabic course list, and is current on it", () => {
+    state.pathname = "/ar/courses";
+    renderArabic(<CoursesNavLink />);
+    const link = screen.getByRole("link", { name: arabic.common.coursesLink });
+    expect(link.getAttribute("href")).toBe("/ar/courses");
+    expect(link.getAttribute("aria-current")).toBe("page");
+  });
+});
+
 describe("titles, descriptions and canonical addresses [FR-SEO-01]", () => {
   it("gives the home page its own title, description and canonical address", async () => {
     expect(await homeMetadata()).toEqual({
       title: { absolute: home.title },
-      description: home.description,
-      alternates: { canonical: "/" },
+      description: shell.description,
+      alternates: {
+        canonical: "/",
+        languages: { en: "/", ar: "/ar", "x-default": "/" },
+      },
     });
   });
 
@@ -463,7 +553,10 @@ describe("titles, descriptions and canonical addresses [FR-SEO-01]", () => {
     expect(await courseListMetadata()).toEqual({
       title: courseList.title,
       description: courseList.description,
-      alternates: { canonical: "/courses" },
+      alternates: {
+        canonical: "/courses",
+        languages: { en: "/courses", ar: "/ar/courses", "x-default": "/courses" },
+      },
     });
   });
 
@@ -472,19 +565,28 @@ describe("titles, descriptions and canonical addresses [FR-SEO-01]", () => {
     expect(await courseMetadata(params("python-basics"))).toEqual({
       title: "Python basics",
       description: "Print, names and numbers.",
-      alternates: { canonical: "/courses/python-basics" },
+      alternates: {
+        canonical: "/courses/python-basics",
+        languages: {
+          en: "/courses/python-basics",
+          ar: "/ar/courses/python-basics",
+          "x-default": "/courses/python-basics",
+        },
+      },
     });
   });
 
   it("describes a course with no summary by its title", async () => {
     state.course = { ok: true, value: { ...COURSE, summary: "" } };
     const metadata = await courseMetadata(params("python-basics"));
-    expect(metadata.description).toBe(coursePage.fallbackDescription("Python basics"));
+    expect(metadata.description).toBe(
+      t("catalog.coursePage.fallbackDescription", { title: "Python basics" }),
+    );
   });
 
   it("keeps a missing course out of the index, with the not-found title", async () => {
     expect(await courseMetadata(params("nothing-here"))).toEqual({
-      title: notFoundWords.title,
+      title: system.notFound.title,
       robots: { index: false },
     });
   });
@@ -546,7 +648,7 @@ describe("the catalog state gallery (development only)", () => {
     render(<CatalogStateGallery state="list-rows" />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("link", { name: catalogGallery.longCourse })).toBeTruthy();
-    expect(screen.getByText(catalogCommon.lessonCount(3))).toBeTruthy();
+    expect(screen.getByText(t("catalog.common.lessonCount", { count: 3 }))).toBeTruthy();
     expect(duplicateIds()).toEqual([]);
   });
 
@@ -555,7 +657,9 @@ describe("the catalog state gallery (development only)", () => {
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
       catalogGallery.sampleCourse,
     ]);
-    expect(screen.getByText(coursePage.size(3, 2))).toBeTruthy();
+    expect(
+      screen.getByText(t("catalog.coursePage.size", { lessons: 3, chapters: 2 })),
+    ).toBeTruthy();
     expect(screen.queryByRole("heading", { name: coursePage.outcomesHeading })).toBeNull();
     expect(duplicateIds()).toEqual([]);
   });

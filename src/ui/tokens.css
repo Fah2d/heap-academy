@@ -1,0 +1,289 @@
+/*
+ * The design tokens, the single source (docs/spec/10-redesign-plan.md section
+ * 1; DESIGN.md). No raw color value appears anywhere else: lint fails a hex
+ * literal outside this file (section 7).
+ *
+ * Two parts. `:root` holds the values under the names DESIGN.md uses
+ * (`--bg`, `--accent`, ...), for stylesheets and inline styles. `@theme`
+ * mirrors them into Tailwind, so a utility (`bg-surface`, `text-text-dim`)
+ * and a `var()` read the same value.
+ */
+:root {
+  /* Color (DESIGN.md section 4). Dark only (ADR-0015). */
+  --bg: #0f1115;
+  --bg-deep: #0b0d10;
+  --surface: #13161b;
+  --surface-2: #171a20;
+  --surface-3: #1e222a;
+  --border: #22262e;
+  --border-strong: #2a2f38;
+  --border-hover: #3a404b;
+  --border-control: #30353f;
+  /* The boundary of a text field, which needs 3 to 1 against what it sits on
+     (WCAG 1.4.11); the plan's card border measures 1.41 (WP-10.1 decision). */
+  --border-field: #656d7b;
+  --text: #e8eaee;
+  --text-2: #c9ced6;
+  --text-muted: #b9bfc9;
+  --text-dim: #9aa1ad;
+  /* The plan's #7F8794 measured 4.40 on --surface-3; this passes 4.5 on every
+     surface (WP-10.1 decision). */
+  --text-faint: #838b98;
+  --text-ghost: #5f6775;
+  --accent: #e0a526;
+  --accent-hover: #eab540;
+  --accent-press: #c8921f;
+  --accent-fg: #0f1115;
+  --success: #7cc8a1;
+  --success-border: #2b4a3a;
+  --danger: #e07a5f;
+  --warn: #d9b36b;
+  --track-python: #3776ab;
+  --backdrop: rgb(0 0 0 / 0.6);
+
+  /* Arabic type: body line height 1.7, display 48 px at 1.3 with no
+     letter-spacing (section 1.2). */
+  --leading-arabic: 1.7;
+  --text-display-arabic: 3rem;
+  --text-display-arabic--line-height: 1.3;
+
+  /* Syntax (DESIGN.md section 4.3). */
+  --code-string: #d9b36b;
+  --code-keyword: #c98ae0;
+  --code-ident: #8a93a3;
+  --code-builtin: var(--accent);
+  --code-number: var(--success);
+  --code-function: var(--text);
+  --code-comment: var(--text-dim);
+  --code-text: var(--text);
+  --code-error: var(--danger);
+
+  /* The editor's chrome. The selection keeps every syntax color at 4.5 to 1
+     or more and measures 1.37 against the editor. */
+  --editor-selection: #262b35;
+  --editor-caret: var(--accent);
+  --editor-gutter-text: var(--text-faint);
+  --editor-gutter-active: var(--text);
+  --editor-bracket-match: var(--text-muted);
+  --editor-search-match: var(--editor-selection);
+  --editor-search-outline: var(--text-muted);
+
+  /* The focus ring: 2 px, offset 2 px, inset inside overflow containers. */
+  --focus: var(--accent);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* A pressed button moves 1 px down. */
+  --press-shift: 1px;
+
+  /* The course card's track tint, fading out by 60% of the card's width
+     (section 1.1). The angle follows the reading direction (base.css). */
+  --card-fade-angle: 90deg;
+  --card-fade-strength: 0.18;
+  --card-fade-end: 60%;
+  /* Each track's tint at the fade's start, for card.css. Here because a
+     color function is a raw color anywhere outside this file. */
+  --track-python-tint: rgb(from var(--track-python) r g b / var(--card-fade-strength));
+
+  /* The bot challenge's widget is 65 px tall, or 140 px when compact in a
+     column under 300 px; its space is kept so nothing moves when it appears.
+     Cloudflare draws it in CSS px, whatever the font size. */
+  --challenge-height: 65px;
+  --challenge-height-compact: 140px;
+
+  /* The QR code of the admin's authenticator setup: dark modules on a light
+     square, which authenticator apps read best, at 200 px. */
+  --qr-background: var(--text);
+  --qr-size: 12.5rem;
+
+  --link-underline-offset: 0.15em;
+
+  /* The current-item marker: 2 px, inline start in lists, block end in tabs. */
+  --marker-width: 2px;
+  --marker-indent: calc(var(--marker-width) + var(--spacing-3));
+
+  --hairline: 1px;
+
+  /* How far a 44 px target reaches past its line, on each side. Resolved on
+     the element that uses it, so `1lh` is that element's own line height. */
+  --target-reach: calc((var(--spacing-target) - 1lh) / 2);
+
+  /* A scrollbar that is always drawn, on boxes whose content runs sideways. */
+  --scrollbar-size: 0.5rem;
+
+  /* The workspace from 768 px (FR-WSP-01). */
+  --workspace-columns: minmax(20rem, 2fr) 3fr;
+  --workspace-editor-floor: 10rem;
+  --workspace-output-floor: 8rem;
+  --workspace-rows: minmax(var(--workspace-editor-floor), 3fr) auto
+    minmax(var(--workspace-output-floor), 2fr) auto;
+  --workspace-rows-titled: auto minmax(var(--workspace-editor-floor), 3fr) auto
+    minmax(var(--workspace-output-floor), 2fr) auto;
+  --workspace-editor-min: 16rem;
+  --workspace-output-min: 18rem;
+  --workspace-console-min: 6rem;
+  --workspace-console-max: 24rem;
+  --console-answer-min: 10rem;
+  /* Measured in the browser by the workspace (FR-WSP-13); 0 until then. */
+  --keyboard-inset: 0px;
+  --action-bar-size: 0px;
+  --code-editor-min: 10rem;
+  --home-editor-size: 11rem;
+  --python-progress-width: 12rem;
+}
+
+/*
+ * The Tailwind theme. `--*: initial` removes every default, so a class such as
+ * `bg-red-500` or `p-9` produces no style unless a token here defines it.
+ * `static` emits every variable, so the theme is complete in the stylesheet
+ * whether or not a utility uses it yet.
+ */
+@theme static {
+  --*: initial;
+
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-hover: var(--border-hover);
+  --color-border-control: var(--border-control);
+  --color-border-field: var(--border-field);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-muted: var(--text-muted);
+  --color-text-dim: var(--text-dim);
+  --color-text-faint: var(--text-faint);
+  --color-text-ghost: var(--text-ghost);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-press: var(--accent-press);
+  --color-accent-fg: var(--accent-fg);
+  --color-success: var(--success);
+  --color-success-border: var(--success-border);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-track-python: var(--track-python);
+  --color-code-ident: var(--code-ident);
+  --color-backdrop: var(--backdrop);
+
+  /* Type (DESIGN.md section 5). Sizes in rem so text follows the browser's
+     zoom; the px value is in each name's comment. */
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: var(--font-plex-arabic), var(--font-plex-sans), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --default-font-family: var(--font-sans);
+  --default-mono-font-family: var(--font-mono);
+
+  /* 12 */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.5;
+  /* 13 */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  /* 14 */
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  /* 15 */
+  --text-md: 0.9375rem;
+  --text-md--line-height: 1.5;
+  /* 16 */
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  /* 17, lesson prose */
+  --text-prose: 1.0625rem;
+  --text-prose--line-height: 1.6;
+  /* 18 */
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5;
+  /* 24 */
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.3;
+  /* 26 */
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.25;
+  /* 36 */
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 1.15;
+  /* 52, the display size */
+  --text-display: 3.25rem;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.02em;
+  /* Editor: 16 px below 768 px so a phone does not zoom on focus, 14 px above. */
+  --text-code: 1rem;
+  --text-code--line-height: 1.7;
+  /* Output and test tables: 13 px. */
+  --text-output: 0.8125rem;
+  --text-output--line-height: 1.6;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  /* Space on a 4 px base. Tailwind's spacing utilities read --spacing-N. */
+  --spacing-0: 0rem;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-5: 1.5rem;
+  --spacing-6: 2rem;
+  --spacing-7: 3rem;
+  --spacing-8: 4rem;
+  /* The minimum touch target, 44 by 44 px (NFR-A11Y-06). */
+  --spacing-target: 2.75rem;
+  /* The page's side padding: 16 px under 640 px, 32 px above. */
+  --spacing-gutter: var(--spacing-4);
+  --spacing-icon: 1rem;
+  --spacing-icon-lg: 1.25rem;
+  /* The tallest a box of program output grows before it scrolls. */
+  --spacing-output: 20rem;
+  /* The progress bar: 4 px tall. */
+  --spacing-bar: 0.25rem;
+
+  /* Lesson prose measure, 60 to 75 characters. */
+  --container-prose: 68ch;
+  /* Legal pages: 680 px. */
+  --container-legal: 42.5rem;
+  /* The page: 1120 px. */
+  --container-page: 70rem;
+  --container-dialog: 32rem;
+  /* Cloudflare's flexible bot challenge is never narrower than 300 CSS px. */
+  --container-challenge: 300px;
+
+  /* Radii (section 1.3): chips 4, buttons and inputs 6, cards and panels 8,
+     filter pills fully round. */
+  --radius-chip: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-panel: 0.5rem;
+  --radius-pill: 999px;
+
+  /* Motion: state changes, and the few moments of section 2. Off under
+     reduced motion (base.css). */
+  --motion-fast: 120ms;
+  --motion-base: 160ms;
+  --motion-bar: 500ms;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --default-transition-duration: var(--motion-fast);
+  --default-transition-timing-function: var(--ease-out);
+
+  /* Breakpoints: 640 px for the gutter, 768 px for the workspace split, and
+     1024 px for the dashboard. */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+}
+
+@media (width >= 40rem) {
+  :root {
+    --spacing-gutter: var(--spacing-6);
+  }
+}
+
+@media (width >= 48rem) {
+  :root {
+    --text-code: 0.875rem;
+  }
+}

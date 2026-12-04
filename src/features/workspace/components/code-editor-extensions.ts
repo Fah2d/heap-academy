@@ -92,11 +92,11 @@ const SELECTION =
  */
 export const EDITOR_THEME = {
   "&": {
-    backgroundColor: "var(--color-surface-editor)",
-    color: "var(--syntax-text)",
+    backgroundColor: "var(--bg-deep)",
+    color: "var(--code-text)",
   },
   "&.cm-focused": {
-    outline: "var(--focus-ring-width) solid var(--color-focus)",
+    outline: "var(--focus-ring-width) solid var(--focus)",
     outlineOffset: "calc(var(--focus-ring-width) * -1)",
   },
   ".cm-scroller": {
@@ -106,7 +106,7 @@ export const EDITOR_THEME = {
   },
   ".cm-content": {
     caretColor: "var(--editor-caret)",
-    paddingBlock: "var(--space-3)",
+    paddingBlock: "var(--spacing-3)",
   },
   ".cm-cursor, .cm-dropCursor": {
     borderInlineStartWidth: "var(--marker-width)",
@@ -117,10 +117,10 @@ export const EDITOR_THEME = {
     backgroundColor: "var(--editor-selection)",
   },
   ".cm-gutters": {
-    backgroundColor: "var(--color-surface-editor)",
+    backgroundColor: "var(--bg-deep)",
     color: "var(--editor-gutter-text)",
     border: "none",
-    borderInlineEnd: "var(--hairline) solid var(--color-border)",
+    borderInlineEnd: "var(--hairline) solid var(--border)",
   },
   // The caret's line is marked in the gutter only, never with a background
   // over the selection.

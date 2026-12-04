@@ -1,4 +1,5 @@
-// The privacy policy and the terms (FR-SYS-03). Drafted in WP-6.3 from the
+// The privacy policy and the terms (FR-SYS-03), in English only: an Arabic
+// page shows this text with a note that it is English (ADR-0035). Drafted in WP-6.3 from the
 // data inventory and the processors of docs/spec/06-security-privacy.md
 // section 7; the owner approves the words before they are published, because
 // they are his statement (section 8).
@@ -27,8 +28,10 @@ export type LegalDocument = {
   readonly title: string;
   /** The search result description. */
   readonly description: string;
-  /** When the text last changed: an ISO date for `<time>`, and the words shown. */
-  readonly updated: { readonly iso: string; readonly text: string };
+  /** When the text last changed: an ISO date for `<time>`, and the words
+   *  shown. The label belongs to the text, so it is in the text's language
+   *  on every page. */
+  readonly updated: { readonly label: string; readonly iso: string; readonly text: string };
   readonly intro: string;
   readonly sections: readonly LegalSection[];
 };
@@ -45,15 +48,11 @@ function link(before: string, label: string, href: string, after: string): Legal
   return { kind: "link", before, label, href, after };
 }
 
-export const legal = {
-  updatedLabel: "Last updated",
-} as const;
-
 export const privacy: LegalDocument = {
   title: "Privacy policy",
   description:
     "What Heap Academy keeps about you, why, where, and for how long, and how to delete it.",
-  updated: { iso: "2026-11-26", text: "26 November 2026" },
+  updated: { label: "Last updated", iso: "2026-11-26", text: "26 November 2026" },
   intro:
     'This page lists what Heap Academy keeps about you, why we keep it, who holds it, and for how long. In this policy, "we" means Heap Academy.',
   sections: [
@@ -180,7 +179,7 @@ export const privacy: LegalDocument = {
 export const terms: LegalDocument = {
   title: "Terms of use",
   description: "The rules for using Heap Academy, its lessons, and your account.",
-  updated: { iso: "2026-11-26", text: "26 November 2026" },
+  updated: { label: "Last updated", iso: "2026-11-26", text: "26 November 2026" },
   intro:
     'These terms apply when you use Heap Academy. By using the site, you agree to them. In these terms, "we" means Heap Academy.',
   sections: [

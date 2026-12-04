@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { errorPage } from "../src/messages/system";
+import { words } from "./messages";
 import { expectEveryControlReached } from "./keyboard";
 import { saveScreen } from "./screens";
 
@@ -32,13 +32,15 @@ for (const { path, name, offersHome } of PAGES) {
   }) => {
     const response = await page.goto(path);
     expect(response?.status()).toBe(500);
-    await expect(page.getByRole("heading", { level: 1, name: errorPage.heading })).toBeVisible();
-    await expect(page.getByRole("button", { name: errorPage.retry })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: words.system.errorPage.heading }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: words.system.errorPage.retry })).toBeVisible();
     // On the home page, a link home would lead back to the page that failed.
-    await expect(page.getByRole("link", { name: errorPage.homeLink })).toHaveCount(
+    await expect(page.getByRole("link", { name: words.system.errorPage.homeLink })).toHaveCount(
       offersHome ? 1 : 0,
     );
-    await expect(page).toHaveTitle(new RegExp(errorPage.title));
+    await expect(page).toHaveTitle(new RegExp(words.system.errorPage.title));
 
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
@@ -60,7 +62,7 @@ test("[NFR-A11Y-03] [FR-SYS-01] the keyboard reaches every control on the error 
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/courses");
-  await expect(page.getByRole("button", { name: errorPage.retry })).toBeVisible();
+  await expect(page.getByRole("button", { name: words.system.errorPage.retry })).toBeVisible();
   await expectEveryControlReached(page);
   await page.setViewportSize({ width: 375, height: 900 });
   await expectEveryControlReached(page);

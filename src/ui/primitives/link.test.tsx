@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Link } from "@/ui";
+import { LanguageSwitch, Link } from "@/ui";
 
 // Next.js's link navigates on the client. jsdom has no router, so the mock
 // marks what it renders, and the test can tell the two kinds of link apart.
@@ -38,6 +38,19 @@ describe("Link", () => {
     expect(link.hasAttribute("data-client-navigation")).toBe(false);
     expect(link.getAttribute("href")).toBe("/sign-in?returnTo=%2F");
     expect(link.getAttribute("aria-current")).toBe("page");
-    expect(link.classList.contains("border-action")).toBe(true);
+    expect(link.classList.contains("border-accent")).toBe(true);
+  });
+
+  it("[NFR-I18N-03] sets a header link in the nav size, the same as the language switch", () => {
+    render(
+      <>
+        <Link href="/courses" variant="nav">
+          Courses
+        </Link>
+        <LanguageSwitch href="/ar/courses" label="عربي" locale="ar" />
+      </>,
+    );
+    expect(screen.getByRole("link", { name: "Courses" }).classList.contains("text-sm")).toBe(true);
+    expect(screen.getByRole("link", { name: "عربي" }).classList.contains("text-sm")).toBe(true);
   });
 });

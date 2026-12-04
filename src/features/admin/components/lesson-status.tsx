@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { type ContentStatus, statusMoves } from "@/domain/admin/structure";
 import { lessonStatus as words, structure } from "@/messages/admin";
-import { Button, Dialog, DialogActions, Notice } from "@/ui";
+import { Button, ConfirmDialog, Notice } from "@/ui";
 import type { AdminAction } from "../types";
 
 // The status of one lesson in the editor's Publish section
@@ -119,36 +119,20 @@ export function LessonStatusControls({
           }
           const key = to === "archived" ? "archived" : "draft";
           return (
-            <Dialog
+            <ConfirmDialog
               key={to}
               title={words.confirmTitle[key]}
+              body={words.confirmBody[key]}
+              confirmLabel={label}
+              cancelLabel={words.cancel}
+              destructive={to === "archived"}
+              onConfirm={() => move(to)}
               trigger={
                 <Button variant={variant} isPending={pending} isDisabled={busy}>
                   {label}
                 </Button>
               }
-            >
-              {(close) => (
-                <>
-                  <p className="text-base text-text">{words.confirmBody[key]}</p>
-                  <DialogActions>
-                    <Button variant="secondary" surface="raised" onPress={close}>
-                      {words.cancel}
-                    </Button>
-                    <Button
-                      variant={variant}
-                      surface="raised"
-                      onPress={() => {
-                        close();
-                        move(to);
-                      }}
-                    >
-                      {label}
-                    </Button>
-                  </DialogActions>
-                </>
-              )}
-            </Dialog>
+            />
           );
         })}
       </div>

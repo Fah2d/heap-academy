@@ -2,8 +2,11 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { profile as words } from "@/messages/profile";
+import type { Locale } from "@/messages/locale";
+import { catalogs, MessagesProvider } from "@/messages/testing";
 import { DeleteAccount, type DeleteAccountActions } from "./delete-account";
+
+const words = catalogs.en.profile;
 
 const mocks = vi.hoisted(() => ({ clear: vi.fn(async () => {}) }));
 vi.mock("@/features/progress", () => ({ deviceProgress: () => ({ clear: mocks.clear }) }));
@@ -16,15 +19,20 @@ const defaults = () => ({
   signOut: vi.fn<DeleteAccountActions["signOut"]>(async () => {}),
 });
 
-async function open(over: Partial<DeleteAccountActions> = {}) {
+async function open(over: Partial<DeleteAccountActions> = {}, locale: Locale = "en") {
   const spies = defaults();
   const actions = { ...spies, ...over };
   const user = userEvent.setup();
-  render(<DeleteAccount {...actions} />);
-  await user.click(screen.getByRole("button", { name: words.deleteAccount }));
+  const shown = catalogs[locale].profile;
+  render(
+    <MessagesProvider locale={locale}>
+      <DeleteAccount {...actions} />
+    </MessagesProvider>,
+  );
+  await user.click(screen.getByRole("button", { name: shown.deleteAccount }));
   const type = async (text: string) => {
-    await user.type(screen.getByRole("textbox", { name: words.confirmLabel }), text);
-    await user.click(screen.getByRole("button", { name: words.deleteAccount }));
+    await user.type(screen.getByRole("textbox", { name: shown.confirmLabel }), text);
+    await user.click(screen.getByRole("button", { name: shown.deleteAccount }));
   };
   return { actions, spies, user, type };
 }
@@ -66,6 +74,16 @@ describe("[FR-PRF-03] [J-10] the delete account dialog", () => {
     expect(within(dialog).getByRole("link", { name: words.deletedHome }).getAttribute("href")).toBe(
       "/",
     );
+  });
+
+  it("[NFR-I18N-03] offers the Arabic home page once the account is deleted on an Arabic page", async () => {
+    const { type } = await open({ signOut: () => new Promise(() => {}) }, "ar");
+    await type("DELETE");
+    const arabic = catalogs.ar.profile;
+    const dialog = await screen.findByRole("dialog", { name: arabic.deletedTitle });
+    expect(
+      within(dialog).getByRole("link", { name: arabic.deletedHome }).getAttribute("href"),
+    ).toBe("/ar");
   });
 
   it("shows that it is working", async () => {

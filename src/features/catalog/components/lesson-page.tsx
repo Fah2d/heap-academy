@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
@@ -9,9 +10,9 @@ import { lessonNeighbours } from "@/domain/workspace/neighbours";
 import { parseTestCases } from "@/grader/test-case";
 import { learnPath, LessonContent, Workspace, type WorkspaceLesson } from "@/features/workspace";
 import { requestNonce } from "@/infrastructure/http/nonce";
-import { notFound as notFoundWords } from "@/messages/system";
-import { workspace as words } from "@/messages/workspace";
+import { localizedPath } from "@/messages/routing";
 import { coursePath } from "../paths";
+import { alternates } from "../server/metadata";
 
 type Params = Promise<{ course: string; lesson: string }>;
 
@@ -97,8 +98,12 @@ export async function lessonBar(
   const read = await readLesson(course, lesson);
   if (!read.ok || read.value === null) return null;
   const { lesson: loaded } = read.value;
+  const [t, locale] = await Promise.all([getTranslations("workspace"), getLocale()]);
   return {
-    back: { href: coursePath(loaded.course.slug), label: words.backToCourse(loaded.course.title) },
+    back: {
+      href: localizedPath(locale, coursePath(loaded.course.slug)),
+      label: t("backToCourse", { course: loaded.course.title }),
+    },
     title: loaded.title,
   };
 }
@@ -106,10 +111,14 @@ export async function lessonBar(
 export async function lessonMetadata(params: Params): Promise<Metadata> {
   const { course, lesson } = await params;
   const loaded = await loadLesson(course, lesson);
-  if (loaded === null) return { title: notFoundWords.title, robots: { index: false } };
+  const t = await getTranslations();
+  if (loaded === null) return { title: t("system.notFound.title"), robots: { index: false } };
   return {
-    title: words.metaTitle(loaded.lesson.title, loaded.lesson.course.title),
-    alternates: { canonical: learnPath(loaded.lesson.course.slug, loaded.lesson.slug) },
+    title: t("workspace.metaTitle", {
+      lesson: loaded.lesson.title,
+      course: loaded.lesson.course.title,
+    }),
+    alternates: await alternates(learnPath(loaded.lesson.course.slug, loaded.lesson.slug)),
   };
 }
 

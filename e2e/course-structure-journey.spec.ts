@@ -96,7 +96,7 @@ test("[FR-ADM-03] [FR-ADM-09] [FR-ADM-10] create, edit, reorder, and archive a c
 
   // Archive asks first and says what learners will see.
   await page.getByRole("button", { name: courseEditor.statusAction.archived }).click();
-  const dialog = page.getByRole("dialog", { name: courseEditor.confirmStatusTitle.archived });
+  const dialog = page.getByRole("alertdialog", { name: courseEditor.confirmStatusTitle.archived });
   await expect(dialog).toContainText(courseEditor.confirmStatusBody.archived);
   await dialog.getByRole("button", { name: courseEditor.statusAction.archived }).click();
   await expect(

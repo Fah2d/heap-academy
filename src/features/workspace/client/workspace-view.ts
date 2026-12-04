@@ -1,12 +1,12 @@
 import { consoleText, lineCount } from "@/domain/workspace/console-text";
 import type { GradedError } from "@/grader/grade";
 import { TEST_CASE_TIME_LIMIT_MS } from "@/grader/test-case";
+import type { Translator } from "@/messages/translator";
 import {
+  isExplainedPythonError,
   type LearnerErrorFacts,
   type LearnerErrorKind,
   learnerErrorHeading,
-  pythonErrorExplanations,
-  workspace as words,
 } from "@/messages/workspace";
 import type { RunOutcome, RunResult } from "@/runtime/controller";
 import {
@@ -49,19 +49,19 @@ export function pythonErrorType(message: string | undefined): string | undefined
  * runtime error and for the two syntax errors about a line's indentation;
  * other syntax errors keep their own suggestion.
  */
-export function errorExplanation(error: LearnerError): string | undefined {
+export function errorExplanation(
+  t: Translator<"workspace">,
+  error: LearnerError,
+): string | undefined {
   if (error.kind !== "runtime" && error.kind !== "syntax") return undefined;
   const type = pythonErrorType(error.message);
-  if (type === undefined || !isExplained(type)) return undefined;
+  // A listed name only, so a message such as `constructor` finds nothing.
+  if (type === undefined || !isExplainedPythonError(type)) return undefined;
   if (error.kind === "syntax" && type !== "IndentationError" && type !== "TabError") {
     return undefined;
   }
-  return pythonErrorExplanations[type];
+  return t(`pythonErrors.${type}`);
 }
-
-// Own keys only, so a message such as `constructor` finds nothing.
-const isExplained = (type: string): type is keyof typeof pythonErrorExplanations =>
-  Object.hasOwn(pythonErrorExplanations, type);
 
 /** The error a run ended with, or undefined when it ended well. */
 export function runError(outcome: RunOutcome): LearnerError | undefined {
@@ -108,10 +108,17 @@ export function transcript(output: RuntimeView["output"], awaitingInput: boolean
 }
 
 /** What the polite live region says once a run ends (section 6.3). */
-export function runAnnouncement(result: RunResult, lines: number): string {
+export function runAnnouncement(
+  t: Translator<"workspace">,
+  result: RunResult,
+  lines: number,
+): string {
   const error = runError(result.outcome);
-  if (error === undefined) return words.runFinished(lines);
-  return words.runEnded(learnerErrorHeading(error.kind, errorFacts(error.line)), lines);
+  if (error === undefined) return t("runFinished", { printed: lines });
+  return t("runEnded", {
+    heading: learnerErrorHeading(t, error.kind, errorFacts(error.line)),
+    printed: lines,
+  });
 }
 
 /** What makes a program or its typed-in input too large for the worker to accept. */

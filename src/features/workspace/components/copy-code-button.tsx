@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { lessonContent as words } from "@/messages/lesson";
+import { useTranslations } from "next-intl";
 import { Button } from "@/ui";
 
 // The copy control of a code block (docs/spec/04-content-system.md section 5).
@@ -24,6 +24,7 @@ export function CopyCodeButton({
   code: string;
   writeText?: WriteText;
 }) {
+  const t = useTranslations("lesson.content");
   const [state, setState] = useState<CopyState>("idle");
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export function CopyCodeButton({
   return (
     <div className="flex items-center gap-3">
       <span role="status" className="text-sm text-text-muted">
-        {state === "failed" ? words.copyFailed : ""}
+        {state === "failed" ? t("copyFailed") : ""}
       </span>
       <Button
         variant="secondary"
@@ -50,7 +51,7 @@ export function CopyCodeButton({
             );
         }}
       >
-        <span aria-live="polite">{state === "copied" ? words.copied : words.copyCode}</span>
+        <span aria-live="polite">{state === "copied" ? t("copied") : t("copyCode")}</span>
       </Button>
     </div>
   );

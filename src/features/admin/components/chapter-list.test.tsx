@@ -219,7 +219,7 @@ describe("ChapterList [FR-ADM-03]", () => {
     const user = userEvent.setup();
     render(<ChapterList courseId={COURSE} chapters={chapters} refresh={vi.fn()} {...all} />);
     await user.click(screen.getByRole("button", { name: words.deleteChapter("Loops") }));
-    const dialog = screen.getByRole("dialog", { name: words.deleteConfirmTitle });
+    const dialog = screen.getByRole("alertdialog", { name: words.deleteConfirmTitle });
     expect(dialog.textContent).toContain(words.deleteConfirmBody("Loops"));
     await user.click(within(dialog).getByRole("button", { name: words.deleteConfirm }));
     expect(all.deleteChapter).toHaveBeenCalledWith({ id: TWO });

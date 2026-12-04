@@ -1,6 +1,7 @@
+import { useLocale, useTranslations } from "next-intl";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
-import { shell } from "@/messages/shell";
+import { localizedPath } from "@/messages/routing";
 import { Link } from "@/ui";
 import { SiteFooter } from "./site-footer";
 
@@ -14,29 +15,34 @@ import { SiteFooter } from "./site-footer";
 // title (`LessonBar`, section 4). The account control is passed in by the
 // layout and stays in the header on every page, so it is rendered once and is
 // kept across a move between pages. This frame depends on neither feature.
+// The language switch sits before it (docs/spec/10-redesign-plan.md section 3).
 export function SiteShell({
   bar,
   account,
+  languageSwitch,
   children,
 }: {
   bar: ReactNode;
   account: ReactNode;
+  languageSwitch?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useTranslations("shell");
   return (
     <>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:inset-bs-4 focus:z-20 focus:inline-flex focus:min-h-target focus:items-center focus:rounded-control focus:bg-surface-raised focus:px-4 focus:text-text"
+        className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:inset-bs-4 focus:z-20 focus:inline-flex focus:min-h-target focus:items-center focus:rounded-control focus:bg-surface-2 focus:px-4 focus:text-text"
       >
-        {shell.skipLink}
+        {t("skipLink")}
       </a>
       <header className="border-be border-border">
         <div className="mx-auto flex min-h-target max-w-page flex-wrap items-center gap-x-4 gap-y-1 px-gutter py-3 has-[[data-lesson-bar]]:max-w-none has-[[data-lesson-bar]]:py-1">
           {bar}
-          <nav aria-label={shell.accountNavigation} className="ms-auto">
-            {account}
-          </nav>
+          <div className="ms-auto flex items-center gap-x-4">
+            {languageSwitch}
+            <nav aria-label={t("accountNavigation")}>{account}</nav>
+          </div>
         </div>
       </header>
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
@@ -49,15 +55,17 @@ export function SiteShell({
 
 /** The header's start on every page but the workspace: the wordmark, then the site's pages. */
 export function SiteBar({ navigation }: { navigation: ReactNode }) {
+  const t = useTranslations("shell");
+  const locale = useLocale();
   return (
     <>
       <NextLink
-        href="/"
+        href={localizedPath(locale, "/")}
         className="inline-flex min-h-target items-center text-lg font-semibold text-text underline-offset-(--link-underline-offset) hover:underline"
       >
-        {shell.productName}
+        {t("productName")}
       </NextLink>
-      <nav aria-label={shell.mainNavigation} className="me-auto">
+      <nav aria-label={t("mainNavigation")} className="me-auto">
         {navigation}
       </nav>
     </>

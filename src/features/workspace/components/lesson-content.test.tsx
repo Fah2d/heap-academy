@@ -1,14 +1,21 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render as renderBare, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderMarkdown } from "@/content/markdown";
 import { MALICIOUS } from "@/content/markdown/malicious-fixtures";
-import { lessonContent as words } from "@/messages/lesson";
+import { catalogs, MessagesProvider, translator } from "@/messages/testing";
 import { COPIED_MS, CopyCodeButton } from "./copy-code-button";
 import { LessonContent } from "./lesson-content";
 
 vi.mock("server-only", () => ({}));
+
+const words = catalogs.en.lesson.content;
+const t = translator();
+
+/** Renders under the English catalog, as the app does. */
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: MessagesProvider });
 
 afterEach(cleanup);
 
@@ -56,7 +63,9 @@ describe("LessonContent [NFR-SEC-07]", () => {
   it("highlights a Python block by class and keeps the code exact", () => {
     const code = 'name = input("Name? ")\nprint(f"Hello, {name}")  # greet';
     const container = show("```python\n" + code + "\n```");
-    const block = screen.getByRole("group", { name: words.codeBlock("Python") });
+    const block = screen.getByRole("group", {
+      name: t("lesson.content.codeBlockIn", { language: "Python" }),
+    });
     expect(block.querySelector("pre code")?.textContent).toBe(code);
     expect(container.querySelector(".syntax-builtin")?.textContent).toBe("input");
     expect(container.querySelector(".syntax-string")?.textContent).toBe('"Name? "');
@@ -65,7 +74,9 @@ describe("LessonContent [NFR-SEC-07]", () => {
 
   it("names a Python block by the language's name, however its fence spells it", () => {
     show("```py\nx = 1\n```");
-    expect(screen.getByRole("group", { name: words.codeBlock("Python") })).toBeTruthy();
+    expect(
+      screen.getByRole("group", { name: t("lesson.content.codeBlockIn", { language: "Python" }) }),
+    ).toBeTruthy();
   });
 
   it("[NFR-A11Y-03] names the scrolling box of a table it lets the keyboard reach", () => {
@@ -88,7 +99,7 @@ describe("LessonContent [NFR-SEC-07]", () => {
 
   it("names a block with no language as code, unhighlighted", () => {
     const container = show("```\n<b>not bold</b>\n```");
-    expect(screen.getByRole("group", { name: words.codeBlock(undefined) })).toBeTruthy();
+    expect(screen.getByRole("group", { name: words.codeBlock })).toBeTruthy();
     expect(container.querySelector("pre code")?.textContent).toBe("<b>not bold</b>");
     expect(container.querySelector("pre b")).toBeNull();
     expect(container.querySelector("[class^='syntax-']")).toBeNull();

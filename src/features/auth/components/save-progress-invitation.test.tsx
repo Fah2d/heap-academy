@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { invitation as words } from "@/messages/sign-in";
+import { catalogs, MessagesProvider } from "@/messages/testing";
 import type { SaveProgressInvitation as Invitation } from "./save-progress-invitation";
 
 // The invitation to save progress (FR-AUTH-07; 03-experience.md section 6.6):
@@ -13,6 +13,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => place.pathname,
   useSearchParams: () => new URLSearchParams(place.query),
 }));
+
+const words = catalogs.en.invitation;
 
 const KEY = "heap-academy.invitation-hidden";
 
@@ -28,6 +30,7 @@ function show() {
         <SaveProgressInvitation />
       </div>
     </div>,
+    { wrapper: MessagesProvider },
   );
 }
 

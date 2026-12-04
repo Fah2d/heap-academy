@@ -1,22 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render as renderBare, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createTranslator } from "next-intl";
+import { type ReactElement, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { NearMiss } from "@/grader/compare";
 import type { TestResult } from "@/grader/grade";
 import type { TestCase, TestCaseId } from "@/grader/test-case";
-import {
-  goToLine,
-  learnerErrorSuggestion,
-  type NearMissWord,
-  pythonErrorExplanations,
-  workspace as words,
-} from "@/messages/workspace";
+import { catalogs, MessagesProvider } from "@/messages/testing";
+import { failureWords, learnerErrorSuggestion, type NearMissWord } from "@/messages/workspace";
 import type { RunId } from "@/runtime/protocol";
 import { INITIAL_VIEW, type RuntimeView } from "../client/runtime-view";
 import { errorFacts } from "../client/workspace-view";
 import { ConsolePanel } from "./console-panel";
-import { useState } from "react";
 import { Hints } from "./hints";
 import { LearnerErrorView } from "./learner-error-view";
 import { TestsPanel } from "./tests-panel";
@@ -28,6 +24,12 @@ const MARKUP = `<img src=x onerror="document.title='owned'"><script>document.tit
 const TITLE_SEQUENCE = "\u001b]0;renamed\u0007";
 const CLEAR_SEQUENCE = "\u001b[2J";
 const PAYLOAD = `${MARKUP}${TITLE_SEQUENCE}${CLEAR_SEQUENCE}`;
+
+const words = catalogs.en.workspace;
+const t = createTranslator({ locale: "en", messages: catalogs.en, namespace: "workspace" });
+
+/** Renders under the English catalog, as the app does. */
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: MessagesProvider });
 
 afterEach(() => {
   cleanup();
@@ -67,6 +69,22 @@ function CountedHints({ hints }: { hints: readonly string[] }) {
     />
   );
 }
+
+describe("[NFR-I18N-03] the console on an Arabic page", () => {
+  it("lays the program's output out left to right", () => {
+    const view: RuntimeView = {
+      ...INITIAL_VIEW,
+      status: "ready",
+      output: [{ stream: "stdout", text: 'print("Done.")\n' }],
+    };
+    render(
+      <div dir="rtl">
+        <ConsolePanel {...consoleProps} view={view} />
+      </div>,
+    );
+    expect(screen.getByTestId("console-output").getAttribute("dir")).toBe("ltr");
+  });
+});
 
 describe("[T-07] the console", () => {
   it("shows standard output and standard error as text, without control sequences", () => {
@@ -217,12 +235,13 @@ describe("[FR-WSP-23] the error view explains a common Python error", () => {
       />,
     );
     const message = screen.getByText("ZeroDivisionError: division by zero");
-    const explanation = screen.getByText(pythonErrorExplanations.ZeroDivisionError);
+    const explanation = screen.getByText(words.pythonErrors.ZeroDivisionError);
     // Read in this order: Python's message, then what it means, then the line.
     expect(message.nextElementSibling).toBe(explanation);
     expect(
-      explanation.compareDocumentPosition(screen.getByRole("button", { name: goToLine(7) })) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      explanation.compareDocumentPosition(
+        screen.getByRole("button", { name: t("goToLine", { line: 7 }) }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -235,7 +254,7 @@ describe("[FR-WSP-23] the error view explains a common Python error", () => {
       />,
     );
     expect(
-      screen.getByText(learnerErrorSuggestion("syntax", errorFacts(3), "interactive") ?? ""),
+      screen.getByText(learnerErrorSuggestion(t, "syntax", errorFacts(3), "interactive") ?? ""),
     ).toBeTruthy();
   });
 });
@@ -279,7 +298,7 @@ describe("[FR-GRD-07] the tests panel names a near miss", () => {
   ] as const)("after %j it says the only difference is %s", (actual, kind) => {
     showFailure(actual);
     expect(
-      screen.getByText(`${words.failure("mismatch", 5)} ${words.nearMiss(kind)}`),
+      screen.getByText(`${failureWords(t, "mismatch", 5)} ${words.nearMiss[kind]}`),
     ).toBeTruthy();
   });
 
@@ -314,17 +333,17 @@ describe("[FR-GRD-07] the tests panel names a near miss", () => {
         onGoToLine={ignore}
       />,
     );
-    expect(screen.getByText(new RegExp(words.nearMiss("missing_last_line")))).toBeTruthy();
+    expect(screen.getByText(new RegExp(words.nearMiss.missing_last_line))).toBeTruthy();
   });
 
   it("says nothing more when the output is simply different", () => {
     showFailure("Goodbye");
-    expect(screen.getByText(words.failure("mismatch", 5))).toBeTruthy();
+    expect(screen.getByText(failureWords(t, "mismatch", 5))).toBeTruthy();
   });
 
   it("says nothing more when the output was cut, which is its own reason", () => {
     showFailure("hello, sara!", { truncated: true });
-    expect(screen.queryByText(new RegExp(words.nearMiss("letter_case")))).toBeNull();
+    expect(screen.queryByText(new RegExp(words.nearMiss.letter_case))).toBeNull();
   });
 });
 

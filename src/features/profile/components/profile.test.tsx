@@ -1,15 +1,29 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render as renderInPage, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { catalogCommon } from "@/messages/catalog";
-import { profile as words } from "@/messages/profile";
+import type { Locale } from "@/messages/locale";
+import { catalogs, MessagesProvider, translator } from "@/messages/testing";
 import { updateProfile } from "../server/actions";
 import type { CourseProgressRow } from "../server/profile";
 import { DisplayName } from "./display-name";
 import { ProfilePage } from "./profile-page";
 import { ProfileView } from "./profile-view";
 import { TimeZoneReporter } from "./time-zone-reporter";
+
+const words = catalogs.en.profile;
+const t = translator();
+
+/** A view inside the messages its client components read. */
+function render(ui: ReactElement) {
+  return renderInPage(ui, { wrapper: MessagesProvider });
+}
+
+/** The same view in Arabic, as it is drawn under /ar. */
+function renderArabic(ui: ReactElement) {
+  return renderInPage(<MessagesProvider locale="ar">{ui}</MessagesProvider>);
+}
 
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
@@ -20,7 +34,13 @@ const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   publishedCourses: vi.fn(),
   deletion: vi.fn(() => false),
+  /** The locale of the request the page is rendered for. */
+  locale: "en" as Locale,
 }));
+vi.mock("next-intl/server", async () => {
+  const { serverMessages } = await import("@/messages/testing");
+  return serverMessages(() => mocks.locale);
+});
 vi.mock("../server/delete-account", () => ({ accountDeletionAvailable: mocks.deletion }));
 vi.mock("@/content", () => ({ publishedCourses: mocks.publishedCourses }));
 vi.mock("@/features/auth", () => ({
@@ -40,7 +60,10 @@ vi.mock("@/infrastructure/db/profile-store", () => ({
 }));
 vi.mock("../server/actions", () => ({ updateProfile: vi.fn(), deleteAccount: vi.fn() }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.locale = "en";
+});
 afterEach(cleanup);
 
 const summary = {
@@ -89,7 +112,7 @@ describe("[FR-PRF-01] the profile", () => {
     expect(screen.getByRole("link", { name: "Basics" }).getAttribute("href")).toBe(
       "/courses/basics",
     );
-    expect(screen.getByText(catalogCommon.progress(2, 5))).toBeTruthy();
+    expect(screen.getByText(t("catalog.common.progress", { completed: 2, total: 5 }))).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: words.accountHeading })).toBeTruthy();
     expect(screen.getByRole("button", { name: "out" })).toBeTruthy();
   });
@@ -120,7 +143,7 @@ describe("[FR-PRF-01] the profile", () => {
     });
     render(await ProfilePage());
     expect(screen.getByRole("link", { name: "Basics" })).toBeTruthy();
-    expect(screen.getByText(catalogCommon.progress(1, 2))).toBeTruthy();
+    expect(screen.getByText(t("catalog.common.progress", { completed: 1, total: 2 }))).toBeTruthy();
     expect(screen.getByRole("button", { name: "sign-out-form" })).toBeTruthy();
   });
 
@@ -141,6 +164,27 @@ describe("[FR-PRF-01] the profile", () => {
     mocks.pageIdentity.mockResolvedValue(null);
     await expect(ProfilePage()).rejects.toThrow("redirect:/sign-in?returnTo=%2Fprofile");
     expect(mocks.read).not.toHaveBeenCalled();
+  });
+
+  it("[NFR-I18N-03] sends a visitor on an Arabic page to the Arabic sign-in, and back to the Arabic profile", async () => {
+    mocks.locale = "ar";
+    mocks.pageIdentity.mockResolvedValue(null);
+    await expect(ProfilePage()).rejects.toThrow("redirect:/ar/sign-in?returnTo=%2Far%2Fprofile");
+    expect(mocks.read).not.toHaveBeenCalled();
+  });
+
+  it("[NFR-I18N-03] keeps the Arabic prefix on the course list link of a new account", () => {
+    renderArabic(view({ ...summary, xp: 0, lessons: 0 }));
+    expect(
+      screen.getByRole("link", { name: catalogs.ar.profile.coursesLink }).getAttribute("href"),
+    ).toBe("/ar/courses");
+  });
+
+  it("[NFR-I18N-03] keeps the Arabic prefix on each started course's link", () => {
+    renderArabic(view(summary, [{ slug: "basics", title: "Basics", completed: 2, total: 5 }]));
+    expect(screen.getByRole("link", { name: "Basics" }).getAttribute("href")).toBe(
+      "/ar/courses/basics",
+    );
   });
 
   it("fails to the error page when the profile cannot be read", async () => {

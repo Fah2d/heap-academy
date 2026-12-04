@@ -2,9 +2,19 @@
 # @carbon/icon-helpers and @carbon/icons-react: their only install script is
 # `ibmtelemetry` (IBM usage telemetry). The packages ship built `es` and `lib`
 # folders, so nothing needs to run. Checked in WP-1.4.
+# @parcel/watcher and @swc/core come with next-intl, for its optional message
+# extractor, which this app does not use. Both ship prebuilt binaries as
+# optional dependencies; their scripts only build or fetch a fallback.
+# Checked in WP-10.1.
 allowBuilds:
+  "@parcel/watcher": false
+  "@swc/core": false
   "@carbon/icon-helpers": false
   "@carbon/icons-react": false
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
 strictDepBuilds: true
+
+# GHSA-ghv9-86vm-4v8m: eslint pins cross-spawn 7.0.x; 7.1.x is the patched line.
+overrides:
+  cross-spawn: "^7.1.2"

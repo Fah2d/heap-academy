@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
 import { lessonEditor } from "../src/messages/admin";
-import { workspace as words } from "../src/messages/workspace";
+import { t, words } from "./messages";
 import { expectEveryControlReached } from "./keyboard";
 import { saveScreen } from "./screens";
 
@@ -19,9 +19,10 @@ const READY_MS = 60_000;
 
 const python = (page: Page) => page.locator("[data-python]");
 const editor = (page: Page) => page.locator(".cm-content");
-const runButton = (page: Page) => page.getByRole("button", { name: new RegExp(`^${words.run}`) });
+const runButton = (page: Page) =>
+  page.getByRole("button", { name: new RegExp(`^${words.workspace.run}`) });
 const checkButton = (page: Page) =>
-  page.getByRole("button", { name: new RegExp(`^${words.check}`) });
+  page.getByRole("button", { name: new RegExp(`^${words.workspace.check}`) });
 
 async function ready(page: Page) {
   await expect(python(page)).toHaveAttribute("data-python", "ready", { timeout: READY_MS });
@@ -87,12 +88,12 @@ test("[FR-ADM-08] the preview runs and checks the lesson, and keeps and records 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/dev/admin/preview");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(EXAMPLE_LESSON.title);
-  await expect(page.getByText(words.previewBody)).toBeVisible();
+  await expect(page.getByText(words.workspace.previewBody)).toBeVisible();
   await expect(page.getByRole("link", { name: lessonEditor.backToEditor })).toHaveAttribute(
     "href",
     "/dev/admin",
   );
-  await expect(page.getByRole("navigation", { name: words.lessons })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: words.workspace.lessons })).toHaveCount(0);
   await ready(page);
 
   // The workspace fills the window inside the admin frame; the page does not scroll.
@@ -102,8 +103,10 @@ test("[FR-ADM-08] the preview runs and checks the lesson, and keeps and records 
 
   await write(page, EXAMPLE_LESSON.solution);
   await checkButton(page).click();
-  await expect(page.locator("[data-summary]")).toHaveText(words.summary(2, 2));
-  await expect(page.locator("[data-completion]")).toHaveText(words.previewComplete);
+  await expect(page.locator("[data-summary]")).toHaveText(
+    t("workspace.summary", { passed: 2, total: 2 }),
+  );
+  await expect(page.locator("[data-completion]")).toHaveText(words.workspace.previewComplete);
   // Past the 400 ms a learner's workspace waits before saving typed code.
   await page.waitForTimeout(1_000);
   expect(await deviceRows(page, "code")).toEqual([]);
@@ -115,7 +118,7 @@ test("[FR-ADM-08] the preview runs and checks the lesson, and keeps and records 
   // The learner's workspace of the same lesson starts from the starter code.
   await page.goto("/dev/workspace");
   await ready(page);
-  await expect(page.getByText(words.restored)).toHaveCount(0);
+  await expect(page.getByText(words.workspace.restored)).toHaveCount(0);
   await expect(page.locator("[data-completion]")).toHaveCount(0);
 });
 
@@ -145,7 +148,9 @@ test("[NFR-REL-02] with the network cut after load, Run and Check work and the p
 
   await write(page, EXAMPLE_LESSON.solution);
   await checkButton(page).click();
-  await expect(page.locator("[data-completion]")).toHaveText(words.completeFirst(10));
+  await expect(page.locator("[data-completion]")).toHaveText(
+    t("workspace.completeFirst", { xp: 10 }),
+  );
   expect(await deviceRows(page, "completions")).toEqual([
     expect.objectContaining({ code: EXAMPLE_LESSON.solution, synced: false }),
   ]);

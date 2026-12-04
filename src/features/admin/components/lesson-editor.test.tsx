@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render as renderInPage,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LessonDocument } from "@/content/markdown";
 import type { TestResult } from "@/grader/grade";
@@ -13,6 +21,7 @@ import {
   testCaseList,
   validation,
 } from "@/messages/admin";
+import { MessagesProvider } from "@/messages/testing";
 import type { CheckProgram } from "../client/validate-lesson";
 import type { OpenValidationRuntime, PythonState } from "../client/validation-runtime";
 import { gradableHash } from "../gradable-hash";
@@ -31,6 +40,11 @@ const emptyRect = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, 
 Range.prototype.getClientRects = () =>
   Object.assign([], { item: () => null }) as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => ({ ...emptyRect, toJSON: () => emptyRect });
+
+/** The editor inside the messages its shared parts (the code editor, the preview) read. */
+function render(ui: ReactElement) {
+  return renderInPage(ui, { wrapper: MessagesProvider });
+}
 
 afterEach(() => {
   cleanup();
@@ -767,7 +781,7 @@ describe("LessonEditor status [FR-ADM-09]", () => {
     });
     await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.archived }));
     await userEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
+      within(screen.getByRole("alertdialog")).getByRole("button", {
         name: lessonStatus.action.archived,
       }),
     );
@@ -782,7 +796,7 @@ describe("LessonEditor status [FR-ADM-09]", () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.archived }));
     await userEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
+      within(screen.getByRole("alertdialog")).getByRole("button", {
         name: lessonStatus.action.archived,
       }),
     );
@@ -819,14 +833,16 @@ describe("LessonEditor status [FR-ADM-09]", () => {
   it("asks before taking a published lesson off the site, and says what learners will see", async () => {
     const { setStatus } = setup({}, { ...lesson, status: "published" });
     await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.draft }));
-    const dialog = screen.getByRole("dialog", { name: lessonStatus.confirmTitle.draft });
+    const dialog = screen.getByRole("alertdialog", { name: lessonStatus.confirmTitle.draft });
     expect(within(dialog).getByText(lessonStatus.confirmBody.draft)).toBeTruthy();
     await userEvent.click(within(dialog).getByRole("button", { name: lessonStatus.cancel }));
     expect(setStatus).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.draft }));
     await userEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: lessonStatus.action.draft }),
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: lessonStatus.action.draft,
+      }),
     );
     await waitFor(() =>
       expect(setStatus).toHaveBeenCalledWith({ id: lesson.id, loadedAt: LOADED, status: "draft" }),
@@ -839,7 +855,7 @@ describe("LessonEditor status [FR-ADM-09]", () => {
     const { setStatus } = setup();
     expect(publishButton()).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.archived }));
-    const dialog = screen.getByRole("dialog", { name: lessonStatus.confirmTitle.archived });
+    const dialog = screen.getByRole("alertdialog", { name: lessonStatus.confirmTitle.archived });
     expect(within(dialog).getByText(lessonStatus.confirmBody.archived)).toBeTruthy();
     await userEvent.click(
       within(dialog).getByRole("button", { name: lessonStatus.action.archived }),
@@ -856,7 +872,7 @@ describe("LessonEditor status [FR-ADM-09]", () => {
     const toDraft = screen.getByRole("button", { name: lessonStatus.action.draft });
     await waitFor(() => expect(toDraft.getAttribute("aria-disabled")).toBeNull());
     await userEvent.click(toDraft);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     await waitFor(() =>
       expect(setStatus).toHaveBeenLastCalledWith({
         id: lesson.id,
@@ -882,7 +898,7 @@ describe("LessonEditor status [FR-ADM-09]", () => {
     setup({ setStatus });
     await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.archived }));
     await userEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
+      within(screen.getByRole("alertdialog")).getByRole("button", {
         name: lessonStatus.action.archived,
       }),
     );

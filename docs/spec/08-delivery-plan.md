@@ -349,3 +349,7 @@ The designs for what waits are in `docs/later/full-plan/`. A suggested order, to
 5. Static public pages with a hash-based script policy, when the trigger in ADR-0028 is met.
 
 Each starts with an ADR that says what changes in this spec.
+
+## 6. Pre-launch redesign
+
+Work packages WP-10.1 to WP-10.4 (redesign, Arabic, admin content) are defined in `10-redesign-plan.md`, which also sets the rules for running them unattended.
