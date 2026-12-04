@@ -229,7 +229,9 @@ describe("Link", () => {
     );
     const classes = screen.getByRole("link", { name: "Python basics" }).className.split(/\s+/);
     // The padding that makes the target and the negative margin that takes it back.
-    expect(classes).toEqual(expect.arrayContaining(["py-2", "-my-2"]));
+    expect(classes).toEqual(
+      expect.arrayContaining(["py-(--target-reach)", "-my-(--target-reach)"]),
+    );
   });
 });
 
@@ -293,6 +295,21 @@ describe("Dialog", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it("[ADR-0014] stays open, with what was typed, after a click outside it", async () => {
+    render(
+      <Dialog trigger={<Button variant="secondary">Delete</Button>} title="Delete your account?">
+        {() => <input aria-label="Type DELETE" />}
+      </Dialog>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Type DELETE" }), "DEL");
+    await userEvent.click(document.body);
+    expect(screen.getByRole("dialog", { name: "Delete your account?" })).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Type DELETE" }).value).toBe(
+      "DEL",
+    );
   });
 
   it("[ADR-0014] closes from an action inside it", async () => {

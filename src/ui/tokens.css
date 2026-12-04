@@ -104,6 +104,10 @@
 
   --hairline: 1px;
 
+  /* How far a 44 px target reaches past its line, on each side. Resolved on
+     the element that uses it, so `1lh` is that element's own line height. */
+  --target-reach: calc((var(--spacing-target) - 1lh) / 2);
+
   /* A scrollbar that is always drawn, on boxes whose content runs sideways. */
   --scrollbar-size: 0.5rem;
 

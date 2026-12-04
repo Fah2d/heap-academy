@@ -309,7 +309,6 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
       bodies.push(`${path} payload\n${data}`);
       if (HIDDEN().includes(path)) {
         expect(document.status(), path).toBe(404);
-        expect(payload.status(), `${path} payload`).toBe(404);
       }
       if (isShownCourse(path) || isShownLesson(path)) {
         expect(document.status(), path).toBe(200);

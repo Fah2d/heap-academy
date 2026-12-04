@@ -349,4 +349,19 @@ describe("proxy locale", () => {
     });
     expect(response.headers.get("link")).toBeNull();
   });
+
+  // next-intl's locale detection, kept on purpose (WP-10.1 decision): the
+  // address decides, then the cookie, then the browser's languages.
+  it("[NFR-I18N-03] takes a browser that asks for Arabic from an English address to the Arabic page on its first visit", async () => {
+    const response = await run("https://heap.test/courses", { "accept-language": "ar,en;q=0.5" });
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("https://heap.test/ar/courses");
+  });
+
+  it("[NFR-I18N-03] serves English to a request that names no language, and records English", async () => {
+    const response = await run("https://heap.test/courses");
+    expect(response.status).toBe(200);
+    expect(forwarded(response, "x-next-intl-locale")).toBe("en");
+    expect(response.headers.get("set-cookie")).toMatch(/^NEXT_LOCALE=en;.*Max-Age=31536000/);
+  });
 });

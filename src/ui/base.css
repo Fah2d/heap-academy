@@ -24,8 +24,11 @@
    * Arabic pages (docs/spec/10-redesign-plan.md section 1.2): Plex Sans
    * Arabic, a taller line for body text, and no letter-spacing on display
    * text. The card fade runs from the inline start, which is the right edge.
+   * `--font-sans` is redefined too, so an element that names the sans face
+   * with `font-sans` gets the Arabic face as well.
    */
   html:lang(ar) {
+    --font-sans: var(--font-arabic);
     font-family: var(--font-arabic);
   }
 

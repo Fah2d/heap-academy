@@ -11,7 +11,7 @@ export type Stop = {
   index: number;
   name: string;
   /**
-   * DESIGN.md section 6: a solid 2 px outline in `--color-focus`, offset 2 px,
+   * DESIGN.md section 4.5: a solid 2 px outline in `--focus`, offset 2 px,
    * or -2 px inside an overflow container, on a control shown in the viewport.
    */
   ringed: boolean;
@@ -58,7 +58,7 @@ export function focused(page: Page): Promise<Stop> {
     const ringHolder = inEditor ? element.closest(".cm-editor") : element;
     // The ring's colour as the page resolves the token.
     const probe = document.createElement("span");
-    probe.style.outlineColor = "var(--color-focus)";
+    probe.style.outlineColor = "var(--focus)";
     document.body.append(probe);
     const focusColor = getComputedStyle(probe).outlineColor;
     probe.remove();

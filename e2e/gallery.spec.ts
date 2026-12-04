@@ -161,7 +161,7 @@ test("[ADR-0014] the current navigation link shows the text color and the amber 
   // bar of the same width, so becoming current shifts nothing.
   expect(current).toEqual({
     color: await token("--color-text"),
-    marker: await token("--color-action"),
+    marker: await token("--color-accent"),
     markerWidth: "2px",
     weight: "600",
   });

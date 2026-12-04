@@ -37,10 +37,10 @@ export function Dialog({ trigger, title, children, defaultOpen = false }: Dialog
   return (
     <DialogTrigger defaultOpen={defaultOpen}>
       {trigger}
-      <ModalOverlay
-        isDismissable
-        className="fixed inset-0 z-10 flex items-center justify-center bg-backdrop p-gutter"
-      >
+      {/* Not dismissed by a click outside: a dialog that holds a form, such as
+          the typed DELETE confirmation, would lose what was typed. Escape and
+          the dialog's own buttons close it. */}
+      <ModalOverlay className="fixed inset-0 z-10 flex items-center justify-center bg-backdrop p-gutter">
         <Modal className="w-full max-w-dialog rounded-panel border border-border-strong bg-surface-2">
           <AriaDialog className="flex flex-col gap-4 p-5">
             {({ close }) => (
