@@ -262,28 +262,62 @@ describe("site shell", () => {
 });
 
 describe("lesson bar", () => {
-  it("[FR-WSP-01] is one compact bar in the banner: back to the course, the lesson's title as the h1, the account control", () => {
+  const bar = (
+    <LessonBar
+      breadcrumbLabel="Where this lesson is"
+      course={{ href: "/courses/python", title: "Python" }}
+      chapter={{ title: "Input and output" }}
+      place="Lesson 2 of 4"
+      title="Say hello"
+      progress={<p>1/4</p>}
+    />
+  );
+
+  it("[FR-WSP-01] is one compact bar in the banner: the breadcrumb, the lesson's title as the h1, the account control", () => {
     render(
-      <SiteShell
-        bar={
-          <LessonBar
-            back={{ href: "/courses/python", label: "Back to Python" }}
-            title="Say hello"
-          />
-        }
-        account={<a href="/sign-in">Account</a>}
-      >
+      <SiteShell bar={bar} account={<a href="/sign-in">Account</a>}>
         <p>Content</p>
       </SiteShell>,
     );
     const banner = screen.getByRole("banner");
-    const back = within(banner).getByRole("link", { name: "Back to Python" });
-    expect(back.getAttribute("href")).toBe("/courses/python");
+    const crumbs = within(banner).getByRole("navigation", { name: "Where this lesson is" });
+    expect(within(crumbs).getByRole("link", { name: "Python" }).getAttribute("href")).toBe(
+      "/courses/python",
+    );
+    expect(crumbs.textContent).toContain("Input and output");
+    expect(crumbs.textContent).toContain("Lesson 2 of 4");
+    // The separator goes with the chapter, so a wrapped breadcrumb never ends
+    // a line on it: the course's item holds only its link.
+    const [course, chapter] = within(crumbs).getAllByRole("listitem");
+    expect(course?.textContent).toBe("Python");
+    expect(chapter?.querySelector("[aria-hidden='true']")?.textContent).toBe("/");
     expect(within(banner).getByRole("heading", { level: 1 }).textContent).toBe("Say hello");
+    expect(within(banner).getByText("1/4")).toBeTruthy();
     expect(within(banner).getByRole("navigation", { name: shell.accountNavigation })).toBeTruthy();
     // The wordmark row is replaced, not stacked above the bar.
     expect(screen.queryByRole("link", { name: shell.productName })).toBeNull();
     expect(screen.queryByRole("navigation", { name: shell.mainNavigation })).toBeNull();
+  });
+
+  it("[NFR-I18N-04] marks an English course, chapter and title on an Arabic page", () => {
+    const english = { lang: "en" as const, dir: "ltr" as const };
+    renderArabic(
+      <LessonBar
+        breadcrumbLabel="موقع هذا الدرس"
+        course={{ href: "/ar/courses/python", title: "Python", language: english }}
+        chapter={{ title: "Input and output", language: english }}
+        place="الدرس 2 من 4"
+        title="Say hello"
+        titleLanguage={english}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Python" }).getAttribute("lang")).toBe("en");
+    expect(screen.getByText("Input and output").getAttribute("dir")).toBe("ltr");
+    // The heading keeps the page's direction; only the title's text is English.
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.getAttribute("dir")).toBeNull();
+    expect(heading.querySelector("span")?.getAttribute("lang")).toBe("en");
+    expect(heading.querySelector("span")?.getAttribute("dir")).toBe("ltr");
   });
 });
 

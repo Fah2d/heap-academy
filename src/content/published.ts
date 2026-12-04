@@ -9,14 +9,39 @@ import {
 } from "@/infrastructure/db/public-client";
 import { log } from "@/infrastructure/logging/logger";
 import { contentLogRoute } from "@/infrastructure/logging/route";
+import {
+  CONTENT_LOCALES,
+  type ContentLocale,
+  chapterLanguage,
+  courseLanguage,
+  lessonHasArabic,
+  type Localized,
+  localizedList,
+  localizedTests,
+  testLanguages,
+  type TestLanguages,
+} from "./localize";
 
 // Published content for public pages (docs/spec/02-architecture.md sections
 // 7.3 and 12; FR-ADM-11). Read with the session-less client, so row level
 // security returns only what is published, and kept in the framework's data
-// cache under one tag. An admin action that changes content expires the tag
-// (src/content/invalidate.ts); the minute's revalidation is the backstop.
+// cache under one tag per language. An admin action that changes content
+// expires every language's tag (src/content/invalidate.ts); the minute's
+// revalidation is the backstop.
+//
+// Each reader takes the page's language and answers with the texts already
+// resolved for it, English where Arabic is not written (section 4.2 of
+// docs/spec/10-redesign-plan.md; src/content/localize.ts).
 
-export const CONTENT_TAG = "content";
+const CONTENT_TAG = "content";
+
+/** The cache tag of one language's answers. */
+export function contentTag(locale: ContentLocale): string {
+  return `${CONTENT_TAG}:${locale}`;
+}
+
+const arabicText = z.string().nullable();
+const arabicList = z.array(z.string()).nullable();
 
 /** Seconds a cached answer may be served before it is read again (FR-ADM-11). */
 export const CONTENT_REVALIDATE_SECONDS = 60;
@@ -24,7 +49,11 @@ export const CONTENT_REVALIDATE_SECONDS = 60;
 const courseRow = z.object({
   slug: z.string(),
   title: z.string(),
+  title_ar: arabicText,
   summary: z.string(),
+  summary_ar: arabicText,
+  track: z.string(),
+  level: z.string(),
   chapters: z.array(
     z.object({
       position: z.number().int(),
@@ -37,6 +66,10 @@ export type PublishedCourseSummary = {
   slug: string;
   title: string;
   summary: string;
+  /** The language the title and summary are in. */
+  lang: ContentLocale;
+  track: string;
+  level: string;
   lessonCount: number;
   /** Every published lesson in course order, for the learner's progress (FR-CAT-02). */
   lessons: { id: string; slug: string }[];
@@ -45,19 +78,28 @@ export type PublishedCourseSummary = {
 const courseDetail = z.object({
   slug: z.string(),
   title: z.string(),
+  title_ar: arabicText,
   summary: z.string(),
+  summary_ar: arabicText,
   outcomes: z.array(z.string()),
+  outcomes_ar: arabicList,
+  track: z.string(),
+  level: z.string(),
   chapters: z.array(
     z.object({
       id: z.uuid(),
       title: z.string(),
+      title_ar: arabicText,
       summary: z.string(),
+      summary_ar: arabicText,
       position: z.number().int(),
       lessons: z.array(
         z.object({
           id: z.uuid(),
           slug: z.string(),
           title: z.string(),
+          title_ar: arabicText,
+          instructions_md_ar: arabicText,
           xp: z.number().int(),
           position: z.number().int(),
         }),
@@ -70,12 +112,18 @@ export type PublishedCourse = {
   slug: string;
   title: string;
   summary: string;
-  outcomes: string[];
+  /** The language the title and summary are in. */
+  lang: ContentLocale;
+  track: string;
+  level: string;
+  /** Each outcome in Arabic where it is written, in English where it is not. */
+  outcomes: Localized[];
   chapters: {
     id: string;
     title: string;
     summary: string;
-    lessons: { id: string; slug: string; title: string; xp: number }[];
+    lang: ContentLocale;
+    lessons: { id: string; slug: string; title: string; lang: ContentLocale; xp: number }[];
   }[];
 };
 
@@ -83,12 +131,20 @@ const lessonRow = z.object({
   id: z.uuid(),
   slug: z.string(),
   title: z.string(),
+  title_ar: arabicText,
   xp: z.number().int(),
   instructions_md: z.string(),
+  instructions_md_ar: arabicText,
   hints: z.array(z.string()),
+  hints_ar: arabicList,
   starter_code: z.string(),
   tests: z.array(z.unknown()),
-  courses: z.object({ slug: z.string(), title: z.string() }),
+  courses: z.object({
+    slug: z.string(),
+    title: z.string(),
+    title_ar: arabicText,
+    summary_ar: arabicText,
+  }),
 });
 
 /**
@@ -101,12 +157,23 @@ export type PublishedLesson = {
   id: string;
   slug: string;
   title: string;
+  /**
+   * The language of the title, instructions, hints and test texts: Arabic on
+   * an Arabic page when the lesson has Arabic content. Within an Arabic
+   * lesson, a hint or test text not written in Arabic is the English one.
+   */
+  lang: ContentLocale;
+  /** Whether the lesson has content in the page's language. Always true in English. */
+  hasTranslation: boolean;
   xp: number;
   instructionsMarkdown: string;
-  hints: string[];
+  /** Each hint with its language: in an Arabic lesson, English where no Arabic was written. */
+  hints: Localized[];
   starterCode: string;
   tests: unknown[];
-  course: { slug: string; title: string };
+  /** The language of each test case's name and hint, by test case ID. */
+  testLanguages: Record<string, TestLanguages>;
+  course: { slug: string; title: string; lang: ContentLocale };
 };
 
 export type ContentResult<Value> = { ok: true; value: Value } | { ok: false };
@@ -119,10 +186,15 @@ const byPosition = (a: { position: number }, b: { position: number }) => a.posit
  * publish guard refuses to publish one, but its lessons can be unpublished
  * after it.
  */
-export async function readPublishedCourses(db: PublicClient): Promise<PublishedCourseSummary[]> {
+export async function readPublishedCourses(
+  db: PublicClient,
+  locale: ContentLocale,
+): Promise<PublishedCourseSummary[]> {
   const { data, error } = await db
     .from("courses")
-    .select("slug, title, summary, chapters(position, lessons(id, slug, position))")
+    .select(
+      "slug, title, title_ar, summary, summary_ar, track, level, chapters(position, lessons(id, slug, position))",
+    )
     .order("position")
     .order("title");
   if (error !== null) throw new Error(`published courses: ${error.code}`);
@@ -137,13 +209,19 @@ export async function readPublishedCourses(db: PublicClient): Promise<PublishedC
         .map(({ id, slug }) => ({ id, slug })),
     }))
     .filter(({ lessons }) => lessons.length > 0)
-    .map(({ row, lessons }) => ({
-      slug: row.slug,
-      title: row.title,
-      summary: row.summary,
-      lessonCount: lessons.length,
-      lessons,
-    }));
+    .map(({ row, lessons }) => {
+      const lang = courseLanguage(locale, row);
+      return {
+        slug: row.slug,
+        title: lang === "ar" ? (row.title_ar ?? row.title) : row.title,
+        summary: lang === "ar" ? (row.summary_ar ?? row.summary) : row.summary,
+        lang,
+        track: row.track,
+        level: row.level,
+        lessonCount: lessons.length,
+        lessons,
+      };
+    });
 }
 
 /**
@@ -153,12 +231,13 @@ export async function readPublishedCourses(db: PublicClient): Promise<PublishedC
  */
 export async function readPublishedCourse(
   db: PublicClient,
+  locale: ContentLocale,
   slug: string,
 ): Promise<PublishedCourse | null> {
   const { data, error } = await db
     .from("courses")
     .select(
-      "slug, title, summary, outcomes, chapters(id, title, summary, position, lessons(id, slug, title, xp, position))",
+      "slug, title, title_ar, summary, summary_ar, outcomes, outcomes_ar, track, level, chapters(id, title, title_ar, summary, summary_ar, position, lessons(id, slug, title, title_ar, instructions_md_ar, xp, position))",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -168,23 +247,35 @@ export async function readPublishedCourse(
   const chapters = [...course.chapters]
     .sort(byPosition)
     .filter((chapter) => chapter.lessons.length > 0)
-    .map((chapter) => ({
-      id: chapter.id,
-      title: chapter.title,
-      summary: chapter.summary,
-      lessons: [...chapter.lessons].sort(byPosition).map(({ id, slug: lesson, title, xp }) => ({
-        id,
-        slug: lesson,
-        title,
-        xp,
-      })),
-    }));
+    .map((chapter) => {
+      const lang = chapterLanguage(locale, chapter);
+      return {
+        id: chapter.id,
+        title: lang === "ar" ? (chapter.title_ar ?? chapter.title) : chapter.title,
+        summary: lang === "ar" ? (chapter.summary_ar ?? chapter.summary) : chapter.summary,
+        lang,
+        lessons: [...chapter.lessons].sort(byPosition).map((lesson) => {
+          const inArabic = locale === "ar" && lessonHasArabic(lesson);
+          return {
+            id: lesson.id,
+            slug: lesson.slug,
+            title: inArabic ? (lesson.title_ar ?? lesson.title) : lesson.title,
+            lang: inArabic ? ("ar" as const) : ("en" as const),
+            xp: lesson.xp,
+          };
+        }),
+      };
+    });
   if (chapters.length === 0) return null;
+  const lang = courseLanguage(locale, course);
   return {
     slug: course.slug,
-    title: course.title,
-    summary: course.summary,
-    outcomes: course.outcomes,
+    title: lang === "ar" ? (course.title_ar ?? course.title) : course.title,
+    summary: lang === "ar" ? (course.summary_ar ?? course.summary) : course.summary,
+    lang,
+    track: course.track,
+    level: course.level,
+    outcomes: localizedList(course.outcomes, course.outcomes_ar, lang === "ar"),
     chapters,
   };
 }
@@ -192,13 +283,14 @@ export async function readPublishedCourse(
 /** One published lesson of a published course, or null. */
 export async function readPublishedLesson(
   db: PublicClient,
+  locale: ContentLocale,
   courseSlug: string,
   lessonSlug: string,
 ): Promise<PublishedLesson | null> {
   const { data, error } = await db
     .from("lessons")
     .select(
-      "id, slug, title, xp, instructions_md, hints, starter_code, tests, courses!inner(slug, title)",
+      "id, slug, title, title_ar, xp, instructions_md, instructions_md_ar, hints, hints_ar, starter_code, tests, courses!inner(slug, title, title_ar, summary_ar)",
     )
     .eq("slug", lessonSlug)
     .eq("courses.slug", courseSlug)
@@ -206,16 +298,28 @@ export async function readPublishedLesson(
   if (error !== null) throw new Error(`published lesson: ${error.code}`);
   if (data === null) return null;
   const row = lessonRow.parse(data);
+  const hasArabic = lessonHasArabic(row);
+  const inArabic = locale === "ar" && hasArabic;
+  const courseLang = courseLanguage(locale, row.courses);
   return {
     id: row.id,
     slug: row.slug,
-    title: row.title,
+    title: inArabic ? (row.title_ar ?? row.title) : row.title,
+    lang: inArabic ? "ar" : "en",
+    hasTranslation: locale === "en" || hasArabic,
     xp: row.xp,
-    instructionsMarkdown: row.instructions_md,
-    hints: row.hints,
+    instructionsMarkdown: inArabic
+      ? (row.instructions_md_ar ?? row.instructions_md)
+      : row.instructions_md,
+    hints: localizedList(row.hints, row.hints_ar, inArabic),
     starterCode: row.starter_code,
-    tests: row.tests,
-    course: { slug: row.courses.slug, title: row.courses.title },
+    tests: localizedTests(row.tests, inArabic),
+    testLanguages: testLanguages(row.tests, inArabic),
+    course: {
+      slug: row.courses.slug,
+      title: courseLang === "ar" ? (row.courses.title_ar ?? row.courses.title) : row.courses.title,
+      lang: courseLang,
+    },
   };
 }
 
@@ -231,26 +335,51 @@ const readerKeyParts = new Set<string>();
 export function cachedReader<Args extends unknown[], Value>(
   keyPart: string,
   read: (db: PublicClient, ...args: Args) => Promise<Value>,
+  // Required, so no reader is cached under a tag that nothing expires.
+  tags: readonly [string, ...string[]],
 ): (...args: Args) => Promise<Value> {
   if (readerKeyParts.has(keyPart)) throw new Error(`content cache: key part ${keyPart} is taken`);
   readerKeyParts.add(keyPart);
   const cached = unstable_cache(
     (database: string, ...args: Args) => read(createPublicClient(database), ...args),
     [keyPart],
-    { tags: [CONTENT_TAG], revalidate: CONTENT_REVALIDATE_SECONDS },
+    { tags: [...tags], revalidate: CONTENT_REVALIDATE_SECONDS },
   );
   return (...args: Args) => cached(publicDatabaseAddress(), ...args);
+}
+
+/**
+ * One cached reader per language, each under its language's tag and with
+ * the language in its key part, so an English answer never serves an Arabic
+ * page.
+ */
+function localeReaders<Args extends unknown[], Value>(
+  keyPart: string,
+  read: (db: PublicClient, locale: ContentLocale, ...args: Args) => Promise<Value>,
+): Record<ContentLocale, (...args: Args) => Promise<Value>> {
+  const make = (locale: ContentLocale) =>
+    cachedReader(
+      `${keyPart}-${locale}`,
+      (db: PublicClient, ...args: Args) => read(db, locale, ...args),
+      [contentTag(locale)],
+    );
+  return { en: make("en"), ar: make("ar") };
 }
 
 // A key part names the shape of its answer as well as the query: when an
 // answer's shape changes, its key part takes the next number, so an answer
 // cached by an earlier build is never read as the new shape. Version 2: lesson
 // IDs on a course summary, and each lesson's ID and XP on a course (WP-5.4).
-const cachedCourses = cachedReader("published-courses-2", readPublishedCourses);
+// Version 3: texts resolved by language, with their language, and a course's
+// track and level (WP-10.3).
+const cachedCourses = localeReaders("published-courses-3", readPublishedCourses);
 
-const cachedCourse = cachedReader("published-course-2", readPublishedCourse);
+const cachedCourse = localeReaders("published-course-3", readPublishedCourse);
 
-const cachedLesson = cachedReader("published-lesson", readPublishedLesson);
+const cachedLesson = localeReaders("published-lesson-3", readPublishedLesson);
+
+/** Every language's tag, which an admin's change expires. */
+export const CONTENT_TAGS: readonly string[] = CONTENT_LOCALES.map(contentTag);
 
 // A failed read throws inside the cache, so it is never kept; the page gets
 // a failure it can show honestly, and the server logs it (02-architecture.md
@@ -277,8 +406,10 @@ const MAX_SLUG = 60;
 
 const isSlug = (slug: string) => slug.length <= MAX_SLUG && SLUG_PATTERN.test(slug);
 
-export function publishedCourses(): Promise<ContentResult<PublishedCourseSummary[]>> {
-  return settle("published-courses", () => cachedCourses());
+export function publishedCourses(
+  locale: ContentLocale,
+): Promise<ContentResult<PublishedCourseSummary[]>> {
+  return settle("published-courses", () => cachedCourses[locale]());
 }
 
 /**
@@ -289,12 +420,13 @@ export function publishedCourses(): Promise<ContentResult<PublishedCourseSummary
  */
 export async function publishedCourse(
   slug: string,
+  locale: ContentLocale,
 ): Promise<ContentResult<PublishedCourse | null>> {
   if (!isSlug(slug)) return { ok: true, value: null };
-  const listed = await publishedCourses();
+  const listed = await publishedCourses(locale);
   if (!listed.ok) return listed;
   if (!listed.value.some((course) => course.slug === slug)) return { ok: true, value: null };
-  return settle("published-course", () => cachedCourse(slug));
+  return settle("published-course", () => cachedCourse[locale](slug));
 }
 
 /**
@@ -304,9 +436,10 @@ export async function publishedCourse(
 export function publishedLesson(
   courseSlug: string,
   lessonSlug: string,
+  locale: ContentLocale,
 ): Promise<ContentResult<PublishedLesson | null>> {
   if (!isSlug(courseSlug) || !isSlug(lessonSlug)) {
     return Promise.resolve({ ok: true, value: null });
   }
-  return settle("published-lesson", () => cachedLesson(courseSlug, lessonSlug));
+  return settle("published-lesson", () => cachedLesson[locale](courseSlug, lessonSlug));
 }

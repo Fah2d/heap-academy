@@ -19,9 +19,12 @@ const clipboardWrite: WriteText = (text) => navigator.clipboard.writeText(text);
 
 export function CopyCodeButton({
   code,
+  language,
   writeText = clipboardWrite,
 }: {
   code: string;
+  /** The interface's language, which a lesson in another language does not change. */
+  language?: { lang: string; dir: "ltr" | "rtl" };
   writeText?: WriteText;
 }) {
   const t = useTranslations("lesson.content");
@@ -34,8 +37,10 @@ export function CopyCodeButton({
   }, [state]);
 
   return (
-    <div className="flex items-center gap-3">
-      <span role="status" className="text-sm text-text-muted">
+    // The language on the row, and the direction on the words only, so the
+    // row keeps the code block's direction and the button stays at its edge.
+    <div lang={language?.lang} className="flex items-center gap-3">
+      <span role="status" dir={language?.dir} className="text-sm text-text-muted">
         {state === "failed" ? t("copyFailed") : ""}
       </span>
       <Button
@@ -51,7 +56,9 @@ export function CopyCodeButton({
             );
         }}
       >
-        <span aria-live="polite">{state === "copied" ? t("copied") : t("copyCode")}</span>
+        <span aria-live="polite" dir={language?.dir}>
+          {state === "copied" ? t("copied") : t("copyCode")}
+        </span>
       </Button>
     </div>
   );

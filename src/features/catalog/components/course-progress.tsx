@@ -6,7 +6,7 @@ import { type CourseStanding, courseStanding, type LessonState } from "@/domain/
 import { totalXp } from "@/domain/streak";
 import { useDeviceCompletions } from "@/features/progress";
 import { localizedPath } from "@/messages/routing";
-import { Link, type LinkVariant, Status, type StatusState } from "@/ui";
+import { Link, type LinkVariant, ProgressBar, Status, type StatusState } from "@/ui";
 import { lessonPath } from "../paths";
 
 // The learner's progress on the course list and the course page (FR-CAT-02,
@@ -134,26 +134,31 @@ export function LessonRow({ index, children }: { index: number; children: ReactN
   );
 }
 
-/** A course row's count and its one action, for the course list and the home page. */
-export function CourseRowProgress({
-  course,
-  title,
-  lessons,
-}: {
-  course: string;
-  title: string;
-  lessons: readonly Lesson[];
-}) {
+/**
+ * The learner's progress in the course, in the lesson bar (docs/spec/10-redesign-plan.md
+ * section 3): lessons completed of the course's lessons, as a fraction and a
+ * 120 px bar. Nothing until the device has answered, in a box that keeps its
+ * width, so the bar does not move the header when it arrives.
+ */
+export function LessonBarProgress({ lessons }: { lessons: readonly Lesson[] }) {
   const t = useTranslations("catalog.common");
   const { standing, known } = useStanding(lessons);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-      <p className="text-xs text-text-muted tabular-nums">
-        {known
-          ? t("progress", { completed: standing.completed, total: standing.total })
-          : t("lessonCount", { count: standing.total })}
-      </p>
-      <ActionLink course={course} standing={standing} variant="standalone" title={title} />
+    <div className="flex w-lesson-progress items-center gap-3">
+      {known && (
+        <>
+          <span dir="ltr" className="shrink-0 text-xs text-text-dim tabular-nums">
+            {t("fraction", { completed: standing.completed, total: standing.total })}
+          </span>
+          <ProgressBar
+            label={t("courseProgressLabel")}
+            labelVisibility="hidden"
+            value={standing.completed}
+            maxValue={standing.total}
+            valueLabel={t("progress", { completed: standing.completed, total: standing.total })}
+          />
+        </>
+      )}
     </div>
   );
 }

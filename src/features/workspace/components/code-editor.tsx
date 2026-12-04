@@ -116,9 +116,14 @@ export function CodeEditor({
     const editor = view.current;
     if (editor === null) return;
     const current = editor.state.doc.toString();
-    if (current !== value) {
-      editor.dispatch({ changes: { from: 0, to: current.length, insert: value } });
-    }
+    if (current === value) return;
+    // Text added at the end, as the home hero types its program, goes in as
+    // an insertion, so the editor keeps its place instead of redrawing all.
+    editor.dispatch({
+      changes: value.startsWith(current)
+        ? { from: current.length, insert: value.slice(current.length) }
+        : { from: 0, to: current.length, insert: value },
+    });
   }, [value]);
 
   useEffect(() => {

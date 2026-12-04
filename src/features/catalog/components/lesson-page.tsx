@@ -6,17 +6,30 @@ import { cache } from "react";
 import { publishedCourse, publishedLesson } from "@/content";
 import { renderMarkdown } from "@/content/markdown";
 import { parseLessonId } from "@/domain/ids";
-import { lessonNeighbours } from "@/domain/workspace/neighbours";
+import { lessonNeighbours, type LessonPlace, lessonPlace } from "@/domain/workspace/neighbours";
 import { parseTestCases } from "@/grader/test-case";
 import { learnPath, LessonContent, Workspace, type WorkspaceLesson } from "@/features/workspace";
 import { requestNonce } from "@/infrastructure/http/nonce";
 import { localizedPath } from "@/messages/routing";
+import { Notice, textLanguage } from "@/ui";
 import { coursePath } from "../paths";
 import { alternates } from "../server/metadata";
 
 type Params = Promise<{ course: string; lesson: string }>;
 
-type Loaded = { lesson: WorkspaceLesson; instructionsMarkdown: string } | null;
+type Loaded = {
+  lesson: WorkspaceLesson;
+  instructionsMarkdown: string;
+  /** The language the lesson's texts are in, and whether the page's language has them. */
+  lang: "en" | "ar";
+  hasTranslation: boolean;
+  courseLang: "en" | "ar";
+  /** The lesson's chapter and its place there, for the lesson bar. */
+  chapter: { title: string; lang: "en" | "ar" };
+  place: LessonPlace;
+  /** Every lesson of the course, in order, for the learner's progress. */
+  courseLessons: { id: string; slug: string }[];
+} | null;
 
 type Read = { ok: true; value: Loaded } | { ok: false; error: string };
 
@@ -35,20 +48,23 @@ type Read = { ok: true; value: Loaded } | { ok: false; error: string };
  */
 const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise<Read> => {
   await connection();
+  const locale = await getLocale();
   // The course is read only once the lesson is known to be published, so an
   // address no lesson can have makes no query at all (T-25).
-  const lessonRead = await publishedLesson(courseSlug, lessonSlug);
+  const lessonRead = await publishedLesson(courseSlug, lessonSlug, locale);
   if (!lessonRead.ok)
     return { ok: false, error: "workspace: a published lesson could not be read" };
   const lesson = lessonRead.value;
   if (lesson === null) return { ok: true, value: null };
-  const courseRead = await publishedCourse(courseSlug);
+  const courseRead = await publishedCourse(courseSlug, locale);
   if (!courseRead.ok)
     return { ok: false, error: "workspace: a published course could not be read" };
   const course = courseRead.value;
   if (course === null) return { ok: true, value: null };
   const neighbours = lessonNeighbours(course.chapters, lesson.slug);
-  if (neighbours === undefined) {
+  const place = lessonPlace(course.chapters, lesson.slug);
+  const chapter = place === undefined ? undefined : course.chapters[place.chapterIndex];
+  if (neighbours === undefined || place === undefined || chapter === undefined) {
     return { ok: false, error: "workspace: the course's order does not hold the lesson" };
   }
   const id = parseLessonId(lesson.id);
@@ -62,6 +78,14 @@ const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise
     ok: true,
     value: {
       instructionsMarkdown: lesson.instructionsMarkdown,
+      lang: lesson.lang,
+      hasTranslation: lesson.hasTranslation,
+      courseLang: lesson.course.lang,
+      chapter: { title: chapter.title, lang: chapter.lang },
+      place,
+      courseLessons: course.chapters.flatMap((each) =>
+        each.lessons.map(({ id: lessonId, slug }) => ({ id: lessonId, slug })),
+      ),
       lesson: {
         id,
         xp: lesson.xp,
@@ -69,8 +93,12 @@ const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise
         slug: lesson.slug,
         title: lesson.title,
         starterCode: lesson.starterCode,
-        hints: lesson.hints,
+        hints: lesson.hints.map(({ text }) => text),
         tests: tests.value,
+        languages: {
+          hints: lesson.hints.map(({ lang }) => lang),
+          tests: lesson.testLanguages,
+        },
         neighbours,
       },
     },
@@ -84,29 +112,46 @@ export async function loadLesson(courseSlug: string, lessonSlug: string): Promis
 }
 
 /**
- * The workspace's compact bar (docs/spec/03-experience.md section 4): the way
- * back to the course and the lesson's title, from the same read as the page,
- * or null where the page shows something else. A failed read is the page's
- * to report: it throws there and ends on the error page, and the header shows
- * the site's bar. The bar never throws: its slot has no error boundary, so a
- * throw here would replace the whole document with the global error page.
+ * The workspace's compact bar (docs/spec/10-redesign-plan.md section 3): the
+ * breadcrumb to the course and the lesson's chapter and place, the lesson's
+ * title, and the course's lessons for the learner's progress, from the same
+ * read as the page, or null where the page shows something else. A failed
+ * read is the page's to report: it throws there and ends on the error page,
+ * and the header shows the site's bar. The bar never throws: its slot has no
+ * error boundary, so a throw here would replace the whole document with the
+ * global error page.
  */
-export async function lessonBar(
-  params: Params,
-): Promise<{ back: { href: string; label: string }; title: string } | null> {
+export async function lessonBar(params: Params): Promise<LessonBarData | null> {
   const { course, lesson } = await params;
   const read = await readLesson(course, lesson);
   if (!read.ok || read.value === null) return null;
-  const { lesson: loaded } = read.value;
+  const { lesson: loaded, lang, courseLang, chapter, place, courseLessons } = read.value;
   const [t, locale] = await Promise.all([getTranslations("workspace"), getLocale()]);
   return {
-    back: {
+    breadcrumbLabel: t("breadcrumbLabel"),
+    course: {
       href: localizedPath(locale, coursePath(loaded.course.slug)),
-      label: t("backToCourse", { course: loaded.course.title }),
+      title: loaded.course.title,
+      language: textLanguage(courseLang, locale),
     },
+    chapter: { title: chapter.title, language: textLanguage(chapter.lang, locale) },
+    place: t("lessonPlace", { lesson: place.lessonIndex + 1, total: place.lessonCount }),
     title: loaded.title,
+    titleLanguage: textLanguage(lang, locale),
+    lessons: courseLessons,
   };
 }
+
+/** What the lesson bar shows (`LessonBar` in the shell, with `LessonBarProgress`). */
+export type LessonBarData = {
+  breadcrumbLabel: string;
+  course: { href: string; title: string; language: ReturnType<typeof textLanguage> };
+  chapter: { title: string; language: ReturnType<typeof textLanguage> };
+  place: string;
+  title: string;
+  titleLanguage: ReturnType<typeof textLanguage>;
+  lessons: { id: string; slug: string }[];
+};
 
 export async function lessonMetadata(params: Params): Promise<Metadata> {
   const { course, lesson } = await params;
@@ -134,11 +179,26 @@ export async function LessonPage({ params }: { params: Params }) {
   const { course, lesson } = await params;
   const loaded = await loadLesson(course, lesson);
   if (loaded === null) notFound();
+  const [t, locale] = await Promise.all([getTranslations("workspace"), getLocale()]);
+  // A lesson with no Arabic is shown in English on an Arabic page, with one
+  // line that says so, and its English runs left to right in its own block
+  // (docs/spec/10-redesign-plan.md section 4.2).
   return (
     <Workspace
       lesson={loaded.lesson}
       nonce={await requestNonce()}
-      instructions={<LessonContent document={renderMarkdown(loaded.instructionsMarkdown)} />}
+      instructions={
+        <>
+          {!loaded.hasTranslation && (
+            <Notice kind="information" kindLabel={t("information")}>
+              {t("untranslated")}
+            </Notice>
+          )}
+          <div {...textLanguage(loaded.lang, locale)}>
+            <LessonContent document={renderMarkdown(loaded.instructionsMarkdown)} />
+          </div>
+        </>
+      }
     />
   );
 }

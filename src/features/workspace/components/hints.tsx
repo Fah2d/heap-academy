@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useTranslations } from "next-intl";
-import { Button } from "@/ui";
+import { useLocale, useTranslations } from "next-intl";
+import { Button, type Locale, textLanguage } from "@/ui";
+import { TextWithCode } from "./text-with-code";
 
 /**
  * The lesson's hints, one at a time and only on request (FR-WSP-22). A
@@ -15,14 +16,18 @@ import { Button } from "@/ui";
  */
 export function Hints({
   hints,
+  languages,
   shown,
   onShow,
 }: {
   hints: readonly string[];
+  /** Each hint's language by place; absent, the page's. */
+  languages?: readonly Locale[] | undefined;
   shown: number;
   onShow: () => void;
 }) {
   const t = useTranslations("workspace");
+  const locale = useLocale();
   const latest = useRef<HTMLHeadingElement>(null);
   const asked = useRef(false);
 
@@ -47,7 +52,14 @@ export function Hints({
           >
             {t("hintHeading", { index: index + 1, total: hints.length })}
           </h3>
-          <p className="max-w-prose text-prose text-text">{hint}</p>
+          {/* A hint in an Arabic lesson may be the English one where no Arabic
+              was written; it is then marked English and runs left to right. */}
+          <p
+            {...textLanguage(languages?.[index] ?? locale, locale)}
+            className="max-w-prose text-prose text-text"
+          >
+            <TextWithCode text={hint} />
+          </p>
         </div>
       ))}
       {shown < hints.length && (

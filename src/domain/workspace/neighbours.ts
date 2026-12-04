@@ -2,7 +2,12 @@
 // chapters (FR-WSP-11). The workspace disables previous and next at the ends
 // of a course rather than hiding them.
 
-export type LessonLink = { slug: string; title: string };
+export type LessonLink = {
+  slug: string;
+  title: string;
+  /** The language the title is in, where the course may mix languages (NFR-I18N-04). */
+  lang?: "en" | "ar";
+};
 
 export type Neighbours = { previous: LessonLink | null; next: LessonLink | null };
 
@@ -16,7 +21,27 @@ export function lessonNeighbours(
   if (index === -1) return undefined;
   const link = (at: number): LessonLink | null => {
     const lesson = lessons[at];
-    return lesson === undefined ? null : { slug: lesson.slug, title: lesson.title };
+    if (lesson === undefined) return null;
+    return lesson.lang === undefined
+      ? { slug: lesson.slug, title: lesson.title }
+      : { slug: lesson.slug, title: lesson.title, lang: lesson.lang };
   };
   return { previous: link(index - 1), next: link(index + 1) };
+}
+
+/** Where a lesson sits: its chapter, and its place among that chapter's lessons, from 0. */
+export type LessonPlace = { chapterIndex: number; lessonIndex: number; lessonCount: number };
+
+/** The place of `slug` in its course, or undefined when the course has no such lesson. */
+export function lessonPlace(
+  chapters: readonly { lessons: readonly { slug: string }[] }[],
+  slug: string,
+): LessonPlace | undefined {
+  for (const [chapterIndex, chapter] of chapters.entries()) {
+    const lessonIndex = chapter.lessons.findIndex((lesson) => lesson.slug === slug);
+    if (lessonIndex !== -1) {
+      return { chapterIndex, lessonIndex, lessonCount: chapter.lessons.length };
+    }
+  }
+  return undefined;
 }

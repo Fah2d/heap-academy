@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { localizedPath } from "@/messages/routing";
-import { Link } from "@/ui";
+import { EmptyState, Link, ProgressBar, textLanguage } from "@/ui";
 import type { CourseProgressRow, ProfileSummary } from "../server/profile";
 import { DisplayName } from "./display-name";
 
@@ -36,39 +36,63 @@ export function ProfileView({
     <div className="mx-auto flex max-inline-page flex-col gap-7 px-gutter py-7">
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold text-text">{t("heading")}</h1>
+          <h1 className="text-2xl font-semibold text-text">{t("heading")}</h1>
           <DisplayName name={summary.displayName} updateProfile={updateProfile} />
         </div>
-        {/* DESIGN.md: XP and streak numerals at --text-2xl, tabular. Below
-            768 px two to a row whatever the numbers, so every state has one
-            layout (WP-9.1 design review, m8). */}
-        <dl className="grid grid-cols-2 gap-x-7 gap-y-4 md:flex md:flex-wrap">
-          {numbers.map(([label, value]) => (
-            <div key={label} className="flex flex-col gap-1">
-              <dt className="text-sm text-text-muted">{label}</dt>
-              <dd className="text-2xl font-semibold text-text tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        {/* DESIGN.md: XP and streak numerals at --text-2xl, tabular, in one
+            panel. Below 768 px two to a row whatever the numbers, so every
+            state has one layout (WP-9.1 design review, m8). */}
+        <div className="flex flex-col gap-4 rounded-panel border border-border-strong bg-surface p-5">
+          <dl className="grid grid-cols-2 gap-x-7 gap-y-4 md:flex md:flex-wrap">
+            {numbers.map(([label, value]) => (
+              <div key={label} className="flex flex-col gap-1">
+                <dt className="text-sm text-text-dim">{label}</dt>
+                <dd className="text-2xl font-semibold text-text tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {/* The zone the streak's days are counted in (FR-PRG-05). An IANA
+              name, which reads left to right on an Arabic page too. */}
+          <p className="text-xs text-text-faint">
+            {t.rich("timeZone", {
+              zone: summary.timeZone,
+              name: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+            })}
+          </p>
+        </div>
       </div>
       {summary.lessons === 0 && (
-        <div className="flex flex-col items-start gap-2">
-          <p className="max-inline-prose text-base text-text">{t("empty")}</p>
-          <Link href={localizedPath(locale, "/courses")} variant="standalone">
-            {t("coursesLink")}
-          </Link>
-        </div>
+        <EmptyState
+          title={t("emptyTitle")}
+          body={t("empty")}
+          action={
+            <Link href={localizedPath(locale, "/courses")} variant="standalone">
+              {t("coursesLink")}
+            </Link>
+          }
+        />
       )}
       {courses.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold text-text">{t("coursesHeading")}</h2>
-          <ul className="flex flex-col gap-3">
+        <section aria-labelledby="profile-courses" className="flex flex-col gap-4">
+          <h2 id="profile-courses" className="text-xl font-semibold text-text">
+            {t("coursesHeading")}
+          </h2>
+          <ul aria-labelledby="profile-courses" className="grid gap-4 md:grid-cols-2">
             {courses.map((course) => (
-              <li key={course.slug} className="flex flex-col items-start gap-1">
+              <li
+                key={course.slug}
+                className="flex flex-col items-start gap-3 rounded-panel border border-border-strong bg-surface p-5"
+              >
                 <Link href={localizedPath(locale, coursePath(course.slug))} variant="standalone">
-                  {course.title}
+                  <span {...textLanguage(course.lang, locale)}>{course.title}</span>
                 </Link>
-                <p className="text-xs text-text-muted tabular-nums">
+                <ProgressBar
+                  label={tc("progressLabel", { title: course.title })}
+                  labelVisibility="hidden"
+                  value={course.completed}
+                  maxValue={Math.max(course.total, 1)}
+                />
+                <p className="text-xs text-text-faint tabular-nums">
                   {tc("progress", { completed: course.completed, total: course.total })}
                 </p>
               </li>
@@ -76,8 +100,13 @@ export function ProfileView({
           </ul>
         </section>
       )}
-      <section className="flex flex-col items-start gap-4">
-        <h2 className="text-lg font-semibold text-text">{t("accountHeading")}</h2>
+      <section
+        aria-labelledby="profile-account"
+        className="flex flex-col items-start gap-4 border-bs border-border pbs-6"
+      >
+        <h2 id="profile-account" className="text-xl font-semibold text-text">
+          {t("accountHeading")}
+        </h2>
         {signOut}
         {deleteAccount}
       </section>

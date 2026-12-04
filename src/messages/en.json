@@ -22,14 +22,45 @@
         "continue": "Go to your next lesson",
         "review": "Open the first lesson"
       },
-      "actionCourse": ": {title}"
+      "actionCourse": ": {title}",
+      "progressLabel": "Your progress in {title}",
+      "level": {
+        "beginner": "Beginner",
+        "intermediate": "Intermediate",
+        "advanced": "Advanced"
+      },
+      "track": {
+        "python": "Python"
+      },
+      "fraction": "{completed, number}/{total, number}",
+      "courseProgressLabel": "Lessons completed in this course"
     },
     "home": {
       "title": "Heap Academy: Python lessons in your browser",
-      "heading": "Heap Academy has short Python lessons that you read, write, and run in your browser.",
+      "heading": "Learn Python by writing it.",
       "coursesHeading": "Courses",
       "howHeading": "How a lesson works",
-      "how": "Each lesson starts with a short explanation. Then you write a small Python program in the editor and press Run to see what it prints. When it looks right, press Check. Every test case shows what goes in, what should come out, and what your program printed. You do not need to install anything: your code runs in your browser."
+      "eyebrow": "Python lessons for beginners",
+      "lede": "Short lessons that you read, write, and run in your browser.",
+      "allCourses": "See all courses",
+      "free": "Free. No account needed to start.",
+      "steps": {
+        "read": {
+          "number": "01",
+          "title": "Read",
+          "body": "Each lesson starts with a short explanation and one task."
+        },
+        "write": {
+          "number": "02",
+          "title": "Write and run",
+          "body": "Write a small Python program in the editor and press Run to see what it prints. There is nothing to install."
+        },
+        "check": {
+          "number": "03",
+          "title": "Check",
+          "body": "Press Check. Every test case shows what goes in, what should come out, and what your program printed."
+        }
+      }
     },
     "homeEditor": {
       "heading": "A Python program you can change",
@@ -43,7 +74,12 @@
       "title": "Courses",
       "description": "Every Python course on Heap Academy, with the number of lessons in each.",
       "heading": "Courses",
-      "empty": "There are no courses yet. The first course appears here as soon as it is published."
+      "empty": "There are no courses yet. The first course appears here as soon as it is published.",
+      "lede": "Each course is a series of short lessons. You can start any of them without an account.",
+      "filterLabel": "Show courses by track",
+      "filterAll": "All",
+      "continueHeading": "Continue where you left off",
+      "continuePlace": "Lesson {lesson, number} of {total, number}"
     },
     "coursePage": {
       "fallbackDescription": "{title}, a Python course on Heap Academy.",
@@ -53,8 +89,8 @@
       "chapterNumber": "Chapter {chapter}",
       "lessonNumber": "{chapter}.{lesson}",
       "chapterLessonsLabel": "Lessons in {title}",
-      "lessonXp": "{xp, number} XP",
-      "xpEarned": "{earned, number} of {total, number} XP earned",
+      "lessonXp": "{xp, number} XP",
+      "xpEarned": "{earned, number} of {total, number} XP earned",
       "lessonState": {
         "completed": "Completed",
         "next": "Next up",
@@ -80,11 +116,11 @@
     "title": "Profile",
     "heading": "Profile",
     "xp": "XP earned",
-    "xpValue": "{xp, number} XP",
+    "xpValue": "{xp, number} XP",
     "currentStreak": "Current streak",
     "longestStreak": "Longest streak",
     "days": "{count, plural, one {# day} other {# days}}",
-    "empty": "You have not completed a lesson yet. Pass a lesson's tests to earn XP.",
+    "empty": "Pass a lesson's tests to complete it and earn XP.",
     "coursesLink": "See the courses",
     "coursesHeading": "Your courses",
     "accountHeading": "Account",
@@ -112,7 +148,9 @@
     "deletedHome": "Go to the home page",
     "deleteSignInAgain": "To delete your account, sign out, sign in again, and delete it within 5 minutes.",
     "deleteFailed": "We could not delete your account. Try again.",
-    "deleteSignedOut": "Your sign-in has ended. Sign in again to delete your account."
+    "deleteSignedOut": "Your sign-in has ended. Sign in again to delete your account.",
+    "timeZone": "Days in your streak are counted in the <name>{zone}</name> time zone.",
+    "emptyTitle": "No lessons completed yet"
   },
   "signIn": {
     "title": "Sign in",
@@ -186,7 +224,6 @@
   },
   "workspace": {
     "metaTitle": "{lesson} · {course}",
-    "backToCourse": "Back to {course}",
     "instructions": "Instructions",
     "work": "Your code",
     "output": "Output",
@@ -198,7 +235,7 @@
     "lessons": "Lessons",
     "previous": "Previous lesson",
     "next": "Next lesson",
-    "neighbour": "{direction}: {title}",
+    "neighbour": "{direction}: <title>{name}</title>",
     "noPrevious": "This is the first lesson",
     "noNext": "This is the last lesson",
     "run": "Run",
@@ -248,7 +285,7 @@
     "noTests": "This lesson has no test case yet, so Check has nothing to run.",
     "checking": "Checking your code",
     "summary": "{passed, number} of {total, number} tests passed",
-    "completeFirst": "Lesson complete. You earned {xp, number} XP.",
+    "completeFirst": "Lesson complete. You earned {xp, number} XP.",
     "completeAgain": "Lesson complete. Its XP counted the first time you passed it.",
     "previewKind": "Preview",
     "previewBody": "This is the lesson's last saved version in the learners' workspace. Nothing here is recorded: not your code, and not a pass.",
@@ -288,6 +325,7 @@
     "unsupportedTitle": "This browser cannot run Python.",
     "unsupportedBody": "The lessons run Python inside the browser, and this one is missing what that needs. Open this page in a recent version of Chrome, Edge, Firefox or Safari.",
     "information": "Information",
+    "untranslated": "This lesson is not in Arabic yet, so it is shown in English.",
     "goToLine": "Go to line {line}",
     "errorHeading": {
       "syntax": "Python could not read the program",
@@ -341,6 +379,9 @@
         "hash": "Hash",
         "underscore": "Underscore"
       }
-    }
+    },
+    "breadcrumbLabel": "Breadcrumb",
+    "lessonPlace": "Lesson {lesson, number} of {total, number} in this chapter",
+    "passedLabel": "Test cases passed"
   }
 }

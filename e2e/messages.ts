@@ -15,3 +15,6 @@ export const workspaceT = createTranslator({ locale: "en", messages: en, namespa
 
 /** The Arabic catalog's plain strings, for the pages under /ar. */
 export const arWords = ar;
+
+/** The Arabic catalog's ICU messages, as the pages under /ar format them. */
+export const arT = createTranslator({ locale: "ar", messages: ar });

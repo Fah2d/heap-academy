@@ -22,6 +22,13 @@ export type TestCase = {
   match: MatchMode;
   /** Shown when this test case fails. Empty when there is none. */
   hint: string;
+  /**
+   * The name and hint in Arabic (docs/spec/10-redesign-plan.md section 4.2),
+   * present only when written. Not graded: the gradable text leaves them out,
+   * and an Arabic page shows the English text where one is absent.
+   */
+  name_ar?: string;
+  hint_ar?: string;
 };
 
 /** Limits in characters, as a reader counts them (section 2.1). */
@@ -42,7 +49,16 @@ export const TEST_CASE_TIME_LIMIT_MS = 5_000;
 export const TEST_CASE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
 export type TestCaseField =
-  "testCase" | "id" | "name" | "stdin" | "afterCode" | "expected" | "match" | "hint";
+  | "testCase"
+  | "id"
+  | "name"
+  | "stdin"
+  | "afterCode"
+  | "expected"
+  | "match"
+  | "hint"
+  | "name_ar"
+  | "hint_ar";
 
 export type TestCaseError = {
   code: "not_an_object" | "unknown_field" | "missing_field" | "invalid_field" | "too_long";
@@ -51,7 +67,17 @@ export type TestCaseError = {
 
 export type TestCaseResult = { ok: true; value: TestCase } | { ok: false; error: TestCaseError };
 
-const FIELDS: readonly string[] = ["id", "name", "stdin", "afterCode", "expected", "match", "hint"];
+const FIELDS: readonly string[] = [
+  "id",
+  "name",
+  "stdin",
+  "afterCode",
+  "expected",
+  "match",
+  "hint",
+  "name_ar",
+  "hint_ar",
+];
 
 /** Characters as a reader counts them: a character outside the basic plane is one. */
 export function characterCount(text: string): number {
@@ -66,7 +92,10 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 
-/** Parses one test case. `stdin`, `afterCode` and `hint` may be absent (empty); `match` defaults to `normalized`. */
+/**
+ * Parses one test case. `stdin`, `afterCode` and `hint` may be absent (empty);
+ * `match` defaults to `normalized`; `name_ar` and `hint_ar` may be absent (left out).
+ */
 export function parseTestCase(value: unknown): TestCaseResult {
   if (!isPlainObject(value))
     return { ok: false, error: { code: "not_an_object", field: "testCase" } };
@@ -107,6 +136,12 @@ export function parseTestCase(value: unknown): TestCaseResult {
   if (!expected.ok) return expected;
   const hint = read("hint", false, TEST_CASE_LIMITS.hint);
   if (!hint.ok) return hint;
+  // The Arabic texts have the English limits. An absent one stays absent, so
+  // a stored test case reads back as it was written.
+  const nameAr = read("name_ar", false, TEST_CASE_LIMITS.name);
+  if (!nameAr.ok) return nameAr;
+  const hintAr = read("hint_ar", false, TEST_CASE_LIMITS.hint);
+  if (!hintAr.ok) return hintAr;
 
   const rawMatch = Object.hasOwn(value, "match") ? value["match"] : undefined;
   const match =
@@ -123,6 +158,8 @@ export function parseTestCase(value: unknown): TestCaseResult {
       expected: expected.text,
       match,
       hint: hint.text,
+      ...(Object.hasOwn(value, "name_ar") ? { name_ar: nameAr.text } : {}),
+      ...(Object.hasOwn(value, "hint_ar") ? { hint_ar: hintAr.text } : {}),
     },
   };
 }

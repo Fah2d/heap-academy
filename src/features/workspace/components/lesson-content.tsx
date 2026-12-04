@@ -1,7 +1,10 @@
-import { useTranslations } from "next-intl";
+import { useId } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import type { CellAlign, DocumentBlock, Inline, LessonDocument, Run } from "@/content/markdown";
+import { DEFAULT_LOCALE, documentAttributes, isLocale } from "@/messages/locale";
 import { ExternalLink } from "@/ui";
 import { CopyCodeButton } from "./copy-code-button";
+import { INLINE_CODE_CLASS } from "./inline-code";
 
 // A lesson's instructions as elements (docs/spec/04-content-system.md section
 // 5, NFR-SEC-07). The one component for the workspace and for the dashboard's
@@ -27,15 +30,37 @@ const ALIGN_CLASS: Record<CellAlign, string> = {
 const cellClass = (base: string, align: CellAlign | undefined) =>
   `${base} ${ALIGN_CLASS[align ?? "start"]}`;
 
+/**
+ * The language of the interface's own words inside a lesson: the page's.
+ * A lesson shown in English on an Arabic page sits in an English block
+ * (WP-10.3), and the copy control and the names of code blocks and tables
+ * inside it are still Arabic, so each carries the page's language.
+ */
+function useInterfaceLanguage() {
+  const locale = useLocale();
+  return documentAttributes(isLocale(locale) ? locale : DEFAULT_LOCALE);
+}
+
+/** A name for a group or region, in the interface's language, for `aria-labelledby`. */
+function HiddenName({ id, text }: { id: string; text: string }) {
+  const language = useInterfaceLanguage();
+  return (
+    <span id={id} hidden {...language}>
+      {text}
+    </span>
+  );
+}
+
 function Inlines({ nodes }: { nodes: readonly Inline[] }) {
   const t = useTranslations("lesson.content");
+  const language = useInterfaceLanguage();
   return nodes.map((node, index) => {
     switch (node.kind) {
       case "text":
         return node.text;
       case "code":
         return (
-          <code key={index} className="rounded-control bg-surface-2 px-1 font-mono text-text">
+          <code key={index} className={INLINE_CODE_CLASS}>
             {node.text}
           </code>
         );
@@ -53,7 +78,12 @@ function Inlines({ nodes }: { nodes: readonly Inline[] }) {
         );
       case "link":
         return (
-          <ExternalLink key={index} href={node.href} newTabLabel={t("opensInNewTab")}>
+          <ExternalLink
+            key={index}
+            href={node.href}
+            newTabLabel={t("opensInNewTab")}
+            newTabLanguage={language}
+          >
             <Inlines nodes={node.children} />
           </ExternalLink>
         );
@@ -68,12 +98,18 @@ function Inlines({ nodes }: { nodes: readonly Inline[] }) {
 function CodeBlock({ block }: { block: Extract<DocumentBlock, { kind: "code_block" }> }) {
   const t = useTranslations("lesson.content");
   const language = block.python ? "Python" : block.language;
+  const nameId = useId();
+  const interfaceLanguage = useInterfaceLanguage();
   return (
     <div
       role="group"
-      aria-label={language === undefined ? t("codeBlock") : t("codeBlockIn", { language })}
+      aria-labelledby={nameId}
       className="flex flex-col gap-2 rounded-panel border border-border bg-bg-deep p-3"
     >
+      <HiddenName
+        id={nameId}
+        text={language === undefined ? t("codeBlock") : t("codeBlockIn", { language })}
+      />
       <pre className="code-surface scroll-visible overflow-x-auto pbe-1" tabIndex={0}>
         <code>
           {block.runs.map((run, index) =>
@@ -88,8 +124,55 @@ function CodeBlock({ block }: { block: Extract<DocumentBlock, { kind: "code_bloc
         </code>
       </pre>
       <div className="flex justify-end">
-        <CopyCodeButton code={block.text} />
+        <CopyCodeButton code={block.text} language={interfaceLanguage} />
       </div>
+    </div>
+  );
+}
+
+function TableBlock({ block }: { block: Extract<DocumentBlock, { kind: "table" }> }) {
+  const t = useTranslations("lesson.content");
+  const nameId = useId();
+  return (
+    <div
+      role="region"
+      aria-labelledby={nameId}
+      className="scroll-visible overflow-x-auto"
+      tabIndex={0}
+    >
+      <HiddenName id={nameId} text={t("table")} />
+      <table className="border-collapse text-base">
+        <thead>
+          <tr>
+            {block.head.map((cell, cellIndex) => (
+              <th
+                key={cellIndex}
+                scope="col"
+                className={cellClass(
+                  "border-b border-border-control px-3 py-2 font-semibold",
+                  block.align[cellIndex],
+                )}
+              >
+                <Inlines nodes={cell} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {block.rows.map((row, rowIndex) => (
+            <tr key={rowIndex}>
+              {row.map((cell, cellIndex) => (
+                <td
+                  key={cellIndex}
+                  className={cellClass("border-b border-border px-3 py-2", block.align[cellIndex])}
+                >
+                  <Inlines nodes={cell} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -97,7 +180,6 @@ function CodeBlock({ block }: { block: Extract<DocumentBlock, { kind: "code_bloc
 type HeadingLevel = 2 | 3 | 4 | 5 | 6;
 
 function Blocks({ blocks, top }: { blocks: readonly DocumentBlock[]; top: 2 | 3 | 4 }) {
-  const t = useTranslations("lesson.content");
   return blocks.map((block, index) => {
     switch (block.kind) {
       case "paragraph":
@@ -152,51 +234,7 @@ function Blocks({ blocks, top }: { blocks: readonly DocumentBlock[]; top: 2 | 3 
           </blockquote>
         );
       case "table":
-        return (
-          <div
-            key={index}
-            role="region"
-            aria-label={t("table")}
-            className="scroll-visible overflow-x-auto"
-            tabIndex={0}
-          >
-            <table className="border-collapse text-base">
-              <thead>
-                <tr>
-                  {block.head.map((cell, cellIndex) => (
-                    <th
-                      key={cellIndex}
-                      scope="col"
-                      className={cellClass(
-                        "border-b border-border-control px-3 py-2 font-semibold",
-                        block.align[cellIndex],
-                      )}
-                    >
-                      <Inlines nodes={cell} />
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {block.rows.map((row, rowIndex) => (
-                  <tr key={rowIndex}>
-                    {row.map((cell, cellIndex) => (
-                      <td
-                        key={cellIndex}
-                        className={cellClass(
-                          "border-b border-border px-3 py-2",
-                          block.align[cellIndex],
-                        )}
-                      >
-                        <Inlines nodes={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        );
+        return <TableBlock key={index} block={block} />;
       default: {
         const unreachable: never = block;
         return unreachable;
@@ -219,7 +257,7 @@ export function LessonContent({
   topHeadingLevel?: 2 | 3 | 4;
 }) {
   return (
-    <div className="flex max-w-prose flex-col gap-4 text-prose text-text">
+    <div className="flex max-w-instructions flex-col gap-4 text-prose text-text-2">
       <Blocks blocks={document.blocks} top={topHeadingLevel} />
     </div>
   );

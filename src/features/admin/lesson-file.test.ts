@@ -17,7 +17,13 @@ import {
 // that is wrong is refused with the field that is wrong named.
 
 const tests = parseTestCases([
-  { id: "greets", name: "Greets Sara by name", stdin: "Sara\n", expected: "Hello, Sara!" },
+  {
+    id: "greets",
+    name: "Greets Sara by name",
+    stdin: "Sara\n",
+    expected: "Hello, Sara!",
+    name_ar: "يحيّي سارة باسمها",
+  },
   {
     id: "asks",
     name: "Asks first",
@@ -33,7 +39,10 @@ const sampleLesson: ExportedLesson = {
   slug: "say-hello-by-name",
   xp: 10,
   instructionsMd: "## Ask, then answer\n\nUse `input()`.",
-  hints: ["Store the answer first."],
+  hints: ["Store the answer first.", "Join the parts with +."],
+  titleAr: "حيِّ شخصًا باسمه",
+  instructionsMdAr: "## اسأل ثم أجب\n\nاستخدم `input()`.",
+  hintsAr: ["احفظ الإجابة أولًا.", ""],
   starterCode: "# Ask for a name\n",
   solutionCode: 'name = input("What is your name? ")\nprint("Hello, " + name + "!")\n',
   wrongAnswers: [{ label: "prints a fixed name", code: 'print("Hello, Sara!")' }],
@@ -60,17 +69,20 @@ describe("lesson files [FR-ADM-12]", () => {
       "format",
       "version",
       "title",
+      "title_ar",
       "slug",
       "xp",
       "instructions_md",
+      "instructions_md_ar",
       "hints",
+      "hints_ar",
       "starter_code",
       "solution_code",
       "wrong_answers",
       "tests",
     ]);
     expect(file.format).toBe(LESSON_FILE_FORMAT);
-    expect(file.version).toBe(1);
+    expect(file.version).toBe(2);
     expect(file.tests[0]).toEqual({
       id: "greets",
       name: "Greets Sara by name",
@@ -79,7 +91,43 @@ describe("lesson files [FR-ADM-12]", () => {
       expected: "Hello, Sara!",
       match: "normalized",
       hint: "",
+      name_ar: "يحيّي سارة باسمها",
     });
+  });
+
+  it("[NFR-I18N-04] writes every Arabic field, and null for Arabic that was not written", () => {
+    expect([file.title_ar, file.instructions_md_ar, file.hints_ar]).toEqual([
+      "حيِّ شخصًا باسمه",
+      "## اسأل ثم أجب\n\nاستخدم `input()`.",
+      ["احفظ الإجابة أولًا.", ""],
+    ]);
+    const english = lessonFile({
+      ...sampleLesson,
+      titleAr: null,
+      instructionsMdAr: null,
+      hintsAr: null,
+    });
+    expect([english.title_ar, english.instructions_md_ar, english.hints_ar]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(parseLessonFileText(fileText(english))).toEqual({ ok: true, lesson: english });
+  });
+
+  it("reads a version 1 file as a lesson with no Arabic", () => {
+    const v1: Record<string, unknown> = { ...JSON.parse(fileText(file)), version: 1 };
+    delete v1["title_ar"];
+    delete v1["instructions_md_ar"];
+    delete v1["hints_ar"];
+    expect(parseLessonFile(v1)).toEqual({
+      ok: true,
+      lesson: { ...file, title_ar: null, instructions_md_ar: null, hints_ar: null },
+    });
+  });
+
+  it("refuses a version 1 file that carries a version 2 field", () => {
+    expect(field({ ...(changed({ version: 1 }) as object) })).toBe("title_ar");
   });
 
   it("reads an exported lesson back as the same lesson", () => {
@@ -108,7 +156,24 @@ describe("lesson files [FR-ADM-12]", () => {
     ["a string", "lesson", "format"],
     ["null", null, "format"],
     ["a course file", changed({ format: COURSE_FILE_FORMAT }), "format"],
-    ["a later version", changed({ version: 2 }), "version"],
+    ["a later version", changed({ version: 3 }), "version"],
+    ["no Arabic title field", changed({}, "title_ar"), "title_ar"],
+    ["an empty Arabic title", changed({ title_ar: "" }), "title_ar"],
+    ["a long Arabic title", changed({ title_ar: "ع".repeat(61) }), "title_ar"],
+    ["empty Arabic instructions", changed({ instructions_md_ar: "" }), "instructions_md_ar"],
+    [
+      "long Arabic instructions",
+      changed({ instructions_md_ar: "ع".repeat(20_001) }),
+      "instructions_md_ar",
+    ],
+    ["a long Arabic hint", changed({ hints_ar: ["", "ع".repeat(301)] }), "hints_ar[1]"],
+    ["six Arabic hints", changed({ hints_ar: ["", "", "", "", "", ""] }), "hints_ar"],
+    ["Arabic hints that are not a list", changed({ hints_ar: "ت" }), "hints_ar"],
+    [
+      "a long Arabic test case name",
+      changed({ tests: [{ ...file.tests[0], name_ar: "ع".repeat(81) }] }),
+      "tests[0].name_ar",
+    ],
     ["no title", changed({}, "title"), "title"],
     ["a blank title", changed({ title: "   " }), "title"],
     ["an address with spaces", changed({ slug: "say hello" }), "slug"],
@@ -166,26 +231,48 @@ describe("lesson files [FR-ADM-12]", () => {
 describe("course files [FR-ADM-12]", () => {
   const course = courseFile({
     title: "Python basics",
+    titleAr: "أساسيات Python",
     slug: "python-basics",
     summary: "Write your first programs.",
-    outcomes: ["Print text"],
+    summaryAr: null,
+    outcomes: ["Print text", "Read input"],
+    outcomesAr: ["اطبع نصًا", ""],
+    track: "python",
+    level: "beginner",
     chapters: [
-      { title: "First steps", summary: "", lessons: [sampleLesson] },
-      { title: "Empty", summary: "Soon", lessons: [] },
+      {
+        title: "First steps",
+        titleAr: "الخطوات الأولى",
+        summary: "",
+        summaryAr: null,
+        lessons: [sampleLesson],
+      },
+      { title: "Empty", titleAr: null, summary: "Soon", summaryAr: "قريبًا", lessons: [] },
     ],
   });
 
-  it("wraps the course fields and its chapters, each lesson in the lesson shape", () => {
+  it("[NFR-I18N-04] wraps the course fields, Arabic, track and level, and its chapters, each lesson in the lesson shape", () => {
     expect(course).toEqual({
       format: COURSE_FILE_FORMAT,
-      version: 1,
+      version: 2,
       title: "Python basics",
+      title_ar: "أساسيات Python",
       slug: "python-basics",
       summary: "Write your first programs.",
-      outcomes: ["Print text"],
+      summary_ar: null,
+      outcomes: ["Print text", "Read input"],
+      outcomes_ar: ["اطبع نصًا", ""],
+      track: "python",
+      level: "beginner",
       chapters: [
-        { title: "First steps", summary: "", lessons: [file] },
-        { title: "Empty", summary: "Soon", lessons: [] },
+        {
+          title: "First steps",
+          title_ar: "الخطوات الأولى",
+          summary: "",
+          summary_ar: null,
+          lessons: [file],
+        },
+        { title: "Empty", title_ar: null, summary: "Soon", summary_ar: "قريبًا", lessons: [] },
       ],
     });
     expect(courseFileName(course.slug)).toBe("python-basics.json");

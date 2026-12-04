@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render as renderBare, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderBare, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createTranslator } from "next-intl";
 import { type ReactElement, useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NearMiss } from "@/grader/compare";
 import type { TestResult } from "@/grader/grade";
 import type { TestCase, TestCaseId } from "@/grader/test-case";
@@ -15,7 +15,8 @@ import { errorFacts } from "../client/workspace-view";
 import { ConsolePanel } from "./console-panel";
 import { Hints } from "./hints";
 import { LearnerErrorView } from "./learner-error-view";
-import { TestsPanel } from "./tests-panel";
+import { TestsPanel, testNameFont } from "./tests-panel";
+import { codeParts } from "./text-with-code";
 
 // T-07: everything a program, a test case or a hint carries is shown as text.
 // Markup stays characters, and terminal control sequences are removed.
@@ -31,9 +32,15 @@ const t = createTranslator({ locale: "en", messages: catalogs.en, namespace: "wo
 /** Renders under the English catalog, as the app does. */
 const render = (ui: ReactElement) => renderBare(ui, { wrapper: MessagesProvider });
 
+// jsdom draws nothing, so it has no scrollIntoView; the panel calls it to show
+// the completion line.
+const scrolled = vi.fn<(options?: ScrollIntoViewOptions) => void>();
+Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scrolled });
+
 afterEach(() => {
   cleanup();
   document.title = "";
+  scrolled.mockClear();
 });
 
 function expectInert(container: HTMLElement) {
@@ -153,6 +160,129 @@ const failed = (error?: Extract<TestResult, { status: "failed" }>["error"]): Tes
 });
 
 const summary = { total: 1, passed: 0, failed: 1, notRun: 0, allPassed: false, timeLimit: false };
+
+describe("[NFR-I18N-03] [NFR-I18N-04] a test case name's family", () => {
+  it("is Plex Mono for an English name and the page's sans family for an Arabic one", () => {
+    expect(testNameFont("Greets Sara by name")).toBe("font-mono");
+    expect(testNameFont("Prints `3`, `2`, `1`")).toBe("font-mono");
+    expect(testNameFont("يحيّي سارة باسمها")).toBe("font-sans");
+    expect(testNameFont("يطبع `I am learning Python.`")).toBe("font-sans");
+  });
+});
+
+/** Renders under the Arabic catalog, as an `/ar` page does. */
+const renderArabic = (ui: ReactElement) =>
+  renderBare(ui, {
+    wrapper: ({ children }) => <MessagesProvider locale="ar">{children}</MessagesProvider>,
+  });
+
+describe("[NFR-I18N-04] test case texts on an Arabic page", () => {
+  const arabicTest: TestCase = {
+    ...hostileTest,
+    id: "arabic" as TestCaseId,
+    name: "`print` يطبع الرسالة",
+    hint: 'استخدم `print("Hello")`',
+  };
+  const englishTest: TestCase = {
+    ...hostileTest,
+    id: "english" as TestCaseId,
+    name: "Prints the message",
+    hint: "Use `print`",
+  };
+
+  it("draws a name's backticked code as code, so it keeps its order in a right-to-left name", () => {
+    renderArabic(
+      <TestsPanel
+        tests={[arabicTest]}
+        languages={{ arabic: { name: "ar", hint: "ar" } }}
+        results={[]}
+        summary={undefined}
+        checking={false}
+        checkEnded={false}
+        strategy="interactive"
+        onGoToLine={ignore}
+      />,
+    );
+    const code = screen.getByText("print", { selector: "code" });
+    const name = code.parentElement;
+    expect(name?.textContent).toBe("print يطبع الرسالة");
+    expect(name?.hasAttribute("lang")).toBe(false);
+    expect(name?.hasAttribute("dir")).toBe(false);
+    expect(name?.className).toContain("font-sans");
+  });
+
+  it("marks an English name and hint as English, left to right", () => {
+    renderArabic(
+      <TestsPanel
+        tests={[englishTest]}
+        languages={{ english: { name: "en", hint: "en" } }}
+        results={[{ ...failed(), testCaseId: englishTest.id }]}
+        summary={summary}
+        checking={false}
+        checkEnded
+        strategy="interactive"
+        onGoToLine={ignore}
+      />,
+    );
+    const name = screen.getByText("Prints the message");
+    expect(name.getAttribute("lang")).toBe("en");
+    expect(name.getAttribute("dir")).toBe("ltr");
+    const hint = screen.getByText("print", { selector: "code" }).parentElement;
+    expect(hint?.textContent).toBe("Use print");
+    expect(hint?.getAttribute("lang")).toBe("en");
+    expect(hint?.getAttribute("dir")).toBe("ltr");
+  });
+
+  it("marks a name and its hint each by its own language", () => {
+    renderArabic(
+      <TestsPanel
+        tests={[{ ...arabicTest, hint: "Use quotes" }]}
+        languages={{ arabic: { name: "ar", hint: "en" } }}
+        results={[{ ...failed(), testCaseId: arabicTest.id }]}
+        summary={summary}
+        checking={false}
+        checkEnded
+        strategy="interactive"
+        onGoToLine={ignore}
+      />,
+    );
+    const name = screen.getByText("print", { selector: "code" }).parentElement;
+    expect(name?.hasAttribute("lang")).toBe(false);
+    const hint = screen.getByText("Use quotes");
+    expect(hint.getAttribute("lang")).toBe("en");
+    expect(hint.getAttribute("dir")).toBe("ltr");
+  });
+
+  it("marks an English hint as English and leaves an Arabic one to the page", () => {
+    renderArabic(
+      <Hints
+        hints={["تلميح بالعربية", "An English hint"]}
+        languages={["ar", "en"]}
+        shown={2}
+        onShow={ignore}
+      />,
+    );
+    expect(screen.getByText("تلميح بالعربية").hasAttribute("lang")).toBe(false);
+    const english = screen.getByText("An English hint");
+    expect(english.getAttribute("lang")).toBe("en");
+    expect(english.getAttribute("dir")).toBe("ltr");
+  });
+});
+
+describe("[NFR-I18N-04] backticks in a plain text", () => {
+  it("splits each pair into a code part and leaves a lone backtick as typed", () => {
+    expect(codeParts("Use `print` and `input`.")).toEqual([
+      { code: false, text: "Use " },
+      { code: true, text: "print" },
+      { code: false, text: " and " },
+      { code: true, text: "input" },
+      { code: false, text: "." },
+    ]);
+    expect(codeParts("`x`")).toEqual([{ code: true, text: "x" }]);
+    expect(codeParts("a ` b")).toEqual([{ code: false, text: "a ` b" }]);
+    expect(codeParts("empty `` pair")).toEqual([{ code: false, text: "empty `` pair" }]);
+  });
+});
 
 describe("[T-07] the tests panel", () => {
   it("shows a test case's name, input, follow-up code, expected output, actual output and hint as text", () => {
@@ -354,3 +484,257 @@ const nearMissKinds: [NearMiss] extends [NearMissWord]
     : never
   : never = true;
 void nearMissKinds;
+
+describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign-plan.md section 2)", () => {
+  const second: TestCase = { ...hostileTest, id: "second" as TestCaseId, name: "Second case" };
+  const both = [hostileTest, second];
+  const passedBoth = {
+    total: 2,
+    passed: 2,
+    failed: 0,
+    notRun: 0,
+    allPassed: true,
+    timeLimit: false,
+  };
+  const passed = (id: TestCaseId): TestResult => ({
+    testCaseId: id,
+    status: "passed",
+    actual: "",
+    truncated: false,
+    harnessVersion: "7",
+  });
+  let reduce = false;
+
+  beforeEach(() => {
+    reduce = false;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)" && reduce,
+    }));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  function Panel({ checked }: { checked: boolean }) {
+    return (
+      <TestsPanel
+        tests={both}
+        results={checked ? [passed(hostileTest.id), passed(second.id)] : []}
+        summary={checked ? passedBoth : undefined}
+        completion={checked ? "Lesson complete" : undefined}
+        checking={false}
+        checkEnded={checked}
+        strategy="interactive"
+        onGoToLine={ignore}
+      />
+    );
+  }
+
+  const statuses = () =>
+    [...document.querySelectorAll("[data-test-status]")].map((row) =>
+      row.getAttribute("data-test-status"),
+    );
+  const summaryText = t("summary", { passed: 2, total: 2 });
+
+  it("shows a row every 380 ms, then the summary and the completion, and the bar fills as rows pass", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Panel checked={false} />);
+    rerender(<Panel checked />);
+    expect(statuses()).toEqual(["passed", "not_run"]);
+    expect(screen.queryByRole("heading", { name: summaryText })).toBeNull();
+    expect(screen.queryByText("Lesson complete")).toBeNull();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("1");
+    expect(document.querySelector("[data-test-status='passed']")?.className).toContain(
+      "animate-rise",
+    );
+    act(() => {
+      vi.advanceTimersByTime(380);
+    });
+    expect(statuses()).toEqual(["passed", "passed"]);
+    expect(screen.getByRole("heading", { name: summaryText })).toBeTruthy();
+    expect(screen.getByText("Lesson complete").closest("[data-completion]")?.className).toContain(
+      "animate-rise-card",
+    );
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("2");
+    // The completion comes after the rows, so the results stay in view
+    // (03-experience.md section 6.6).
+    const rows = document.querySelectorAll("[data-test-status]");
+    expect(
+      rows[rows.length - 1]?.compareDocumentPosition(
+        screen.getByText("Lesson complete").closest("[data-completion]") ?? document.body,
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // Focus lands on the summary once it is there, and the completion below
+    // the rows is scrolled into view, only as far as needed.
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: summaryText }));
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+  });
+
+  it("[NFR-A11Y-08] shows every row and the summary at once under reduced motion, with no rise", () => {
+    reduce = true;
+    const { rerender } = render(<Panel checked={false} />);
+    rerender(<Panel checked />);
+    expect(statuses()).toEqual(["passed", "passed"]);
+    expect(screen.getByRole("heading", { name: summaryText })).toBeTruthy();
+    expect(document.querySelector(".animate-rise")).toBeNull();
+  });
+
+  it("shows results that were there when the panel opened whole, with no replay", () => {
+    vi.useFakeTimers();
+    render(<Panel checked />);
+    expect(statuses()).toEqual(["passed", "passed"]);
+    expect(screen.getByRole("heading", { name: summaryText })).toBeTruthy();
+    expect(document.querySelector(".animate-rise")).toBeNull();
+  });
+
+  const third: TestCase = { ...hostileTest, id: "third" as TestCaseId, name: "Third case" };
+  const three = [hostileTest, second, third];
+  const passedThree = { ...passedBoth, total: 3, passed: 3 };
+  const threeText = t("summary", { passed: 3, total: 3 });
+
+  function Three({
+    results,
+    summary,
+    completion,
+  }: {
+    results: TestResult[];
+    summary: typeof passedThree | undefined;
+    completion?: string;
+  }) {
+    return (
+      <>
+        <button type="button">Elsewhere</button>
+        <TestsPanel
+          tests={three}
+          results={results}
+          summary={summary}
+          checking={summary === undefined && results.length > 0}
+          checkEnded={summary !== undefined}
+          completion={completion}
+          strategy="interactive"
+          onGoToLine={ignore}
+        />
+      </>
+    );
+  }
+  const all = three.map((test) => passed(test.id));
+
+  it("scrolls the completion line into view when it arrives after the summary", () => {
+    reduce = true;
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all} summary={passedThree} />);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: threeText }));
+    expect(scrolled).not.toHaveBeenCalled();
+    // The pass is kept a moment later, and the line appears below the rows.
+    rerender(<Three results={all} summary={passedThree} completion="Lesson complete" />);
+    // First to the line, then back as far as the focused summary needs.
+    expect(scrolled.mock.contexts).toEqual([
+      screen.getByText("Lesson complete").closest("[data-completion]"),
+      screen.getByRole("heading", { name: threeText }),
+    ]);
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+  });
+
+  it("does not scroll when the learner acted before the completion line arrived", () => {
+    reduce = true;
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all} summary={passedThree} />);
+    const summary = screen.getByRole("heading", { name: threeText });
+    expect(document.activeElement).toBe(summary);
+    act(() => {
+      fireEvent.keyDown(summary, { key: "Tab" });
+    });
+    rerender(<Three results={all} summary={passedThree} completion="Lesson complete" />);
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("does not scroll when focus never went to the summary, as when the panel opens on results", () => {
+    reduce = true;
+    const { rerender } = render(<Three results={all} summary={passedThree} />);
+    expect(document.activeElement).not.toBe(screen.getByRole("heading", { name: threeText }));
+    rerender(<Three results={all} summary={passedThree} completion="Lesson complete" />);
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("reveals every row of three, one per interval, and only then the summary", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all} summary={passedThree} />);
+    expect(statuses()).toEqual(["passed", "not_run", "not_run"]);
+    act(() => {
+      vi.advanceTimersByTime(380);
+    });
+    expect(statuses()).toEqual(["passed", "passed", "not_run"]);
+    expect(screen.queryByRole("heading", { name: threeText })).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(380);
+    });
+    expect(statuses()).toEqual(["passed", "passed", "passed"]);
+    expect(screen.getByRole("heading", { name: threeText })).toBeTruthy();
+  });
+
+  it("keeps rows whose results streamed in during the check, and reveals only the rest", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all.slice(0, 2)} summary={undefined} />);
+    expect(statuses()).toEqual(["passed", "passed", "not_run"]);
+    rerender(<Three results={all} summary={passedThree} />);
+    // The two rows already seen do not go back to "not run".
+    expect(statuses()).toEqual(["passed", "passed", "not_run"]);
+    act(() => {
+      vi.advanceTimersByTime(380);
+    });
+    expect(statuses()).toEqual(["passed", "passed", "passed"]);
+    expect(screen.getByRole("heading", { name: threeText })).toBeTruthy();
+    // Only the row the reveal added rises in; the two seen stay still.
+    const rows = [...document.querySelectorAll("[data-test-status]")];
+    expect(rows.map((row) => row.classList.contains("animate-rise"))).toEqual([false, false, true]);
+  });
+
+  it("[NFR-A11Y-03] gives the summary focus when focus was on a streamed row that is drawn again", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all.slice(0, 2)} summary={undefined} />);
+    const row = document.querySelector("[data-test-status='passed'] button");
+    if (!(row instanceof HTMLElement)) throw new Error("no row button");
+    act(() => {
+      row.focus();
+    });
+    rerender(<Three results={all} summary={passedThree} />);
+    act(() => {
+      vi.advanceTimersByTime(380);
+    });
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: threeText }));
+  });
+
+  it("[NFR-A11Y-03] leaves focus where it is when the learner goes on typing while the rows appear", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    const editor = screen.getByRole("button", { name: "Elsewhere" });
+    act(() => {
+      editor.focus();
+    });
+    rerender(<Three results={all} summary={passedThree} />);
+    act(() => {
+      fireEvent.keyDown(editor, { key: "a" });
+      vi.advanceTimersByTime(760);
+    });
+    expect(screen.getByRole("heading", { name: threeText })).toBeTruthy();
+    expect(document.activeElement).toBe(editor);
+  });
+
+  it("[NFR-A11Y-03] leaves focus where the learner moved it while the rows appeared", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all} summary={passedThree} />);
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+    act(() => {
+      elsewhere.focus();
+      vi.advanceTimersByTime(760);
+    });
+    expect(screen.getByRole("heading", { name: threeText })).toBeTruthy();
+    expect(document.activeElement).toBe(elsewhere);
+  });
+});

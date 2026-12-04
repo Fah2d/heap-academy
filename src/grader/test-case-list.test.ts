@@ -155,6 +155,15 @@ describe("gradableText", () => {
     for (const other of changed) expect(gradableText(other)).not.toBe(base);
   });
 
+  it("[FR-ADM-07] [NFR-I18N-04] does not change with a test case's Arabic name or hint, which are not graded", () => {
+    const [first, ...rest] = list;
+    const translated = {
+      ...content,
+      testCases: [{ ...first, name_ar: "اسم", hint_ar: "تلميح" } as TestCase, ...rest],
+    };
+    expect(gradableText(translated)).toBe(gradableText(content));
+  });
+
   it("[FR-ADM-07] does not depend on the order of keys in a test case", () => {
     const [first, ...rest] = list;
     const reordered = { ...content, testCases: [{ hint: "", ...first } as TestCase, ...rest] };

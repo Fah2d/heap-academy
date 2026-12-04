@@ -30,6 +30,34 @@ describe("parseTestCase", () => {
     });
   });
 
+  it("[FR-GRD-01] [NFR-I18N-04] keeps an Arabic name and hint when they are present, and adds none when they are absent", () => {
+    const arabic = { ...valid, name_ar: "يحيّي سارة باسمها", hint_ar: "استخدم الاسم الذي قرأته." };
+    expect(parseTestCase(arabic)).toEqual({ ok: true, value: arabic });
+    const parsed = parseTestCase(valid);
+    expect(parsed.ok && Object.hasOwn(parsed.value, "name_ar")).toBe(false);
+    expect(parsed.ok && Object.hasOwn(parsed.value, "hint_ar")).toBe(false);
+  });
+
+  it("[FR-GRD-01] [NFR-I18N-04] refuses an Arabic name or hint that is not text or is too long", () => {
+    expect(parseTestCase({ ...valid, name_ar: 3 })).toEqual({
+      ok: false,
+      error: { code: "invalid_field", field: "name_ar" },
+    });
+    expect(parseTestCase({ ...valid, name_ar: "ا".repeat(TEST_CASE_LIMITS.name + 1) })).toEqual({
+      ok: false,
+      error: { code: "too_long", field: "name_ar" },
+    });
+    expect(parseTestCase({ ...valid, hint_ar: null })).toEqual({
+      ok: false,
+      error: { code: "invalid_field", field: "hint_ar" },
+    });
+    expect(parseTestCase({ ...valid, hint_ar: "ا".repeat(TEST_CASE_LIMITS.hint + 1) })).toEqual({
+      ok: false,
+      error: { code: "too_long", field: "hint_ar" },
+    });
+    expect(parseTestCase({ ...valid, name_ar: "ا".repeat(TEST_CASE_LIMITS.name) }).ok).toBe(true);
+  });
+
   it("[FR-GRD-03] accepts each comparison mode and refuses any other", () => {
     for (const match of ["normalized", "exact", "contains"]) {
       expect(parseTestCase({ ...valid, match }).ok).toBe(true);

@@ -25,9 +25,11 @@ const STATES: { state: string; tags: string; check: (page: Page) => Promise<void
         page.getByRole("heading", { level: 1, name: words.catalog.home.heading }),
       ).toBeVisible();
       await expect(page.getByText(words.catalog.courseList.empty)).toBeVisible();
-      await expect(page.getByText(words.catalog.home.how)).toBeVisible();
-      // An empty list draws no row.
-      await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(0);
+      await expect(page.getByText(words.catalog.home.steps.read.body)).toBeVisible();
+      // An empty list draws no card.
+      await expect(
+        page.getByRole("region", { name: words.catalog.home.coursesHeading }).getByRole("listitem"),
+      ).toHaveCount(0);
     },
   },
   {
@@ -48,9 +50,10 @@ const STATES: { state: string; tags: string; check: (page: Page) => Promise<void
       await expect(
         page.getByRole("link", { name: catalogGallery.longCourse, exact: true }),
       ).toBeVisible();
-      // A new browser has completed nothing on this device (WP-5.4).
+      // A new browser has completed nothing on this device (WP-5.4), so the
+      // card gives the lesson count, not "0 of 3" (WP-10.2).
       await expect(
-        page.getByText(t("catalog.common.progress", { completed: 0, total: 3 })),
+        page.getByText(t("catalog.common.lessonCount", { count: 3 }), { exact: true }),
       ).toBeVisible();
       // A one-line title takes the height of its line, not of its 44 px
       // target, so rows with one-line and wrapped titles are spaced alike.
@@ -172,10 +175,17 @@ const SUMS = "5eed0000-0000-4000-8000-000000000603";
 const FILES = "5eed0000-0000-4000-8000-000000000604";
 
 async function complete(page: Page, lessonIds: string[]) {
-  // Wait until the page's own code has read the device: it opened the
-  // database at the app's version, with its stores, so this open (no version)
-  // cannot create an empty version 1 first.
-  await expect(page.getByText(/ completed$/).first()).toBeVisible();
+  // Wait until the page's own code has opened the device's database at the
+  // app's version, with its stores, so this open (no version) cannot create
+  // an empty version 1 first. A guest's course card reads the same before and
+  // after (WP-10.2), so the database itself is asked.
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await indexedDB.databases()).some((database) => database.name === "heap-academy"),
+      ),
+    )
+    .toBe(true);
   await page.evaluate(async (ids) => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const open = indexedDB.open("heap-academy");

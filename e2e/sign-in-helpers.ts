@@ -55,7 +55,10 @@ export async function requestCode(page: Page, address: string) {
   await expect(page.getByText(t("signIn.codeSentTo", { email: address }))).toBeVisible();
 }
 
-/** Signs in with an email code from /sign-in, and waits for the header's Sign out. */
+/**
+ * Signs in with an email code from /sign-in, and waits for the header's
+ * Profile link, which only a signed-in learner has.
+ */
 export async function signInWithCode(page: Page, request: APIRequestContext, address: string) {
   await page.goto("/sign-in");
   const before = await newestMessage(request, address);
@@ -64,5 +67,7 @@ export async function signInWithCode(page: Page, request: APIRequestContext, add
     .getByRole("textbox", { name: words.signIn.codeLabel })
     .fill(await latestCode(request, address, before));
   await page.getByRole("button", { name: words.signIn.verify, exact: true }).click();
-  await expect(page.getByRole("button", { name: words.account.signOut })).toBeVisible();
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: words.account.profile }),
+  ).toBeVisible();
 }

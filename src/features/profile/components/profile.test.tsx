@@ -107,7 +107,9 @@ describe("[FR-PRF-01] the profile", () => {
   });
 
   it("lists each started course with its count, and the account section", () => {
-    render(view(summary, [{ slug: "basics", title: "Basics", completed: 2, total: 5 }]));
+    render(
+      view(summary, [{ slug: "basics", title: "Basics", lang: "en", completed: 2, total: 5 }]),
+    );
     expect(screen.getByRole("heading", { level: 2, name: words.coursesHeading })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Basics" }).getAttribute("href")).toBe(
       "/courses/basics",
@@ -115,6 +117,27 @@ describe("[FR-PRF-01] the profile", () => {
     expect(screen.getByText(t("catalog.common.progress", { completed: 2, total: 5 }))).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: words.accountHeading })).toBeTruthy();
     expect(screen.getByRole("button", { name: "out" })).toBeTruthy();
+  });
+
+  it("[FR-PRG-05] names the time zone the streak's days are counted in, left to right", () => {
+    renderArabic(view({ ...summary, timeZone: "Asia/Riyadh" }));
+    const zone = screen.getByText("Asia/Riyadh");
+    expect(zone.tagName).toBe("BDI");
+    expect(zone.getAttribute("dir")).toBe("ltr");
+  });
+
+  it("draws each started course's progress as a bar", () => {
+    render(
+      view(summary, [{ slug: "basics", title: "Basics", lang: "en", completed: 2, total: 5 }]),
+    );
+    const bar = screen.getByRole("progressbar");
+    expect(bar.getAttribute("aria-valuenow")).toBe("2");
+    expect(bar.getAttribute("aria-valuemax")).toBe("5");
+  });
+
+  it("says a new account has no completed lesson under a heading", () => {
+    render(view({ ...summary, xp: 0, lessons: 0 }));
+    expect(screen.getByRole("heading", { level: 2, name: words.emptyTitle })).toBeTruthy();
   });
 
   it("has no course list before a course is started", () => {
@@ -181,10 +204,25 @@ describe("[FR-PRF-01] the profile", () => {
   });
 
   it("[NFR-I18N-03] keeps the Arabic prefix on each started course's link", () => {
-    renderArabic(view(summary, [{ slug: "basics", title: "Basics", completed: 2, total: 5 }]));
+    renderArabic(
+      view(summary, [{ slug: "basics", title: "Basics", lang: "en", completed: 2, total: 5 }]),
+    );
     expect(screen.getByRole("link", { name: "Basics" }).getAttribute("href")).toBe(
       "/ar/courses/basics",
     );
+  });
+
+  it("[NFR-I18N-04] marks an English course title as English on an Arabic page, and leaves an Arabic one to the page", () => {
+    renderArabic(
+      view(summary, [
+        { slug: "basics", title: "Basics", lang: "en", completed: 2, total: 5 },
+        { slug: "intro", title: "مقدمة", lang: "ar", completed: 1, total: 3 },
+      ]),
+    );
+    const english = screen.getByText("Basics", { exact: true });
+    expect(english.getAttribute("lang")).toBe("en");
+    expect(english.getAttribute("dir")).toBe("ltr");
+    expect(screen.getByText("مقدمة", { exact: true }).hasAttribute("lang")).toBe(false);
   });
 
   it("fails to the error page when the profile cannot be read", async () => {

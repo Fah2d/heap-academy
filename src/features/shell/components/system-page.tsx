@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
+import { EmptyState } from "@/ui";
 
 /**
- * The layout of the not-found and error pages: what happened, in a heading
- * and a sentence, then the next step. Text and actions only; no illustration
- * (ADR-0031).
+ * The layout of the not-found and error pages (docs/spec/10-redesign-plan.md
+ * section 3): an empty state that is the whole page, with what happened in a
+ * heading and a sentence, then the next step. Text and actions only; no
+ * illustration (ADR-0031).
  */
 export function SystemPage({
   heading,
@@ -16,11 +18,9 @@ export function SystemPage({
 }) {
   return (
     <div className="mx-auto max-w-page px-gutter py-7">
-      <section className="flex max-w-prose flex-col gap-5">
-        <h1 className="text-xl font-semibold text-balance text-text">{heading}</h1>
-        <p className="text-base text-text-muted">{body}</p>
-        <div className="flex flex-wrap items-center gap-4">{children}</div>
-      </section>
+      <div className="max-w-dialog">
+        <EmptyState title={heading} body={body} action={children} level={1} />
+      </div>
     </div>
   );
 }

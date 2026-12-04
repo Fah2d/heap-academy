@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// DESIGN.md section 5: the mono stack ends in a metric-matched fallback. This
+// DESIGN.md section 5: the mono and Arabic stacks end in metric-matched fallbacks. This
 // recomputes the overrides the way next/font computes its own fallbacks
 // (next/dist/compiled/@next/font/dist/local/get-fallback-metrics-from-font-file.js).
 
@@ -83,7 +83,7 @@ function overrides(main: Metrics, fallback: Metrics) {
 
 const css = readFileSync("src/ui/font-fallbacks.css", "utf8");
 
-function face(family: string, weight: 400 | 500): Record<string, string> {
+function face(family: string, weight: 400 | 500 | 600): Record<string, string> {
   const blocks = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)]
     .map((match) => match[1] ?? "")
     .filter(
@@ -175,5 +175,76 @@ describe("mono fallback", () => {
         expect(shipped.equals(source), name).toBe(true);
       }
     }
+  });
+});
+
+// DESIGN.md section 5 for the Arabic face (WP-10.1 design review, MINOR 7).
+// Arabic has no single advance to compare, so the size is the ratio of the
+// widths Chromium 1255 measured on macOS 26 for the same Arabic sentences (the
+// home hero, the course list's lede and the sign-in intro, with their Latin
+// words removed), each face at 100 px. The line metrics are Plex Sans
+// Arabic's own, read from its files and scaled as next/font scales them.
+const ARABIC_WIDTHS = {
+  plex: { 400: 13307, 500: 13658, 600: 13882 },
+  geeza: { regular: 12354, bold: 14405 },
+  arial: { regular: 11346, bold: 11539 },
+} as const;
+
+function plexArabic(weight: 400 | 500 | 600) {
+  const font = fontkit(
+    readFileSync(
+      join("src/ui/fonts", `ibm-plex-sans-arabic-arabic-${String(weight)}-normal.woff2`),
+    ),
+  );
+  return {
+    unitsPerEm: font.unitsPerEm,
+    ascent: font.ascent,
+    descent: font.descent,
+    lineGap: font.lineGap,
+  };
+}
+
+function arabicOverrides(weight: 400 | 500 | 600, fallbackWidth: number) {
+  const main = plexArabic(weight);
+  const size = ARABIC_WIDTHS.plex[weight] / fallbackWidth;
+  return {
+    "size-adjust": percent(size),
+    "ascent-override": percent(main.ascent / (main.unitsPerEm * size)),
+    "descent-override": percent(main.descent / (main.unitsPerEm * size)),
+    "line-gap-override": percent(main.lineGap / (main.unitsPerEm * size)),
+  };
+}
+
+describe("Arabic fallback", () => {
+  it.each([400, 500, 600] as const)(
+    "[NFR-PERF-01] scales Geeza Pro and Arial to Plex Sans Arabic's line length at weight %i",
+    (weight) => {
+      const style = weight === 600 ? "bold" : "regular";
+      expect(numbers(face("plex-arabic-fallback-geeza", weight))).toEqual(
+        arabicOverrides(weight, ARABIC_WIDTHS.geeza[style]),
+      );
+      expect(numbers(face("plex-arabic-fallback-arial", weight))).toEqual(
+        arabicOverrides(weight, ARABIC_WIDTHS.arial[style]),
+      );
+      expect(face("plex-arabic-fallback-arial", weight)["src"]).toBe(
+        weight === 600
+          ? 'local("Arial Bold"), local("Arial-BoldMT")'
+          : 'local("Arial"), local("ArialMT")',
+      );
+    },
+  );
+
+  it("[NFR-I18N-03] covers Arabic letters only, so Latin text on an Arabic page stays in Plex Sans", () => {
+    for (const family of ["plex-arabic-fallback-geeza", "plex-arabic-fallback-arial"]) {
+      for (const weight of [400, 500, 600] as const) {
+        const range = face(family, weight)["unicode-range"] ?? "";
+        expect(range).toContain("U+0600-06FF");
+        expect(range).not.toMatch(/U\+00[0-7]/);
+      }
+    }
+    const tokens = readFileSync("src/ui/tokens.css", "utf8");
+    expect(tokens.replace(/\s+/g, " ")).toContain(
+      "--font-arabic: var(--font-plex-arabic), plex-arabic-fallback-geeza, plex-arabic-fallback-arial, var(--font-plex-sans),",
+    );
   });
 });

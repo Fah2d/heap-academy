@@ -17,10 +17,13 @@ const lessonRow = z.object({
   id: z.uuid(),
   position: z.number().int(),
   title: z.string(),
+  title_ar: z.string().nullable(),
   slug: z.string(),
   xp: z.number().int(),
   instructions_md: z.string(),
+  instructions_md_ar: z.string().nullable(),
   hints: z.array(z.string()),
+  hints_ar: z.array(z.string()).nullable(),
   starter_code: z.string(),
   tests: z.array(z.unknown()),
   // One row or none; the client may give either an object or a list.
@@ -29,15 +32,22 @@ const lessonRow = z.object({
 
 const courseRow = z.object({
   title: z.string(),
+  title_ar: z.string().nullable(),
   slug: z.string(),
   summary: z.string(),
+  summary_ar: z.string().nullable(),
   outcomes: z.array(z.string()),
+  outcomes_ar: z.array(z.string()).nullable(),
+  track: z.string(),
+  level: z.string(),
   chapters: z.array(
     z.object({
       id: z.uuid(),
       position: z.number().int(),
       title: z.string(),
+      title_ar: z.string().nullable(),
       summary: z.string(),
+      summary_ar: z.string().nullable(),
       lessons: z.array(lessonRow),
     }),
   ),
@@ -56,10 +66,13 @@ function exported(row: z.infer<typeof lessonRow>): ExportedLesson | undefined {
     : row.lesson_solutions;
   return {
     title: row.title,
+    titleAr: row.title_ar,
     slug: row.slug,
     xp: row.xp,
     instructionsMd: row.instructions_md,
+    instructionsMdAr: row.instructions_md_ar,
     hints: row.hints,
+    hintsAr: row.hints_ar,
     starterCode: row.starter_code,
     solutionCode: stored?.solution_code ?? "",
     wrongAnswers: stored?.wrong_answers ?? [],
@@ -76,7 +89,13 @@ export function courseExport(row: unknown): CourseExport {
   if (row === null) return { ok: true, file: null };
   const parsed = courseRow.safeParse(row);
   if (!parsed.success) return { ok: false, reason: "unavailable" };
-  const chapters: { title: string; summary: string; lessons: ExportedLesson[] }[] = [];
+  const chapters: {
+    title: string;
+    titleAr: string | null;
+    summary: string;
+    summaryAr: string | null;
+    lessons: ExportedLesson[];
+  }[] = [];
   for (const chapter of [...parsed.data.chapters].sort(byPosition)) {
     const lessons: ExportedLesson[] = [];
     for (const lesson of [...chapter.lessons].sort(byPosition)) {
@@ -85,16 +104,37 @@ export function courseExport(row: unknown): CourseExport {
       if (one === undefined) return { ok: false, reason: "broken" };
       lessons.push(one);
     }
-    chapters.push({ title: chapter.title, summary: chapter.summary, lessons });
+    chapters.push({
+      title: chapter.title,
+      titleAr: chapter.title_ar,
+      summary: chapter.summary,
+      summaryAr: chapter.summary_ar,
+      lessons,
+    });
   }
-  return { ok: true, file: courseFile({ ...parsed.data, chapters }) };
+  const course = parsed.data;
+  return {
+    ok: true,
+    file: courseFile({
+      title: course.title,
+      titleAr: course.title_ar,
+      slug: course.slug,
+      summary: course.summary,
+      summaryAr: course.summary_ar,
+      outcomes: course.outcomes,
+      outcomesAr: course.outcomes_ar,
+      track: course.track,
+      level: course.level,
+      chapters,
+    }),
+  };
 }
 
 export async function readCourseExport(db: SessionClient, id: string): Promise<CourseExport> {
   const { data, error } = await db
     .from("courses")
     .select(
-      "title, slug, summary, outcomes, chapters(id, position, title, summary, lessons(id, position, title, slug, xp, instructions_md, hints, starter_code, tests, lesson_solutions(solution_code, wrong_answers)))",
+      "title, title_ar, slug, summary, summary_ar, outcomes, outcomes_ar, track, level, chapters(id, position, title, title_ar, summary, summary_ar, lessons(id, position, title, title_ar, slug, xp, instructions_md, instructions_md_ar, hints, hints_ar, starter_code, tests, lesson_solutions(solution_code, wrong_answers)))",
     )
     .eq("id", id)
     .maybeSingle();

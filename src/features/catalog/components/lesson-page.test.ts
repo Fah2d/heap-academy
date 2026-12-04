@@ -24,10 +24,13 @@ const lesson = {
   title: "Second",
   xp: 10,
   instructionsMarkdown: "Print hello.",
-  hints: ["Use print."],
+  hints: [{ text: "Use print.", lang: "en" }],
   starterCode: "print()",
   tests: [testCase],
-  course: { slug: "python", title: "Python" },
+  testLanguages: { "prints-hello": { name: "en", hint: "en" } },
+  lang: "en",
+  hasTranslation: true,
+  course: { slug: "python", title: "Python", lang: "en" },
 };
 const course = {
   slug: "python",
@@ -35,14 +38,21 @@ const course = {
   summary: "",
   outcomes: [],
   chapters: [
-    { id: "a", title: "One", summary: "", lessons: [{ slug: "first", title: "First" }] },
+    {
+      id: "a",
+      title: "One",
+      summary: "",
+      lang: "en",
+      lessons: [{ id: "1", slug: "first", title: "First" }],
+    },
     {
       id: "b",
       title: "Two",
       summary: "",
+      lang: "en",
       lessons: [
-        { slug: "second", title: "Second" },
-        { slug: "third", title: "Third" },
+        { id: "2", slug: "second", title: "Second" },
+        { id: "3", slug: "third", title: "Third" },
       ],
     },
   ],
@@ -58,14 +68,24 @@ beforeEach(() => {
 describe("[FR-WSP-02] loadLesson", () => {
   it("gives the lesson with parsed test cases and its neighbours across chapters", async () => {
     const loaded = await loadLesson("python", "second");
-    expect(publishedLesson).toHaveBeenCalledWith("python", "second");
-    expect(publishedCourse).toHaveBeenCalledWith("python");
+    expect(publishedLesson).toHaveBeenCalledWith("python", "second", "en");
+    expect(publishedCourse).toHaveBeenCalledWith("python", "en");
     expect(loaded).toEqual({
       instructionsMarkdown: "Print hello.",
+      lang: "en",
+      hasTranslation: true,
+      courseLang: "en",
+      chapter: { title: "Two", lang: "en" },
+      place: { chapterIndex: 1, lessonIndex: 0, lessonCount: 2 },
+      courseLessons: [
+        { id: "1", slug: "first" },
+        { id: "2", slug: "second" },
+        { id: "3", slug: "third" },
+      ],
       lesson: {
         id: "0b6f4c2e-6a0c-4a43-9a3e-2f0d6c1c9b51",
         xp: 10,
-        course: { slug: "python", title: "Python" },
+        course: { slug: "python", title: "Python", lang: "en" },
         slug: "second",
         title: "Second",
         starterCode: "print()",
@@ -81,11 +101,36 @@ describe("[FR-WSP-02] loadLesson", () => {
             hint: "",
           },
         ],
+        languages: {
+          hints: ["en"],
+          tests: { "prints-hello": { name: "en", hint: "en" } },
+        },
         neighbours: {
           previous: { slug: "first", title: "First" },
           next: { slug: "third", title: "Third" },
         },
       },
+    });
+  });
+
+  it("[NFR-I18N-04] passes each hint's and test text's language to the workspace", async () => {
+    publishedLesson.mockResolvedValue({
+      ok: true,
+      value: {
+        ...lesson,
+        lang: "ar",
+        hints: [
+          { text: "استخدم print.", lang: "ar" },
+          { text: "Use quotes.", lang: "en" },
+        ],
+        testLanguages: { "prints-hello": { name: "ar", hint: "en" } },
+      },
+    });
+    const loaded = await loadLesson("python", "second");
+    expect(loaded?.lesson.hints).toEqual(["استخدم print.", "Use quotes."]);
+    expect(loaded?.lesson.languages).toEqual({
+      hints: ["ar", "en"],
+      tests: { "prints-hello": { name: "ar", hint: "en" } },
     });
   });
 
@@ -129,10 +174,19 @@ describe("[FR-WSP-02] loadLesson", () => {
 describe("[FR-WSP-08] lessonBar", () => {
   const params = (lessonSlug: string) => Promise.resolve({ course: "python", lesson: lessonSlug });
 
-  it("gives the way back to the course and the lesson's title", async () => {
+  it("[FR-WSP-01] gives the breadcrumb to the course and chapter, the lesson's place and title, and the course's lessons", async () => {
     expect(await lessonBar(params("second"))).toEqual({
-      back: { href: "/courses/python", label: "Back to Python" },
+      breadcrumbLabel: "Breadcrumb",
+      course: { href: "/courses/python", title: "Python", language: {} },
+      chapter: { title: "Two", language: {} },
+      place: "Lesson 1 of 2 in this chapter",
       title: "Second",
+      titleLanguage: {},
+      lessons: [
+        { id: "1", slug: "first" },
+        { id: "2", slug: "second" },
+        { id: "3", slug: "third" },
+      ],
     });
   });
 

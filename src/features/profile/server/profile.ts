@@ -49,6 +49,8 @@ export async function profileSummary(
 export type CourseProgressRow = {
   slug: string;
   title: string;
+  /** The language the title is in: English on an Arabic page when no Arabic title is written. */
+  lang: "en" | "ar";
   completed: number;
   total: number;
 };
@@ -59,13 +61,18 @@ export type CourseProgressRow = {
  * stays in the total.
  */
 export function progressByCourse(
-  courses: readonly { slug: string; title: string; lessons: readonly { id: string }[] }[],
+  courses: readonly {
+    slug: string;
+    title: string;
+    lang: "en" | "ar";
+    lessons: readonly { id: string }[];
+  }[],
   completedLessonIds: readonly string[],
 ): CourseProgressRow[] {
   const completedIds = new Set(completedLessonIds);
-  return courses.flatMap(({ slug, title, lessons }) => {
+  return courses.flatMap(({ slug, title, lang, lessons }) => {
     const { completed, total } = courseStanding(lessons, completedIds);
-    return completed === 0 ? [] : [{ slug, title, completed, total }];
+    return completed === 0 ? [] : [{ slug, title, lang, completed, total }];
   });
 }
 

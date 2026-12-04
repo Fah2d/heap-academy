@@ -14,8 +14,12 @@ import { Launch } from "../icons";
  * - `nav`: a header navigation link. Muted, not underlined, marked when current.
  * - `action`: navigation that is the screen's one main action, such as "New
  *   course". It looks like the primary button, and it is still a link.
+ * - `row`: an item's title in a list of like items, such as a lesson on its
+ *   course page. In the text color and underlined, so amber stays for the
+ *   one row marked current (`aria-current="step"`), where it turns amber.
  */
-export type LinkVariant = "inline" | "standalone" | "heading" | "nav" | "action";
+export type LinkVariant =
+  "inline" | "standalone" | "heading" | "nav" | "action" | "secondary" | "card" | "row";
 
 export type LinkProps = {
   href: string;
@@ -47,6 +51,14 @@ const classes: Record<LinkVariant, string> = {
   nav: "inline-flex min-h-target min-w-target items-center justify-center border-be-(length:--marker-width) text-sm no-underline",
   action:
     "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-accent px-4 text-base font-medium text-accent-fg no-underline transition-colors hover:bg-accent-hover active:bg-accent-press",
+  // A secondary button that goes somewhere, beside an action link.
+  secondary:
+    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-border-control px-4 text-base font-medium text-text-muted no-underline transition-colors hover:bg-surface-2 hover:text-text",
+  row: "inline-flex min-h-target items-center font-medium text-text underline decoration-1 underline-offset-(--link-underline-offset) hover:decoration-2 in-aria-[current=step]:text-accent",
+  // A card's title: its ::after covers the card (an interactive Card is
+  // positioned), so the whole card leads where the title does. Another link
+  // in the card sits above it.
+  card: "font-semibold text-text no-underline decoration-1 underline-offset-(--link-underline-offset) after:absolute after:inset-0 after:rounded-panel hover:underline",
 };
 
 // Exclusive sets: when two utilities set one property, the stylesheet's order
@@ -69,6 +81,8 @@ export type ExternalLinkProps = {
   href: string;
   /** Read after the link's text, such as "(opens in a new tab)". */
   newTabLabel: string;
+  /** The label's language, where the link's text is in another one. */
+  newTabLanguage?: { lang: string; dir: "ltr" | "rtl" };
   children: ReactNode;
 };
 
@@ -77,11 +91,14 @@ export type ExternalLinkProps = {
  * opener and no referrer (docs/spec/04-content-system.md section 5), and says
  * so to every reader, by the icon and by words for screen readers.
  */
-export function ExternalLink({ href, newTabLabel, children }: ExternalLinkProps) {
+export function ExternalLink({ href, newTabLabel, newTabLanguage, children }: ExternalLinkProps) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={underlined}>
       {children}
-      <span className="sr-only"> {newTabLabel}</span>
+      <span className="sr-only" {...newTabLanguage}>
+        {" "}
+        {newTabLabel}
+      </span>
       <Launch aria-hidden="true" size={16} className="ms-1 inline-block align-text-bottom" />
     </a>
   );

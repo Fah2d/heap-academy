@@ -175,3 +175,49 @@ describe("CopyCodeButton", () => {
     expect((await screen.findByRole("status")).textContent).toBe(words.copyFailed);
   });
 });
+
+describe("[NFR-I18N-04] an English lesson on an Arabic page", () => {
+  it("keeps the interface's own words in the page's language", () => {
+    const arabic = catalogs.ar.lesson.content;
+    const { container } = renderBare(
+      <div lang="en" dir="ltr">
+        <LessonContent
+          document={renderMarkdown(
+            [
+              "Read [the docs](https://docs.python.org/3/).",
+              "```python\nprint('hi')\n```",
+              "| a | b |\n|---|---|\n| 1 | 2 |",
+            ].join("\n\n"),
+          )}
+        />
+      </div>,
+      {
+        wrapper: ({ children }) => <MessagesProvider locale="ar">{children}</MessagesProvider>,
+      },
+    );
+    const group = screen.getByRole("group", {
+      name: translator("ar")("lesson.content.codeBlockIn", { language: "Python" }),
+    });
+    const groupName = container.querySelector(
+      `#${CSS.escape(group.getAttribute("aria-labelledby") ?? "")}`,
+    );
+    expect(groupName?.getAttribute("lang")).toBe("ar");
+    const region = screen.getByRole("region", { name: arabic.table });
+    const regionName = container.querySelector(
+      `#${CSS.escape(region.getAttribute("aria-labelledby") ?? "")}`,
+    );
+    expect(regionName?.getAttribute("lang")).toBe("ar");
+    const copy = screen.getByRole("button", { name: arabic.copyCode });
+    expect(copy.closest("[lang]")?.getAttribute("lang")).toBe("ar");
+    expect(screen.getByText(arabic.copyCode).getAttribute("dir")).toBe("rtl");
+    // The row keeps the code block's direction, so the button stays at its edge.
+    expect(copy.closest("[lang]")?.hasAttribute("dir")).toBe(false);
+    const newTab = screen.getByText(arabic.opensInNewTab);
+    expect(newTab.getAttribute("lang")).toBe("ar");
+    expect(newTab.getAttribute("dir")).toBe("rtl");
+    // The lesson's own text stays in the block's language.
+    expect(screen.getByText("Read", { exact: false }).closest("[lang]")?.getAttribute("lang")).toBe(
+      "en",
+    );
+  });
+});

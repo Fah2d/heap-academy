@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-const SENDS: readonly GallerySend[] = ["hangs", "sent", "limited"];
+const SENDS: readonly GallerySend[] = ["hangs", "sent", "limited", "down"];
 const VERIFIES: readonly GalleryVerify[] = ["hangs", "rejected", "limited"];
 
 export default async function SignInStatesPage({

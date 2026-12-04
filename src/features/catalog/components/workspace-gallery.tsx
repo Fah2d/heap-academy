@@ -6,6 +6,7 @@ import { EXAMPLE_LESSON } from "@/grader/example-lesson";
 import { requestNonce } from "@/infrastructure/http/nonce";
 import { workspaceGallery as words } from "@/messages/gallery";
 import { coursePath } from "../paths";
+import type { LessonBarData } from "./lesson-page";
 
 // A fixed ID for the example lesson, so its completion is kept across visits.
 const EXAMPLE_LESSON_ID = parseLessonId("00000000-0000-4000-8000-00000000e001");
@@ -39,17 +40,15 @@ export async function WorkspaceGallery() {
   );
 }
 
-/** The gallery's compact bar, as the real workspace's (`lessonBar`). */
-export async function workspaceGalleryBar(): Promise<{
-  back: { href: string; label: string };
-  title: string;
-}> {
+/** The gallery's compact bar, as the real workspace's (`lessonBar`), with no progress. */
+export async function workspaceGalleryBar(): Promise<Omit<LessonBarData, "lessons">> {
   const t = await getTranslations("workspace");
   return {
-    back: {
-      href: coursePath(words.courseSlug),
-      label: t("backToCourse", { course: words.courseTitle }),
-    },
+    breadcrumbLabel: t("breadcrumbLabel"),
+    course: { href: coursePath(words.courseSlug), title: words.courseTitle, language: {} },
+    chapter: { title: words.chapterTitle, language: {} },
+    place: t("lessonPlace", { lesson: 1, total: 1 }),
     title: EXAMPLE_LESSON.title,
+    titleLanguage: {},
   };
 }

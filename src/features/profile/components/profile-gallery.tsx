@@ -64,7 +64,17 @@ export function ProfileGallery({
     <ProfileView
       summary={empty ? EMPTY : FILLED}
       courses={
-        empty ? [] : [{ slug: "python-basics", title: words.sampleCourse, completed: 3, total: 5 }]
+        empty
+          ? []
+          : [
+              {
+                slug: "python-basics",
+                title: words.sampleCourse,
+                lang: "en",
+                completed: 3,
+                total: 5,
+              },
+            ]
       }
       coursePath={(slug) => `/courses/${slug}`}
       updateProfile={() => Promise.resolve({ ok: true })}

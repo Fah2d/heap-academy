@@ -31,7 +31,7 @@ export async function ProfilePage() {
   const store = supabaseProfileStore(await createSessionClient("read-only"));
   const summary = await profileSummary(identity.userId, store);
   if (summary === null) throw new Error("profile: could not be read");
-  const courses = await publishedCourses();
+  const courses = await publishedCourses(await getLocale());
   if (!courses.ok) throw new Error("profile: courses could not be read");
   return (
     <>

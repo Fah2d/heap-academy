@@ -19,7 +19,8 @@ import { ON_SITE_MS } from "./stack-course";
 // learner. The spec writes a published course whose one published lesson
 // carries a unique token in its solution and in its wrong answer, a draft and
 // an archived lesson in that course, and a draft course, each with its own
-// token in every field a learner would otherwise read. A guest, then a
+// token in every field a learner would otherwise read, the Arabic ones
+// included (WP-10.3). A guest, then a
 // learner, opens every address they can reach and the admin addresses that
 // must answer not-found; every text response the browser receives, the same
 // addresses fetched directly as HTML and as the router's payload, and the
@@ -97,9 +98,19 @@ test.describe("with the canary content in the database", () => {
   const DRAFT = "draft";
   const ARCHIVED = "archived";
 
-  /** Every learner-facing field of a lesson carries the token. */
+  /** Every learner-facing field of a lesson carries the token, in English and in Arabic. */
   function hiddenLesson(slug: string, place: string, position: number, status: string): string {
-    const tests = [{ id: "canary", name: place, stdin: place, expected: place }];
+    const tests = [
+      {
+        id: "canary",
+        name: place,
+        stdin: place,
+        expected: place,
+        hint: place,
+        name_ar: place,
+        hint_ar: place,
+      },
+    ];
     return `
     insert into public.lessons (course_id, chapter_id, slug, title, position)
       values (course, chapter, '${slug}', '${place}', ${String(position)})
@@ -114,7 +125,10 @@ test.describe("with the canary content in the database", () => {
       $py$print("${place}")$py$,
       $json$${JSON.stringify([{ label: place, code: `print("${place}")` }])}$json$,
       false);
-    update public.lessons set status = '${status}' where id = lesson;`;
+    update public.lessons
+      set status = '${status}', title_ar = '${place}', instructions_md_ar = $md$${place}$md$,
+        hints_ar = $json$${JSON.stringify([place])}$json$
+      where id = lesson;`;
   }
 
   test.beforeAll(() => {
@@ -161,10 +175,15 @@ begin
   ${hiddenLesson(ARCHIVED, TOKENS.archivedLesson, 2, ARCHIVED)}
   update public.courses set status = 'published' where id = course;
 
-  insert into public.courses (id, slug, title, summary, position) values (
-    draft_course, '${DRAFT_SLUG}', '${TOKENS.draftCourse}', '${TOKENS.draftCourse}', 901);
-  insert into public.chapters (id, course_id, title)
-    values (draft_chapter, draft_course, '${TOKENS.draftCourse}');
+  insert into public.courses
+    (id, slug, title, summary, position, title_ar, summary_ar, outcomes, outcomes_ar) values (
+    draft_course, '${DRAFT_SLUG}', '${TOKENS.draftCourse}', '${TOKENS.draftCourse}', 901,
+    '${TOKENS.draftCourse}', '${TOKENS.draftCourse}',
+    $json$${JSON.stringify([TOKENS.draftCourse])}$json$,
+    $json$${JSON.stringify([TOKENS.draftCourse])}$json$);
+  insert into public.chapters (id, course_id, title, summary, title_ar, summary_ar)
+    values (draft_chapter, draft_course, '${TOKENS.draftCourse}', '${TOKENS.draftCourse}',
+      '${TOKENS.draftCourse}', '${TOKENS.draftCourse}');
   course := draft_course;
   chapter := draft_chapter;
   ${hiddenLesson(DRAFT, TOKENS.draftCourse, 0, DRAFT)}
