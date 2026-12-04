@@ -119,7 +119,7 @@
     "xpValue": "{xp, number, latn} XP",
     "currentStreak": "السلسلة الحالية",
     "longestStreak": "أطول سلسلة",
-    "days": "{count, plural, zero {0 يوم} one {يوم واحد} two {يومان} few {{count, number, latn} أيام} many {{count, number, latn} يومًا} other {{count, number, latn} يوم}}",
+    "days": "{count, plural, zero {0 أيام} one {يوم واحد} two {يومان} few {{count, number, latn} أيام} many {{count, number, latn} يومًا} other {{count, number, latn} يوم}}",
     "empty": "اجتز اختبارات درس لتُكمله وتحصل على نقاط XP.",
     "coursesLink": "تصفّح الدورات",
     "coursesHeading": "دوراتك",
