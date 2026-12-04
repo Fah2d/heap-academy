@@ -238,6 +238,8 @@
   --spacing-gutter: var(--spacing-4);
   --spacing-icon: 1rem;
   --spacing-icon-lg: 1.25rem;
+  /* The track glyph on a course card: its 56-unit drawing at 40 px. */
+  --spacing-glyph: 2.5rem;
   /* The tallest a box of program output grows before it scrolls. */
   --spacing-output: 20rem;
   /* The progress bar: 4 px tall. */
@@ -265,6 +267,17 @@
   --motion-fast: 120ms;
   --motion-base: 160ms;
   --motion-bar: 500ms;
+  /* The moments of section 2: the glyph on a card's hover, check results
+     one row at a time, the completion card, and the hero's typing. */
+  --motion-glyph-draw: 900ms;
+  --motion-glyph-sway: 1.6s;
+  --motion-rise: 250ms;
+  --motion-row: 380ms;
+  --motion-caret: 1s;
+  --glyph-curve-length: 140;
+  --glyph-sway: 3px;
+  --rise-distance: 6px;
+  --rise-distance-card: 8px;
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --default-transition-duration: var(--motion-fast);
   --default-transition-timing-function: var(--ease-out);

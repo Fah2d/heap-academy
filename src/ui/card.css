@@ -19,3 +19,62 @@
     --card-tint: var(--track-python-tint);
   }
 }
+
+/*
+ * The track glyph's hover (docs/spec/10-redesign-plan.md section 2): on a
+ * card under the pointer or holding the focus, the curve draws itself and
+ * the brackets sway 3 px in opposite directions, once. At rest the glyph is
+ * whole and still. Under reduced motion nothing moves (NFR-A11Y-08).
+ */
+@layer components {
+  .track-glyph-curve {
+    stroke-dasharray: var(--glyph-curve-length);
+    stroke-dashoffset: 0;
+  }
+
+  .card-track:is(:hover, :focus-within) .track-glyph-curve {
+    animation: glyph-draw var(--motion-glyph-draw) var(--ease-out);
+  }
+
+  .card-track:is(:hover, :focus-within) .track-glyph-bracket-start {
+    animation: glyph-sway-start var(--motion-glyph-sway) ease-in-out;
+  }
+
+  .card-track:is(:hover, :focus-within) .track-glyph-bracket-end {
+    animation: glyph-sway-end var(--motion-glyph-sway) ease-in-out;
+  }
+
+  @keyframes glyph-draw {
+    from {
+      stroke-dashoffset: var(--glyph-curve-length);
+    }
+  }
+
+  @keyframes glyph-sway-start {
+    25% {
+      translate: calc(var(--glyph-sway) * -1) 0;
+    }
+
+    75% {
+      translate: var(--glyph-sway) 0;
+    }
+  }
+
+  @keyframes glyph-sway-end {
+    25% {
+      translate: var(--glyph-sway) 0;
+    }
+
+    75% {
+      translate: calc(var(--glyph-sway) * -1) 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card-track .track-glyph-curve,
+    .card-track .track-glyph-bracket-start,
+    .card-track .track-glyph-bracket-end {
+      animation: none !important;
+    }
+  }
+}
