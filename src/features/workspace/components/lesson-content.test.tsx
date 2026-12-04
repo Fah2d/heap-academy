@@ -209,7 +209,9 @@ describe("[NFR-I18N-04] an English lesson on an Arabic page", () => {
     expect(regionName?.getAttribute("lang")).toBe("ar");
     const copy = screen.getByRole("button", { name: arabic.copyCode });
     expect(copy.closest("[lang]")?.getAttribute("lang")).toBe("ar");
-    expect(copy.closest("[lang]")?.getAttribute("dir")).toBe("rtl");
+    expect(screen.getByText(arabic.copyCode).getAttribute("dir")).toBe("rtl");
+    // The row keeps the code block's direction, so the button stays at its edge.
+    expect(copy.closest("[lang]")?.hasAttribute("dir")).toBe(false);
     const newTab = screen.getByText(arabic.opensInNewTab);
     expect(newTab.getAttribute("lang")).toBe("ar");
     expect(newTab.getAttribute("dir")).toBe("rtl");
