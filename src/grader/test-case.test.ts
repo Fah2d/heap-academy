@@ -30,7 +30,7 @@ describe("parseTestCase", () => {
     });
   });
 
-  it("[FR-GRD-01] [NFR-I18N-01] keeps an Arabic name and hint when they are present, and adds none when they are absent", () => {
+  it("[FR-GRD-01] [NFR-I18N-04] keeps an Arabic name and hint when they are present, and adds none when they are absent", () => {
     const arabic = { ...valid, name_ar: "يحيّي سارة باسمها", hint_ar: "استخدم الاسم الذي قرأته." };
     expect(parseTestCase(arabic)).toEqual({ ok: true, value: arabic });
     const parsed = parseTestCase(valid);
@@ -38,7 +38,7 @@ describe("parseTestCase", () => {
     expect(parsed.ok && Object.hasOwn(parsed.value, "hint_ar")).toBe(false);
   });
 
-  it("[FR-GRD-01] [NFR-I18N-01] refuses an Arabic name or hint that is not text or is too long", () => {
+  it("[FR-GRD-01] [NFR-I18N-04] refuses an Arabic name or hint that is not text or is too long", () => {
     expect(parseTestCase({ ...valid, name_ar: 3 })).toEqual({
       ok: false,
       error: { code: "invalid_field", field: "name_ar" },

@@ -95,7 +95,7 @@ describe("lesson files [FR-ADM-12]", () => {
     });
   });
 
-  it("[NFR-I18N-01] writes every Arabic field, and null for Arabic that was not written", () => {
+  it("[NFR-I18N-04] writes every Arabic field, and null for Arabic that was not written", () => {
     expect([file.title_ar, file.instructions_md_ar, file.hints_ar]).toEqual([
       "حيِّ شخصًا باسمه",
       "## اسأل ثم أجب\n\nاستخدم `input()`.",
@@ -231,7 +231,7 @@ describe("lesson files [FR-ADM-12]", () => {
 describe("course files [FR-ADM-12]", () => {
   const course = courseFile({
     title: "Python basics",
-    titleAr: "أساسيات بايثون",
+    titleAr: "أساسيات Python",
     slug: "python-basics",
     summary: "Write your first programs.",
     summaryAr: null,
@@ -251,12 +251,12 @@ describe("course files [FR-ADM-12]", () => {
     ],
   });
 
-  it("[NFR-I18N-01] wraps the course fields, Arabic, track and level, and its chapters, each lesson in the lesson shape", () => {
+  it("[NFR-I18N-04] wraps the course fields, Arabic, track and level, and its chapters, each lesson in the lesson shape", () => {
     expect(course).toEqual({
       format: COURSE_FILE_FORMAT,
       version: 2,
       title: "Python basics",
-      title_ar: "أساسيات بايثون",
+      title_ar: "أساسيات Python",
       slug: "python-basics",
       summary: "Write your first programs.",
       summary_ar: null,

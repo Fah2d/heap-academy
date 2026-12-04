@@ -77,7 +77,7 @@ const lessonRow = {
 /** The course as the export query returns it: rows out of order, a draft with no solution row. */
 const courseRow = {
   title: "Python basics",
-  title_ar: "أساسيات بايثون",
+  title_ar: "أساسيات Python",
   slug: "python-basics",
   summary: "Write your first programs.",
   summary_ar: "اكتب برامجك الأولى.",
@@ -175,7 +175,7 @@ describe("exportCourse [FR-ADM-12]", () => {
     expect(file.format).toBe("heap-academy.course");
     expect(file).toMatchObject({
       version: 2,
-      title_ar: "أساسيات بايثون",
+      title_ar: "أساسيات Python",
       summary_ar: "اكتب برامجك الأولى.",
       outcomes_ar: ["اطبع نصًا"],
       track: "python",
@@ -315,7 +315,7 @@ describe("importLesson [FR-ADM-12, T-23]", () => {
     expect(state.db.calls).toHaveLength(4);
   });
 
-  it("[NFR-I18N-01] round-trips: a lesson exported, imported, and exported again is equal in every field", async () => {
+  it("[NFR-I18N-04] round-trips: a lesson exported, imported, and exported again is equal in every field", async () => {
     asAdmin();
     const lesson = await exportedLesson();
     state.db.answer(
