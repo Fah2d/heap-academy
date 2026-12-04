@@ -26,6 +26,13 @@ function render(ui: ReactElement) {
   return renderInPage(ui, { wrapper: MessagesProvider });
 }
 
+/** The same page in Arabic, as it is drawn under /ar. */
+function renderArabic(ui: ReactElement) {
+  return renderInPage(<MessagesProvider locale="ar">{ui}</MessagesProvider>);
+}
+
+const arabic = catalogs.ar.catalog;
+
 const NOT_FOUND = "NEXT_NOT_FOUND";
 const CONTENT_UNAVAILABLE = /could not be read/;
 // The rest of the module stays real: next-intl's navigation is built from it.
@@ -251,6 +258,22 @@ describe("the course list", () => {
     ).toBeTruthy();
   });
 
+  it("[NFR-I18N-03] keeps the Arabic prefix on each course's title and action", async () => {
+    state.courses = { ok: true, value: TWO_COURSES };
+    renderArabic(await CourseListPage());
+    const list = screen.getByRole("list", { name: arabic.courseList.heading });
+    expect(
+      within(list)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual([
+      "/ar/courses/python-basics",
+      "/ar/learn/python-basics/lesson-1",
+      "/ar/courses/loops",
+      "/ar/learn/loops/for",
+    ]);
+  });
+
   it("[FR-CAT-04] says so in one sentence when no course is published", async () => {
     render(await CourseListPage());
     expect(screen.getByText(courseList.empty)).toBeTruthy();
@@ -427,6 +450,26 @@ describe("the course page", () => {
     for (const icon of icons) expect(icon.closest("[aria-hidden='true']")).not.toBeNull();
   });
 
+  it("[NFR-I18N-03] keeps the Arabic prefix on the course's action and each lesson link", async () => {
+    state.course = { ok: true, value: COURSE };
+    state.completed = new Set([id(201)]);
+    renderArabic(await CoursePage({ params: params("python-basics") }));
+    expect(courseAction()).toEqual([
+      arabic.common.action.continue,
+      "/ar/learn/python-basics/names",
+    ]);
+    const chapters = screen.getByRole("list", { name: arabic.coursePage.chaptersHeading });
+    expect(
+      within(chapters)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual([
+      "/ar/learn/python-basics/hello",
+      "/ar/learn/python-basics/names",
+      "/ar/learn/python-basics/sums",
+    ]);
+  });
+
   it("[FR-CAT-04] answers not found for a course that is not published", async () => {
     await expect(CoursePage({ params: params("drafts-only") })).rejects.toThrow(NOT_FOUND);
     expect(state.courseCalls).toEqual(["drafts-only"]);
@@ -481,6 +524,16 @@ describe("Courses in the header", () => {
     state.pathname = "/courses/python-basics";
     render(<CoursesNavLink />);
     expect(screen.getByRole("link").getAttribute("aria-current")).toBeNull();
+  });
+});
+
+describe("Courses in the header on an Arabic page", () => {
+  it("[NFR-I18N-03] links to the Arabic course list, and is current on it", () => {
+    state.pathname = "/ar/courses";
+    renderArabic(<CoursesNavLink />);
+    const link = screen.getByRole("link", { name: arabic.common.coursesLink });
+    expect(link.getAttribute("href")).toBe("/ar/courses");
+    expect(link.getAttribute("aria-current")).toBe("page");
   });
 });
 

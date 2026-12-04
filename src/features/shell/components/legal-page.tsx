@@ -1,8 +1,9 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { LegalBlock, LegalDocument } from "@/messages/legal";
+import { localizedPath } from "@/messages/routing";
 import { Link, Notice } from "@/ui";
 
-function Block({ block }: { block: LegalBlock }) {
+function Block({ block, locale }: { block: LegalBlock; locale: string }) {
   switch (block.kind) {
     case "paragraph":
       return <p>{block.text}</p>;
@@ -10,7 +11,10 @@ function Block({ block }: { block: LegalBlock }) {
       return (
         <p>
           {block.before}
-          <Link href={block.href} variant="inline">
+          <Link
+            href={block.href.startsWith("/") ? localizedPath(locale, block.href) : block.href}
+            variant="inline"
+          >
             {block.label}
           </Link>
           {block.after}
@@ -40,7 +44,8 @@ function Block({ block }: { block: LegalBlock }) {
 // supplies an Arabic text (docs/spec/10-redesign-plan.md section 3).
 export function LegalPage({ content }: { content: LegalDocument }) {
   const t = useTranslations("legal");
-  const english = useLocale() === "en";
+  const locale = useLocale();
+  const english = locale === "en";
   return (
     <div className="mx-auto flex max-inline-page flex-col gap-5 px-gutter py-7">
       {!english && (
@@ -68,7 +73,7 @@ export function LegalPage({ content }: { content: LegalDocument }) {
               {section.heading}
             </h2>
             {section.blocks.map((block, index) => (
-              <Block key={index} block={block} />
+              <Block key={index} block={block} locale={locale} />
             ))}
           </section>
         ))}

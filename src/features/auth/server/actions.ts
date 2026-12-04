@@ -3,8 +3,10 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
 import { SIGN_IN_PER_MINUTE } from "@/infrastructure/actions/action-counter";
 import { defineAction } from "@/infrastructure/actions/server-action";
+import { localizedPath } from "@/messages/routing";
 import {
   MAX_REQUEST_BYTES,
   MAX_SIGN_OUT_BYTES,
@@ -58,13 +60,13 @@ const signOutAction = defineAction({
 });
 
 /**
- * Signs out this device and goes home. The provider clears this device's
+ * Signs out this device and goes home, in the page's language. The provider clears this device's
  * cookies before it is told, so even its `unavailable` leaves the device
  * signed out; the wrapper's log line records that outcome.
  */
 export async function signOut(): Promise<void> {
   await signOutAction({});
-  redirect("/");
+  redirect(localizedPath(await getLocale(), "/"));
 }
 
 const startGoogleAction = defineAction({

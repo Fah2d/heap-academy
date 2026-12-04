@@ -3,6 +3,7 @@ import { cleanup, render as renderInPage, screen, waitFor } from "@testing-libra
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
+import type { Locale } from "@/messages/locale";
 import { catalogs, MessagesProvider, translator } from "@/messages/testing";
 import { updateProfile } from "../server/actions";
 import type { CourseProgressRow } from "../server/profile";
@@ -19,6 +20,11 @@ function render(ui: ReactElement) {
   return renderInPage(ui, { wrapper: MessagesProvider });
 }
 
+/** The same view in Arabic, as it is drawn under /ar. */
+function renderArabic(ui: ReactElement) {
+  return renderInPage(<MessagesProvider locale="ar">{ui}</MessagesProvider>);
+}
+
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   redirect: vi.fn((to: string) => {
@@ -28,7 +34,13 @@ const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   publishedCourses: vi.fn(),
   deletion: vi.fn(() => false),
+  /** The locale of the request the page is rendered for. */
+  locale: "en" as Locale,
 }));
+vi.mock("next-intl/server", async () => {
+  const { serverMessages } = await import("@/messages/testing");
+  return serverMessages(() => mocks.locale);
+});
 vi.mock("../server/delete-account", () => ({ accountDeletionAvailable: mocks.deletion }));
 vi.mock("@/content", () => ({ publishedCourses: mocks.publishedCourses }));
 vi.mock("@/features/auth", () => ({
@@ -48,7 +60,10 @@ vi.mock("@/infrastructure/db/profile-store", () => ({
 }));
 vi.mock("../server/actions", () => ({ updateProfile: vi.fn(), deleteAccount: vi.fn() }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.locale = "en";
+});
 afterEach(cleanup);
 
 const summary = {
@@ -149,6 +164,27 @@ describe("[FR-PRF-01] the profile", () => {
     mocks.pageIdentity.mockResolvedValue(null);
     await expect(ProfilePage()).rejects.toThrow("redirect:/sign-in?returnTo=%2Fprofile");
     expect(mocks.read).not.toHaveBeenCalled();
+  });
+
+  it("[NFR-I18N-03] sends a visitor on an Arabic page to the Arabic sign-in, and back to the Arabic profile", async () => {
+    mocks.locale = "ar";
+    mocks.pageIdentity.mockResolvedValue(null);
+    await expect(ProfilePage()).rejects.toThrow("redirect:/ar/sign-in?returnTo=%2Far%2Fprofile");
+    expect(mocks.read).not.toHaveBeenCalled();
+  });
+
+  it("[NFR-I18N-03] keeps the Arabic prefix on the course list link of a new account", () => {
+    renderArabic(view({ ...summary, xp: 0, lessons: 0 }));
+    expect(
+      screen.getByRole("link", { name: catalogs.ar.profile.coursesLink }).getAttribute("href"),
+    ).toBe("/ar/courses");
+  });
+
+  it("[NFR-I18N-03] keeps the Arabic prefix on each started course's link", () => {
+    renderArabic(view(summary, [{ slug: "basics", title: "Basics", completed: 2, total: 5 }]));
+    expect(screen.getByRole("link", { name: "Basics" }).getAttribute("href")).toBe(
+      "/ar/courses/basics",
+    );
   });
 
   it("fails to the error page when the profile cannot be read", async () => {
