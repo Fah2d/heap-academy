@@ -2,7 +2,13 @@ import "server-only";
 import { z } from "zod";
 import { parseTestCases } from "@/grader/test-case";
 import type { SessionClient } from "@/infrastructure/db/session-client";
-import { type CourseFile, courseFile, type ExportedLesson } from "../lesson-file";
+import {
+  type CourseFile,
+  courseFile,
+  type ExportedLesson,
+  type LessonFile,
+  lessonFile,
+} from "../lesson-file";
 
 // A course as one JSON file (docs/spec/04-content-system.md section 8;
 // FR-ADM-12), read through the admin's own session: row level security gives
@@ -140,4 +146,44 @@ export async function readCourseExport(db: SessionClient, id: string): Promise<C
     .maybeSingle();
   if (error !== null) return { ok: false, reason: "unavailable" };
   return courseExport(data);
+}
+
+const oneLessonRow = lessonRow.extend({ course_id: z.uuid(), chapter_id: z.uuid() });
+
+/** One lesson as a lesson file, with where it sits; null for no row. */
+export type LessonExport =
+  | { ok: true; lesson: { courseId: string; chapterId: string; file: LessonFile } | null }
+  | { ok: false; reason: "unavailable" | "broken" };
+
+export function lessonExport(row: unknown): LessonExport {
+  if (row === null) return { ok: true, lesson: null };
+  const parsed = oneLessonRow.safeParse(row);
+  if (!parsed.success) return { ok: false, reason: "unavailable" };
+  const one = exported(parsed.data);
+  if (one === undefined) return { ok: false, reason: "broken" };
+  return {
+    ok: true,
+    lesson: {
+      courseId: parsed.data.course_id,
+      chapterId: parsed.data.chapter_id,
+      file: lessonFile(one),
+    },
+  };
+}
+
+/**
+ * One lesson with its solution, for Export JSON and Duplicate in its
+ * Settings. Row level security gives a draft and a solution only to an
+ * admin at aal2, so anyone else gets no row.
+ */
+export async function readLessonExport(db: SessionClient, id: string): Promise<LessonExport> {
+  const { data, error } = await db
+    .from("lessons")
+    .select(
+      "id, course_id, chapter_id, position, title, title_ar, slug, xp, instructions_md, instructions_md_ar, hints, hints_ar, starter_code, tests, lesson_solutions(solution_code, wrong_answers)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error !== null) return { ok: false, reason: "unavailable" };
+  return lessonExport(data);
 }

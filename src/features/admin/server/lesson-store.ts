@@ -1,10 +1,13 @@
 import "server-only";
 import { z } from "zod";
-import { freeSlug, type LessonDraft, slugFromTitle } from "@/domain/admin/lesson-details";
-import type { ContentStatus } from "@/domain/admin/structure";
+import { copySlug, freeSlug, type LessonDraft, slugFromTitle } from "@/domain/admin/lesson-details";
+import { canMoveStatus, type ContentStatus } from "@/domain/admin/structure";
 import type { TestCase } from "@/grader/test-case";
 import type { SessionClient } from "@/infrastructure/db/session-client";
 import type { LessonFile } from "../lesson-file";
+import { readLessonExport } from "./course-export";
+
+const storedStatus = z.enum(["draft", "published", "archived"]);
 
 // Lessons through the admin's own session (docs/spec/02-architecture.md
 // sections 8.3 and 9.1): row level security lets only an admin at aal2 read
@@ -33,6 +36,10 @@ export type LessonFailure =
   | "status_not_allowed"
   /** An import's fill failed and its empty draft could not be deleted again. */
   | "import_left_draft"
+  /** Learners completed this lesson, so it is archived, never deleted (FR-ADM-09). */
+  | "has_completions"
+  /** The lesson's test cases do not parse, so it cannot be copied as it is. */
+  | "lesson_broken"
   | "not_found"
   | "unavailable";
 
@@ -56,9 +63,11 @@ export function lessonFailure(error: DbError): LessonFailure {
 type Outcome<Value> = { ok: true; value: Value } | { ok: false; error: LessonFailure };
 
 /**
- * Saves a draft and its test cases over the version the editor loaded, and
- * marks it validated when `validated` is true; the caller decides that from
- * the hash (section 4.2). The lesson keeps its place: a move from the course
+ * Saves a draft, its Arabic and its test cases over the version the editor
+ * loaded, and marks it validated when `validated` is true; the caller decides
+ * that from the hash (section 4.2). With `publish`, the same call publishes
+ * it (docs/spec/10-redesign-plan.md section 5.2): only a draft or a published
+ * lesson may be, and the database refuses it without a passing validation. The lesson keeps its place: a move from the course
  * editor keeps the lesson's version, so save_lesson ignores the position it
  * is given unless the chapter changes, and a move that lands between this
  * read and the save is kept. A lesson moved to another chapter goes last in
@@ -71,14 +80,20 @@ export async function saveLesson(
   draft: LessonDraft,
   testCases: readonly TestCase[],
   validated: boolean,
-): Promise<Outcome<{ updatedAt: string }>> {
+  publish = false,
+): Promise<Outcome<{ updatedAt: string; status: ContentStatus }>> {
   const { data: current, error: readError } = await db
     .from("lessons")
-    .select("chapter_id, position")
+    .select("chapter_id, position, status")
     .eq("id", id)
     .maybeSingle();
   if (readError !== null) return { ok: false, error: lessonFailure(readError) };
   if (current === null) return { ok: false, error: "not_found" };
+  const from = storedStatus.safeParse(current.status);
+  if (!from.success) return { ok: false, error: "unavailable" };
+  if (publish && from.data !== "published" && !canMoveStatus(from.data, "published")) {
+    return { ok: false, error: "status_not_allowed" };
+  }
   let position = typeof current.position === "number" ? current.position : 0;
   if (current.chapter_id !== draft.chapterId) {
     const { data: last, error: lastError } = await db
@@ -106,13 +121,17 @@ export async function saveLesson(
     p_solution_code: draft.solutionCode,
     p_wrong_answers: draft.wrongAnswers,
     p_validated: validated,
+    p_translation: {
+      title_ar: draft.titleAr,
+      instructions_md_ar: draft.instructionsMdAr,
+      hints_ar: draft.hintsAr,
+    },
+    ...(publish ? { p_status: "published" } : {}),
   });
   if (error !== null) return { ok: false, error: lessonFailure(error) };
   if (typeof data !== "string") return { ok: false, error: "unavailable" };
-  return { ok: true, value: { updatedAt: data } };
+  return { ok: true, value: { updatedAt: data, status: publish ? "published" : from.data } };
 }
-
-const storedStatus = z.enum(["draft", "published", "archived"]);
 
 /**
  * Publishes, unpublishes or archives the version the editor loaded. The
@@ -289,4 +308,54 @@ export async function importLesson(
     return { ok: false, error: saveError === null ? "unavailable" : lessonFailure(saveError) };
   }
   return { ok: true, value: { id: created.id, slug } };
+}
+
+/**
+ * Deletes a draft lesson (docs/spec/10-redesign-plan.md section 5.2;
+ * FR-ADM-09). Only a draft: the database's policy refuses the rest whatever
+ * is asked, and its foreign key refuses a lesson that learners completed.
+ * The solution row goes with it.
+ */
+export async function deleteLesson(db: SessionClient, id: string): Promise<Outcome<null>> {
+  const { data, error } = await db
+    .from("lessons")
+    .delete()
+    .eq("id", id)
+    .eq("status", "draft")
+    .select("id");
+  if (error !== null) {
+    // Postgres 18 reports ON DELETE RESTRICT as 23001, earlier versions as 23503.
+    if (error.code === "23001" || error.code === "23503") {
+      return { ok: false, error: "has_completions" };
+    }
+    return { ok: false, error: lessonFailure(error) };
+  }
+  if (Array.isArray(data) && data.length > 0) return { ok: true, value: null };
+  // No row: published or archived, or gone.
+  const { data: exists, error: readError } = await db
+    .from("lessons")
+    .select("id")
+    .eq("id", id)
+    .maybeSingle();
+  if (readError !== null) return { ok: false, error: lessonFailure(readError) };
+  return { ok: false, error: exists === null ? "not_found" : "status_not_allowed" };
+}
+
+/**
+ * A copy of a lesson at the end of its chapter (section 5.2): every field
+ * and the solution, its address with `-copy` (then `-copy-2`, and so on), a
+ * draft never marked validated. It is made as an import of the lesson's own
+ * file, so a copy and an import are the same new draft.
+ */
+export async function duplicateLesson(
+  db: SessionClient,
+  id: string,
+): Promise<Outcome<{ id: string; slug: string }>> {
+  const read = await readLessonExport(db, id);
+  if (!read.ok) {
+    return { ok: false, error: read.reason === "broken" ? "lesson_broken" : "unavailable" };
+  }
+  if (read.lesson === null) return { ok: false, error: "not_found" };
+  const { courseId, chapterId, file } = read.lesson;
+  return importLesson(db, { courseId, chapterId }, { ...file, slug: copySlug(file.slug) });
 }

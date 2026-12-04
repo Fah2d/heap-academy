@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkLessonFields,
+  copySlug,
   freeSlug,
   LESSON_LIMITS,
   lessonDraft,
@@ -194,5 +195,20 @@ describe("checkLessonFields in Arabic [NFR-I18N-04]", () => {
   it("parses null Arabic as not written", () => {
     const checked = checkLessonFields(fields());
     expect(checked.ok && lessonDraft.safeParse(checked.draft).success).toBe(true);
+  });
+});
+
+describe("copySlug [FR-ADM-04]", () => {
+  it("adds -copy, and freeSlug numbers further copies", () => {
+    expect(copySlug("say-hello")).toBe("say-hello-copy");
+    expect(freeSlug(copySlug("say-hello"), new Set(["say-hello-copy"]))).toBe("say-hello-copy-2");
+  });
+
+  it("cuts a long address so the copy fits the limit", () => {
+    const long = `${"a".repeat(54)}-bcdef`;
+    const copy = copySlug(long);
+    expect(copy.length).toBeLessThanOrEqual(LESSON_LIMITS.slug);
+    expect(copy).toBe(`${"a".repeat(54)}-copy`);
+    expect(slugFromTitle(copy)).toBe(copy);
   });
 });

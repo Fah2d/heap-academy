@@ -52,7 +52,26 @@ const details = {
   slug: "python-basics",
   summary: "Write your first programs.",
   outcomes: ["Print a line"],
+  titleAr: "أساسيات بايثون",
+  summaryAr: null,
+  outcomesAr: ["اطبع سطرًا"],
+  track: "python",
+  level: "beginner",
 };
+/** `details` as the course row stores it. */
+const detailsRow = {
+  title: details.title,
+  slug: details.slug,
+  summary: details.summary,
+  outcomes: details.outcomes,
+  title_ar: details.titleAr,
+  summary_ar: null,
+  outcomes_ar: details.outcomesAr,
+  track: "python",
+  level: "beginner",
+};
+/** A chapter with no Arabic written. */
+const NO_AR = { titleAr: null, summaryAr: null };
 
 beforeEach(() => {
   state.caller = null;
@@ -68,7 +87,10 @@ const calls = [
     "setCourseStatus",
     () => actions.setCourseStatus({ id: COURSE, loadedAt: LOADED, status: "published" }),
   ],
-  ["saveChapter", () => actions.saveChapter({ courseId: COURSE, title: "One", summary: "" })],
+  [
+    "saveChapter",
+    () => actions.saveChapter({ courseId: COURSE, title: "One", summary: "", ...NO_AR }),
+  ],
   ["deleteChapter", () => actions.deleteChapter({ id: CHAPTER })],
   ["reorder", () => actions.reorder({ kind: "course", id: COURSE, direction: "up" })],
 ] as const;
@@ -109,9 +131,16 @@ describe("course structure actions refuse everyone but an admin [FR-ADM-03, T-20
       actions.saveCourse({ details: { ...details, outcomes: ["a", "b", "c", "d", "e", "f"] } }),
       actions.saveCourse({ id: COURSE, loadedAt: "yesterday", details }),
       actions.setCourseStatus({ id: COURSE, loadedAt: LOADED, status: "deleted" }),
-      actions.saveChapter({ courseId: "not-a-uuid", title: "One", summary: "" }),
-      actions.saveChapter({ courseId: COURSE, title: "   ", summary: "" }),
+      actions.saveChapter({ courseId: "not-a-uuid", title: "One", summary: "", ...NO_AR }),
+      actions.saveChapter({ courseId: COURSE, title: "   ", summary: "", ...NO_AR }),
       actions.reorder({ kind: "course", id: COURSE, direction: "sideways" }),
+      actions.reorder({ kind: "course", id: COURSE, to: -1 }),
+      actions.reorder({ kind: "course", id: COURSE, to: 1.5 }),
+      actions.reorder({ kind: "course", id: COURSE, to: 1, direction: "up" }),
+      actions.saveCourse({ details: { ...details, titleAr: "ع".repeat(61) } }),
+      actions.saveCourse({ details: { ...details, track: "javascript" } }),
+      actions.saveCourse({ details: { ...details, outcomesAr: ["أ", "ب"] } }),
+      actions.saveChapter({ courseId: COURSE, title: "One", summary: "" }),
       actions.reorder({ kind: "chapter", id: CHAPTER, direction: "up" }),
       actions.reorder({ kind: "lesson", courseId: COURSE, id: CHAPTER, direction: "up" }),
     ];
@@ -130,7 +159,7 @@ describe("course structure actions for an admin [FR-ADM-03, FR-ADM-10, FR-ADM-11
       await actions.saveCourse({ details: { ...details, title: "  Python basics  " } }),
     ).toEqual({ ok: true, value: { id: COURSE } });
     const insert = state.db.calls[1]?.chain.find(([method]) => method === "insert");
-    expect(insert?.[1][0]).toEqual({ ...details, position: 5 });
+    expect(insert?.[1][0]).toEqual({ ...detailsRow, position: 5 });
     expect(state.changed).toHaveBeenCalledTimes(1);
   });
 
@@ -204,12 +233,21 @@ describe("course structure actions for an admin [FR-ADM-03, FR-ADM-10, FR-ADM-11
   it("adds a chapter at the end of its course, and renames one in place", async () => {
     asAdmin();
     state.db.answer({ data: null }, { data: { id: CHAPTER } });
-    expect(await actions.saveChapter({ courseId: COURSE, title: " Basics ", summary: "" })).toEqual(
-      { ok: true, value: { id: CHAPTER } },
-    );
+    expect(
+      await actions.saveChapter({ courseId: COURSE, title: " Basics ", summary: "", ...NO_AR }),
+    ).toEqual({ ok: true, value: { id: CHAPTER } });
     expect(state.db.calls[1]?.chain[0]).toEqual([
       "insert",
-      [{ course_id: COURSE, title: "Basics", summary: "", position: 0 }],
+      [
+        {
+          course_id: COURSE,
+          title: "Basics",
+          summary: "",
+          title_ar: null,
+          summary_ar: null,
+          position: 0,
+        },
+      ],
     ]);
     state.db.answer({ data: { id: CHAPTER } });
     const rename = {
@@ -218,8 +256,14 @@ describe("course structure actions for an admin [FR-ADM-03, FR-ADM-10, FR-ADM-11
       loadedAt: LOADED,
       title: "Start",
       summary: "S",
+      titleAr: " البداية ",
+      summaryAr: "",
     };
     expect(await actions.saveChapter(rename)).toEqual({ ok: true, value: { id: CHAPTER } });
+    expect(state.db.calls[2]?.chain[0]).toEqual([
+      "update",
+      [{ title: "Start", summary: "S", title_ar: "البداية", summary_ar: null }],
+    ]);
     expect(state.db.calls[2]?.chain).toContainEqual(["eq", ["course_id", COURSE]]);
     expect(state.db.calls[2]?.chain).toContainEqual(["eq", ["updated_at", LOADED]]);
     expect(state.changed).toHaveBeenCalledTimes(2);
@@ -228,11 +272,24 @@ describe("course structure actions for an admin [FR-ADM-03, FR-ADM-10, FR-ADM-11
   it("[FR-ADM-10] refuses a rename without the loaded version, or over a newer chapter", async () => {
     asAdmin();
     expect(
-      await actions.saveChapter({ courseId: COURSE, id: CHAPTER, title: "Start", summary: "" }),
+      await actions.saveChapter({
+        courseId: COURSE,
+        id: CHAPTER,
+        title: "Start",
+        summary: "",
+        ...NO_AR,
+      }),
     ).toEqual({ ok: false, error: "invalid_input" });
     // No row at the loaded version, but the chapter exists: stale.
     state.db.answer({ data: null }, { data: { id: CHAPTER } });
-    const rename = { courseId: COURSE, id: CHAPTER, loadedAt: LOADED, title: "Start", summary: "" };
+    const rename = {
+      courseId: COURSE,
+      id: CHAPTER,
+      loadedAt: LOADED,
+      title: "Start",
+      summary: "",
+      ...NO_AR,
+    };
     expect(await actions.saveChapter(rename)).toEqual({ ok: false, error: "stale" });
     // No row at all: gone.
     state.db.answer({ data: null }, { data: null });
@@ -243,7 +300,9 @@ describe("course structure actions for an admin [FR-ADM-03, FR-ADM-10, FR-ADM-11
   it("says a course is gone when a chapter is added to a course deleted meanwhile", async () => {
     asAdmin();
     state.db.answer({ data: null }, { error: { code: "23503" } });
-    expect(await actions.saveChapter({ courseId: COURSE, title: "Basics", summary: "" })).toEqual({
+    expect(
+      await actions.saveChapter({ courseId: COURSE, title: "Basics", summary: "", ...NO_AR }),
+    ).toEqual({
       ok: false,
       error: "not_found",
     });
@@ -292,6 +351,54 @@ describe("course structure actions for an admin [FR-ADM-03, FR-ADM-10, FR-ADM-11
       chain: [["args", [{ p_chapter_id: CHAPTER, p_lesson_ids: [SECOND, FIRST] }]]],
     });
     expect(state.changed).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves a lesson to a place in its chapter, as a drop in the tree does", async () => {
+    asAdmin();
+    const [A, B, C] = [
+      "00000000-0000-4000-8000-000000000e01",
+      "00000000-0000-4000-8000-000000000e02",
+      "00000000-0000-4000-8000-000000000e03",
+    ];
+    state.db.answer({ data: [{ id: A }, { id: B }, { id: C }] }, { data: null });
+    expect(await actions.reorder({ kind: "lesson", chapterId: CHAPTER, id: C, to: 0 })).toEqual({
+      ok: true,
+      value: null,
+    });
+    expect(state.db.calls[1]).toEqual({
+      target: "rpc:reorder_lessons",
+      chain: [["args", [{ p_chapter_id: CHAPTER, p_lesson_ids: [C, A, B] }]]],
+    });
+    expect(state.changed).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves a course to a place in the catalog", async () => {
+    asAdmin();
+    state.db.answer({ data: [{ id: COURSE }, { id: OTHER }] }, { data: null });
+    expect(await actions.reorder({ kind: "course", id: COURSE, to: 1 })).toEqual({
+      ok: true,
+      value: null,
+    });
+    expect(state.db.calls[1]).toEqual({
+      target: "rpc:reorder_courses",
+      chain: [["args", [{ p_course_ids: [OTHER, COURSE] }]]],
+    });
+  });
+
+  it("refuses a drop past the end, or where the item already is, without writing", async () => {
+    asAdmin();
+    state.db.answer({ data: [{ id: COURSE }, { id: OTHER }] });
+    expect(await actions.reorder({ kind: "course", id: COURSE, to: 2 })).toEqual({
+      ok: false,
+      error: "cannot_move",
+    });
+    state.db.answer({ data: [{ id: COURSE }, { id: OTHER }] });
+    expect(await actions.reorder({ kind: "course", id: COURSE, to: 0 })).toEqual({
+      ok: false,
+      error: "cannot_move",
+    });
+    expect(state.db.calls).toHaveLength(2);
+    expect(state.changed).not.toHaveBeenCalled();
   });
 
   it("refuses a move past the end without writing, and a move the database finds stale", async () => {

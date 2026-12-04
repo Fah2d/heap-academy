@@ -142,6 +142,7 @@ async function exportedFile(): Promise<CourseFile> {
 const anyLesson = { format: "heap-academy.lesson" };
 const calls = [
   ["exportCourse", () => actions.exportCourse({ id: COURSE })],
+  ["exportLesson", () => actions.exportLesson({ id: LESSON })],
   [
     "importLesson",
     () => actions.importLesson({ courseId: COURSE, chapterId: CHAPTER, lesson: anyLesson }),
@@ -245,6 +246,43 @@ describe("exportCourse [FR-ADM-12]", () => {
     expect(await actions.exportCourse({ id: COURSE })).toEqual({
       ok: false,
       error: "export_broken",
+    });
+  });
+});
+
+describe("exportLesson [FR-ADM-12]", () => {
+  it("writes one lesson with its solution and Arabic as a lesson file named by its address", async () => {
+    asAdmin();
+    state.db.answer({ data: { ...lessonRow, course_id: COURSE, chapter_id: CHAPTER } });
+    const result = await actions.exportLesson({ id: LESSON });
+    expect(result.ok && result.value.fileName).toBe("say-hello-by-name.lesson.json");
+    const parsed = result.ok ? parseLessonFileText(result.value.text) : undefined;
+    expect(parsed?.ok && parsed.lesson).toMatchObject({
+      title: lessonRow.title,
+      title_ar: lessonRow.title_ar,
+      instructions_md_ar: lessonRow.instructions_md_ar,
+      hints_ar: lessonRow.hints_ar,
+      solution_code: lessonRow.lesson_solutions.solution_code,
+      wrong_answers: lessonRow.lesson_solutions.wrong_answers,
+    });
+    expect(state.db.calls[0]?.chain).toContainEqual(["eq", ["id", LESSON]]);
+  });
+
+  it("answers not_found for no lesson, and names a lesson whose test cases do not parse", async () => {
+    asAdmin();
+    state.db.answer({ data: null });
+    expect(await actions.exportLesson({ id: LESSON })).toEqual({ ok: false, error: "not_found" });
+    state.db.answer({
+      data: { ...lessonRow, course_id: COURSE, chapter_id: CHAPTER, tests: [{ id: "bad id" }] },
+    });
+    expect(await actions.exportLesson({ id: LESSON })).toEqual({
+      ok: false,
+      error: "export_broken",
+    });
+    state.db.answer({ error: { code: "57014" } });
+    expect(await actions.exportLesson({ id: LESSON })).toEqual({
+      ok: false,
+      error: "unavailable",
     });
   });
 });

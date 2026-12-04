@@ -37,7 +37,15 @@ export const saveLessonInput = z.strictObject({
   testCases,
   /** The hash of the gradable content the dashboard validated, when it passed (section 4.2). */
   validatedHash: z.string().regex(GRADABLE_HASH).optional(),
+  /**
+   * "Save and publish" (docs/spec/10-redesign-plan.md section 5.2): publish
+   * in the same call. Refused unless the hash matches what is saved.
+   */
+  publish: z.literal(true).optional(),
 });
+
+/** Duplicate, Delete and Export JSON name one lesson. */
+export const lessonIdInput = z.strictObject({ id });
 
 export const setLessonStatusInput = z.strictObject({
   id,
@@ -56,21 +64,23 @@ export const renderPreviewInput = z.strictObject({
 });
 
 const TEST_CASE_CHARACTERS =
-  TEST_CASE_LIMITS.name +
+  2 * TEST_CASE_LIMITS.name +
   TEST_CASE_LIMITS.stdin +
   TEST_CASE_LIMITS.afterCode +
   TEST_CASE_LIMITS.expected +
-  TEST_CASE_LIMITS.hint;
+  2 * TEST_CASE_LIMITS.hint;
 
 /**
  * A full draft is five pieces of code of 10,000 characters, 20,000 of
- * Markdown, 12 full test cases and short fields; four bytes a character
- * covers any text, and 256 bytes a test case its ID, keys and comparison.
+ * Markdown in each language, 12 full test cases with their Arabic name and
+ * hint, and short fields; four bytes a character covers any text, and 256
+ * bytes a test case its ID, keys and comparison.
  */
 export const MAX_SAVE_LESSON_BYTES =
-  4 * (5 * LESSON_LIMITS.code + LESSON_LIMITS.instructions) +
+  4 * (5 * LESSON_LIMITS.code + 2 * LESSON_LIMITS.instructions) +
   CHECK_TEST_LIMIT * (4 * TEST_CASE_CHARACTERS + 256) +
-  8 * 1024;
+  // The short fields in both languages: titles, address, ten hints, three labels.
+  16 * 1024;
 
 export const MAX_STATUS_BYTES = 1024;
 

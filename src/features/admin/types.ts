@@ -1,6 +1,7 @@
 // What the admin views need to know about the admin actions' answers. Kept
 // outside server/, so client views can import it.
 
+import type { Level, Track } from "@/domain/admin/course-details";
 import type { TestCase } from "@/grader/test-case";
 
 export type SecondStepFailure = "code_rejected" | "rate_limited" | "setup_replaced" | "unavailable";
@@ -13,10 +14,13 @@ export type AdminAction<Input, Value> = (input: Input) => Promise<ActionOutcome<
 
 export type MoveDirection = "up" | "down";
 
+/** Up or down a place (the Move buttons), or to a place from 0 (a drop in the tree). */
+export type Move = { direction: MoveDirection } | { to: number };
+
 export type ReorderInput =
-  | { kind: "course"; id: string; direction: MoveDirection }
-  | { kind: "chapter"; courseId: string; id: string; direction: MoveDirection }
-  | { kind: "lesson"; chapterId: string; id: string; direction: MoveDirection };
+  | ({ kind: "course"; id: string } & Move)
+  | ({ kind: "chapter"; courseId: string; id: string } & Move)
+  | ({ kind: "lesson"; chapterId: string; id: string } & Move);
 
 export type CourseStatus = "draft" | "published" | "archived";
 
@@ -43,6 +47,8 @@ export type EditorChapter = {
   id: string;
   title: string;
   summary: string;
+  titleAr: string | null;
+  summaryAr: string | null;
   /** The chapter's version: a rename names it, and is refused if the chapter is newer (FR-ADM-10). */
   loadedAt: string;
   lessons: EditorLesson[];
@@ -55,6 +61,12 @@ export type EditorCourse = {
   title: string;
   summary: string;
   outcomes: string[];
+  titleAr: string | null;
+  summaryAr: string | null;
+  /** Beside the English outcomes by place; an empty item shows the English one. */
+  outcomesAr: string[] | null;
+  track: Track;
+  level: Level;
   status: CourseStatus;
   /** The row's version: a save names it, and is refused if the row is newer (FR-ADM-10). */
   loadedAt: string;
@@ -79,6 +91,10 @@ export type EditorLessonDetail = {
   status: CourseStatus;
   instructionsMd: string;
   hints: string[];
+  titleAr: string | null;
+  instructionsMdAr: string | null;
+  /** Beside the English hints by place; an empty item shows the English one. */
+  hintsAr: string[] | null;
   starterCode: string;
   solutionCode: string;
   wrongAnswers: { label: string; code: string }[];
@@ -86,6 +102,42 @@ export type EditorLessonDetail = {
   testCases: TestCase[];
   /** The row's version: a save names it, and is refused if the row is newer (FR-ADM-10). */
   loadedAt: string;
+  /** When the last passing validation was saved; null when the content changed since, or never. */
+  validatedAt: string | null;
+  /** How many learners completed it: Delete is offered only for a draft with none (FR-ADM-09). */
+  completions: number;
+  /** Its place in its chapter, from 0, and how many lessons the chapter has, for Move up and down. */
+  place: { index: number; count: number };
 };
 
 export type EditorLessonResult = { ok: true; lesson: EditorLessonDetail | null } | { ok: false };
+
+/** A lesson in the content tree (docs/spec/10-redesign-plan.md section 5.1). */
+export type TreeLesson = { id: string; title: string; status: CourseStatus };
+export type TreeChapter = { id: string; title: string; lessons: TreeLesson[] };
+export type TreeCourse = {
+  id: string;
+  title: string;
+  status: CourseStatus;
+  chapters: TreeChapter[];
+};
+export type ContentTree = { ok: true; courses: TreeCourse[] } | { ok: false };
+
+/** One lesson's completions on the Learners page (section 5.3; FR-ADM-13). */
+export type LearnerLesson = {
+  id: string;
+  title: string;
+  status: CourseStatus;
+  completions: number;
+  recent: number;
+};
+export type LearnerChapter = { id: string; title: string; lessons: LearnerLesson[] };
+export type LearnerCourse = {
+  id: string;
+  title: string;
+  status: CourseStatus;
+  completions: number;
+  recent: number;
+  chapters: LearnerChapter[];
+};
+export type LearnerCounts = { ok: true; days: number; courses: LearnerCourse[] } | { ok: false };

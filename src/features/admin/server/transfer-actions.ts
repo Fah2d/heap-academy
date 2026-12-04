@@ -3,8 +3,14 @@
 import "server-only";
 import { z } from "zod";
 import { defineAction } from "@/infrastructure/actions/server-action";
-import { courseFileName, fileText, LESSON_IMPORT_MAX_BYTES, parseLessonFile } from "../lesson-file";
-import { readCourseExport } from "./course-export";
+import {
+  courseFileName,
+  fileText,
+  LESSON_IMPORT_MAX_BYTES,
+  lessonFileName,
+  parseLessonFile,
+} from "../lesson-file";
+import { readCourseExport, readLessonExport } from "./course-export";
 import { importLesson as storeImport } from "./lesson-store";
 
 // Export and import (docs/spec/04-content-system.md section 8;
@@ -34,6 +40,28 @@ export const exportCourse = defineAction({
     return {
       ok: true as const,
       value: { fileName: courseFileName(read.file.slug), text: fileText(read.file) },
+    };
+  },
+});
+
+/** One lesson as a lesson file, from its Settings (docs/spec/10-redesign-plan.md section 5.1). */
+export const exportLesson = defineAction({
+  name: "export-lesson",
+  access: "admin",
+  input: z.strictObject({ id }),
+  maxBytes: 1024,
+  run: async (input, { services }) => {
+    const read = await readLessonExport(services.db, input.id);
+    if (!read.ok) {
+      return {
+        ok: false as const,
+        error: read.reason === "broken" ? "export_broken" : "unavailable",
+      };
+    }
+    if (read.lesson === null) return { ok: false as const, error: "not_found" as const };
+    return {
+      ok: true as const,
+      value: { fileName: lessonFileName(read.lesson.file.slug), text: fileText(read.lesson.file) },
     };
   },
 });

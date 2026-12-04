@@ -75,8 +75,16 @@ export const saveChapter = defineAction({
               loadedAt: input.loadedAt,
               title: input.title,
               summary: input.summary,
+              titleAr: input.titleAr,
+              summaryAr: input.summaryAr,
             }
-          : { courseId: input.courseId, title: input.title, summary: input.summary },
+          : {
+              courseId: input.courseId,
+              title: input.title,
+              summary: input.summary,
+              titleAr: input.titleAr,
+              summaryAr: input.summaryAr,
+            },
       ),
     ),
 });
@@ -103,7 +111,7 @@ export const reorder = defineAction({
           : input.kind === "chapter"
             ? { kind: "chapter", courseId: input.courseId, id: input.id }
             : { kind: "lesson", chapterId: input.chapterId, id: input.id },
-        input.direction,
+        "direction" in input ? { direction: input.direction } : { to: input.to },
       ),
     ),
 });

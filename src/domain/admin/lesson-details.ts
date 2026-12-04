@@ -175,3 +175,12 @@ export function freeSlug(base: string, taken: ReadonlySet<string>): string {
     if (!taken.has(candidate)) return candidate;
   }
 }
+
+/**
+ * The address a duplicate starts from: the original's with `-copy`, cut so
+ * it fits. freeSlug then makes it `-copy-2`, `-copy-3` and so on when taken.
+ */
+export function copySlug(slug: string): string {
+  const suffix = "-copy";
+  return `${slug.slice(0, LESSON_LIMITS.slug - suffix.length).replace(/-+$/, "")}${suffix}`;
+}
