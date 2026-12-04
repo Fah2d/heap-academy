@@ -6,7 +6,7 @@
 -- columns (the policies are the tables' own, unchanged).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(46);
 
 delete from public.lessons;
 delete from public.chapters;
@@ -270,6 +270,10 @@ select is(
    from public.lessons where slug = 'imported'),
   jsonb_build_array('مستورد', 'تعليمات.', '["تلميح"]'::jsonb, 'ع', null),
   '[FR-ADM-12] an imported lesson keeps its Arabic through save_lesson and is not validated');
+select is(
+  (select array[title_ar, instructions_md_ar] from public.lessons where slug = 'draft-lesson'),
+  array['درس مسودة', 'مسودة.'],
+  '[T-21] an admin at aal2 reads the Arabic of a draft lesson');
 reset role;
 
 select * from finish();
