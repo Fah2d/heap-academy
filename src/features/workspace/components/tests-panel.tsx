@@ -1,14 +1,16 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { nearMiss } from "@/grader/compare";
 import type { CheckSummary, TestResult } from "@/grader/grade";
 import type { TestCase } from "@/grader/test-case";
 import { failureWords } from "@/messages/workspace";
-import { Disclosure, type Locale, Status, type StatusState, textLanguage } from "@/ui";
+import { Disclosure, type Locale, ProgressBar, Status, type StatusState, textLanguage } from "@/ui";
+import { cx } from "@/ui/class-names";
 import { CheckmarkFilled } from "@/ui/icons";
 import { consoleText } from "@/domain/workspace/console-text";
+import { useStaggeredReveal } from "../client/staggered-reveal";
 import { testError, TIME_LIMIT_SECONDS } from "../client/workspace-view";
 import { LearnerErrorView } from "./learner-error-view";
 import { TextWithCode } from "./text-with-code";
@@ -77,25 +79,90 @@ export function TestsPanel({
   const t = useTranslations("workspace");
   const locale = useLocale();
   const summaryRef = useRef<HTMLHeadingElement>(null);
+  const completionRef = useRef<HTMLParagraphElement>(null);
   const byId = new Map(results.map((result) => [result.testCaseId, result]));
   const firstFailure = results.find((result) => result.status === "failed")?.testCaseId;
+  // A check's rows appear one at a time, then its summary (docs/spec/10-redesign-plan.md
+  // section 2). Before a check, or while one runs, every row is as it is.
+  // How many rows had their results while the check ran: those were seen as
+  // they streamed in, and stay. Kept as derived state, updated while rendering.
+  const [streamed, setStreamed] = useState(0);
+  if (summary === undefined && results.length !== streamed) setStreamed(results.length);
+  const reveal = useStaggeredReveal(summary, tests.length, streamed);
+  const shownCount = summary === undefined ? tests.length : reveal.shown;
+  const complete = summary !== undefined && reveal.shown >= tests.length;
+  const passedShown = tests
+    .slice(0, shownCount)
+    .filter((test) => byId.get(test.id)?.status === "passed").length;
 
-  // Focus moves to the summary when a check ends while the panel is shown,
-  // not each time the panel mounts: React Aria mounts only the selected tab,
-  // and arrow keys in the tab list would otherwise lose their place.
+  // Focus moves to the summary when a check's summary appears while the panel
+  // is shown, not each time the panel mounts: React Aria mounts only the
+  // selected tab, and arrow keys in the tab list would otherwise lose their place.
+  // While the rows appear the learner may already be doing something else,
+  // such as typing in the editor: focus moves only if they have not pressed a
+  // key or a pointer since the check ended, and focus is still where it was.
+  // A row that streamed in is drawn again when the check completes, so focus
+  // on it falls to the page; that is not the learner's move.
   const shownSummary = useRef(summary);
+  const focusWhenEnded = useRef<Element | null>(null);
+  const actedSinceEnded = useRef(false);
+  const showCompletion = useRef(false);
   useEffect(() => {
-    if (summary !== undefined && summary !== shownSummary.current && checkEnded) {
+    if (summary === undefined) return;
+    focusWhenEnded.current = document.activeElement;
+    actedSinceEnded.current = false;
+    showCompletion.current = false;
+    const acted = () => {
+      actedSinceEnded.current = true;
+    };
+    document.addEventListener("keydown", acted, true);
+    document.addEventListener("pointerdown", acted, true);
+    return () => {
+      document.removeEventListener("keydown", acted, true);
+      document.removeEventListener("pointerdown", acted, true);
+    };
+  }, [summary]);
+  useEffect(() => {
+    if (!complete) return;
+    const before = focusWhenEnded.current;
+    const now = document.activeElement;
+    const stillThere = now === before || (before?.isConnected === false && now === document.body);
+    if (
+      summary !== undefined &&
+      summary !== shownSummary.current &&
+      checkEnded &&
+      !actedSinceEnded.current &&
+      stillThere
+    ) {
       summaryRef.current?.focus();
+      showCompletion.current = true;
     }
     shownSummary.current = summary;
-  }, [summary, checkEnded]);
+  }, [summary, checkEnded, complete]);
+  // The completion line sits below the rows and can arrive a moment after
+  // them, once the pass is kept. When focus went to the summary, the panel
+  // scrolls just far enough to show the line, at once (nothing glides), and
+  // then back as far as the summary needs: the focused summary stays in view
+  // when both do not fit.
+  useEffect(() => {
+    if (!complete || completion === undefined || !showCompletion.current) return;
+    showCompletion.current = false;
+    // The learner pressed a key or a pointer while the pass was being kept:
+    // the panel stays where they left it.
+    if (actedSinceEnded.current) return;
+    completionRef.current?.scrollIntoView({ block: "nearest" });
+    summaryRef.current?.scrollIntoView({ block: "nearest" });
+  }, [complete, completion]);
 
   return (
     <div className="flex flex-col gap-3">
-      {summary === undefined ? (
+      {!complete ? (
         <p className="text-base text-text-muted">
-          {checking ? t("checking") : tests.length === 0 ? t("noTests") : t("testsBefore")}
+          {checking || summary !== undefined
+            ? t("checking")
+            : tests.length === 0
+              ? t("noTests")
+              : t("testsBefore")}
         </p>
       ) : (
         <h3
@@ -107,32 +174,20 @@ export function TestsPanel({
           {t("summary", { passed: summary.passed, total: summary.total })}
         </h3>
       )}
-      {completion !== undefined && (
-        // DESIGN.md section 7: the pass icon and the words with the XP, at --text-2xl.
-        <p data-completion className="flex items-center gap-2 text-2xl font-semibold text-text">
-          <span className="text-success">
-            <CheckmarkFilled size={20} aria-hidden="true" />
-          </span>
-          {completion}
-        </p>
-      )}
-      {completion !== undefined && invitation != null && (
-        // Focus lands here when the learner hides the invitation, and goes on
-        // to the summary, which is seen and read out.
-        <div
-          tabIndex={-1}
-          data-invitation-host
-          className="outline-none"
-          onFocus={(event) => {
-            if (event.target === event.currentTarget) summaryRef.current?.focus();
-          }}
-        >
-          {invitation}
-        </div>
+      {summary !== undefined && (
+        // Its width eases as each passed row appears.
+        <ProgressBar
+          label={t("passedLabel")}
+          labelVisibility="hidden"
+          value={passedShown}
+          maxValue={Math.max(tests.length, 1)}
+          valueLabel={t("summary", { passed: passedShown, total: tests.length })}
+        />
       )}
       <ol className="flex flex-col gap-1">
-        {tests.map((test) => {
-          const result = byId.get(test.id);
+        {tests.map((test, index) => {
+          const shown = index < shownCount;
+          const result = shown ? byId.get(test.id) : undefined;
           const status = result?.status ?? "not_run";
           const title = (
             // The name wraps in its own column beside the status, so every
@@ -152,15 +207,27 @@ export function TestsPanel({
             </span>
           );
           return (
-            <li key={test.id} data-test-status={status}>
+            <li
+              key={test.id}
+              data-test-status={status}
+              className={cx(
+                // Only the rows the reveal adds rise in; a row seen while the
+                // check ran stays still.
+                shown &&
+                  index >= streamed &&
+                  summary !== undefined &&
+                  reveal.staggered &&
+                  "animate-rise",
+              )}
+            >
               {result === undefined || result.status === "not_run" ? (
                 <div className="flex min-h-target items-center ps-6">{title}</div>
               ) : (
                 <Disclosure
-                  key={`${test.id}-${summary === undefined ? "running" : "done"}`}
+                  key={`${test.id}-${complete ? "done" : "running"}`}
                   title={title}
                   level={4}
-                  defaultExpanded={summary !== undefined && test.id === firstFailure}
+                  defaultExpanded={complete && test.id === firstFailure}
                 >
                   <TestDetails
                     test={test}
@@ -175,6 +242,37 @@ export function TestsPanel({
           );
         })}
       </ol>
+      {complete && completion !== undefined && (
+        // DESIGN.md section 7: the pass icon and the words with the XP, at
+        // --text-2xl, below the rows so the results stay in view
+        // (03-experience.md section 6.6). It rises into place (section 2).
+        <p
+          ref={completionRef}
+          data-completion
+          // Room below the line when it is scrolled into view, so its last
+          // fraction of a pixel is not left under the panel's edge.
+          className="flex animate-rise-card scroll-mbe-2 items-center gap-2 text-2xl font-semibold text-text"
+        >
+          <span className="text-success">
+            <CheckmarkFilled size={20} aria-hidden="true" />
+          </span>
+          {completion}
+        </p>
+      )}
+      {complete && completion !== undefined && invitation != null && (
+        // Focus lands here when the learner hides the invitation, and goes on
+        // to the summary, which is seen and read out.
+        <div
+          tabIndex={-1}
+          data-invitation-host
+          className="outline-none"
+          onFocus={(event) => {
+            if (event.target === event.currentTarget) summaryRef.current?.focus();
+          }}
+        >
+          {invitation}
+        </div>
+      )}
     </div>
   );
 }

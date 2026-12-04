@@ -18,6 +18,15 @@ import { canStart, canStop, isRemembered } from "@/runtime/workspace-chart";
 import { Button, Notice, Play } from "@/ui";
 import { StopFilledAlt } from "@/ui/icons";
 import { supportsPython } from "../client/browser-support";
+import {
+  heroTyping,
+  INITIAL_TYPING,
+  isTyping,
+  shownProgram,
+  TYPING_INTERVAL_MS,
+  type TypingEvent,
+  type TypingState,
+} from "../client/hero-typing";
 import { type Program, useRuntime } from "../client/use-runtime";
 import { runAnnouncement, type TooLarge, tooLarge, transcript } from "../client/workspace-view";
 import { ConsolePanel } from "./console-panel";
@@ -60,6 +69,17 @@ const subscribeToNothing = () => () => undefined;
 let support: boolean | undefined;
 const isSupported = () => (support ??= supportsPython(window));
 
+// The hero types its program once per page load (docs/spec/10-redesign-plan.md
+// section 2): a move back to the home page inside the app shows it whole.
+let typingPlayed = false;
+
+/** For tests: forget that the typing played in this page load. */
+export function resetHeroTyping() {
+  typingPlayed = false;
+}
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /** Calls `ready` once the page's load event has fired. */
 function afterLoad(ready: () => void): () => void {
   if (document.readyState === "complete") {
@@ -75,9 +95,11 @@ function afterLoad(ready: () => void): () => void {
 /**
  * The home page's live editor (FR-LND-01; docs/spec/03-experience.md section
  * 5.1): a short program in the real editor, run by the real Python worker.
- * Python is not fetched when the page opens: its 5.5 MB start on the first
- * Run or the first edit, and a Run pressed while it starts is kept until it
- * is ready (FR-WSP-17). Nothing is saved and there is no Check.
+ * Python is not fetched when the page opens: its 5.5 MB start when the typed
+ * program runs on its own (once the editor has been in view and the typing
+ * ends, at once under reduced motion; docs/spec/10-redesign-plan.md section
+ * 2), or on the first Run or edit. A Run pressed while it starts is kept until
+ * it is ready (FR-WSP-17). Nothing is saved and there is no Check.
  */
 export function HomeEditor({ nonce }: { nonce: string }) {
   const t = useTranslations("workspace");
@@ -110,6 +132,62 @@ export function HomeEditor({ nonce }: { nonce: string }) {
     [],
   );
 
+  // Undefined on the server and until the browser decides: the program is
+  // shown whole, so a page without JavaScript still has it.
+  const [typing, setTyping] = useState<TypingState | undefined>(undefined);
+  const typingNow = useRef<TypingState | undefined>(undefined);
+  const sendTyping = useCallback((event: TypingEvent) => {
+    setTyping((current) =>
+      current === undefined ? current : heroTyping(current, event, HOME_PROGRAM.length),
+    );
+  }, []);
+  useEffect(() => {
+    typingNow.current = typing;
+  }, [typing]);
+
+  // Typing starts when the editor is in view, once per page load. A browser
+  // that cannot run Python shows the notice instead, so nothing is watched.
+  useEffect(() => {
+    const element = root.current;
+    if (
+      typingPlayed ||
+      supported === false ||
+      element === null ||
+      typeof IntersectionObserver === "undefined"
+    )
+      return;
+    setTyping(INITIAL_TYPING);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        typingPlayed = true;
+        sendTyping({ type: "VIEW", reducedMotion: reducedMotion() });
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [sendTyping, supported]);
+
+  const typingPhase = typing?.phase;
+  useEffect(() => {
+    if (typingPhase !== "typing") return;
+    const timer = window.setInterval(() => {
+      sendTyping({ type: "TICK" });
+    }, TYPING_INTERVAL_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [typingPhase, sendTyping]);
+
+  const typingActive = typing !== undefined && isTyping(typing);
+  const interrupt = () => {
+    if (typingActive) sendTyping({ type: "INTERRUPT" });
+  };
+
   const program = useCallback(
     (interactive: boolean): Program => ({
       source: code,
@@ -132,6 +210,9 @@ export function HomeEditor({ nonce }: { nonce: string }) {
   }, [runQueued, runtime.name, dispatch]);
 
   const edit = (next: string) => {
+    // While the program is typed, the editor's changes are the typing's own.
+    const current = typingNow.current;
+    if (current !== undefined && isTyping(current)) return;
     if (next === code) return;
     setRefusal(undefined);
     setCode(next);
@@ -140,6 +221,7 @@ export function HomeEditor({ nonce }: { nonce: string }) {
   };
 
   const run = () => {
+    interrupt();
     const over = tooLarge(code, view.interactiveInput ? undefined : inputLines(batchInput));
     setRefusal(over);
     if (over !== undefined) return;
@@ -150,6 +232,19 @@ export function HomeEditor({ nonce }: { nonce: string }) {
     }
     if (canStart(chart) || isRemembered(runtime.name, "RUN")) dispatch({ type: "RUN" });
   };
+
+  // A typing that reached the end runs the program for real; if Python is
+  // not ready, the Run is kept until it is (FR-WSP-17).
+  const runNow = useRef(run);
+  useEffect(() => {
+    runNow.current = run;
+  });
+  useEffect(() => {
+    if (typingPhase === "finished") runNow.current();
+  }, [typingPhase]);
+
+  const shownCode =
+    typing !== undefined && typingActive ? shownProgram(typing, HOME_PROGRAM) : code;
 
   const pending = "pending" in runtime ? runtime.pending : null;
   const runPending = pending === "run" || (runQueued && runtime.name === "idle");
@@ -180,7 +275,7 @@ export function HomeEditor({ nonce }: { nonce: string }) {
       {...(lasting && { tabIndex: 0, role: "region", "aria-label": homeWords("programLabel") })}
       className={`code-surface min-h-0 flex-1 ${lasting ? "overflow-auto" : "overflow-hidden"} rounded-panel border border-border-control focus-visible:-outline-offset-2`}
     >
-      <pre className="px-3 py-3 font-mono text-code text-text">{code}</pre>
+      <pre className="px-3 py-3 font-mono text-code text-text">{shownCode}</pre>
     </div>
   );
   const fallback = programText(false);
@@ -200,7 +295,14 @@ export function HomeEditor({ nonce }: { nonce: string }) {
           {editorFailed ? homeWords("introRunOnly") : homeWords("intro")}
         </p>
       </div>
-      <div className="flex h-(--home-editor-size) flex-col">
+      {/* Any focus, click or key here ends the typing with the whole program. */}
+      <div
+        className="flex h-(--home-editor-size) flex-col"
+        data-typing={typingActive ? "" : undefined}
+        onFocusCapture={interrupt}
+        onPointerDownCapture={interrupt}
+        onKeyDownCapture={interrupt}
+      >
         {editorWanted ? (
           <EditorBoundary
             fallback={programText(true)}
@@ -211,7 +313,7 @@ export function HomeEditor({ nonce }: { nonce: string }) {
             <Suspense fallback={fallback}>
               <CodeEditor
                 labelledBy={labelId}
-                value={code}
+                value={shownCode}
                 onChange={edit}
                 nonce={nonce}
                 fill
@@ -240,6 +342,7 @@ export function HomeEditor({ nonce }: { nonce: string }) {
         </Button>
         {started && (
           <PythonStatus
+            reserveRow={false}
             runtime={runtime}
             progress={view.progress}
             onRetry={() => {

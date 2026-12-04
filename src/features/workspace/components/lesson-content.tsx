@@ -257,7 +257,7 @@ export function LessonContent({
   topHeadingLevel?: 2 | 3 | 4;
 }) {
   return (
-    <div className="flex max-w-prose flex-col gap-4 text-prose text-text">
+    <div className="flex max-w-instructions flex-col gap-4 text-prose text-text-2">
       <Blocks blocks={document.blocks} top={topHeadingLevel} />
     </div>
   );

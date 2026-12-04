@@ -10,6 +10,7 @@ export {
   type ButtonVariant,
 } from "./primitives/button";
 export { Card, type CardProps, type CardTrack } from "./primitives/card";
+export { TrackGlyph } from "./primitives/track-glyph";
 export {
   CodeBlock,
   type CodeBlockProps,

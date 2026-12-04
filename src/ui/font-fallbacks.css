@@ -50,3 +50,82 @@
   descent-override: 27.5%;
   line-gap-override: 0%;
 }
+
+/*
+ * The metric-matched fallback for IBM Plex Sans Arabic (DESIGN.md section 5),
+ * for Arabic text while the Arabic faces load: Geeza Pro on Apple systems and
+ * Arial, which carries Arabic letters on macOS and Windows, scaled so a line
+ * of Arabic is as long as in Plex Sans Arabic and wraps at the same words.
+ * Without it the home page's hero text rewrapped when the font arrived and
+ * moved the editor below it (Lighthouse CLS 0.083 on /ar, WP-10.2). Each face
+ * covers Arabic letters only, so Latin text still falls through to Plex Sans.
+ * Each size is the ratio of the widths Chromium measured for the same Arabic
+ * sentences (src/ui/font-fallbacks.test.ts records them); medium uses the
+ * regular face, as no 500 face exists. Android and Linux are not covered.
+ */
+
+@font-face {
+  font-family: plex-arabic-fallback-geeza;
+  font-weight: 400;
+  src: local("Geeza Pro Regular"), local("GeezaPro");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+  size-adjust: 107.71%;
+  ascent-override: 100.73%;
+  descent-override: 38.53%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: plex-arabic-fallback-geeza;
+  font-weight: 500;
+  src: local("Geeza Pro Regular"), local("GeezaPro");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+  size-adjust: 110.56%;
+  ascent-override: 98.14%;
+  descent-override: 37.54%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: plex-arabic-fallback-geeza;
+  font-weight: 600;
+  src: local("Geeza Pro Bold"), local("GeezaPro-Bold");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+  size-adjust: 96.37%;
+  ascent-override: 112.59%;
+  descent-override: 43.06%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: plex-arabic-fallback-arial;
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+  size-adjust: 117.28%;
+  ascent-override: 92.51%;
+  descent-override: 35.38%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: plex-arabic-fallback-arial;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+  size-adjust: 120.38%;
+  ascent-override: 90.13%;
+  descent-override: 34.47%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: plex-arabic-fallback-arial;
+  font-weight: 600;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+  size-adjust: 120.31%;
+  ascent-override: 90.19%;
+  descent-override: 34.5%;
+  line-gap-override: 0%;
+}

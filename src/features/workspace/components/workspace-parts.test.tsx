@@ -33,6 +33,24 @@ function CountedHints({ hints }: { hints: readonly string[] }) {
 }
 
 describe("[FR-WSP-17] Python's status", () => {
+  it("keeps a row of its own at tablet width in the workspace, and not beside the home editor's buttons", () => {
+    const { container, rerender } = render(
+      <PythonStatus runtime={{ name: "ready" }} progress={undefined} onRetry={() => undefined} />,
+    );
+    const status = () => container.querySelector("[data-python]")?.className ?? "";
+    expect(status()).toContain("md:max-lg:basis-full");
+    rerender(
+      <PythonStatus
+        reserveRow={false}
+        runtime={{ name: "ready" }}
+        progress={undefined}
+        onRetry={() => undefined}
+      />,
+    );
+    expect(status()).not.toContain("md:max-lg:basis-full");
+    expect(status()).not.toContain("md:max-lg:min-h-target");
+  });
+
   it("shows real download progress while Python starts", () => {
     render(
       <PythonStatus
@@ -101,10 +119,34 @@ describe("[FR-WSP-11] previous and next", () => {
     expect(
       screen
         .getByRole("link", {
-          name: t("workspace.neighbour", { direction: words.next, title: "Add two numbers" }),
+          name: t.markup("workspace.neighbour", {
+            direction: words.next,
+            name: "Add two numbers",
+            title: (chunks) => chunks,
+          }),
         })
         .getAttribute("href"),
     ).toBe("/learn/python-basics/add");
+  });
+
+  it("[NFR-I18N-04] marks an English neighbour's title on an Arabic page, and only the title", () => {
+    renderBare(
+      <MessagesProvider locale="ar">
+        <LessonNav
+          course="python-basics"
+          neighbours={{
+            previous: { slug: "hello", title: "مرحبًا", lang: "ar" },
+            next: { slug: "add", title: "Add two numbers", lang: "en" },
+          }}
+          passed={false}
+        />
+      </MessagesProvider>,
+    );
+    const title = screen.getByText("Add two numbers");
+    expect(title.getAttribute("lang")).toBe("en");
+    expect(title.getAttribute("dir")).toBe("ltr");
+    expect(title.closest("a")?.hasAttribute("lang")).toBe(false);
+    expect(screen.getByText("مرحبًا").hasAttribute("lang")).toBe(false);
   });
 
   it("[NFR-I18N-03] keeps the Arabic prefix on the lesson links", () => {
@@ -121,17 +163,19 @@ describe("[FR-WSP-11] previous and next", () => {
       </MessagesProvider>,
     );
     const next = screen.getByRole("link", {
-      name: translator("ar")("workspace.neighbour", {
+      name: translator("ar").markup("workspace.neighbour", {
         direction: catalogs.ar.workspace.next,
-        title: "Add two numbers",
+        name: "Add two numbers",
+        title: (chunks) => chunks,
       }),
     });
     expect(next.getAttribute("href")?.startsWith("/ar/learn/")).toBe(true);
     expect(next.getAttribute("href")).toBe("/ar/learn/python-basics/add");
     const previous = screen.getByRole("link", {
-      name: translator("ar")("workspace.neighbour", {
+      name: translator("ar").markup("workspace.neighbour", {
         direction: catalogs.ar.workspace.previous,
-        title: "Hello",
+        name: "Hello",
+        title: (chunks) => chunks,
       }),
     });
     expect(previous.getAttribute("href")).toBe("/ar/learn/python-basics/hello");

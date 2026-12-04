@@ -98,9 +98,7 @@ test("[FR-WSP-01] [FR-WSP-02] [FR-WSP-17] the lesson, its instructions and Pytho
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(EXAMPLE_LESSON.title);
   await expect(page.getByRole("heading", { name: "Your task" })).toBeVisible();
   await expect(
-    page.getByRole("link", {
-      name: t("workspace.backToCourse", { course: workspaceGallery.courseTitle }),
-    }),
+    page.getByRole("banner").getByRole("link", { name: workspaceGallery.courseTitle, exact: true }),
   ).toBeVisible();
   await expect(page.getByText(words.workspace.consoleEmpty)).toBeVisible();
   await ready(page);
@@ -135,9 +133,10 @@ test("[FR-WSP-05] [FR-WSP-11] J-2: check, see a failure with expected and actual
   await expect(summary).toHaveText(t("workspace.summary", { passed: 2, total: 2 }));
   await expect(summary).toHaveAttribute("data-summary", "passed");
   const next = page.getByRole("link", {
-    name: t("workspace.neighbour", {
+    name: t.markup("workspace.neighbour", {
       direction: words.workspace.next,
-      title: workspaceGallery.next.title,
+      name: workspaceGallery.next.title,
+      title: (chunks) => chunks,
     }),
   });
   await expect(next).toHaveAttribute(

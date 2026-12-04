@@ -80,12 +80,14 @@ async function sendCodeTo(address: string) {
 }
 
 describe("sign-in view", () => {
-  it("[FR-AUTH-01] [FR-AUTH-02] offers Google first, then the email code, under one heading", () => {
+  // docs/spec/10-redesign-plan.md section 3: one card, the email field and
+  // its code step, Google under it.
+  it("[FR-AUTH-01] [FR-AUTH-02] offers the email code first, then Google, under one heading", () => {
     view();
     expect(screen.getByRole("heading", { level: 1, name: words.title })).toBeTruthy();
     const google = screen.getByRole("button", { name: words.google });
     const email = screen.getByRole("textbox", { name: words.emailLabel });
-    expect(google.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(email.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("[NFR-A11Y-01] names Google's button with the English words its image shows, on an Arabic page too", () => {

@@ -553,7 +553,7 @@ export function Workspace({
       >
         {runLabel}
         {!phone && (
-          <kbd aria-hidden="true" className="font-mono text-xs text-text-muted max-lg:hidden">
+          <kbd aria-hidden="true" className="font-mono text-xs opacity-80 max-lg:hidden">
             {t("shortcut", { keys: apple ? "apple" : "other", shift: "no" })}
           </kbd>
         )}
@@ -775,7 +775,9 @@ export function Workspace({
       data-workspace
       className={cx(
         "flex flex-col md:grid md:h-full md:grid-cols-(--workspace-columns)",
-        previewing ? "md:grid-rows-(--workspace-rows-titled)" : "md:grid-rows-(--workspace-rows)",
+        previewing
+          ? "md:grid-rows-(--workspace-rows-even-titled) lg:grid-rows-(--workspace-rows-titled)"
+          : "md:grid-rows-(--workspace-rows-even) lg:grid-rows-(--workspace-rows)",
       )}
       onKeyDownCapture={onKeyDownCapture}
     >

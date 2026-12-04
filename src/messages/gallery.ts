@@ -314,6 +314,7 @@ export const workspaceGallery = {
   title: "Workspace",
   courseSlug: "python-basics",
   courseTitle: "Python basics",
+  chapterTitle: "Input and output",
   lessonSlug: "say-hello",
   previous: { slug: "print-a-line", title: "Print a line" },
   next: { slug: "add-two-numbers", title: "Add two numbers" },

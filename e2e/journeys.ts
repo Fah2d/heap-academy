@@ -117,9 +117,9 @@ export async function videoToFirstRun(page: Page, device: Device, target: Target
   await page.goto(target.address);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(target.title);
   if (target.course !== null) {
-    const back = page.getByRole("link", {
-      name: t("workspace.backToCourse", { course: target.course.title }),
-    });
+    const back = page
+      .getByRole("banner")
+      .getByRole("link", { name: target.course.title, exact: true });
     await expect(back).toBeVisible();
     await expect(back).toHaveAttribute("href", `/courses/${target.course.slug}`);
   }
@@ -191,7 +191,11 @@ export async function completeALesson(page: Page, device: Device, target: Target
     return;
   }
   const next = page.getByRole("link", {
-    name: t("workspace.neighbour", { direction: words.workspace.next, title: target.next.title }),
+    name: t.markup("workspace.neighbour", {
+      direction: words.workspace.next,
+      name: target.next.title,
+      title: (chunks) => chunks,
+    }),
   });
   await expect(next).toBeVisible();
   await expect(next).toHaveAttribute("href", target.next.href);

@@ -14,10 +14,15 @@ import { Launch } from "../icons";
  * - `nav`: a header navigation link. Muted, not underlined, marked when current.
  * - `action`: navigation that is the screen's one main action, such as "New
  *   course". It looks like the primary button, and it is still a link.
- * - `secondary`: navigation among buttons, such as the lesson editor's
- *   Preview beside Validate. It looks like the secondary button.
+ * - `secondary`: a secondary button that goes somewhere, such as "Browse
+ *   courses" beside the home page's action, or the lesson editor's Preview
+ *   beside Validate. At the action link's size, so the two match side by side.
+ * - `row`: an item's title in a list of like items, such as a lesson on its
+ *   course page. In the text color and underlined, so amber stays for the
+ *   one row marked current (`aria-current="step"`), where it turns amber.
  */
-export type LinkVariant = "inline" | "standalone" | "heading" | "nav" | "action" | "secondary";
+export type LinkVariant =
+  "inline" | "standalone" | "heading" | "nav" | "action" | "secondary" | "card" | "row";
 
 export type LinkProps = {
   href: string;
@@ -50,7 +55,12 @@ const classes: Record<LinkVariant, string> = {
   action:
     "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-accent px-4 text-base font-medium text-accent-fg no-underline transition-colors hover:bg-accent-hover active:bg-accent-press",
   secondary:
-    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-border-control px-4 text-sm font-medium text-text-muted no-underline transition-colors hover:bg-surface-2 hover:text-text active:translate-y-(--press-shift) active:bg-surface-3",
+    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-border-control px-4 text-base font-medium text-text-muted no-underline transition-colors hover:bg-surface-2 hover:text-text active:translate-y-(--press-shift) active:bg-surface-3",
+  row: "inline-flex min-h-target items-center font-medium text-text underline decoration-1 underline-offset-(--link-underline-offset) hover:decoration-2 in-aria-[current=step]:text-accent",
+  // A card's title: its ::after covers the card (an interactive Card is
+  // positioned), so the whole card leads where the title does. Another link
+  // in the card sits above it.
+  card: "font-semibold text-text no-underline decoration-1 underline-offset-(--link-underline-offset) after:absolute after:inset-0 after:rounded-panel hover:underline",
 };
 
 // Exclusive sets: when two utilities set one property, the stylesheet's order

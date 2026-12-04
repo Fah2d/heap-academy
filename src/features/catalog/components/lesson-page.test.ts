@@ -38,14 +38,21 @@ const course = {
   summary: "",
   outcomes: [],
   chapters: [
-    { id: "a", title: "One", summary: "", lessons: [{ slug: "first", title: "First" }] },
+    {
+      id: "a",
+      title: "One",
+      summary: "",
+      lang: "en",
+      lessons: [{ id: "1", slug: "first", title: "First" }],
+    },
     {
       id: "b",
       title: "Two",
       summary: "",
+      lang: "en",
       lessons: [
-        { slug: "second", title: "Second" },
-        { slug: "third", title: "Third" },
+        { id: "2", slug: "second", title: "Second" },
+        { id: "3", slug: "third", title: "Third" },
       ],
     },
   ],
@@ -68,6 +75,13 @@ describe("[FR-WSP-02] loadLesson", () => {
       lang: "en",
       hasTranslation: true,
       courseLang: "en",
+      chapter: { title: "Two", lang: "en" },
+      place: { chapterIndex: 1, lessonIndex: 0, lessonCount: 2 },
+      courseLessons: [
+        { id: "1", slug: "first" },
+        { id: "2", slug: "second" },
+        { id: "3", slug: "third" },
+      ],
       lesson: {
         id: "0b6f4c2e-6a0c-4a43-9a3e-2f0d6c1c9b51",
         xp: 10,
@@ -160,11 +174,19 @@ describe("[FR-WSP-02] loadLesson", () => {
 describe("[FR-WSP-08] lessonBar", () => {
   const params = (lessonSlug: string) => Promise.resolve({ course: "python", lesson: lessonSlug });
 
-  it("gives the way back to the course and the lesson's title", async () => {
+  it("[FR-WSP-01] gives the breadcrumb to the course and chapter, the lesson's place and title, and the course's lessons", async () => {
     expect(await lessonBar(params("second"))).toEqual({
-      back: { href: "/courses/python", label: "Back to Python" },
+      breadcrumbLabel: "Breadcrumb",
+      course: { href: "/courses/python", title: "Python", language: {} },
+      chapter: { title: "Two", language: {} },
+      place: "Lesson 1 of 2 in this chapter",
       title: "Second",
       titleLanguage: {},
+      lessons: [
+        { id: "1", slug: "first" },
+        { id: "2", slug: "second" },
+        { id: "3", slug: "third" },
+      ],
     });
   });
 

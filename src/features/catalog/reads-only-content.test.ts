@@ -148,6 +148,8 @@ describe("the catalog reads only through src/content", () => {
   // the progress feature's client-safe index, which reads only IndexedDB.
   const PROGRESS_READERS: Record<string, string[]> = {
     "src/features/catalog/components/course-progress.tsx": ["@/features/progress"],
+    // The course cards and the "continue" panel (WP-10.2).
+    "src/features/catalog/components/course-cards.tsx": ["@/features/progress"],
   };
   // The header's bar slot (src/app/@bar) frames every page, as the root
   // layout does: its pages take the shell's header parts, and nothing else.

@@ -62,6 +62,7 @@
      or more and measures 1.37 against the editor. */
   --editor-selection: #262b35;
   --editor-caret: var(--accent);
+  --caret-width: 2px;
   --editor-gutter-text: var(--text-faint);
   --editor-gutter-active: var(--text);
   --editor-bracket-match: var(--text-muted);
@@ -77,7 +78,7 @@
   --press-shift: 1px;
 
   /* The course card's track tint, fading out by 60% of the card's width
-     (section 1.1). The angle follows the reading direction (base.css). */
+     (section 1.1). The angle follows the reading direction (below). */
   --card-fade-angle: 90deg;
   --card-fade-strength: 0.18;
   --card-fade-end: 60%;
@@ -112,13 +113,20 @@
   --scrollbar-size: 0.5rem;
 
   /* The workspace from 768 px (FR-WSP-01). */
-  --workspace-columns: minmax(20rem, 2fr) 3fr;
+  --workspace-columns: minmax(20rem, 2fr) minmax(0, 3fr);
   --workspace-editor-floor: 10rem;
   --workspace-output-floor: 8rem;
   --workspace-rows: minmax(var(--workspace-editor-floor), 3fr) auto
     minmax(var(--workspace-output-floor), 2fr) auto;
   --workspace-rows-titled: auto minmax(var(--workspace-editor-floor), 3fr) auto
     minmax(var(--workspace-output-floor), 2fr) auto;
+  /* From 768 to 1023 px Python's status holds a row of its own, so the
+     editor and the output share what is left equally: the output then fits
+     a two-test summary with its completion line. */
+  --workspace-rows-even: minmax(var(--workspace-editor-floor), 1fr) auto
+    minmax(var(--workspace-output-floor), 1fr) auto;
+  --workspace-rows-even-titled: auto minmax(var(--workspace-editor-floor), 1fr) auto
+    minmax(var(--workspace-output-floor), 1fr) auto;
   --workspace-editor-min: 16rem;
   --workspace-output-min: 18rem;
   --workspace-console-min: 6rem;
@@ -135,6 +143,16 @@
      (section 5.1). The tree stays in view and scrolls on its own. */
   --content-columns: minmax(var(--container-tree-min), var(--container-tree)) minmax(0, 1fr);
   --tree-max-height: calc(100dvh - var(--spacing-6));
+}
+
+/*
+ * The track tint's angle on right-to-left pages. Unlayered, as `:root` is, and
+ * after it, so it wins on the same element: set from base.css's layer it lost
+ * to `:root`, and Arabic cards were tinted at their inline end (found in
+ * WP-10.2).
+ */
+[dir="rtl"] {
+  --card-fade-angle: 270deg;
 }
 
 /*
@@ -177,7 +195,9 @@
   /* Type (DESIGN.md section 5). Sizes in rem so text follows the browser's
      zoom; the px value is in each name's comment. */
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-arabic: var(--font-plex-arabic), var(--font-plex-sans), ui-sans-serif, sans-serif;
+  --font-arabic:
+    var(--font-plex-arabic), plex-arabic-fallback-geeza, plex-arabic-fallback-arial,
+    var(--font-plex-sans), ui-sans-serif, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --default-font-family: var(--font-sans);
   --default-mono-font-family: var(--font-mono);
@@ -243,6 +263,8 @@
   --spacing-gutter: var(--spacing-4);
   --spacing-icon: 1rem;
   --spacing-icon-lg: 1.25rem;
+  /* The track glyph on a course card: its 56-unit drawing at 40 px. */
+  --spacing-glyph: 2.5rem;
   /* The tallest a box of program output grows before it scrolls. */
   --spacing-output: 20rem;
   /* The progress bar: 4 px tall. */
@@ -250,8 +272,12 @@
 
   /* Lesson prose measure, 60 to 75 characters. */
   --container-prose: 68ch;
+  /* A lesson's instructions: 520 px at most (docs/spec/10-redesign-plan.md section 3). */
+  --container-instructions: 32.5rem;
   /* Legal pages: 680 px. */
   --container-legal: 42.5rem;
+  /* The lesson bar's progress: the fraction and a 120 px bar. */
+  --container-lesson-progress: 11rem;
   /* The page: 1120 px. */
   --container-page: 70rem;
   /* The dashboard's content tree: 300 to 340 px (section 5.1). */
@@ -273,9 +299,37 @@
   --motion-fast: 120ms;
   --motion-base: 160ms;
   --motion-bar: 500ms;
+  /* The moments of section 2: the glyph on a card's hover, check results
+     one row at a time, the completion card, and the hero's typing. */
+  --motion-glyph-draw: 900ms;
+  --motion-glyph-sway: 1.6s;
+  --motion-rise: 250ms;
+  --motion-row: 380ms;
+  --motion-caret: 1s;
+  --glyph-curve-length: 140;
+  --glyph-sway: 3px;
+  --rise-distance: 6px;
+  --rise-distance-card: 8px;
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --default-transition-duration: var(--motion-fast);
   --default-transition-timing-function: var(--ease-out);
+  /* A check's row, 6 px up and in, and the completion card, 8 px (section 2). */
+  --animate-rise: rise var(--motion-row) var(--ease-out);
+  --animate-rise-card: rise-card var(--motion-rise) var(--ease-out);
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 var(--rise-distance);
+    }
+  }
+
+  @keyframes rise-card {
+    from {
+      opacity: 0;
+      translate: 0 var(--rise-distance-card);
+    }
+  }
 
   /* Breakpoints: 640 px for the gutter, 768 px for the workspace split,
      1024 px for the dashboard, and 1280 px for the dashboard's content tree

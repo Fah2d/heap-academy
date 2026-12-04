@@ -6,7 +6,13 @@ export { CourseListPage } from "./components/course-list-page";
 export { CoursePage } from "./components/course-page";
 export { CoursesNavLink } from "./components/courses-nav-link";
 export { HomePage } from "./components/home-page";
-export { lessonBar, lessonMetadata, LessonPage } from "./components/lesson-page";
+export {
+  lessonBar,
+  type LessonBarData,
+  lessonMetadata,
+  LessonPage,
+} from "./components/lesson-page";
+export { LessonBarProgress } from "./components/course-progress";
 export { WorkspaceGallery, workspaceGalleryBar } from "./components/workspace-gallery";
 export { COURSES_PATH, coursePath, HOME_PATH } from "./paths";
 export { catalogRobots } from "./robots";

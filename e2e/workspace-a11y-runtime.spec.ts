@@ -144,7 +144,7 @@ test("[NFR-A11Y-03] the keyboard reaches every control in reading order, each wi
   // the arrow keys move between them.
   const names = [
     words.shell.skipLink,
-    t("workspace.backToCourse", { course: workspaceGallery.courseTitle }),
+    workspaceGallery.courseTitle,
     words.shell.languageSwitch,
     words.account.signIn,
     "name = input(",

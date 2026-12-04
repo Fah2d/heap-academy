@@ -39,8 +39,10 @@ describe("Card", () => {
     expect(css).toContain("var(--card-fade-angle)");
     expect(css).toContain('.card-track[data-track="python"]');
     expect(css).not.toMatch(/\b(?:90|270)deg\b/);
-    const base = readFileSync(join(ui, "base.css"), "utf8");
-    expect(base).toMatch(/\[dir="rtl"\]\s*\{\s*--card-fade-angle:\s*270deg;/);
+    // Unlayered, beside the `:root` value, so it is not outranked by it:
+    // e2e/learner-screens-journey.spec.ts reads the angle the browser applies.
+    const tokens = readFileSync(join(ui, "tokens.css"), "utf8");
+    expect(tokens).toMatch(/\[dir="rtl"\]\s*\{\s*--card-fade-angle:\s*270deg;/);
   });
 
   it("[ADR-0014] lightens its border under the pointer only when it leads somewhere", () => {

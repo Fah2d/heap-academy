@@ -22,14 +22,45 @@
         "continue": "انتقل إلى درسك التالي",
         "review": "افتح الدرس الأول"
       },
-      "actionCourse": ": {title}"
+      "actionCourse": ": {title}",
+      "progressLabel": "تقدّمك في {title}",
+      "level": {
+        "beginner": "مبتدئ",
+        "intermediate": "متوسط",
+        "advanced": "متقدم"
+      },
+      "track": {
+        "python": "Python"
+      },
+      "fraction": "{completed, number, latn}/{total, number, latn}",
+      "courseProgressLabel": "الدروس المكتملة في هذه الدورة"
     },
     "home": {
       "title": "Heap Academy: دروس Python في متصفحك",
-      "heading": "في Heap Academy دروس قصيرة في Python تقرؤها وتكتب برامجها وتشغّلها في متصفحك.",
+      "heading": "تعلَّم Python بكتابة الشيفرة.",
       "coursesHeading": "الدورات",
       "howHeading": "كيف يسير الدرس",
-      "how": "يبدأ كل درس بشرح قصير. بعد ذلك تكتب برنامجًا صغيرًا بلغة Python في المحرر، وتضغط «تشغيل» لترى ما يطبعه. عندما تبدو النتيجة صحيحة، اضغط «تحقُّق». تعرض كل حالة اختبار ما يدخل إلى البرنامج، وما يجب أن يخرج منه، وما طبعه برنامجك. لا تحتاج إلى تثبيت أي شيء: شيفرتك تعمل في متصفحك."
+      "eyebrow": "دروس Python للمبتدئين",
+      "lede": "دروس قصيرة تقرؤها وتكتب شيفرتها وتشغّلها في متصفحك.",
+      "allCourses": "اعرض كل الدورات",
+      "free": "مجاني. لا تحتاج إلى حساب لتبدأ.",
+      "steps": {
+        "read": {
+          "number": "01",
+          "title": "اقرأ",
+          "body": "يبدأ كل درس بشرح قصير ومهمة واحدة."
+        },
+        "write": {
+          "number": "02",
+          "title": "اكتب وشغّل",
+          "body": "اكتب برنامجًا صغيرًا بلغة Python في المحرر، واضغط «تشغيل» لترى ما يطبعه. لا تحتاج إلى تثبيت أي شيء."
+        },
+        "check": {
+          "number": "03",
+          "title": "تحقَّق",
+          "body": "اضغط «تحقُّق». تعرض كل حالة اختبار ما يدخل إلى البرنامج، وما يجب أن يخرج منه، وما طبعه برنامجك."
+        }
+      }
     },
     "homeEditor": {
       "heading": "برنامج Python يمكنك تغييره",
@@ -43,7 +74,12 @@
       "title": "الدورات",
       "description": "كل دورات Python في Heap Academy، مع عدد الدروس في كل دورة.",
       "heading": "الدورات",
-      "empty": "لا توجد دورات بعد. تظهر الدورة الأولى هنا فور نشرها."
+      "empty": "لا توجد دورات بعد. تظهر الدورة الأولى هنا فور نشرها.",
+      "lede": "كل دورة سلسلة من الدروس القصيرة، ويمكنك أن تبدأ أيًّا منها بلا حساب.",
+      "filterLabel": "اعرض الدورات حسب المسار",
+      "filterAll": "الكل",
+      "continueHeading": "تابع من حيث توقفت",
+      "continuePlace": "الدرس {lesson, number, latn} من {total, number, latn}"
     },
     "coursePage": {
       "fallbackDescription": "{title}، دورة في Python على Heap Academy.",
@@ -53,8 +89,8 @@
       "chapterNumber": "الفصل {chapter}",
       "lessonNumber": "{chapter}.{lesson}",
       "chapterLessonsLabel": "دروس {title}",
-      "lessonXp": "{xp, number, latn} XP",
-      "xpEarned": "حصلت على {earned, number, latn} من {total, number, latn} XP",
+      "lessonXp": "{xp, number, latn} XP",
+      "xpEarned": "حصلت على {earned, number, latn} من {total, number, latn} XP",
       "lessonState": {
         "completed": "مكتمل",
         "next": "التالي",
@@ -80,11 +116,11 @@
     "title": "الملف الشخصي",
     "heading": "الملف الشخصي",
     "xp": "نقاط XP المكتسبة",
-    "xpValue": "{xp, number, latn} XP",
+    "xpValue": "{xp, number, latn} XP",
     "currentStreak": "السلسلة الحالية",
     "longestStreak": "أطول سلسلة",
-    "days": "{count, plural, zero {0 يوم} one {يوم واحد} two {يومان} few {{count, number, latn} أيام} many {{count, number, latn} يومًا} other {{count, number, latn} يوم}}",
-    "empty": "لم تُكمل أي درس بعد. اجتز اختبارات درس لتحصل على نقاط XP.",
+    "days": "{count, plural, zero {0 أيام} one {يوم واحد} two {يومان} few {{count, number, latn} أيام} many {{count, number, latn} يومًا} other {{count, number, latn} يوم}}",
+    "empty": "اجتز اختبارات درس لتُكمله وتحصل على نقاط XP.",
     "coursesLink": "تصفّح الدورات",
     "coursesHeading": "دوراتك",
     "accountHeading": "الحساب",
@@ -112,7 +148,9 @@
     "deletedHome": "انتقل إلى الصفحة الرئيسية",
     "deleteSignInAgain": "لحذف حسابك، سجّل الخروج، ثم سجّل الدخول مرة أخرى، واحذفه خلال 5 دقائق.",
     "deleteFailed": "لم نتمكن من حذف حسابك. حاول مرة أخرى.",
-    "deleteSignedOut": "انتهت جلسة دخولك. سجّل الدخول مرة أخرى لحذف حسابك."
+    "deleteSignedOut": "انتهت جلسة دخولك. سجّل الدخول مرة أخرى لحذف حسابك.",
+    "timeZone": "تُحسب أيام سلسلتك بتوقيت <name>{zone}</name>.",
+    "emptyTitle": "لم تُكمل أي درس بعد"
   },
   "signIn": {
     "title": "تسجيل الدخول",
@@ -121,7 +159,7 @@
     "googleFailed": "لم يكتمل تسجيل الدخول باستخدام Google. حاول مرة أخرى، أو سجّل الدخول برمز يُرسل إلى بريدك الإلكتروني.",
     "googleUnavailable": "تسجيل الدخول باستخدام Google لا يعمل الآن. سجّل الدخول برمز يُرسل إلى بريدك الإلكتروني بدلًا من ذلك.",
     "inAppBrowser": "لا تسمح Google بتسجيل الدخول داخل متصفح هذا التطبيق. سجّل الدخول برمز يُرسل إلى بريدك الإلكتروني بدلًا من ذلك.",
-    "showGoogle": "إظهار تسجيل الدخول باستخدام Google رغم ذلك",
+    "showGoogle": "اعرض تسجيل الدخول عبر Google",
     "googleOpening": "جارٍ فتح تسجيل الدخول باستخدام Google.",
     "emailHeading": "تسجيل الدخول برمز عبر البريد الإلكتروني",
     "emailLabel": "عنوان البريد الإلكتروني",
@@ -186,7 +224,6 @@
   },
   "workspace": {
     "metaTitle": "{lesson} · {course}",
-    "backToCourse": "العودة إلى {course}",
     "instructions": "التعليمات",
     "work": "شيفرتك",
     "output": "المخرجات",
@@ -198,7 +235,7 @@
     "lessons": "الدروس",
     "previous": "الدرس السابق",
     "next": "الدرس التالي",
-    "neighbour": "{direction}: {title}",
+    "neighbour": "{direction}: <title>{name}</title>",
     "noPrevious": "هذا هو الدرس الأول",
     "noNext": "هذا هو الدرس الأخير",
     "run": "تشغيل",
@@ -213,10 +250,10 @@
     "failed": "تعذّر بدء Python. شيفرتك محفوظة هنا.",
     "retry": "إعادة المحاولة",
     "restored": "استُعيدت شيفرتك من زيارتك السابقة.",
-    "reset": "إعادة تعيين الشيفرة",
+    "reset": "استعادة الشيفرة الأصلية",
     "resetTitle": "هل تريد العودة إلى شيفرة البداية؟",
     "resetBody": "ستُستبدل شيفرتك بشيفرة البداية الخاصة بالدرس. يعيدها زر «تراجع».",
-    "resetConfirm": "إعادة تعيين الشيفرة",
+    "resetConfirm": "استعادة الشيفرة الأصلية",
     "cancel": "إلغاء",
     "resetDone": "أُعيدت شيفرتك إلى شيفرة البداية.",
     "undo": "تراجع",
@@ -224,7 +261,7 @@
     "showHint": "إظهار تلميح",
     "showNextHint": "إظهار تلميح آخر",
     "hintHeading": "التلميح {index} من {total, number, latn}",
-    "console": "وحدة التحكم",
+    "console": "الطرفية",
     "tests": "الاختبارات",
     "consoleEmpty": "اضغط «تشغيل» لترى ما يطبعه برنامجك.",
     "consoleLabel": "مخرجات البرنامج",
@@ -248,7 +285,7 @@
     "noTests": "لا توجد حالة اختبار في هذا الدرس بعد، لذا لا يجد «تحقُّق» شيئًا ليشغّله.",
     "checking": "جارٍ التحقق من شيفرتك",
     "summary": "الاختبارات الناجحة: {passed, number, latn} من {total, number, latn}",
-    "completeFirst": "اكتمل الدرس. حصلت على {xp, number, latn} XP.",
+    "completeFirst": "اكتمل الدرس. حصلت على {xp, number, latn} XP.",
     "completeAgain": "اكتمل الدرس. احتُسبت نقاط XP الخاصة به في أول مرة نجحت فيه.",
     "previewKind": "معاينة",
     "previewBody": "هذه آخر نسخة محفوظة من الدرس كما تظهر في مساحة عمل المتعلمين. لا يُسجَّل شيء هنا: لا شيفرتك، ولا نجاحك.",
@@ -342,6 +379,9 @@
         "hash": "علامة الشباك",
         "underscore": "شرطة سفلية"
       }
-    }
+    },
+    "breadcrumbLabel": "مسار التنقل",
+    "lessonPlace": "الدرس {lesson, number, latn} من {total, number, latn} في هذا الفصل",
+    "passedLabel": "حالات الاختبار التي نجحت"
   }
 }

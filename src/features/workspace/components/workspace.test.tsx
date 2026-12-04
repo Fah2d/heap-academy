@@ -167,11 +167,18 @@ const editor = () => screen.getByRole("textbox", { name: words.work });
 const button = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
 
 // jsdom has no media queries; each test says how wide the screen is.
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 let narrow = false;
+// jsdom draws nothing, so it has no scrollIntoView; the tests panel calls it
+// to show the completion line.
+Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+
 beforeEach(() => {
   narrow = false;
+  // Motion is reduced here, so a check's rows and summary show at once; the
+  // one-row-at-a-time reveal has its own tests (workspace-output.test.tsx).
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query === NARROW_QUERY && narrow,
+    matches: (query === NARROW_QUERY && narrow) || query === REDUCED_MOTION,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
@@ -755,9 +762,7 @@ describe("[FR-ADM-08] the admin's preview", () => {
     expect(screen.getByText(words.previewBody)).toBeTruthy();
     const back = screen.getByRole("link", { name: preview.backLabel });
     expect(back.getAttribute("href")).toBe(preview.backHref);
-    expect(
-      screen.queryByRole("link", { name: t("backToCourse", { course: lesson.course.title }) }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: lesson.course.title })).toBeNull();
     expect(screen.queryByRole("navigation", { name: words.lessons })).toBeNull();
   });
 
