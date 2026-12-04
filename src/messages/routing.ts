@@ -14,14 +14,21 @@ export const routing = defineRouting({
   // browser asks for (WP-10.1 decision; the privacy page needs a line, see
   // the pull request's "Needs the owner").
   localeCookie: { maxAge: 60 * 60 * 24 * 365 },
+  // No `Link` header: next-intl builds it from the request's forwarded host.
+  // Each page's metadata names its other language from the site's own origin
+  // (WP-10.1 security review, minor 2).
+  alternateLinks: false,
 });
 
 /**
  * The paths that live outside the locale segment: the admin area (English
- * only), route handlers, the sign-in callback, the development pages, and the
- * crawler files. The proxy does no locale work for them.
+ * only), route handlers, the sign-in callback, the development pages, and
+ * files: the crawler files, the third-party files in `public/`, and any path
+ * whose last segment has a dot, which no page's address has (slugs are
+ * letters, digits and hyphens). The proxy does no locale work for them, so a
+ * file is served as it is, still with the page policy.
  */
-const UNLOCALIZED = /^\/(?:admin|api|auth|dev)(?:\/|$)|^\/(?:robots\.txt|sitemap\.xml)$/;
+const UNLOCALIZED = /^\/(?:admin|api|auth|dev|third-party)(?:\/|$)|\.[^/]*$/;
 
 export function isLocalizedPath(pathname: string): boolean {
   return !UNLOCALIZED.test(pathname);

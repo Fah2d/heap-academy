@@ -25,6 +25,8 @@ const resolveLocale = createIntlMiddleware(routing);
 // The header next-intl reads the request's locale from. Only this proxy sets
 // it: a value the client sent never reaches a page outside the locale segment.
 const LOCALE_HEADER = "x-next-intl-locale";
+// How a proxy response tells Next.js which request headers it replaces.
+const OVERRIDE_HEADERS = "x-middleware-override-headers";
 
 // Runs before every page and route handler (docs/spec/02-architecture.md
 // sections 11.1 and 12). Its only network work is the session refresh, for a
@@ -90,11 +92,17 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     requestHeaders.set(AUTH_UNAVAILABLE_HEADER, "1");
   }
 
-  const response = localized
+  const passOn = () => NextResponse.next({ request: { headers: requestHeaders } });
+  const located = localized
     ? resolveLocale(
         new NextRequest(request.url, { headers: requestHeaders, method: request.method }),
       )
-    : NextResponse.next({ request: { headers: requestHeaders } });
+    : passOn();
+  // next-intl answers a path it cannot decode with a bare `next()` that
+  // carries no request headers; the page would then get the client's own.
+  // Only a response that passes this proxy's headers on is kept (WP-10.1
+  // security review, minor 1).
+  const response = located.headers.has(OVERRIDE_HEADERS) ? located : passOn();
   for (const { name, value, options } of refresh.cookies) {
     response.cookies.set(name, value, options);
   }

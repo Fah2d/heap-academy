@@ -22,13 +22,19 @@ describe("locale addresses", () => {
     expect(switchLocalePath("/ar", "", "en")).toBe("/en");
   });
 
-  it("[NFR-I18N-03] leaves the admin area, route handlers and crawler files outside the locale segment", () => {
+  it("[NFR-I18N-03] leaves the admin area, route handlers, crawler files and files in public/ outside the locale segment", () => {
     for (const path of ["/admin", "/admin/courses/x", "/api/health", "/auth/callback", "/dev/x"]) {
       expect(isLocalizedPath(path), path).toBe(false);
     }
-    for (const path of ["/robots.txt", "/sitemap.xml"])
+    for (const path of [
+      "/robots.txt",
+      "/sitemap.xml",
+      "/favicon.ico",
+      "/third-party/google/sign-in-with-google-dark.svg",
+      "/ar/file.txt",
+    ])
       expect(isLocalizedPath(path), path).toBe(false);
-    for (const path of ["/", "/courses", "/ar/sign-in", "/administrator", "/favicon.ico"]) {
+    for (const path of ["/", "/courses", "/ar/sign-in", "/administrator", "/third-partyx"]) {
       expect(isLocalizedPath(path), path).toBe(true);
     }
   });

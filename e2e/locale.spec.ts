@@ -112,3 +112,13 @@ test("[NFR-A11Y-02] the pages pass axe in both languages at every review width",
     }
   }
 });
+
+test("[FR-AUTH-01] files in public/ are served as they are, outside the locale routing", async ({
+  request,
+}) => {
+  for (const name of ["sign-in-with-google-dark.svg"]) {
+    const response = await request.get(`/third-party/google/${name}`);
+    expect(response.status(), name).toBe(200);
+    expect(response.headers()["content-type"], name).toContain("image/svg+xml");
+  }
+});

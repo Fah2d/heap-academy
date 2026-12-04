@@ -76,6 +76,16 @@ test("[NFR-SEC-02] the page runs its scripts with no policy violation", async ({
   expect(await violations()).toEqual([]);
 });
 
+test("[NFR-SEC-02] an Arabic page runs its scripts with no policy violation", async ({ page }) => {
+  // Arabic pages go through next-intl's routing inside the proxy (ADR-0035).
+  const violations = await watchPage(page);
+  const response = await page.goto(`/ar${PAGE}`);
+  expect(response?.headers()["content-security-policy"]).toMatch(/'nonce-[^']+'/);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await scriptsRan(page);
+  expect(await violations()).toEqual([]);
+});
+
 test("[NFR-SEC-02] an inline script without the nonce in the page is blocked", async ({ page }) => {
   // Markup injection: the server's HTML carries an inline script the nonce
   // does not cover. The response keeps its own headers, the policy included.

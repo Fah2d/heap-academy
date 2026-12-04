@@ -309,4 +309,44 @@ describe("proxy locale", () => {
       "frame-src https://challenges.cloudflare.com",
     );
   });
+
+  it("[NFR-I18N-03] passes on the address's locale, never one the client sent", async () => {
+    const english = await run("https://heap.test/courses", {
+      "accept-language": "en",
+      "x-next-intl-locale": "ar",
+    });
+    expect(forwarded(english, "x-next-intl-locale")).toBe("en");
+    const arabic = await run("https://heap.test/ar/courses", { "x-next-intl-locale": "en" });
+    expect(forwarded(arabic, "x-next-intl-locale")).toBe("ar");
+  });
+
+  it("[NFR-SEC-02] serves files in public/ as they are, with the page policy and no locale", async () => {
+    for (const path of ["/third-party/google/sign-in-with-google-dark.svg", "/favicon.ico"]) {
+      const response = await run(`https://heap.test${path}`, { "accept-language": "ar" });
+      expect(rewrite(response), path).toBeNull();
+      expect(response.headers.get("location"), path).toBeNull();
+      expect(response.headers.get("content-security-policy"), path).toContain("nonce-");
+    }
+  });
+
+  it("[NFR-SEC-02] keeps its own request headers on a path next-intl cannot decode", async () => {
+    const response = await run("https://heap.test/%E0%A4%A", {
+      "accept-language": "en",
+      "x-heap-auth-unavailable": "1",
+      "x-request-id": "from-the-client",
+    });
+    expect(forwarded(response, "content-security-policy")).toContain("nonce-");
+    expect(forwarded(response, "x-request-id")).toBe(response.headers.get("x-request-id"));
+    expect(forwarded(response, "x-heap-auth-unavailable")).toBeNull();
+    expect(forwarded(response, "x-next-intl-locale")).toBeNull();
+  });
+
+  it("[NFR-SEC-02] sends no alternate-language Link header built from forwarded hosts", async () => {
+    const response = await run("https://heap.test/courses", {
+      "accept-language": "en",
+      "x-forwarded-host": "evil.example",
+      "x-forwarded-proto": "https",
+    });
+    expect(response.headers.get("link")).toBeNull();
+  });
 });
