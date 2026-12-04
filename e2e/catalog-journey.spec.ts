@@ -159,9 +159,10 @@ async function expectRowsMatchDatabase(page: Page, heading: string) {
       .getByRole("listitem")
       .filter({ has: page.getByRole("link", { name: title, exact: true }) });
     await expect(row).toHaveCount(1);
-    // A new browser has completed nothing on this device (WP-5.4, FR-CAT-02).
+    // A new browser has completed nothing on this device (WP-5.4, FR-CAT-02),
+    // so the card gives the lesson count, not "0 of N" (WP-10.2).
     await expect(
-      row.getByText(t("catalog.common.progress", { completed: 0, total: count }), { exact: true }),
+      row.getByText(t("catalog.common.lessonCount", { count }), { exact: true }),
     ).toBeVisible();
   }
 }
