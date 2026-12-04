@@ -105,7 +105,9 @@ function CourseCard({ course, titleLevel }: { course: PublishedCourseSummary; ti
         {/* Above the title's cover, so the action is a link of its own. */}
         <div className="relative z-10 mbs-auto flex w-full flex-col gap-3 pbs-2">
           <p className="text-xs text-text-faint tabular-nums">
-            {known
+            {/* The count until the learner has completed a lesson here: "0 of
+                4 completed" says nothing a visitor needs. */}
+            {known && standing.completed > 0
               ? t("progress", { completed: standing.completed, total: standing.total })
               : t("lessonCount", { count: standing.total })}
           </p>

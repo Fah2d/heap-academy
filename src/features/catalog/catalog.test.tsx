@@ -299,9 +299,12 @@ describe("the course list", () => {
     state.completed = new Set();
     render(await CourseListPage());
     expect(rowActions()[0]).toEqual([catalogCommon.action.begin, "/learn/python-basics/lesson-1"]);
+    // With nothing completed the card gives the lesson count (plan section 3),
+    // not "0 of 12".
+    expect(screen.getByText(t("catalog.common.lessonCount", { count: 12 }))).toBeTruthy();
     expect(
-      screen.getByText(t("catalog.common.progress", { completed: 0, total: 12 })),
-    ).toBeTruthy();
+      screen.queryByText(t("catalog.common.progress", { completed: 0, total: 12 })),
+    ).toBeNull();
   });
 
   it("[NFR-I18N-03] keeps the Arabic prefix on each course's title and action", async () => {

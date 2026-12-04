@@ -126,7 +126,7 @@ export function CourseView({ course }: { course: PublishedCourse }) {
                           <span className="min-w-0 grow basis-1/2 break-words">
                             <Link
                               href={localizedPath(locale, lessonPath(course.slug, lesson.slug))}
-                              variant="standalone"
+                              variant="row"
                             >
                               <span {...textLanguage(lesson.lang, locale)}>{lesson.title}</span>
                             </Link>
