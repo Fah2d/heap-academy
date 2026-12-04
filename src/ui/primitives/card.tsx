@@ -25,7 +25,7 @@ export function Card({ track, interactive = false, as: Element = "div", children
       className={cx(
         "rounded-panel border border-border-strong p-5",
         track === undefined ? "bg-surface" : "card-track flex items-start gap-4",
-        interactive && "transition-colors hover:border-border-hover",
+        interactive && "relative transition-colors hover:border-border-hover",
       )}
     >
       {track === undefined ? (

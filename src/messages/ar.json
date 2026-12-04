@@ -22,14 +22,43 @@
         "continue": "انتقل إلى درسك التالي",
         "review": "افتح الدرس الأول"
       },
-      "actionCourse": ": {title}"
+      "actionCourse": ": {title}",
+      "progressLabel": "تقدّمك في {title}",
+      "level": {
+        "beginner": "مبتدئ",
+        "intermediate": "متوسط",
+        "advanced": "متقدم"
+      },
+      "track": {
+        "python": "Python"
+      }
     },
     "home": {
       "title": "Heap Academy: دروس Python في متصفحك",
-      "heading": "في Heap Academy دروس قصيرة في Python تقرؤها وتكتب برامجها وتشغّلها في متصفحك.",
+      "heading": "تعلَّم Python بكتابة الشيفرة.",
       "coursesHeading": "الدورات",
       "howHeading": "كيف يسير الدرس",
-      "how": "يبدأ كل درس بشرح قصير. بعد ذلك تكتب برنامجًا صغيرًا بلغة Python في المحرر، وتضغط «تشغيل» لترى ما يطبعه. عندما تبدو النتيجة صحيحة، اضغط «تحقُّق». تعرض كل حالة اختبار ما يدخل إلى البرنامج، وما يجب أن يخرج منه، وما طبعه برنامجك. لا تحتاج إلى تثبيت أي شيء: شيفرتك تعمل في متصفحك."
+      "eyebrow": "دروس Python للمبتدئين",
+      "lede": "دروس قصيرة تقرؤها وتكتب شيفرتها وتشغّلها في متصفحك. يعرض كل تحقُّق ما دخل إلى برنامجك، وما يجب أن يخرج منه، وما طبعه برنامجك.",
+      "allCourses": "اعرض كل الدورات",
+      "free": "مجاني. لا تحتاج إلى حساب لتبدأ.",
+      "steps": {
+        "read": {
+          "number": "01",
+          "title": "اقرأ",
+          "body": "يبدأ كل درس بشرح قصير ومهمة واحدة."
+        },
+        "write": {
+          "number": "02",
+          "title": "اكتب وشغّل",
+          "body": "اكتب برنامجًا صغيرًا بلغة Python في المحرر، واضغط «تشغيل» لترى ما يطبعه. لا تحتاج إلى تثبيت أي شيء."
+        },
+        "check": {
+          "number": "03",
+          "title": "تحقَّق",
+          "body": "اضغط «تحقُّق». تعرض كل حالة اختبار ما يدخل إلى البرنامج، وما يجب أن يخرج منه، وما طبعه برنامجك."
+        }
+      }
     },
     "homeEditor": {
       "heading": "برنامج Python يمكنك تغييره",
@@ -37,13 +66,19 @@
       "headingRunOnly": "برنامج Python يمكنك تشغيله",
       "introRunOnly": "اضغط «تشغيل» لتشغيله.",
       "programLabel": "البرنامج، للقراءة فقط",
-      "editorFailed": "لم يكتمل تحميل المحرر، لذلك لا يمكن تغيير هذا البرنامج."
+      "editorFailed": "لم يكتمل تحميل المحرر، لذلك لا يمكن تغيير هذا البرنامج.",
+      "fileName": "main.py"
     },
     "courseList": {
       "title": "الدورات",
       "description": "كل دورات Python في Heap Academy، مع عدد الدروس في كل دورة.",
       "heading": "الدورات",
-      "empty": "لا توجد دورات بعد. تظهر الدورة الأولى هنا فور نشرها."
+      "empty": "لا توجد دورات بعد. تظهر الدورة الأولى هنا فور نشرها.",
+      "lede": "كل دورة سلسلة من الدروس القصيرة، ويمكنك أن تبدأ أيًّا منها بلا حساب.",
+      "filterLabel": "اعرض الدورات حسب المسار",
+      "filterAll": "الكل",
+      "continueHeading": "تابع من حيث توقفت",
+      "continuePlace": "الدرس {lesson, number, latn} من {total, number, latn}"
     },
     "coursePage": {
       "fallbackDescription": "{title}، دورة في Python على Heap Academy.",
@@ -53,8 +88,8 @@
       "chapterNumber": "الفصل {chapter}",
       "lessonNumber": "{chapter}.{lesson}",
       "chapterLessonsLabel": "دروس {title}",
-      "lessonXp": "{xp, number, latn} XP",
-      "xpEarned": "حصلت على {earned, number, latn} من {total, number, latn} XP",
+      "lessonXp": "{xp, number, latn} XP",
+      "xpEarned": "حصلت على {earned, number, latn} من {total, number, latn} XP",
       "lessonState": {
         "completed": "مكتمل",
         "next": "التالي",

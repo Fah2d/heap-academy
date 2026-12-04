@@ -42,6 +42,35 @@
     letter-spacing: normal;
   }
 
+  /*
+   * The home page's headline: display size from 640 px, the large heading
+   * size on a phone, where 52 px would leave three words a line. Arabic
+   * takes its own display size, a taller line and no letter-spacing.
+   */
+  .text-hero {
+    font-size: var(--text-3xl);
+    line-height: var(--text-3xl--line-height);
+    letter-spacing: var(--text-display--letter-spacing);
+  }
+
+  @media (width >= 40rem) {
+    .text-hero {
+      font-size: var(--text-display);
+      line-height: var(--text-display--line-height);
+    }
+  }
+
+  html:lang(ar) .text-hero {
+    line-height: var(--text-display-arabic--line-height);
+    letter-spacing: normal;
+  }
+
+  @media (width >= 40rem) {
+    html:lang(ar) .text-hero {
+      font-size: var(--text-display-arabic);
+    }
+  }
+
   [dir="rtl"] {
     --card-fade-angle: 270deg;
   }

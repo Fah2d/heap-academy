@@ -133,27 +133,3 @@ export function LessonRow({ index, children }: { index: number; children: ReactN
     </li>
   );
 }
-
-/** A course row's count and its one action, for the course list and the home page. */
-export function CourseRowProgress({
-  course,
-  title,
-  lessons,
-}: {
-  course: string;
-  title: string;
-  lessons: readonly Lesson[];
-}) {
-  const t = useTranslations("catalog.common");
-  const { standing, known } = useStanding(lessons);
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-      <p className="text-xs text-text-muted tabular-nums">
-        {known
-          ? t("progress", { completed: standing.completed, total: standing.total })
-          : t("lessonCount", { count: standing.total })}
-      </p>
-      <ActionLink course={course} standing={standing} variant="standalone" title={title} />
-    </div>
-  );
-}

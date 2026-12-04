@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { notFound } from "next/navigation";
 import type { PublishedCourse } from "@/content";
 import { localizedPath } from "@/messages/routing";
-import { Link, textLanguage } from "@/ui";
+import { Link, PageHeader, textLanguage } from "@/ui";
 import { catalogCourse } from "../server/reads";
 import { lessonPath } from "../paths";
 import { CatalogPage } from "./catalog-page";
@@ -43,28 +43,20 @@ export function CourseView({ course }: { course: PublishedCourse }) {
   return (
     <CatalogPage>
       <CourseProgress lessons={lessons}>
-        <header className="flex max-inline-prose flex-col items-start gap-3">
-          {/* The header's width limit has no visible edge, so an English title
-              and summary on an Arabic page stay on the page's start side,
-              beside the action, as items-start places them. */}
-          <h1
-            className="text-xl font-semibold text-balance text-text"
-            {...textLanguage(course.lang, locale)}
-          >
-            {course.title}
-          </h1>
-          <p className="text-prose text-text" {...textLanguage(course.lang, locale)}>
-            {course.summary}
-          </p>
+        <PageHeader
+          title={course.title}
+          lede={course.summary}
+          textLanguage={textLanguage(course.lang, locale)}
+          action={<CourseAction course={course.slug} />}
+        >
           {/* The course's size and the learner's progress read as one block. */}
-          <div className="flex flex-col gap-1">
-            <p className="text-xs text-text-muted tabular-nums">
+          <div className="flex flex-col gap-1 pbs-1">
+            <p className="text-xs text-text-faint tabular-nums">
               {t("size", { lessons: lessons.length, chapters: course.chapters.length })}
             </p>
             <CourseCount />
           </div>
-          <CourseAction course={course.slug} />
-        </header>
+        </PageHeader>
         {outcomes.length > 0 && (
           <section
             aria-labelledby="course-outcomes"
@@ -97,13 +89,14 @@ export function CourseView({ course }: { course: PublishedCourse }) {
               return (
                 <li
                   key={chapter.id}
-                  className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-4 md:p-5"
+                  className="flex flex-col gap-3 rounded-panel border border-border-strong bg-surface p-4 md:p-5"
                 >
                   <h3
                     id={headingId}
                     className="flex flex-col gap-1 text-base font-semibold text-text"
                   >
-                    <span className="font-mono text-sm font-normal text-text-muted">
+                    {/* A word and a number: the sans face, which has Arabic letters. */}
+                    <span className="text-sm font-normal text-text-dim tabular-nums">
                       {t("chapterNumber", { chapter: chapterIndex + 1 })}
                     </span>{" "}
                     <span {...textLanguage(chapter.lang, locale)}>{chapter.title}</span>

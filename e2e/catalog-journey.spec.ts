@@ -276,7 +276,7 @@ test("[FR-LND-02] [FR-LND-03] the home page says what this is and lists the publ
   await expect(page.getByRole("link", { name: COURSE.title, exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(words.catalog.home.heading);
   await expectRowsMatchDatabase(page, words.catalog.home.coursesHeading);
-  await expect(page.getByText(words.catalog.home.how)).toBeVisible();
+  await expect(page.getByText(words.catalog.home.steps.check.body)).toBeVisible();
   await expect(page).toHaveTitle(words.catalog.home.title);
   await indexableAt(page, "/");
 

@@ -25,9 +25,11 @@ const STATES: { state: string; tags: string; check: (page: Page) => Promise<void
         page.getByRole("heading", { level: 1, name: words.catalog.home.heading }),
       ).toBeVisible();
       await expect(page.getByText(words.catalog.courseList.empty)).toBeVisible();
-      await expect(page.getByText(words.catalog.home.how)).toBeVisible();
-      // An empty list draws no row.
-      await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(0);
+      await expect(page.getByText(words.catalog.home.steps.read.body)).toBeVisible();
+      // An empty list draws no card.
+      await expect(
+        page.getByRole("region", { name: words.catalog.home.coursesHeading }).getByRole("listitem"),
+      ).toHaveCount(0);
     },
   },
   {

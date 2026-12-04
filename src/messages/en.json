@@ -22,14 +22,43 @@
         "continue": "Go to your next lesson",
         "review": "Open the first lesson"
       },
-      "actionCourse": ": {title}"
+      "actionCourse": ": {title}",
+      "progressLabel": "Your progress in {title}",
+      "level": {
+        "beginner": "Beginner",
+        "intermediate": "Intermediate",
+        "advanced": "Advanced"
+      },
+      "track": {
+        "python": "Python"
+      }
     },
     "home": {
       "title": "Heap Academy: Python lessons in your browser",
-      "heading": "Heap Academy has short Python lessons that you read, write, and run in your browser.",
+      "heading": "Learn Python by writing it.",
       "coursesHeading": "Courses",
       "howHeading": "How a lesson works",
-      "how": "Each lesson starts with a short explanation. Then you write a small Python program in the editor and press Run to see what it prints. When it looks right, press Check. Every test case shows what goes in, what should come out, and what your program printed. You do not need to install anything: your code runs in your browser."
+      "eyebrow": "Python lessons for beginners",
+      "lede": "Short lessons that you read, write, and run in your browser. Each check shows what went in, what should come out, and what your program printed.",
+      "allCourses": "See all courses",
+      "free": "Free. No account needed to start.",
+      "steps": {
+        "read": {
+          "number": "01",
+          "title": "Read",
+          "body": "Each lesson starts with a short explanation and one task."
+        },
+        "write": {
+          "number": "02",
+          "title": "Write and run",
+          "body": "Write a small Python program in the editor and press Run to see what it prints. There is nothing to install."
+        },
+        "check": {
+          "number": "03",
+          "title": "Check",
+          "body": "Press Check. Every test case shows what goes in, what should come out, and what your program printed."
+        }
+      }
     },
     "homeEditor": {
       "heading": "A Python program you can change",
@@ -37,13 +66,19 @@
       "headingRunOnly": "A Python program you can run",
       "introRunOnly": "Press Run to run it.",
       "programLabel": "The program, read-only",
-      "editorFailed": "The editor did not load, so this program cannot be changed."
+      "editorFailed": "The editor did not load, so this program cannot be changed.",
+      "fileName": "main.py"
     },
     "courseList": {
       "title": "Courses",
       "description": "Every Python course on Heap Academy, with the number of lessons in each.",
       "heading": "Courses",
-      "empty": "There are no courses yet. The first course appears here as soon as it is published."
+      "empty": "There are no courses yet. The first course appears here as soon as it is published.",
+      "lede": "Each course is a series of short lessons. You can start any of them without an account.",
+      "filterLabel": "Show courses by track",
+      "filterAll": "All",
+      "continueHeading": "Continue where you left off",
+      "continuePlace": "Lesson {lesson, number} of {total, number}"
     },
     "coursePage": {
       "fallbackDescription": "{title}, a Python course on Heap Academy.",
@@ -53,8 +88,8 @@
       "chapterNumber": "Chapter {chapter}",
       "lessonNumber": "{chapter}.{lesson}",
       "chapterLessonsLabel": "Lessons in {title}",
-      "lessonXp": "{xp, number} XP",
-      "xpEarned": "{earned, number} of {total, number} XP earned",
+      "lessonXp": "{xp, number} XP",
+      "xpEarned": "{earned, number} of {total, number} XP earned",
       "lessonState": {
         "completed": "Completed",
         "next": "Next up",

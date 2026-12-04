@@ -15,7 +15,8 @@ import { Launch } from "../icons";
  * - `action`: navigation that is the screen's one main action, such as "New
  *   course". It looks like the primary button, and it is still a link.
  */
-export type LinkVariant = "inline" | "standalone" | "heading" | "nav" | "action";
+export type LinkVariant =
+  "inline" | "standalone" | "heading" | "nav" | "action" | "secondary" | "card";
 
 export type LinkProps = {
   href: string;
@@ -47,6 +48,13 @@ const classes: Record<LinkVariant, string> = {
   nav: "inline-flex min-h-target min-w-target items-center justify-center border-be-(length:--marker-width) text-sm no-underline",
   action:
     "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-accent px-4 text-base font-medium text-accent-fg no-underline transition-colors hover:bg-accent-hover active:bg-accent-press",
+  // A secondary button that goes somewhere, beside an action link.
+  secondary:
+    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-border-control px-4 text-base font-medium text-text-muted no-underline transition-colors hover:bg-surface-2 hover:text-text",
+  // A card's title: its ::after covers the card (an interactive Card is
+  // positioned), so the whole card leads where the title does. Another link
+  // in the card sits above it.
+  card: "font-semibold text-text no-underline decoration-1 underline-offset-(--link-underline-offset) after:absolute after:inset-0 after:rounded-panel hover:underline",
 };
 
 // Exclusive sets: when two utilities set one property, the stylesheet's order
