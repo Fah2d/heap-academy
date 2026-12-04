@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { sql } from "./admin-helpers";
+import { sql, sqlRows } from "./admin-helpers";
 import { arT, arWords, t, words } from "./messages";
 import { noAxeViolations, READY_MS, type Target } from "./journeys";
 import { saveScreen } from "./screens";
@@ -310,6 +310,18 @@ test.describe("signed in", () => {
       page.getByRole("heading", { name: arT("workspace.summary", { passed: 2, total: 2 }) }),
     ).toBeVisible();
     await expect(page.locator("[data-completion]")).toBeVisible();
+    // The line shows once the device has the pass; the profile reads the
+    // database, which the sync reaches a moment later (as in
+    // learner-screens-journey.spec.ts).
+    await expect
+      .poll(
+        () =>
+          sqlRows(
+            `select count(*) from public.completions c join auth.users u on u.id = c.user_id where u.email = '${address}';`,
+          ),
+        { timeout: 15_000 },
+      )
+      .toEqual([["1"]]);
 
     await page.goto("/ar/profile");
     await expect(
