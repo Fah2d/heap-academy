@@ -177,6 +177,7 @@ Accepted knowingly. Each is recorded in an ADR and revisited at the trigger.
 | Time zone | Streak days | Database | Until deletion |
 | Completions, with the code that passed | Progress | Database | Until deletion |
 | Saved code and guest progress | Restore work | The learner's browser only | Until the browser clears it |
+| The interface language, `en` or `ar`, in the `NEXT_LOCALE` cookie | Open pages in the language of the last page the visitor opened; English when the browser names no language (ADR-0035) | The visitor's browser; sent with each request, stored nowhere on the server | One year |
 | Page view counts | Know what is used | Hosting provider's analytics, no cookies | Provider retention |
 | Server logs and error reports | Operate the service | Hosting provider | Provider default |
 | The user ID of a deleted account, in one email to the owner | Re-apply the deletion after a restore (ADR-0030) | The owner's inbox | 8 days, then deleted by the owner |

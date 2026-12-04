@@ -1,6 +1,6 @@
 # DESIGN.md
 
-The visual direction for Heap Academy. Revision 3 comes from the owner's redesign brief of 2026-12-04 (`docs/spec/10-redesign-plan.md` sections 0 to 3). The implementer wrote it in WP-10.1. Where it and `docs/spec/03-experience.md` section 10 differ, this file wins. Where it and the redesign plan differ, the plan wins, except for the two token values that measurement changed (section 4.3).
+The visual direction for Heap Academy. Revision 3 comes from the owner's redesign brief of 2026-12-04 (`docs/spec/10-redesign-plan.md` sections 0 to 3). The implementer wrote it in WP-10.1. Where it and `docs/spec/03-experience.md` section 10 differ, this file wins. Where it and the redesign plan differ, the plan wins. Two token values changed after measurement (section 4.3); the plan's table is corrected to match in the same pull request.
 
 Design Read: *Reading this as: a coding practice tool for beginners arriving from short videos, in English and Arabic, in a formal, clean, professional style that does not read as machine-made, dial ENERGY 1 / RHYTHM 1 / MOTION 2.*
 
@@ -78,7 +78,7 @@ Treatment A: the track's color at 18% opacity at the card's inline start, gone b
 
 Measured on 2026-12-04 from `src/ui/tokens.css` with the WCAG 2 formula. `src/ui/tokens-contrast.test.ts` recomputes every pair below on each test run and fails under 4.5 to 1 for text or 3 to 1 for a boundary. `.claude/skills/antislop-human/contrast-check.py` gives the same numbers: `#838B98` on `#1E222A` prints `ratio: 4.64:1`.
 
-Two values differ from the plan. Both were changed because the plan's value failed a WCAG threshold:
+Two values differ from the plan's first draft. Both were changed because the draft value failed a WCAG threshold:
 
 - `--text-faint`: the plan's `#7F8794` measured 4.40 on `--surface-3`, under 4.5. `#838B98` measures 4.64 there and passes on every surface.
 - `--border-field` is new. A text field's boundary needs 3 to 1 against its surface (WCAG 1.4.11), and the plan's `--border-strong` measures 1.35 on `--surface`. `#656D7B` measures 3.06 or more on every surface.

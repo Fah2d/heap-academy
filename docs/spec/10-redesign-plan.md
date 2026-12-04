@@ -35,11 +35,12 @@ Written once in WP-10.1 as `src/ui/tokens.css` (CSS custom properties) and mirro
 | `--border-strong` | `#2A2F38` | Card and input borders |
 | `--border-hover` | `#3A404B` | Card hover, breadcrumb separators |
 | `--border-control` | `#30353F` | Secondary button border |
+| `--border-field` | `#656D7B` | Text field and select border, 3:1 on every surface (WP-10.1, WCAG 1.4.11) |
 | `--text` | `#E8EAEE` | Body |
 | `--text-2` | `#C9CED6` | Lesson prose |
 | `--text-muted` | `#B9BFC9` | Nav links, secondary buttons |
 | `--text-dim` | `#9AA1AD` | Descriptions, labels |
-| `--text-faint` | `#7F8794` | Meta (counts, captions). Minimum for text under 24px. |
+| `--text-faint` | `#838B98` | Meta (counts, captions). Minimum for text under 24px. (WP-10.1: `#7F8794` measured 4.40 on `--surface-3`.) |
 | `--text-ghost` | `#5F6775` | Line numbers, decorative only; never for readable text under 24px (fails 4.5:1) |
 | `--accent` | `#E0A526` | Primary action, current-step markers, caret |
 | `--accent-fg` | `#0F1115` | Text on accent |
