@@ -120,6 +120,13 @@
     minmax(var(--workspace-output-floor), 2fr) auto;
   --workspace-rows-titled: auto minmax(var(--workspace-editor-floor), 3fr) auto
     minmax(var(--workspace-output-floor), 2fr) auto;
+  /* From 768 to 1023 px Python's status holds a row of its own, so the
+     editor and the output share what is left equally: the output then fits
+     a two-test summary with its completion line. */
+  --workspace-rows-even: minmax(var(--workspace-editor-floor), 1fr) auto
+    minmax(var(--workspace-output-floor), 1fr) auto;
+  --workspace-rows-even-titled: auto minmax(var(--workspace-editor-floor), 1fr) auto
+    minmax(var(--workspace-output-floor), 1fr) auto;
   --workspace-editor-min: 16rem;
   --workspace-output-min: 18rem;
   --workspace-console-min: 6rem;
