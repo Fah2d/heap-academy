@@ -457,38 +457,53 @@ const TREE_COURSE = {
   chapters: [TREE_CHAPTER],
 };
 
+/** The tree at the width and on the surface it has beside the editor. */
+function TreePane({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex max-w-tree flex-col rounded-panel border border-border bg-bg-deep p-4">
+      {children}
+    </div>
+  );
+}
+
 function CourseStates() {
   return (
     <>
       <Example id="gallery-tree-failed" title={m.treeFailed}>
-        <ContentTree
-          tree={{ ok: false }}
-          reorder={never}
-          saveChapter={never}
-          createLesson={never}
-          refresh={stay}
-          navigate={stay}
-        />
+        <TreePane>
+          <ContentTree
+            tree={{ ok: false }}
+            reorder={never}
+            saveChapter={never}
+            createLesson={never}
+            refresh={stay}
+            navigate={stay}
+          />
+        </TreePane>
       </Example>
       <Example id="gallery-tree-empty" title={m.treeEmpty}>
-        <ContentTree
-          tree={{ ok: true, courses: [] }}
-          reorder={never}
-          saveChapter={never}
-          createLesson={never}
-          refresh={stay}
-          navigate={stay}
-        />
+        <TreePane>
+          <ContentTree
+            tree={{ ok: true, courses: [] }}
+            reorder={never}
+            saveChapter={never}
+            createLesson={never}
+            refresh={stay}
+            navigate={stay}
+          />
+        </TreePane>
       </Example>
       <Example id="gallery-tree-refusing" title={m.treeRefusing}>
-        <ContentTree
-          tree={{ ok: true, courses: [TREE_COURSE] }}
-          reorder={refuse("cannot_move")}
-          saveChapter={refuse("unavailable")}
-          createLesson={refuse("unavailable")}
-          refresh={stay}
-          navigate={stay}
-        />
+        <TreePane>
+          <ContentTree
+            tree={{ ok: true, courses: [TREE_COURSE] }}
+            reorder={refuse("cannot_move")}
+            saveChapter={refuse("unavailable")}
+            createLesson={refuse("unavailable")}
+            refresh={stay}
+            navigate={stay}
+          />
+        </TreePane>
       </Example>
       <Example id="gallery-learners-failed" title={m.learnersFailed}>
         <LearnersView result={{ ok: false }} />
@@ -725,7 +740,7 @@ function LessonStates({ nonce }: { nonce: string }) {
       </Example>
       <Example id="gallery-lesson-published" title={m.lessonPublished}>
         <LessonEditor
-          lesson={{ ...sampleLesson, status: "published" }}
+          lesson={{ ...sampleLesson, status: "published", validatedAt: SAVED_AT }}
           initialPreview={samplePreview}
           initialPreviewAr={{ blocks: [] }}
           nonce={nonce}

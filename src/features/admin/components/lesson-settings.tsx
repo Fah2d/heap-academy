@@ -26,6 +26,8 @@ export type LessonSettingsProps = LessonSettingsActions & {
   lesson: {
     id: string;
     title: string;
+    /** The saved address, which the Delete question names: a copy keeps its original's title. */
+    slug: string;
     chapterId: string;
     status: ContentStatus;
     completions: number;
@@ -184,7 +186,7 @@ export function LessonSettings({
           <div>
             <ConfirmDialog
               title={words.deleteTitle}
-              body={words.deleteBody(lesson.title)}
+              body={words.deleteBody(lesson.title, lesson.slug)}
               confirmLabel={words.delete}
               cancelLabel={words.cancel}
               destructive

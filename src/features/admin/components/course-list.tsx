@@ -76,7 +76,7 @@ export function CourseList({ result, reorder, refresh }: CourseListProps) {
       </div>
     );
   }
-  const cell = "border-b border-border px-3 py-2";
+  const cell = "border-be border-border px-3 py-2";
   const last = result.courses.length - 1;
   return (
     <div className="flex flex-col gap-4">

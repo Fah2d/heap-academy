@@ -103,9 +103,17 @@ export function ContentTree({
     }
   }
 
-  // The current item is scrolled into the list's view when it opens, so a
-  // new copy at the end of a long chapter is not left below the edge.
+  // The current item is scrolled into the list's view when it opens, or when
+  // the tree read again first holds it, such as a new copy at the end of a
+  // long chapter. Opening another course or showing archived items leaves
+  // the list where the owner put it.
   const scroller = useRef<HTMLDivElement>(null);
+  const selectedId = selected?.id;
+  const selectedInTree = courses.some(
+    (course) =>
+      course.id === selectedId ||
+      course.chapters.some((chapter) => chapter.lessons.some((l) => l.id === selectedId)),
+  );
   useEffect(() => {
     const list = scroller.current;
     const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
@@ -114,7 +122,7 @@ export function ContentTree({
     const row = current.getBoundingClientRect();
     if (row.top < box.top) list.scrollTop -= box.top - row.top;
     else if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
-  }, [pathname, expanded, showArchived]);
+  }, [selectedId, selectedInTree]);
 
   const shown = <Item extends { status: ContentStatus }>(items: readonly Item[]) =>
     showArchived ? items : items.filter((item) => item.status !== "archived");
@@ -132,7 +140,7 @@ export function ContentTree({
     if (to === undefined) return false;
     const outcome = await settle(() => reorder(input(to)));
     if (!outcome.ok) {
-      setFailure(words.moveFailed);
+      setFailure(outcome.error === "cannot_move" ? words.moveStale : words.moveFailed);
       return false;
     }
     setDone(words.moved);
@@ -141,13 +149,17 @@ export function ContentTree({
   }
 
   /** Adds a draft and opens it, after asking about unsaved changes in the editor. */
-  function add(change: () => Promise<ActionOutcome<{ id: string }>>, href: (id: string) => string) {
+  function add(
+    failed: string,
+    change: () => Promise<ActionOutcome<{ id: string }>>,
+    href: (id: string) => string,
+  ) {
     if (!confirmLeavingUnsaved()) return;
     setFailure(null);
     startTransition(async () => {
       const outcome = await settle(change);
       if (!outcome.ok) {
-        setFailure(words.addFailed);
+        setFailure(failed);
         return;
       }
       open(href(outcome.value.id));
@@ -229,6 +241,7 @@ export function ContentTree({
             isPending={pending}
             onPress={() =>
               add(
+                words.addLessonFailed,
                 () =>
                   createLesson({
                     courseId: course.id,
@@ -321,6 +334,7 @@ export function ContentTree({
             isPending={pending}
             onPress={() =>
               add(
+                words.addChapterFailed,
                 () =>
                   saveChapter({
                     courseId: course.id,
@@ -371,7 +385,10 @@ export function ContentTree({
       ) : visibleCourses.length === 0 ? (
         <p className="text-sm text-text-muted">{words.empty}</p>
       ) : (
-        <div ref={scroller} className="-me-2 min-h-0 flex-1 overflow-y-auto pe-2">
+        <div
+          ref={scroller}
+          className="-me-2 min-h-0 flex-1 overflow-y-auto border-bs border-border pe-2 pbs-2"
+        >
           <SortableList
             items={visibleCourses}
             disabled={pending}

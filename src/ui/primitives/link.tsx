@@ -50,7 +50,7 @@ const classes: Record<LinkVariant, string> = {
   action:
     "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-accent px-4 text-base font-medium text-accent-fg no-underline transition-colors hover:bg-accent-hover active:bg-accent-press",
   secondary:
-    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-border-control px-4 text-sm font-medium text-text-muted no-underline transition-colors hover:bg-surface-2 hover:text-text active:bg-surface-3",
+    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-border-control px-4 text-sm font-medium text-text-muted no-underline transition-colors hover:bg-surface-2 hover:text-text active:translate-y-(--press-shift) active:bg-surface-3",
 };
 
 // Exclusive sets: when two utilities set one property, the stylesheet's order

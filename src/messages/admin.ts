@@ -532,8 +532,11 @@ export const contentTree = {
     `Dropped ${title} at place ${position(index, total)}. Saving the order.`,
   cancelled: (title: string) => `Moving ${title} was cancelled. It is back where it was.`,
   moved: "Order saved.",
-  moveFailed: "The new order was not saved, so the list is back as it was.",
-  addFailed: "It could not be added right now. Try again in a minute.",
+  moveFailed: "The new order was not saved, so the list is back as it was. Try again in a minute.",
+  moveStale:
+    "The order changed somewhere else, so this move was not saved and the list is back as it was. Reload the page to see the latest order.",
+  addLessonFailed: "The lesson could not be added right now. Try again in a minute.",
+  addChapterFailed: "The chapter could not be added right now. Try again in a minute.",
   errorLabel: "Error",
 } as const;
 
@@ -577,7 +580,7 @@ export const editorFrame = {
   notPublished: "Nothing was saved or published. These rules failed:",
   notPublishedStopped: "The validation was stopped, so nothing was saved or published.",
   notPublishedUnavailable:
-    "Python could not run the programs, so nothing was saved or published. Try again in a moment.",
+    "Python could not run the programs, so nothing was saved or published. Try again in a minute.",
   notPublishedStart:
     "Python could not start, so nothing was saved or published. Press Try again in the checklist, then Save and publish.",
   openChecklist: "Open the checklist",
@@ -651,8 +654,8 @@ export const lessonSettings = {
   delete: "Delete lesson",
   deleting: "Deleting",
   deleteTitle: "Delete this lesson?",
-  deleteBody: (title: string) =>
-    `Deleting removes the draft "${title}", its solution and its test cases. You cannot undo this.`,
+  deleteBody: (title: string, slug: string) =>
+    `Deleting removes the draft "${title}" at the address ${slug}, its solution and its test cases. You cannot undo this.`,
   cancel: "Cancel",
   failure: {
     has_completions:

@@ -447,22 +447,27 @@ export function CourseEditor({
         </div>
       </div>
       {failure !== null && (
-        <div className="flex flex-col gap-3">
-          <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
-            {failure}
-          </Notice>
-          {stale && (
-            <div>
-              <Button variant="secondary" onPress={() => window.location.reload()}>
-                {structure.reload}
-              </Button>
-            </div>
-          )}
-        </div>
+        <Notice
+          kind="error"
+          kindLabel={structure.errorLabel}
+          announce="assertive"
+          details={
+            stale ? (
+              <div>
+                <Button variant="secondary" onPress={() => window.location.reload()}>
+                  {structure.reload}
+                </Button>
+              </div>
+            ) : undefined
+          }
+        >
+          {failure}
+        </Notice>
       )}
       {/* Kept in the page for the live region, and out of the layout while empty. */}
-      <p role="status" className={savedNow ? "text-sm text-text-muted" : "sr-only"}>
-        {savedNow ? words.saved : ""}
+      {/* Text typed during the save keeps the editor unsaved, so it does not also say saved. */}
+      <p role="status" className={savedNow && !unsaved ? "text-sm text-text-muted" : "sr-only"}>
+        {savedNow && !unsaved ? words.saved : ""}
       </p>
       <Tabs
         label={editorFrame.courseTabsLabel}

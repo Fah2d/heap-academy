@@ -21,6 +21,7 @@ function setup(props: Partial<LessonSettingsProps> = {}) {
     lesson: {
       id: LESSON,
       title: "Ask",
+      slug: "ask",
       chapterId: CHAPTER,
       status: "draft",
       completions: 0,
@@ -98,7 +99,7 @@ describe("LessonSettings [FR-ADM-03, FR-ADM-09]", () => {
     const all = setup();
     await userEvent.click(screen.getByRole("button", { name: words.delete }));
     const dialog = screen.getByRole("alertdialog", { name: words.deleteTitle });
-    expect(within(dialog).getByText(words.deleteBody("Ask"))).toBeTruthy();
+    expect(within(dialog).getByText(words.deleteBody("Ask", "ask"))).toBeTruthy();
     await userEvent.click(within(dialog).getByRole("button", { name: words.cancel }));
     expect(all.deleteLesson).not.toHaveBeenCalled();
   });

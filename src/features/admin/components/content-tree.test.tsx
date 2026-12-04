@@ -79,6 +79,35 @@ function layOut() {
 }
 
 let restore: () => void = () => undefined;
+
+/** The open row sits 244 px below the bottom of the tree's scrolling list. */
+function belowTheEdge(currentId?: string) {
+  restore();
+  const original = Element.prototype.getBoundingClientRect;
+  const box = (top: number, height: number) =>
+    ({
+      x: 0,
+      y: top,
+      top,
+      left: 0,
+      right: 300,
+      bottom: top + height,
+      width: 300,
+      height,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  Element.prototype.getBoundingClientRect = function rect(this: Element) {
+    const current =
+      this.getAttribute("aria-current") === "page" &&
+      (currentId === undefined || this.getAttribute("href")?.endsWith(currentId) === true);
+    if (current) return box(700, 44);
+    if (this.className.includes("overflow-y-auto")) return box(100, 400);
+    return box(0, 44);
+  };
+  restore = () => {
+    Element.prototype.getBoundingClientRect = original;
+  };
+}
 beforeEach(() => {
   restore = layOut();
   navigation.pathname = `/admin/lessons/${L1}`;
@@ -236,6 +265,76 @@ describe("ContentTree [FR-ADM-03]", () => {
     expect(list?.scrollTop).toBe(244);
   });
 
+  it("leaves the list where it is when another course is opened", async () => {
+    const third = "00000000-0000-4000-8000-000000000c03";
+    const withThree: Tree = {
+      ok: true,
+      courses: [
+        ...(tree.ok ? tree.courses : []),
+        { id: third, title: "Loops", status: "draft", chapters: [] },
+      ],
+    };
+    belowTheEdge();
+    setup({ tree: withThree });
+    const list = screen.getByRole("link", { name: /^Print/ }).closest(".overflow-y-auto");
+    if (!(list instanceof HTMLElement)) throw new Error("the tree has a scrolling list");
+    list.scrollTop = 0;
+    await userEvent.click(screen.getByRole("button", { name: words.showCourse("Loops") }));
+    expect(list.scrollTop).toBe(0);
+  });
+
+  it("scrolls to the open item when the tree read again first holds it", () => {
+    const copy = "00000000-0000-4000-8000-000000000e09";
+    navigation.pathname = `/admin/lessons/${copy}`;
+    belowTheEdge(copy);
+    const props = {
+      tree,
+      reorder: vi.fn(() => ok(null)),
+      saveChapter: vi.fn(() => ok({ id: "00000000-0000-4000-8000-000000000d09" })),
+      createLesson: vi.fn(() => ok({ id: copy })),
+      refresh: vi.fn(),
+      navigate: vi.fn(),
+    };
+    const { rerender } = render(<ContentTree {...props} />);
+    const base = tree.ok ? tree.courses : [];
+    const [first, ...rest] = base;
+    if (first === undefined) throw new Error("the fixture has a course");
+    const [chapter] = first.chapters;
+    if (chapter === undefined) throw new Error("the fixture has a chapter");
+    const withCopy: Tree = {
+      ok: true,
+      courses: [
+        {
+          ...first,
+          chapters: [
+            {
+              ...chapter,
+              lessons: [...chapter.lessons, { id: copy, title: "Print", status: "draft" }],
+            },
+          ],
+        },
+        ...rest,
+      ],
+    };
+    rerender(<ContentTree {...props} tree={withCopy} />);
+    const list = screen
+      .getByRole("link", { name: `Print, ${words.status.draft}` })
+      .closest(".overflow-y-auto");
+    expect(list?.scrollTop).toBe(244);
+  });
+
+  it("puts a drop back when it could not be saved, and says to try again", async () => {
+    setup({
+      reorder: vi.fn(() => Promise.resolve({ ok: false as const, error: "unavailable" })),
+    });
+    const user = userEvent.setup();
+    screen.getByRole("button", { name: words.reorder("Print") }).focus();
+    await user.keyboard(" ");
+    await user.keyboard("{ArrowDown}");
+    await user.keyboard(" ");
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(words.moveFailed));
+  });
+
   it("puts a refused drop back, and says so", async () => {
     const { reorder } = setup({
       reorder: vi.fn(() => Promise.resolve({ ok: false as const, error: "cannot_move" })),
@@ -246,7 +345,8 @@ describe("ContentTree [FR-ADM-03]", () => {
     await user.keyboard("{ArrowDown}");
     await user.keyboard(" ");
     await waitFor(() => expect(reorder).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(words.moveFailed));
+    // The order changed somewhere else, so the tree says to reload.
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(words.moveStale));
     expect(lessonNames()[0]).toContain("Print");
   });
 
@@ -307,7 +407,21 @@ describe("ContentTree [FR-ADM-03]", () => {
     await userEvent.click(
       screen.getByRole("button", { name: words.addLessonLabel("First steps") }),
     );
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(words.addFailed));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain(words.addLessonFailed),
+    );
+  });
+
+  it("says when a chapter could not be added", async () => {
+    setup({
+      saveChapter: vi.fn(() => Promise.resolve({ ok: false as const, error: "unavailable" })),
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: words.addChapterLabel("Python basics") }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain(words.addChapterFailed),
+    );
   });
 });
 

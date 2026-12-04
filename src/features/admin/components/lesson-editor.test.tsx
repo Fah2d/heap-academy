@@ -189,7 +189,12 @@ function setup(
     vi.fn<SaveLesson>((input) =>
       Promise.resolve({
         ok: true,
-        value: { ...SAVED, status: input.publish === true ? "published" : detail.status },
+        value: {
+          ...SAVED,
+          status: input.publish === true ? "published" : detail.status,
+          // The server answers validated for every publish it accepts.
+          validated: input.publish === true,
+        },
       }),
     );
   const navigate = overrides.navigate ?? vi.fn();
@@ -851,6 +856,45 @@ describe("LessonEditor Save and publish [FR-ADM-07, FR-ADM-09, T-22]", () => {
     expect(sent?.publish).toBeUndefined();
     expect(sent?.draft.title).toBe("Ask, then answer!");
     await waitFor(() => expect(screen.getByText(editorFrame.published)).toBeTruthy());
+  });
+
+  it("says Saving on Save and publish while a published lesson saves without validating", async () => {
+    const published = {
+      ...lesson,
+      status: "published" as const,
+      validatedAt: "2026-11-22T08:05:00.000Z",
+    };
+    let answer: (outcome: Awaited<ReturnType<SaveLesson>>) => void = () => undefined;
+    setup(
+      {
+        save: () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      },
+      published,
+    );
+    await userEvent.type(field(words.titleLabel), "!");
+    await userEvent.click(publishButton());
+    expect(await screen.findByRole("button", { name: editorFrame.saving })).toBeTruthy();
+    // The save answers, so no transition is left pending for the next test.
+    answer({ ok: true, value: { ...SAVED, status: "published" } });
+    await waitFor(() => expect(screen.getByText(editorFrame.published)).toBeTruthy());
+  });
+
+  it("validates a published lesson whose instructions were cleared, and saves nothing", async () => {
+    const published = {
+      ...lesson,
+      status: "published" as const,
+      validatedAt: "2026-11-22T08:05:00.000Z",
+    };
+    const { save } = setup({}, published);
+    await userEvent.clear(field(words.instructionsLabel));
+    await userEvent.type(field(words.instructionsLabel), "   ");
+    await userEvent.click(publishButton());
+    await waitFor(() => expect(screen.getByText(editorFrame.notPublished)).toBeTruthy());
+    expect(screen.getByText(validation.rule.complete, { selector: "li" })).toBeTruthy();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("validates a published lesson again once its code changed, before it saves", async () => {

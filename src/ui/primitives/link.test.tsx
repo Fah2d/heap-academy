@@ -41,6 +41,24 @@ describe("Link", () => {
     expect(link.classList.contains("border-accent")).toBe(true);
   });
 
+  it("[NFR-A11Y-06] draws a secondary link as a secondary button with a 44 px target", () => {
+    render(
+      <Link href="/admin/lessons/x/preview" variant="secondary">
+        Preview
+      </Link>,
+    );
+    const link = screen.getByRole("link", { name: "Preview" });
+    expect(link.getAttribute("href")).toBe("/admin/lessons/x/preview");
+    expect([...link.classList]).toEqual(
+      expect.arrayContaining([
+        "min-h-target",
+        "min-w-target",
+        "border-border-control",
+        "no-underline",
+      ]),
+    );
+  });
+
   it("[NFR-I18N-03] sets a header link in the nav size, the same as the language switch", () => {
     render(
       <>

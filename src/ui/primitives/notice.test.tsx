@@ -25,6 +25,27 @@ describe("Notice, muted box", () => {
     },
   );
 
+  it.each([undefined, "assertive"] as const)(
+    "[ADR-0014] holds its details inside the box, after the sentence (announce: %s)",
+    async (announce) => {
+      const { container } = render(
+        <Notice
+          kind="error"
+          kindLabel="Error"
+          {...(announce === undefined ? {} : { announce })}
+          details={<button type="button">Reload</button>}
+        >
+          Nothing was saved.
+        </Notice>,
+      );
+      // An announced notice is drawn a frame after its live region.
+      const button = await screen.findByRole("button", { name: "Reload" });
+      const box = container.querySelector(".bg-surface");
+      expect(box?.contains(button)).toBe(true);
+      expect(box?.textContent).toBe("Error: Nothing was saved.Reload");
+    },
+  );
+
   it("[NFR-A11Y-07] names an error by its word, in the danger color", () => {
     render(
       <Notice kind="error" kindLabel="Error">

@@ -48,6 +48,7 @@ import {
   Tabs,
   Textarea,
 } from "@/ui";
+import { validateLesson } from "@/grader/validation";
 import { validateLessonContent, type ValidationContent } from "../client/validate-lesson";
 import {
   openBrowserValidationRuntime,
@@ -70,7 +71,12 @@ import { LessonSettings, type LessonSettingsActions } from "./lesson-settings";
 import { LessonStatusControls, type SetLessonStatus } from "./lesson-status";
 import { settle } from "./structure-controls";
 import { TestCaseList } from "./test-case-list";
-import { failedRules, ValidationActions, ValidationPanel } from "./validation-panel";
+import {
+  failedRules,
+  ValidationActions,
+  ValidationPanel,
+  validationStatusText,
+} from "./validation-panel";
 
 // The lesson editor (docs/spec/10-redesign-plan.md sections 5.1 and 5.2;
 // docs/spec/03-experience.md section 7.4; FR-ADM-04 to FR-ADM-10,
@@ -267,6 +273,7 @@ export function LessonEditor({
   const [fields, setFields] = useState<EditorFields>(() => fieldsOf(lesson));
   const [saved, setSaved] = useState(() => snapshot(fieldsOf(lesson)));
   const [heading, setHeading] = useState(lesson.title);
+  const [savedSlug, setSavedSlug] = useState(lesson.slug);
   const [loadedAt, setLoadedAt] = useState(lesson.loadedAt);
   const [seenVersion, setSeenVersion] = useState(lesson.loadedAt);
   const [status, setCurrentStatus] = useState<ContentStatus>(lesson.status);
@@ -277,7 +284,11 @@ export function LessonEditor({
   const [openTestCases, setOpenTestCases] = useState<ReadonlySet<string>>(() => new Set());
   const [failure, setFailure] = useState<string | null>(null);
   // Why "Save and publish" saved nothing, after the validation it ran.
-  const [notPublished, setNotPublished] = useState<ValidationState | null>(null);
+  // Why "Save and publish" saved nothing, and whether Python had failed to start then.
+  const [notPublished, setNotPublished] = useState<{
+    state: ValidationState;
+    pythonFailed: boolean;
+  } | null>(null);
   const [savedNow, setSavedNow] = useState<"draft" | "published" | null>(null);
   const [savePending, startSave] = useTransition();
   const [statusPending, startStatus] = useTransition();
@@ -556,6 +567,7 @@ export function LessonEditor({
       );
     }
     setHeading(draft.title);
+    setSavedSlug(draft.slug);
     setLoadedAt(outcome.value.updatedAt);
     setCurrentStatus(outcome.value.status);
     return outcome;
@@ -602,9 +614,21 @@ export function LessonEditor({
     // A published lesson whose gradable content is what the database
     // already holds as validated is saved as it is: a typo or the Arabic on
     // a live lesson needs no new run of Python, and the database keeps it
-    // published.
+    // published. Rule 1 runs no Python, so it is still checked here: blank
+    // instructions go the validating way and are refused with the rule named.
+    const complete =
+      validateLesson(
+        {
+          title: content.title,
+          slug: content.slug,
+          instructionsMd: content.instructionsMd,
+          testCaseCount: prepared.testCases.length,
+        },
+        undefined,
+      )[0]?.state === "passed";
     if (
       status === "published" &&
+      complete &&
       !covers(validation, content) &&
       stored.validated &&
       gradableText(sentContent(prepared)) === stored.gradable
@@ -644,7 +668,7 @@ export function LessonEditor({
         return;
       }
       setPublishing(false);
-      setNotPublished(checked);
+      setNotPublished({ state: checked, pythonFailed: python === "failed" });
     });
   }
 
@@ -683,6 +707,13 @@ export function LessonEditor({
   const solution = solutionViews(validation, content);
   const running = validation.kind === "running";
   const busy = savePending || publishing || statusPending;
+  const headerStatus =
+    validation.kind === "done" && !checkedNow(validation, content).gradable
+      ? ""
+      : validationStatusText(validation);
+  // Save and publish on a published lesson that saves without validating.
+  const savingPublished = status === "published" && savePending && !publishing;
+  const passedNow = validation.kind === "done" && validation.passed && headerStatus !== "";
   const validatedLine =
     validated !== null && validated.gradable === gradableText(content)
       ? editorFrame.validatedAgo(Math.max(0, Math.floor((clock - validated.at) / MINUTE_MS)))
@@ -988,6 +1019,7 @@ export function LessonEditor({
         lesson={{
           id: lesson.id,
           title: heading,
+          slug: savedSlug,
           chapterId: lesson.chapterId,
           status,
           completions: lesson.completions,
@@ -1037,14 +1069,21 @@ export function LessonEditor({
             </Badge>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="text-sm text-text-muted">
-              {validatedLine}
+            <p className="min-w-0 flex-1 text-sm text-text-muted">
+              {/* While a validation runs, and when it stopped or failed for
+                  the code as it is, its result takes the validated line's
+                  place, so the buttons beside keep one row. A pass leaves
+                  "Validated just now" in sight and is still announced. */}
+              {(headerStatus === "" || passedNow) && validatedLine}
+              <span role="status" className={passedNow ? "sr-only" : undefined}>
+                {headerStatus}
+              </span>
               <span aria-hidden="true">{" · "}</span>
               <span className={unsaved ? "font-medium text-text" : undefined}>
                 {unsaved ? editorFrame.unsaved : editorFrame.allSaved}
               </span>
             </p>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex shrink-0 items-center gap-3">
               {/* The preview shows the last saved version (section 7.7). */}
               <Link href={adminLessonPreviewPath(lesson.id)} variant="secondary">
                 {editorFrame.preview}
@@ -1054,6 +1093,7 @@ export function LessonEditor({
                 python={python}
                 onValidate={validate}
                 onStop={stopValidation}
+                showStatus={false}
               />
               {status !== "published" && (
                 <Button
@@ -1072,11 +1112,15 @@ export function LessonEditor({
               {status !== "archived" && (
                 <Button
                   variant="primary"
-                  isPending={publishing}
-                  isDisabled={(busy && !publishing) || (running && !publishing)}
+                  isPending={publishing || savingPublished}
+                  isDisabled={(busy && !publishing && !savingPublished) || (running && !publishing)}
                   onPress={saveAndPublish}
                 >
-                  {publishing ? editorFrame.publishing : editorFrame.saveAndPublish}
+                  {publishing
+                    ? editorFrame.publishing
+                    : savingPublished
+                      ? editorFrame.saving
+                      : editorFrame.saveAndPublish}
                 </Button>
               )}
             </div>
@@ -1085,21 +1129,29 @@ export function LessonEditor({
 
         {/* A taken address is said once, under its field. */}
         {failure !== null && failure !== words.failure.slug_taken && (
-          <div className="flex flex-col gap-3">
-            <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
-              {failure}
-            </Notice>
-            {stale && (
-              <div>
-                <Button variant="secondary" onPress={() => window.location.reload()}>
-                  {structure.reload}
-                </Button>
-              </div>
-            )}
-          </div>
+          <Notice
+            kind="error"
+            kindLabel={structure.errorLabel}
+            announce="assertive"
+            details={
+              stale ? (
+                <div>
+                  <Button variant="secondary" onPress={() => window.location.reload()}>
+                    {structure.reload}
+                  </Button>
+                </div>
+              ) : undefined
+            }
+          >
+            {failure}
+          </Notice>
         )}
         {notPublished !== null && (
-          <NotPublished state={notPublished} python={python} onOpenChecklist={openChecklist} />
+          <NotPublished
+            state={notPublished.state}
+            pythonFailed={notPublished.pythonFailed}
+            onOpenChecklist={openChecklist}
+          />
         )}
         <p role="status" className={showSaved ? "text-sm text-text-muted" : "sr-only"}>
           {!showSaved
@@ -1128,11 +1180,11 @@ export function LessonEditor({
 /** Why "Save and publish" saved nothing: the failed rules, a stop, or Python. */
 function NotPublished({
   state,
-  python,
+  pythonFailed,
   onOpenChecklist,
 }: {
   state: ValidationState;
-  python: PythonState;
+  pythonFailed: boolean;
   onOpenChecklist: () => void;
 }) {
   const open = (
@@ -1152,7 +1204,7 @@ function NotPublished({
   if (state.kind !== "done") {
     return (
       <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive" details={open}>
-        {python === "failed" ? editorFrame.notPublishedStart : editorFrame.notPublishedUnavailable}
+        {pythonFailed ? editorFrame.notPublishedStart : editorFrame.notPublishedUnavailable}
       </Notice>
     );
   }

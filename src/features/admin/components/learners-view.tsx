@@ -50,7 +50,7 @@ function CourseCounts({ course, days }: { course: LearnerCourse; days: number })
         <p className="text-sm text-text-muted">{words.noLessons}</p>
       ) : (
         // Fixed columns line the tables of every course up with each other.
-        <table className="w-full table-fixed border-collapse text-sm text-text">
+        <table className="w-full max-w-page table-fixed border-collapse text-sm text-text">
           <caption className="sr-only">{words.tableCaption(course.title)}</caption>
           <colgroup>
             <col className="w-1/2" />
