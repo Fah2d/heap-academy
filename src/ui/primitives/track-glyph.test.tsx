@@ -56,9 +56,20 @@ describe("TrackGlyph", () => {
 
   it("[NFR-A11Y-08] names each moving part for card.css, which stops them under reduced motion", () => {
     const css = readFileSync(join(process.cwd(), "src", "ui", "card.css"), "utf8");
-    expect(css).toMatch(/\.track-glyph-curve/);
-    expect(css).toMatch(/\.track-glyph-bracket-start/);
-    expect(css).toMatch(/\.track-glyph-bracket-end/);
-    expect(css).toMatch(/prefers-reduced-motion:\s*reduce/);
+    // The reduced-motion block itself names each moving part and stops it.
+    const reduced =
+      /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n {2}\}/.exec(css)?.[1] ?? "";
+    for (const part of ["curve", "bracket-start", "bracket-end"]) {
+      expect(reduced).toContain(`.track-glyph-${part}`);
+    }
+    expect(reduced).toMatch(/animation:\s*none !important;/);
+  });
+
+  it("[NFR-A11Y-08] measures the curve in the units the 0.9 s draw counts, so the draw takes the whole time", () => {
+    const { container } = render(<TrackGlyph track="python" />);
+    const tokens = readFileSync(join(process.cwd(), "src", "ui", "tokens.css"), "utf8");
+    const length = /--glyph-curve-length:\s*(\d+);/.exec(tokens)?.[1];
+    expect(length).toBeDefined();
+    expect(container.querySelector('[data-part="curve"]')?.getAttribute("pathLength")).toBe(length);
   });
 });
