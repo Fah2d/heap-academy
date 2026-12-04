@@ -176,10 +176,10 @@ describe("[FR-WSP-08] lessonBar", () => {
 
   it("[FR-WSP-01] gives the breadcrumb to the course and chapter, the lesson's place and title, and the course's lessons", async () => {
     expect(await lessonBar(params("second"))).toEqual({
-      breadcrumbLabel: "Where this lesson is",
+      breadcrumbLabel: "Breadcrumb",
       course: { href: "/courses/python", title: "Python", language: {} },
       chapter: { title: "Two", language: {} },
-      place: "Lesson 1 of 2",
+      place: "Lesson 1 of 2 in this chapter",
       title: "Second",
       titleLanguage: {},
       lessons: [

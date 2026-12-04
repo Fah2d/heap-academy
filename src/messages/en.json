@@ -41,7 +41,7 @@
       "coursesHeading": "Courses",
       "howHeading": "How a lesson works",
       "eyebrow": "Python lessons for beginners",
-      "lede": "Short lessons that you read, write, and run in your browser. Each check shows what went in, what should come out, and what your program printed.",
+      "lede": "Short lessons that you read, write, and run in your browser.",
       "allCourses": "See all courses",
       "free": "Free. No account needed to start.",
       "steps": {
@@ -380,8 +380,8 @@
         "underscore": "Underscore"
       }
     },
-    "breadcrumbLabel": "Where this lesson is",
-    "lessonPlace": "Lesson {lesson, number} of {total, number}",
+    "breadcrumbLabel": "Breadcrumb",
+    "lessonPlace": "Lesson {lesson, number} of {total, number} in this chapter",
     "passedLabel": "Test cases passed"
   }
 }
