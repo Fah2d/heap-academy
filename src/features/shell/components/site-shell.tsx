@@ -120,7 +120,7 @@ export function LessonBar({
         <div className="contents md:flex md:min-w-0 md:flex-1 md:flex-col">
           <nav aria-label={breadcrumbLabel} className="min-w-0 max-md:me-auto">
             <ol className="flex flex-wrap items-center gap-x-2 text-xs text-text-dim">
-              <li className="flex items-center gap-x-2">
+              <li className="flex items-center">
                 <NextLink
                   href={course.href}
                   className="-my-(--target-reach) inline-flex min-w-target items-center py-(--target-reach) text-text-muted underline-offset-(--link-underline-offset) hover:text-text hover:underline"
@@ -128,14 +128,17 @@ export function LessonBar({
                 >
                   {course.title}
                 </NextLink>
-                {/* Below 768 px the chapter is hidden, so nothing follows. */}
-                <span aria-hidden="true" className="text-text-faint max-md:hidden">
+              </li>
+              {/* The separator goes with the chapter, so a wrapped breadcrumb
+                  never ends a line on "/"; below 768 px both are hidden. */}
+              <li className="flex items-baseline gap-x-2 max-md:hidden">
+                <span aria-hidden="true" className="text-text-faint">
                   /
                 </span>
-              </li>
-              <li className="max-md:hidden">
-                <span {...chapter.language}>{chapter.title}</span>
-                <span className="tabular-nums"> · {place}</span>
+                <span>
+                  <span {...chapter.language}>{chapter.title}</span>
+                  <span className="tabular-nums"> · {place}</span>
+                </span>
               </li>
             </ol>
           </nav>
