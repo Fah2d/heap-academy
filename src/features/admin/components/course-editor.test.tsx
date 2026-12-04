@@ -157,6 +157,23 @@ describe("CourseEditor [FR-ADM-03]", () => {
     expect(all.saveCourse).toHaveBeenLastCalledWith(expect.objectContaining({ loadedAt: NEWER }));
   });
 
+  it("[FR-ADM-10] keeps text typed while a save is in flight, and still calls it unsaved", async () => {
+    let answer: (value: { ok: true; value: { id: string; updatedAt: string } }) => void = () =>
+      undefined;
+    setup({
+      saveCourse: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    await userEvent.type(field(words.summaryLabel), " Today.");
+    await save();
+    await userEvent.type(field(words.summaryLabel), " Again.");
+    answer({ ok: true, value: { id: ID, updatedAt: NEWER } });
+    await waitFor(() => expect(screen.getByText(editorFrame.unsaved)).toBeTruthy());
+    expect(field(words.summaryLabel).value).toBe("Write your first programs. Today. Again.");
+  });
+
   it("shows the tab of the first wrong field, in the order the tabs are shown, and focuses it", async () => {
     const all = setup();
     await openTab(editorFrame.settings);

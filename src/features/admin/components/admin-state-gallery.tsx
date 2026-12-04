@@ -10,7 +10,9 @@ import type { TestCase, TestCaseId } from "@/grader/test-case";
 import type { EditorCourse, EditorLessonDetail } from "../types";
 import { CourseEditor } from "./course-editor";
 import { CourseEditorFailed } from "./course-editor-failed";
+import { ContentTree } from "./content-tree";
 import { CourseList } from "./course-list";
+import { LearnersView } from "./learners-view";
 import { CourseTransfer } from "./course-transfer";
 import { fixedResultsRuntime, scriptedRuntime, stuckRuntime } from "./gallery-runtimes";
 import { LessonContent } from "@/features/workspace";
@@ -118,6 +120,28 @@ const emptyLesson: EditorLessonDetail = {
   wrongAnswers: [],
   testCases: [],
 };
+
+/** What the server's renderer gives for Arabic sample instructions. */
+const samplePreviewAr: LessonDocument = {
+  blocks: [
+    { kind: "heading", level: 2, children: [{ kind: "text", text: m.previewHeadingAr }] },
+    {
+      kind: "paragraph",
+      children: [
+        { kind: "text", text: m.previewTextAr },
+        { kind: "code", text: m.previewCode },
+        { kind: "text", text: m.previewTailAr },
+      ],
+    },
+  ],
+};
+
+/** A renderer that answers at once: the Arabic sample for Arabic text, the English one otherwise. */
+const renderSample = ({ markdown }: { markdown: string }) =>
+  Promise.resolve({
+    ok: true as const,
+    value: /[\u0600-\u06FF]/u.test(markdown) ? samplePreviewAr : samplePreview,
+  });
 
 /** What the server's renderer gives for the sample instructions. */
 const samplePreview: LessonDocument = {
@@ -416,9 +440,87 @@ function GalleryPart({ nonce, part }: { nonce: string; part: AdminGalleryPart })
   }
 }
 
+/** A course with a chapter of two lessons, for the tree and the Learners page. */
+const TREE_LESSONS = [
+  { id: "00000000-0000-4000-8000-0000000000e1", title: m.sampleLesson, status: "published" },
+  { id: "00000000-0000-4000-8000-0000000000e2", title: m.secondLesson, status: "draft" },
+] as const;
+const TREE_CHAPTER = {
+  id: "00000000-0000-4000-8000-0000000000d1",
+  title: m.sampleChapter,
+  lessons: [...TREE_LESSONS],
+};
+const TREE_COURSE = {
+  id: "00000000-0000-4000-8000-0000000000c1",
+  title: m.sampleCourse,
+  status: "published" as const,
+  chapters: [TREE_CHAPTER],
+};
+
 function CourseStates() {
   return (
     <>
+      <Example id="gallery-tree-failed" title={m.treeFailed}>
+        <ContentTree
+          tree={{ ok: false }}
+          reorder={never}
+          saveChapter={never}
+          createLesson={never}
+          refresh={stay}
+          navigate={stay}
+        />
+      </Example>
+      <Example id="gallery-tree-empty" title={m.treeEmpty}>
+        <ContentTree
+          tree={{ ok: true, courses: [] }}
+          reorder={never}
+          saveChapter={never}
+          createLesson={never}
+          refresh={stay}
+          navigate={stay}
+        />
+      </Example>
+      <Example id="gallery-tree-refusing" title={m.treeRefusing}>
+        <ContentTree
+          tree={{ ok: true, courses: [TREE_COURSE] }}
+          reorder={refuse("cannot_move")}
+          saveChapter={refuse("unavailable")}
+          createLesson={refuse("unavailable")}
+          refresh={stay}
+          navigate={stay}
+        />
+      </Example>
+      <Example id="gallery-learners-failed" title={m.learnersFailed}>
+        <LearnersView result={{ ok: false }} />
+      </Example>
+      <Example id="gallery-learners-empty" title={m.learnersEmpty}>
+        <LearnersView result={{ ok: true, days: 7, courses: [] }} />
+      </Example>
+      <Example id="gallery-learners-rows" title={m.learnersRows}>
+        <LearnersView
+          result={{
+            ok: true,
+            days: 7,
+            courses: [
+              {
+                ...TREE_COURSE,
+                completions: 15,
+                recent: 4,
+                chapters: [
+                  {
+                    id: TREE_CHAPTER.id,
+                    title: TREE_CHAPTER.title,
+                    lessons: [
+                      { ...TREE_LESSONS[0], completions: 12, recent: 3 },
+                      { ...TREE_LESSONS[1], completions: 3, recent: 1 },
+                    ],
+                  },
+                ],
+              },
+            ],
+          }}
+        />
+      </Example>
       <Example id="gallery-empty" title={m.courseListEmpty}>
         <CourseList result={{ ok: true, courses: [] }} reorder={never} refresh={stay} />
       </Example>
@@ -597,7 +699,7 @@ function LessonStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={saveAsAsked}
           setStatus={succeed({ updatedAt: SAVED_AT })}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -661,7 +763,7 @@ function LessonStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={refuse("unavailable")}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -677,7 +779,7 @@ function LessonStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={refuse("slug_taken")}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -693,7 +795,7 @@ function LessonStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -709,7 +811,7 @@ function LessonStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -725,7 +827,7 @@ function LessonStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -754,7 +856,7 @@ function ValidationStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -770,7 +872,7 @@ function ValidationStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -786,7 +888,7 @@ function ValidationStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -802,7 +904,7 @@ function ValidationStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -818,7 +920,7 @@ function ValidationStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -834,7 +936,7 @@ function ValidationStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -850,7 +952,7 @@ function ValidationStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -866,7 +968,7 @@ function ValidationStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -882,7 +984,7 @@ function ValidationStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={never}
           setStatus={never}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}
@@ -898,7 +1000,7 @@ function ValidationStates({ nonce }: { nonce: string }) {
           nonce={nonce}
           save={succeed(SAVED_DRAFT)}
           setStatus={succeed({ updatedAt: SAVED_AT })}
-          renderPreview={succeed(samplePreview)}
+          renderPreview={renderSample}
           reorder={never}
           duplicateLesson={never}
           exportLesson={never}

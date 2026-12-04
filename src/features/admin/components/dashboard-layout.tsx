@@ -11,7 +11,9 @@ import { AdminNav } from "./admin-nav";
 export async function DashboardLayout({ children }: { children: ReactNode }) {
   await requireAdminStage("allow");
   return (
-    <div className="flex flex-col gap-5">
+    // The frame takes the window's width for every dashboard page, so the
+    // header stays put between Content and Learners.
+    <div data-dashboard-shell className="flex flex-col gap-5">
       <AdminNav />
       {children}
     </div>

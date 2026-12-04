@@ -62,6 +62,19 @@ type TabKey = "english" | "arabic" | "chapters" | "settings";
 const TABS: readonly TabKey[] = ["english", "arabic", "chapters", "settings"];
 const isTab = (key: unknown): key is TabKey => TABS.some((tab) => tab === key);
 
+/** `clean`, except where a field changed since `sent`: there the current value stays. */
+function keepTyped<Fields extends Record<string, unknown>>(
+  current: Fields,
+  sent: Fields,
+  clean: Fields,
+): Fields {
+  const next = { ...clean };
+  for (const key of Object.keys(clean) as (keyof Fields)[]) {
+    if (JSON.stringify(current[key]) !== JSON.stringify(sent[key])) next[key] = current[key];
+  }
+  return next;
+}
+
 /** The tab that holds a field, so a check can show it. */
 const TAB_OF: Record<CourseField, TabKey> = {
   title: "english",
@@ -176,6 +189,7 @@ export function CourseEditor({
     }
     setInvalid([]);
     const { details } = checked;
+    const sent = fields;
     startTransition(async () => {
       const outcome = await settle(() => saveCourse({ id: course.id, loadedAt, details }));
       if (!outcome.ok) {
@@ -195,7 +209,10 @@ export function CourseEditor({
         status,
         loadedAt,
       });
-      setFields(clean);
+      // The fields stayed editable while the save was in flight: a field is
+      // tidied only if it still holds what was sent, and anything typed
+      // since is kept and called unsaved (FR-ADM-10).
+      setFields((current) => keepTyped(current, sent, clean));
       setSaved(snapshot(clean));
       setSavedNow(true);
       if (outcome.value.updatedAt !== undefined) setLoadedAt(outcome.value.updatedAt);

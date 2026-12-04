@@ -14,8 +14,10 @@ import { Launch } from "../icons";
  * - `nav`: a header navigation link. Muted, not underlined, marked when current.
  * - `action`: navigation that is the screen's one main action, such as "New
  *   course". It looks like the primary button, and it is still a link.
+ * - `secondary`: navigation among buttons, such as the lesson editor's
+ *   Preview beside Validate. It looks like the secondary button.
  */
-export type LinkVariant = "inline" | "standalone" | "heading" | "nav" | "action";
+export type LinkVariant = "inline" | "standalone" | "heading" | "nav" | "action" | "secondary";
 
 export type LinkProps = {
   href: string;
@@ -47,6 +49,8 @@ const classes: Record<LinkVariant, string> = {
   nav: "inline-flex min-h-target min-w-target items-center justify-center border-be-(length:--marker-width) text-sm no-underline",
   action:
     "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-accent px-4 text-base font-medium text-accent-fg no-underline transition-colors hover:bg-accent-hover active:bg-accent-press",
+  secondary:
+    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-border-control px-4 text-sm font-medium text-text-muted no-underline transition-colors hover:bg-surface-2 hover:text-text active:bg-surface-3",
 };
 
 // Exclusive sets: when two utilities set one property, the stylesheet's order

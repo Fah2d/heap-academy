@@ -76,7 +76,7 @@ export function CourseList({ result, reorder, refresh }: CourseListProps) {
       </div>
     );
   }
-  const cell = "border-b border-border px-3 py-2 text-start";
+  const cell = "border-b border-border px-3 py-2";
   const last = result.courses.length - 1;
   return (
     <div className="flex flex-col gap-4">
@@ -93,19 +93,19 @@ export function CourseList({ result, reorder, refresh }: CourseListProps) {
         <caption className="sr-only">{words.tableCaption}</caption>
         <thead>
           <tr className="text-text-muted">
-            <th scope="col" className={`${cell} font-medium`}>
+            <th scope="col" className={`${cell} whitespace-nowrap text-start font-medium`}>
               {words.columnCourse}
             </th>
-            <th scope="col" className={`${cell} font-medium`}>
+            <th scope="col" className={`${cell} whitespace-nowrap text-start font-medium`}>
               {words.columnStatus}
             </th>
-            <th scope="col" className={`${cell} text-end font-medium`}>
+            <th scope="col" className={`${cell} whitespace-nowrap text-end font-medium`}>
               {words.columnPublished}
             </th>
-            <th scope="col" className={`${cell} text-end font-medium`}>
+            <th scope="col" className={`${cell} whitespace-nowrap text-end font-medium`}>
               {words.columnDrafts}
             </th>
-            <th scope="col" className={`${cell} font-medium`}>
+            <th scope="col" className={`${cell} whitespace-nowrap text-start font-medium`}>
               {words.columnOrder}
             </th>
           </tr>
@@ -113,15 +113,15 @@ export function CourseList({ result, reorder, refresh }: CourseListProps) {
         <tbody>
           {result.courses.map((course, index) => (
             <tr key={course.id}>
-              <th scope="row" className={`${cell} font-medium`}>
+              <th scope="row" className={`${cell} text-start font-medium`}>
                 <Link href={adminCoursePath(course.id)} variant="inline">
                   {course.title}
                 </Link>
               </th>
-              <td className={cell}>{words.status[course.status]}</td>
+              <td className={`${cell} text-start`}>{words.status[course.status]}</td>
               <td className={`${cell} text-end tabular-nums`}>{course.publishedLessons}</td>
               <td className={`${cell} text-end tabular-nums`}>{course.draftLessons}</td>
-              <td className={cell}>
+              <td className={`${cell} whitespace-nowrap text-start`}>
                 <MoveButtons
                   name={course.title}
                   itemId={course.id}

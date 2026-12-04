@@ -12,7 +12,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   // padding above and below: its title row has its own (WP-9.1 design
   // review, m1).
   return (
-    <div className="mx-auto max-w-page px-gutter py-6 has-[[data-content-shell]]:max-w-none has-[[data-workspace]]:h-full lg:has-[[data-workspace]]:py-0">
+    <div className="mx-auto max-w-page px-gutter py-6 has-[[data-dashboard-shell]]:max-w-none has-[[data-workspace]]:h-full lg:has-[[data-workspace]]:py-0">
       <section aria-labelledby="admin-narrow" className="flex max-w-prose flex-col gap-3 lg:hidden">
         <h1 id="admin-narrow" className="text-xl font-semibold text-text">
           {adminArea.narrowHeading}

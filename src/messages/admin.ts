@@ -501,7 +501,7 @@ const position = (index: number, total: number) => `${String(index + 1)} of ${St
 /** The content tree, the dashboard's left pane (section 5.1). */
 export const contentTree = {
   label: "Courses, chapters and lessons",
-  heading: "Content",
+  heading: "Courses",
   empty: "No courses yet. Add the first one.",
   loadFailed: "The content could not be loaded. Reload the page to try again.",
   addCourse: "Course",
@@ -578,7 +578,9 @@ export const editorFrame = {
   notPublishedStopped: "The validation was stopped, so nothing was saved or published.",
   notPublishedUnavailable:
     "Python could not run the programs, so nothing was saved or published. Try again in a moment.",
-  seeChecklist: "The checklist in Code and tests says what to fix.",
+  notPublishedStart:
+    "Python could not start, so nothing was saved or published. Press Try again in the checklist, then Save and publish.",
+  openChecklist: "Open the checklist",
 } as const;
 
 /** Arabic beside English, in the editors (sections 4.2 and 5.1). */
@@ -675,7 +677,7 @@ export const lessonSettings = {
 export const learners = {
   title: "Learners",
   intro: (days: number) =>
-    `How many learners completed each lesson, in all and in the last ${String(days)} days. Counts come from the database.`,
+    `How many learners completed each lesson, in all and in the last ${String(days)} days.`,
   loadFailed: "The counts could not be loaded. Reload the page to try again.",
   empty: "No courses yet, so there is nothing to count.",
   tableCaption: (course: string) => `Completions in ${course}`,

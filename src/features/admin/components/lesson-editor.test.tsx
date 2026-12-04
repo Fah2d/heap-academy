@@ -836,16 +836,64 @@ describe("LessonEditor Save and publish [FR-ADM-07, FR-ADM-09, T-22]", () => {
     expect(vi.mocked(save).mock.calls[0]?.[0].validatedHash).toBe(await expectedHash());
   });
 
+  it("saves a published lesson whose code is still the validated code without running Python, and keeps it published", async () => {
+    const published = {
+      ...lesson,
+      status: "published" as const,
+      validatedAt: "2026-11-22T08:05:00.000Z",
+    };
+    const { save, python } = setup({}, published);
+    await userEvent.type(field(words.titleLabel), "!");
+    await userEvent.click(publishButton());
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(python.runtime.checkProgram).not.toHaveBeenCalled();
+    const sent = vi.mocked(save).mock.calls[0]?.[0];
+    expect(sent?.publish).toBeUndefined();
+    expect(sent?.draft.title).toBe("Ask, then answer!");
+    await waitFor(() => expect(screen.getByText(editorFrame.published)).toBeTruthy());
+  });
+
+  it("validates a published lesson again once its code changed, before it saves", async () => {
+    const published = {
+      ...lesson,
+      status: "published" as const,
+      validatedAt: "2026-11-22T08:05:00.000Z",
+    };
+    const { save, python } = setup({}, published);
+    await openTab(editorFrame.codeAndTests);
+    await userEvent.type(field(words.wrongAnswerLabel(1)), "!");
+    await userEvent.click(publishButton());
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(python.runtime.checkProgram).toHaveBeenCalledTimes(3);
+    expect(vi.mocked(save).mock.calls[0]?.[0].publish).toBe(true);
+  });
+
   it("saves nothing when a rule fails, lists the failed rules, and stays on the page", async () => {
     const { save, navigate } = setup({ python: fakeRuntime(starterPasses) });
     await userEvent.click(publishButton());
     await waitFor(() => expect(screen.getByText(editorFrame.notPublished)).toBeTruthy());
     const list = screen.getByText(validation.rule.starter_fails, { selector: "li" });
     expect(list).toBeTruthy();
-    expect(screen.getByText(editorFrame.seeChecklist)).toBeTruthy();
+    // The list is inside the notice that says nothing was saved.
+    expect(screen.getByRole("alert").contains(list)).toBe(true);
     expect(save).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
     expect(screen.getByText(words.statusNow.draft)).toBeTruthy();
+  });
+
+  it("opens the checklist on Code and tests from the notice, and focuses its heading", async () => {
+    setup({ python: fakeRuntime(starterPasses) });
+    await openTab(editorFrame.english);
+    await userEvent.click(publishButton());
+    await userEvent.click(await screen.findByRole("button", { name: editorFrame.openChecklist }));
+    expect(
+      screen.getByRole("tab", { name: editorFrame.codeAndTests }).getAttribute("aria-selected"),
+    ).toBe("true");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { name: validation.checklistLabel }),
+      ),
+    );
   });
 
   it("[FR-ADM-06] saves nothing when the validation is stopped", async () => {
@@ -873,7 +921,7 @@ describe("LessonEditor Save and publish [FR-ADM-07, FR-ADM-09, T-22]", () => {
     });
     const { save } = setup({ python });
     await userEvent.click(publishButton());
-    await waitFor(() => expect(screen.getByText(editorFrame.notPublishedUnavailable)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(editorFrame.notPublishedStart)).toBeTruthy());
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -985,6 +1033,16 @@ describe("LessonEditor validated line [FR-ADM-07]", () => {
     expect(screen.getByText(editorFrame.notValidated, { exact: false })).toBeTruthy();
     await passValidation();
     expect(screen.getByText(editorFrame.validatedAgo(0), { exact: false })).toBeTruthy();
+  });
+  it("says not validated once a code change was saved, even when the code is typed back", async () => {
+    const { save } = setup({}, { ...lesson, validatedAt: "2026-11-22T08:05:00.000Z" });
+    await openTab(editorFrame.codeAndTests);
+    const wrong = field(words.wrongAnswerLabel(1));
+    await userEvent.type(wrong, "!");
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await userEvent.type(wrong, "{Backspace}");
+    expect(screen.getByText(editorFrame.notValidated, { exact: false })).toBeTruthy();
   });
 });
 

@@ -43,7 +43,7 @@ export function Disclosure({
         >
           <span
             aria-hidden="true"
-            className="inline-flex transition-transform group-data-expanded:rotate-90 rtl:-scale-x-100 rtl:group-data-expanded:-rotate-90"
+            className="inline-flex transition-transform rtl:-scale-x-100 [[aria-expanded=true]>&]:rotate-90 rtl:[[aria-expanded=true]>&]:-rotate-90"
           >
             <ChevronRight size={16} />
           </span>

@@ -2,7 +2,7 @@
 
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useId, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState, useTransition } from "react";
 import { ADMIN_NEW_COURSE_PATH, adminCoursePath, adminLessonPath } from "@/domain/admin/gate";
 import { type ContentStatus, placeAmongShown } from "@/domain/admin/structure";
 import { contentTree as words } from "@/messages/admin";
@@ -102,6 +102,19 @@ export function ContentTree({
       setExpanded(new Set([...expanded, selectedCourse]));
     }
   }
+
+  // The current item is scrolled into the list's view when it opens, so a
+  // new copy at the end of a long chapter is not left below the edge.
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = scroller.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (list === null || list === undefined || current === null || current === undefined) return;
+    const box = list.getBoundingClientRect();
+    const row = current.getBoundingClientRect();
+    if (row.top < box.top) list.scrollTop -= box.top - row.top;
+    else if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
+  }, [pathname, expanded, showArchived]);
 
   const shown = <Item extends { status: ContentStatus }>(items: readonly Item[]) =>
     showArchived ? items : items.filter((item) => item.status !== "archived");
@@ -239,7 +252,8 @@ export function ContentTree({
     const isOpen = expanded.has(course.id);
     const panelId = `${treeId}-${course.id}`;
     return (
-      <div className="flex flex-col gap-1 border-be border-border pbe-2">
+      // The last course leaves its line to the Show archived row under the list.
+      <div className="flex flex-col gap-1 border-be border-border pbe-2 [li:last-child>&]:border-be-0">
         <div className="flex items-center gap-1">
           {handle}
           <button
@@ -330,7 +344,7 @@ export function ContentTree({
 
   const visibleCourses = shown(courses);
   return (
-    <nav aria-label={words.label} className="flex flex-col gap-4">
+    <nav aria-label={words.label} className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-text">{words.heading}</h2>
         <NextLink
@@ -357,20 +371,22 @@ export function ContentTree({
       ) : visibleCourses.length === 0 ? (
         <p className="text-sm text-text-muted">{words.empty}</p>
       ) : (
-        <SortableList
-          items={visibleCourses}
-          disabled={pending}
-          className="flex flex-col gap-2"
-          onMove={(id, _to, order) =>
-            move(
-              (to) => ({ kind: "course", id, to }),
-              courses.map((course) => course.id),
-              id,
-              order,
-            )
-          }
-          renderItem={courseRow}
-        />
+        <div ref={scroller} className="-me-2 min-h-0 flex-1 overflow-y-auto pe-2">
+          <SortableList
+            items={visibleCourses}
+            disabled={pending}
+            className="flex flex-col gap-2"
+            onMove={(id, _to, order) =>
+              move(
+                (to) => ({ kind: "course", id, to }),
+                courses.map((course) => course.id),
+                id,
+                order,
+              )
+            }
+            renderItem={courseRow}
+          />
+        </div>
       )}
       <div className="border-bs border-border pbs-3">
         {/* The label is part of the target, so the whole line is 44 px tall. */}

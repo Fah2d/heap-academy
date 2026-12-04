@@ -207,6 +207,14 @@ const covers = (state: ValidationState, content: ValidationContent) =>
 /** A form that passed its checks, ready to send. */
 type Prepared = { draft: LessonDraft; testCases: TestCase[]; submitted: EditorFields };
 
+/** What a save sends, as validation sees it: the form's content with the code as the draft tidied it. */
+const sentContent = ({ draft, submitted }: Prepared): ValidationContent => ({
+  ...contentOf(submitted),
+  starterCode: draft.starterCode,
+  solutionCode: draft.solutionCode,
+  wrongAnswers: draft.wrongAnswers,
+});
+
 /** The gradable content a validation covered, and when it passed. */
 type Validated = { at: number; gradable: string };
 
@@ -284,6 +292,12 @@ export function LessonEditor({
           gradable: gradableText(contentOf(fieldsOf(lesson))),
         },
   );
+  // The gradable content the database holds, and whether it counts that
+  // content validated (validated_at at or after gradable_changed_at).
+  const [stored, setStored] = useState<{ gradable: string; validated: boolean }>(() => ({
+    gradable: gradableText(contentOf(fieldsOf(lesson))),
+    validated: lesson.validatedAt !== null,
+  }));
   const [clock, setClock] = useState(now);
   const runtime = useRef<ValidationRuntime | undefined>(undefined);
   const stopPressed = useRef(false);
@@ -421,6 +435,12 @@ export function LessonEditor({
     runtime.current?.stop();
   }
 
+  /** Shows Code and tests and moves focus to the checklist's heading. */
+  function openChecklist() {
+    setTab("code");
+    focusAfterCommit(`#${CSS.escape(ids.checklist)}`);
+  }
+
   /** Opens a test case named in the checklist and moves focus to its title. */
   function openTestCase(id: TestCaseId) {
     setOpenTestCases((current) => new Set([...current, id]));
@@ -463,13 +483,9 @@ export function LessonEditor({
     { draft, testCases, submitted }: Prepared,
     checked: ValidationState,
     publish: boolean,
-  ): Promise<ActionOutcome<{ updatedAt: string; status: ContentStatus }>> {
-    const validatedHash = validatedHashFor(checked, {
-      ...contentOf(submitted),
-      starterCode: draft.starterCode,
-      solutionCode: draft.solutionCode,
-      wrongAnswers: draft.wrongAnswers,
-    });
+  ): Promise<ActionOutcome<{ updatedAt: string; status: ContentStatus; validated: boolean }>> {
+    const sent = sentContent({ draft, testCases, submitted });
+    const validatedHash = validatedHashFor(checked, sent);
     const outcome = await settle(() =>
       save({
         id: lesson.id,
@@ -521,6 +537,24 @@ export function LessonEditor({
       };
     });
     setSaved(snapshot(clean));
+    // A save that changed the gradable content without a matching
+    // validation leaves the database calling the lesson not validated, so
+    // the header stops saying it was, unless this page's own passing run
+    // still covers that content.
+    const gradable = gradableText(sent);
+    const stillValidated =
+      outcome.value.validated || (gradable === stored.gradable && stored.validated);
+    setStored({ gradable, validated: stillValidated });
+    if (!stillValidated) {
+      setValidated((current) =>
+        current !== null &&
+        checked.kind === "done" &&
+        checked.passed &&
+        gradableText(checked.checked) === current.gradable
+          ? current
+          : null,
+      );
+    }
     setHeading(draft.title);
     setLoadedAt(outcome.value.updatedAt);
     setCurrentStatus(outcome.value.status);
@@ -565,6 +599,27 @@ export function LessonEditor({
     const prepared = prepare();
     if (prepared === undefined) return;
     const content = contentOf(prepared.submitted);
+    // A published lesson whose gradable content is what the database
+    // already holds as validated is saved as it is: a typo or the Arabic on
+    // a live lesson needs no new run of Python, and the database keeps it
+    // published.
+    if (
+      status === "published" &&
+      !covers(validation, content) &&
+      stored.validated &&
+      gradableText(sentContent(prepared)) === stored.gradable
+    ) {
+      startSave(async () => {
+        const outcome = await store(prepared, validation, false);
+        if (!outcome.ok) {
+          setFailure(failureText(outcome.error));
+          return;
+        }
+        setSavedNow("published");
+        reread();
+      });
+      return;
+    }
     const publish = (checked: ValidationState) =>
       startSave(async () => {
         const outcome = await store(prepared, checked, true);
@@ -860,7 +915,7 @@ export function LessonEditor({
         />
       </div>
       <div role="group" aria-labelledby={ids.checklist} className="flex flex-col gap-5">
-        <h2 id={ids.checklist} className="text-lg font-semibold text-text">
+        <h2 id={ids.checklist} tabIndex={-1} className="text-lg font-semibold text-text">
           {validationWords.checklistLabel}
         </h2>
         <ValidationPanel
@@ -991,7 +1046,7 @@ export function LessonEditor({
             </p>
             <div className="flex flex-wrap items-center gap-3">
               {/* The preview shows the last saved version (section 7.7). */}
-              <Link href={adminLessonPreviewPath(lesson.id)} variant="standalone">
+              <Link href={adminLessonPreviewPath(lesson.id)} variant="secondary">
                 {editorFrame.preview}
               </Link>
               <ValidationActions
@@ -1043,7 +1098,9 @@ export function LessonEditor({
             )}
           </div>
         )}
-        {notPublished !== null && <NotPublished state={notPublished} />}
+        {notPublished !== null && (
+          <NotPublished state={notPublished} python={python} onOpenChecklist={openChecklist} />
+        )}
         <p role="status" className={showSaved ? "text-sm text-text-muted" : "sr-only"}>
           {!showSaved
             ? ""
@@ -1069,7 +1126,22 @@ export function LessonEditor({
 }
 
 /** Why "Save and publish" saved nothing: the failed rules, a stop, or Python. */
-function NotPublished({ state }: { state: ValidationState }) {
+function NotPublished({
+  state,
+  python,
+  onOpenChecklist,
+}: {
+  state: ValidationState;
+  python: PythonState;
+  onOpenChecklist: () => void;
+}) {
+  const open = (
+    <div>
+      <Button variant="secondary" onPress={onOpenChecklist}>
+        {editorFrame.openChecklist}
+      </Button>
+    </div>
+  );
   if (state.kind === "stopped") {
     return (
       <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
@@ -1079,22 +1151,28 @@ function NotPublished({ state }: { state: ValidationState }) {
   }
   if (state.kind !== "done") {
     return (
-      <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
-        {editorFrame.notPublishedUnavailable}
+      <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive" details={open}>
+        {python === "failed" ? editorFrame.notPublishedStart : editorFrame.notPublishedUnavailable}
       </Notice>
     );
   }
   return (
-    <div className="flex flex-col gap-3">
-      <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
-        {editorFrame.notPublished}
-      </Notice>
-      <ul className="flex list-disc flex-col gap-1 ps-5 text-sm text-text">
-        {failedRules(state).map((rule) => (
-          <li key={rule}>{rule}</li>
-        ))}
-      </ul>
-      <p className="text-sm text-text-muted">{editorFrame.seeChecklist}</p>
-    </div>
+    <Notice
+      kind="error"
+      kindLabel={structure.errorLabel}
+      announce="assertive"
+      details={
+        <>
+          <ul className="flex list-disc flex-col gap-1 ps-5 text-text">
+            {failedRules(state).map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
+          {open}
+        </>
+      }
+    >
+      {editorFrame.notPublished}
+    </Notice>
   );
 }

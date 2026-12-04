@@ -165,6 +165,77 @@ describe("ContentTree [FR-ADM-03]", () => {
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
+  it("moves a course with the keyboard and saves its place among all courses, archived ones too", async () => {
+    const third = "00000000-0000-4000-8000-000000000c03";
+    const withThree: Tree = {
+      ok: true,
+      courses: [
+        ...(tree.ok ? tree.courses : []),
+        { id: third, title: "Loops", status: "draft", chapters: [] },
+      ],
+    };
+    const { reorder } = setup({ tree: withThree });
+    const user = userEvent.setup();
+    screen.getByRole("button", { name: words.reorder("Python basics") }).focus();
+    await user.keyboard(" ");
+    await user.keyboard("{ArrowDown}");
+    await user.keyboard(" ");
+    await waitFor(() => expect(reorder).toHaveBeenCalledTimes(1));
+    // Python basics drops after Loops; the archived course keeps its place before it.
+    expect(reorder).toHaveBeenCalledWith({ kind: "course", id: COURSE, to: 2 });
+  });
+
+  it("moves a chapter with the keyboard and saves its place in its course", async () => {
+    const second = "00000000-0000-4000-8000-000000000d02";
+    const base = tree.ok ? tree.courses : [];
+    const [first, ...rest] = base;
+    if (first === undefined) throw new Error("the fixture has a course");
+    const withTwo: Tree = {
+      ok: true,
+      courses: [
+        { ...first, chapters: [...first.chapters, { id: second, title: "Loops", lessons: [] }] },
+        ...rest,
+      ],
+    };
+    const { reorder } = setup({ tree: withTwo });
+    const user = userEvent.setup();
+    screen.getByRole("button", { name: words.reorder("First steps") }).focus();
+    await user.keyboard(" ");
+    await user.keyboard("{ArrowDown}");
+    await user.keyboard(" ");
+    await waitFor(() => expect(reorder).toHaveBeenCalledTimes(1));
+    expect(reorder).toHaveBeenCalledWith({ kind: "chapter", courseId: COURSE, id: CHAPTER, to: 1 });
+  });
+
+  it("scrolls the open item into the list's view when it is below the edge", () => {
+    restore();
+    const original = Element.prototype.getBoundingClientRect;
+    const box = (top: number, height: number) =>
+      ({
+        x: 0,
+        y: top,
+        top,
+        left: 0,
+        right: 300,
+        bottom: top + height,
+        width: 300,
+        height,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    Element.prototype.getBoundingClientRect = function rect(this: Element) {
+      if (this.getAttribute("aria-current") === "page") return box(700, 44);
+      if (this.className.includes("overflow-y-auto")) return box(100, 400);
+      return box(0, 44);
+    };
+    restore = () => {
+      Element.prototype.getBoundingClientRect = original;
+    };
+    setup();
+    const list = screen.getByRole("link", { name: /^Print/ }).closest(".overflow-y-auto");
+    // The row's bottom at 744 is 244 px under the list's bottom at 500.
+    expect(list?.scrollTop).toBe(244);
+  });
+
   it("puts a refused drop back, and says so", async () => {
     const { reorder } = setup({
       reorder: vi.fn(() => Promise.resolve({ ok: false as const, error: "cannot_move" })),
