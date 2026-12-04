@@ -4,12 +4,16 @@ import { sql } from "./admin-helpers";
 import { arT, arWords, t, words } from "./messages";
 import { noAxeViolations, READY_MS } from "./journeys";
 import { saveScreen } from "./screens";
-import { signInWithCode } from "./sign-in-helpers";
+import { latestCode, signInWithCode } from "./sign-in-helpers";
 
 // WP-10.2 (docs/spec/10-redesign-plan.md section 3): every learner screen in
 // both languages at 375, 768 and 1280 px, with axe on each, saved as
 // docs/reports/screens/wp-10.2/<screen>-<locale>-<width>.png. The error page
 // is in e2e/catalog-outage.spec.ts, which serves the build with no database.
+// States that only a development page can reach (an empty catalog, too many
+// codes or tries, sign-in down, a profile that cannot load) are in the
+// galleries, in English: e2e/catalog-gallery.spec.ts, sign-in-gallery.spec.ts
+// and profile-gallery.spec.ts.
 // Motion is reduced here so each screen is captured at rest: the home program
 // appears at once and runs, and check results appear together. Runs in the
 // `stack` project, with the seed's sample course.
@@ -24,6 +28,8 @@ const COURSE = "/courses/sample-course";
 const TRANSLATED = "/learn/sample-course/say-hello-by-name";
 const UNTRANSLATED = "/learn/sample-course/write-comments";
 const SOLUTION = 'name = input("What is your name? ")\nprint("Hello, " + name + "!")\n';
+// Close to the solution, with the comma left out: both tests fail.
+const NEAR_MISS = 'name = input("What is your name? ")\nprint("Hello " + name + "!")\n';
 
 const catalogs = { en: words, ar: arWords } as const;
 const translators = { en: t, ar: arT } as const;
@@ -47,20 +53,20 @@ async function headerOnOneRow(page: Page): Promise<boolean> {
     });
 }
 
-async function check(page: Page, locale: Locale, phone: boolean) {
+async function check(page: Page, locale: Locale, phone: boolean, program = SOLUTION, passed = 2) {
   const m = catalogs[locale].workspace;
   if (phone) await page.getByRole("tab", { name: m.viewCode }).click();
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.press("Delete");
-  await page.keyboard.insertText(SOLUTION);
+  await page.keyboard.insertText(program);
   await expect(page.locator("[data-python]")).toHaveAttribute("data-python", "ready", {
     timeout: READY_MS,
   });
   await page.getByRole("button", { name: new RegExp(`^${m.check}`) }).click();
   await expect(
     page.getByRole("heading", {
-      name: translators[locale]("workspace.summary", { passed: 2, total: 2 }),
+      name: translators[locale]("workspace.summary", { passed, total: 2 }),
     }),
   ).toBeVisible();
 }
@@ -114,6 +120,16 @@ for (const locale of LOCALES) {
       await shot(page, "lesson", locale, width);
       await check(page, locale, phone);
       await shot(page, "lesson-checked", locale, width);
+      await check(page, locale, phone, NEAR_MISS, 0);
+      await shot(page, "lesson-failed", locale, width);
+
+      // Python's files cannot be fetched: the lesson says so and offers Retry.
+      await page.route("**/_runtime/**", (route) => route.abort());
+      await page.goto(address(locale, TRANSLATED));
+      await expect(page.getByText(m.workspace.failed).first()).toBeVisible({ timeout: READY_MS });
+      await expect(page.getByRole("button", { name: m.workspace.retry }).first()).toBeVisible();
+      await shot(page, "lesson-python-failed", locale, width);
+      await page.unroute("**/_runtime/**");
 
       if (locale === "ar") {
         await page.goto(address(locale, UNTRANSLATED));
@@ -176,5 +192,82 @@ test.describe("signed in", () => {
         }
       }
     }
+
+    // With one lesson completed: the course card's progress, the course
+    // page's done mark and next lesson, and the delete question.
+    for (const locale of LOCALES) {
+      const m = catalogs[locale];
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(address(locale, "/courses"));
+        await expect(page.locator(".card-track").first()).toBeVisible();
+        await expect(page.getByRole("progressbar").first()).toBeVisible();
+        await shot(page, "courses-progress", locale, width);
+
+        await page.goto(address(locale, COURSE));
+        await expect(page.locator('li[aria-current="step"]')).toBeVisible();
+        await shot(page, "course-progress", locale, width);
+
+        await page.goto(address(locale, "/profile"));
+        await page.getByRole("button", { name: m.profile.deleteAccount }).click();
+        const dialog = page.getByRole("dialog", { name: m.profile.deleteTitle });
+        await expect(dialog).toBeVisible();
+        await shot(page, "profile-delete-question", locale, width);
+        await page.keyboard.press("Escape");
+        await expect(dialog).toHaveCount(0);
+      }
+    }
   });
+});
+
+test.describe("the sign-in code step", () => {
+  const emails = Object.fromEntries(
+    LOCALES.map((locale) => [
+      locale,
+      `screens-code-${locale}-${randomUUID().replaceAll("-", "").slice(0, 12)}@example.test`,
+    ]),
+  ) as Record<Locale, string>;
+
+  test.afterAll(() => {
+    // Asking for a code made the account; it goes with the test.
+    sql(
+      `delete from auth.users where email in (${LOCALES.map((locale) => `'${emails[locale]}'`).join(", ")});`,
+    );
+  });
+
+  for (const locale of LOCALES) {
+    test(`[FR-AUTH-02] [NFR-I18N-03] the code step and a code not accepted in ${locale}`, async ({
+      page,
+      request,
+    }) => {
+      const m = catalogs[locale].signIn;
+      const email = emails[locale];
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(address(locale, "/sign-in"));
+      await page.getByRole("textbox", { name: m.emailLabel }).fill(email);
+      // The bot check writes its token here when it has one (as in
+      // e2e/sign-in-helpers.ts); a press before then only says the check is needed.
+      await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, {
+        timeout: 15_000,
+      });
+      await page.getByRole("button", { name: m.sendCode }).click();
+      const step = page.getByRole("region", { name: m.codeHeading });
+      await expect(step.getByRole("textbox", { name: m.codeLabel })).toBeFocused();
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await shot(page, "sign-in-code", locale, width);
+      }
+
+      const code = await latestCode(request, email);
+      await step
+        .getByRole("textbox", { name: m.codeLabel })
+        .fill(code === "000000" ? "111111" : "000000");
+      await step.getByRole("button", { name: m.verify, exact: true }).click();
+      await expect(step.getByRole("alert")).toContainText(m.codeRejected);
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await shot(page, "sign-in-code-rejected", locale, width);
+      }
+    });
+  }
 });

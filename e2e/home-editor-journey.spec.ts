@@ -8,8 +8,10 @@ import { saveScreen } from "./screens";
 
 // WP-7.5, FR-LND-01: the home page's live editor runs its program in the
 // production runtime, on the production build. Python is not fetched when the
-// page opens, only on the first Run or edit; the editor's code arrives after
-// the page's load event (NFR-PERF-01). Every state of the editor, with axe and
+// page opens: since WP-10.2 the program is typed in once the editor is in view
+// and runs when the typing ends, which fetches Python; a Run or an edit before
+// then fetches it too. The editor's code arrives after the page's load event
+// (NFR-PERF-01). Every state of the editor, with axe and
 // a screen at 375, 768 and 1280 px. Runs in the `stack` project: the home page
 // reads the courses.
 test.describe.configure({ timeout: 120_000 });
@@ -67,22 +69,51 @@ for (const width of WIDTHS) {
     test(`[FR-LND-01] the program is typed into the real editor once in view, then runs; Python is fetched only when the typing ends`, async ({
       page,
     }) => {
-      const requests = runtimeRequests(page);
+      // When each request for Python's files starts, and when the typing
+      // ended, both on this process's clock.
+      const fetchedAt: number[] = [];
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname.startsWith("/_runtime/")) fetchedAt.push(Date.now());
+      });
+      let typingEndedAt = Number.POSITIVE_INFINITY;
+      await page.exposeBinding("heroTypingEnded", () => {
+        typingEndedAt = Math.min(typingEndedAt, Date.now());
+      });
+      await page.addInitScript(() => {
+        new MutationObserver((mutations) => {
+          for (const mutation of mutations) {
+            const target = mutation.target as Element;
+            if (mutation.oldValue !== null && !target.hasAttribute("data-typing")) {
+              void (
+                window as unknown as { heroTypingEnded: () => Promise<void> }
+              ).heroTypingEnded();
+            }
+          }
+        }).observe(document, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["data-typing"],
+          attributeOldValue: true,
+        });
+      });
       await page.goto("/");
       await section(page).scrollIntoViewIfNeeded();
       await expect(section(page).locator("[data-typing]")).toBeAttached();
-      // While it types, the editor holds the start of the program, and
-      // Python has not been asked for.
-      const typed = await editor(page).innerText();
-      expect(HOME_PROGRAM.replaceAll("\n", "")).toContain(typed.replaceAll("\n", ""));
-      expect(requests).toEqual([]);
+      // Part of the way through, the editor holds the start of the program.
+      await expect(editor(page)).not.toHaveText("");
+      const typed = (await editor(page).innerText()).replaceAll("\n", "");
+      const whole = HOME_PROGRAM.replaceAll("\n", "");
+      expect(typed.length).toBeLessThan(whole.length);
+      expect(whole.startsWith(typed)).toBe(true);
 
       await expect(section(page).locator("[data-typing]")).toHaveCount(0, { timeout: 30_000 });
       await expect(editor(page)).toHaveText(HOME_PROGRAM.split("\n").join(""));
       await expect(consoleOutput(page)).toHaveText("Hello, Sara!\nS\na\nr\na\nDone.\n", {
         timeout: READY_MS,
       });
-      expect(requests.length).toBeGreaterThan(0);
+      expect(fetchedAt.length).toBeGreaterThan(0);
+      expect(Number.isFinite(typingEndedAt)).toBe(true);
+      expect(Math.min(...fetchedAt)).toBeGreaterThanOrEqual(typingEndedAt);
       await expect(runButton(page)).toBeEnabled();
       await shot(page, "home-editor", width);
     });
@@ -232,8 +263,12 @@ for (const width of WIDTHS) {
       await page.addInitScript(() => {
         Reflect.deleteProperty(window, "Worker");
       });
+      const requests = runtimeRequests(page);
       await page.goto("/");
       await expect(page.getByText(words.workspace.unsupportedTitle)).toBeVisible();
+      // Nothing types and nothing runs on its own, so Python is never asked for.
+      await page.waitForLoadState("networkidle");
+      expect(requests).toEqual([]);
       await expect(
         page.getByRole("button", { name: new RegExp(`^${words.workspace.run}`) }),
       ).toHaveCount(0);
