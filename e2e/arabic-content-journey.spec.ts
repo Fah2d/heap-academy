@@ -96,6 +96,10 @@ for (const width of [375, 768, 1280]) {
     await expect(code).toBeVisible();
     expect(await code.evaluate((element) => getComputedStyle(element).direction)).toBe("ltr");
     await noAxeViolations(page);
+    // The name with its code, then the hint below it: the tests pane
+    // scrolls inside itself and holds only part of the open row.
+    await code.scrollIntoViewIfNeeded();
+    await saveScreen(page, "lesson-failed-name-ar", width, { workPackage: WORK_PACKAGE });
     await hint.scrollIntoViewIfNeeded();
     await saveScreen(page, "lesson-failed-hint-ar", width, { workPackage: WORK_PACKAGE });
   });
@@ -145,7 +149,7 @@ for (const width of [375, 768, 1280]) {
     await page.goto("/ar/courses");
     await expect(page.getByText("دورة نموذجية", { exact: true })).toBeVisible();
     await expect(
-      page.getByText("دورة نموذجية لقاعدتي بيانات التطوير المحلي وبيئة الاختبار."),
+      page.getByText("دورة نموذجية لقاعدة البيانات المحلية ولبيئة التجربة قبل النشر."),
     ).toBeVisible();
     await noAxeViolations(page);
     await saveScreen(page, "courses-ar", width, { workPackage: WORK_PACKAGE });

@@ -34,7 +34,7 @@ insert into public.courses (id, slug, title, summary, title_ar, summary_ar) valu
   'Sample course',
   'A sample course for the local and staging databases.',
   'دورة نموذجية',
-  'دورة نموذجية لقاعدتي بيانات التطوير المحلي وبيئة الاختبار.'
+  'دورة نموذجية لقاعدة البيانات المحلية ولبيئة التجربة قبل النشر.'
 );
 
 insert into public.chapters (id, course_id, title, position, title_ar) values (
