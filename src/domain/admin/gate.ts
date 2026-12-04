@@ -47,6 +47,9 @@ export const ADMIN_PATHS = {
   verify: "/admin/verify",
 } as const satisfies Record<Exclude<AdminGateDecision, "not_found">, string>;
 
+/** Completions per lesson and course (docs/spec/10-redesign-plan.md section 5.3). */
+export const ADMIN_LEARNERS_PATH = "/admin/learners";
+
 /** Where the owner creates a course (docs/spec/03-experience.md section 7.2). */
 export const ADMIN_NEW_COURSE_PATH = "/admin/courses/new";
 

@@ -140,7 +140,7 @@ export const courseEditor = {
       "The course and its lessons leave the site. Learners keep their completions. You can move it back to draft later.",
   },
   chaptersHeading: "Chapters",
-  chaptersEmpty: "This course has no chapters yet. Add the first one below.",
+  chaptersEmpty: "This course has no chapters yet. Add the first one from the content list.",
   chapterLessonsEmpty: "No lessons in this chapter yet.",
   lessonStatus: { draft: "Draft", published: "Published", archived: "Archived" },
   newChapterTitleLabel: "Title of the new chapter",
@@ -324,21 +324,21 @@ export const lessonStatus = {
     published: "Learners can open it while its course is published.",
     archived: "It is gone from the site. Learners keep their completions.",
   },
-  publishWaits:
-    "Publish appears here once every rule above passed for the lesson as it is now in the editor.",
-  publishSaves: "Publish saves the lesson as it is in the editor, then puts it on the site.",
-  action: { draft: "Move back to draft", published: "Publish", archived: "Archive" },
+  action: { draft: "Move back to draft", restore: "Restore as draft", archived: "Archive" },
   changing: "Changing status",
   changed: (status: string) => `The lesson is now ${status}.`,
   confirmTitle: {
     draft: "Move this lesson back to draft?",
+    restore: "Restore this lesson as a draft?",
     archived: "Archive this lesson?",
   },
   confirmBody: {
     draft:
       "Learners will no longer see this lesson on the site. Their completions are kept, and publishing it again brings it back.",
+    restore:
+      "It comes back as a draft, so learners still do not see it. Save and publish puts it on the site again.",
     archived:
-      "Learners will not see this lesson on the site. Anyone who completed it keeps the completion and its XP. You can move it back to draft later.",
+      "Learners will not see this lesson on the site. Anyone who completed it keeps the completion and its XP. You can restore it as a draft later.",
   },
   cancel: "Cancel",
   /** Why a status change was refused. A refused Publish save uses the save's messages. */
@@ -514,11 +514,212 @@ export const validation = {
   fillLabel: (name: string) => `Fill from solution: ${name}`,
 } as const;
 
-/** Lessons in the course editor's chapters (docs/spec/03-experience.md section 7.3). */
-export const lessonRows = {
-  addLessonHeading: (chapter: string) => `Add a lesson to ${chapter}`,
-  newLessonTitleLabel: (chapter: string) => `Title of the new lesson in ${chapter}`,
-  addLesson: "Add lesson",
-  addingLesson: "Adding lesson",
-  lessonTitleInvalid: "Enter a lesson title of 1 to 60 characters.",
+/** The two parts of the dashboard, in its header (docs/spec/10-redesign-plan.md section 5). */
+export const adminNav = {
+  label: "Dashboard",
+  content: "Content",
+  learners: "Learners",
+} as const;
+
+const position = (index: number, total: number) => `${String(index + 1)} of ${String(total)}`;
+
+/** The content tree, the dashboard's left pane (section 5.1). */
+export const contentTree = {
+  label: "Courses, chapters and lessons",
+  heading: "Content",
+  empty: "No courses yet. Add the first one.",
+  loadFailed: "The content could not be loaded. Reload the page to try again.",
+  addCourse: "Course",
+  addCourseLabel: "Add a course",
+  addChapter: "Chapter",
+  addChapterLabel: (course: string) => `Add a chapter to ${course}`,
+  addLesson: "Lesson",
+  addLessonLabel: (chapter: string) => `Add a lesson to ${chapter}`,
+  /** The title a new chapter or lesson starts with, until the owner renames it. */
+  newChapterTitle: "New chapter",
+  newLessonTitle: "New lesson",
+  adding: "Adding",
+  chapterLine: (number: number, title: string) => `${String(number)} · ${title}`,
+  lessonCount: (count: number) => (count === 1 ? "1 lesson" : `${String(count)} lessons`),
+  noChapters: "No chapters yet.",
+  noLessons: "No lessons yet.",
+  showCourse: (title: string) => `Show the chapters of ${title}`,
+  status: { draft: "Draft", published: "Published", archived: "Archived" },
+  showArchived: "Show archived",
+  reorder: (title: string) => `Reorder ${title}`,
+  roleDescription: "sortable item",
+  instructions:
+    "To move it, press Space or Enter, use the Up and Down arrow keys, then press Space or Enter again to drop it. Escape puts it back.",
+  pickedUp: (title: string, index: number, total: number) =>
+    `Picked up ${title}, at place ${position(index, total)}.`,
+  movedTo: (title: string, index: number, total: number) =>
+    `${title} is now at place ${position(index, total)}.`,
+  dropped: (title: string, index: number, total: number) =>
+    `Dropped ${title} at place ${position(index, total)}. Saving the order.`,
+  cancelled: (title: string) => `Moving ${title} was cancelled. It is back where it was.`,
+  moved: "Order saved.",
+  moveFailed: "The new order was not saved, so the list is back as it was.",
+  addFailed: "It could not be added right now. Try again in a minute.",
+  errorLabel: "Error",
+} as const;
+
+/** The editors' shared header and tabs (section 5.1). */
+export const editorFrame = {
+  breadcrumbLabel: "Breadcrumb",
+  content: "Content",
+  tabsLabel: "Parts of this lesson",
+  courseTabsLabel: "Parts of this course",
+  english: "English",
+  arabic: "Arabic",
+  /** The Arabic tab when the lesson or course would be shown in English on /ar. */
+  arabicMissing: "Arabic · missing",
+  codeAndTests: "Code and tests",
+  chapters: "Chapters",
+  settings: "Settings",
+  unsaved: "Unsaved changes",
+  allSaved: "All changes saved",
+  validatedAgo: (minutes: number) =>
+    minutes < 1
+      ? "Validated just now"
+      : minutes === 1
+        ? "Validated 1 min ago"
+        : minutes < 60
+          ? `Validated ${String(minutes)} min ago`
+          : minutes < 120
+            ? "Validated 1 hour ago"
+            : minutes < 48 * 60
+              ? `Validated ${String(Math.floor(minutes / 60))} hours ago`
+              : `Validated ${String(Math.floor(minutes / (24 * 60)))} days ago`,
+  notValidated: "Not validated since the last change",
+  preview: "Preview",
+  validate: "Validate",
+  validating: "Validating",
+  saveDraft: "Save draft",
+  saveArchived: "Save",
+  saveAndPublish: "Save and publish",
+  publishing: "Publishing",
+  saving: "Saving",
+  published: "Saved and published.",
+  savedDraft: "Draft saved.",
+  /** Save and publish ran the validation first, and a rule failed. */
+  notPublished: "Nothing was saved or published. These rules failed:",
+  notPublishedStopped: "The validation was stopped, so nothing was saved or published.",
+  notPublishedUnavailable:
+    "Python could not run the programs, so nothing was saved or published. Try again in a moment.",
+  seeChecklist: "The checklist in Code and tests says what to fix.",
+} as const;
+
+/** Arabic beside English, in the editors (sections 4.2 and 5.1). */
+export const arabicFields = {
+  intro:
+    "Arabic is optional. A lesson is shown in Arabic on the Arabic site when its title and instructions are both written here; otherwise learners there see the English with a note. Code, program output and expected output are never translated.",
+  courseIntro:
+    "Arabic is optional. The course card is shown in Arabic on the Arabic site when its title and summary are both written here.",
+  titleLabel: "Title in Arabic",
+  summaryLabel: "Summary in Arabic",
+  instructionsLabel: "Instructions in Arabic, in Markdown",
+  hintLabel: (n: number) => `Hint ${String(n)} in Arabic (optional)`,
+  outcomeLabel: (n: number) => `Outcome ${String(n)} in Arabic (optional)`,
+  /** The English line an Arabic line stands beside. */
+  besideEnglish: (english: string) => `English: ${english}`,
+  noEnglishLine: "The English line is empty, so this line is not used.",
+  previewHeading: "Arabic preview",
+  hintsHint:
+    "Each line stands beside the English hint with the same number. Leave a line empty to show the English hint there.",
+  outcomesHint:
+    "Each line stands beside the English outcome with the same number. Leave a line empty to show the English outcome there.",
+  fieldInvalid: {
+    titleAr: "Keep the Arabic title to 60 characters.",
+    summaryAr: "Keep the Arabic summary to 140 characters.",
+    instructionsMdAr: "Keep the Arabic instructions to 20,000 characters.",
+    hintAr: "Write the English hint first, and keep each Arabic hint to 300 characters.",
+    outcomeAr: "Write the English outcome first, and keep each Arabic outcome to 140 characters.",
+  },
+  chapterTitleLabel: (title: string) => `Arabic title for ${title} (optional)`,
+  chapterSummaryLabel: (title: string) => `Arabic summary for ${title} (optional)`,
+  newChapterTitleLabel: "Arabic title of the new chapter (optional)",
+  newChapterSummaryLabel: "Arabic summary of the new chapter (optional)",
+  testCaseArabic: "Arabic name and hint",
+  testNameLabel: (n: number) => `Test case ${String(n)}: name in Arabic (optional)`,
+  testHintLabel: (n: number) => `Test case ${String(n)}: hint in Arabic (optional)`,
+  testArabicHint:
+    "Shown on the Arabic site in a translated lesson. Text between backticks shows as code.",
+} as const;
+
+/** A course's Settings tab (section 5.1). */
+export const courseSettings = {
+  trackLabel: "Track",
+  trackHint: "The course card's color and glyph on the catalog.",
+  track: { python: "Python" },
+  levelLabel: "Level",
+  levelHint: "Shown on the course card.",
+  level: { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" },
+  detailsHeading: "Address, track and level",
+} as const;
+
+/** A lesson's Settings tab (section 5.1). */
+export const lessonSettings = {
+  detailsHeading: "Address, XP and chapter",
+  placeHeading: "Place in the chapter",
+  place: (index: number, count: number) => `Lesson ${String(index + 1)} of ${String(count)}.`,
+  moveUp: "Move up",
+  moveDown: "Move down",
+  moved: "Moved.",
+  moveUnsaved: "Save your changes before moving the lesson.",
+  toolsHeading: "Copy and export",
+  duplicate: "Duplicate",
+  duplicating: "Duplicating",
+  duplicateExplain:
+    "Duplicate makes a draft copy of the lesson as it was last saved, at the end of this chapter, and opens it.",
+  exportLesson: "Export JSON",
+  exporting: "Exporting",
+  exportExplain:
+    "Export JSON saves the lesson as it was last saved, solution and wrong answers included, as one file you can import into any course.",
+  exported: (fileName: string) => `Saved as ${fileName}.`,
+  deleteHeading: "Delete",
+  deleteExplain:
+    "Only a draft that no learner completed can be deleted. A published or archived lesson is archived or restored instead.",
+  delete: "Delete lesson",
+  deleting: "Deleting",
+  deleteTitle: "Delete this lesson?",
+  deleteBody: (title: string) =>
+    `Deleting removes the draft "${title}", its solution and its test cases. You cannot undo this.`,
+  cancel: "Cancel",
+  failure: {
+    has_completions:
+      "Learners completed this lesson, so it cannot be deleted. Archive it to take it off the site.",
+    status_not_allowed:
+      "Only a draft can be deleted, and this lesson is no longer a draft. Reload the page.",
+    lesson_broken:
+      "This lesson's test cases could not be read, so it was not copied. Open Code and tests to find the one that does not load.",
+    export_broken:
+      "This lesson's test cases could not be read, so it was not exported. Open Code and tests to find the one that does not load.",
+    import_left_draft:
+      "The copy was not made, and an empty draft may be left at the end of the chapter. Reload the page to check before you try again.",
+    chapter_not_found: "That chapter is no longer in this course. Reload the page.",
+    cannot_move: "The order changed since this page loaded. Reload the page and try again.",
+    not_found: "This lesson no longer exists. Go back to the course.",
+    unavailable: "This could not be done right now. Try again in a minute.",
+    invalid_input: "The change was not accepted. Reload the page and try again.",
+  },
+} as const;
+
+/** The Learners page (section 5.3; FR-ADM-13). */
+export const learners = {
+  title: "Learners",
+  intro: (days: number) =>
+    `How many learners completed each lesson, in all and in the last ${String(days)} days. Counts come from the database.`,
+  loadFailed: "The counts could not be loaded. Reload the page to try again.",
+  empty: "No courses yet, so there is nothing to count.",
+  tableCaption: (course: string) => `Completions in ${course}`,
+  columnLesson: "Lesson",
+  columnStatus: "Status",
+  columnAll: "Completions",
+  columnRecent: (days: number) => `Last ${String(days)} days`,
+  courseTotal: "Course total",
+  chapterRow: (number: number, title: string) => `Chapter ${String(number)}: ${title}`,
+  noLessons: "No lessons in this course yet.",
+  status: { draft: "Draft", published: "Published", archived: "Archived" },
+  count: (n: number) => count.format(n),
+  errorLabel: "Error",
 } as const;

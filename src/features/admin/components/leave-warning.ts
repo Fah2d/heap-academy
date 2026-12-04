@@ -29,6 +29,26 @@ function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
 
 export type ConfirmLeave = (message: string) => boolean;
 
+type Guarded = { unsaved: boolean; message: string; confirmLeave: ConfirmLeave };
+
+/**
+ * Every editor on the page that may hold unsaved changes. A control that
+ * opens another page without a link, such as the content tree's add buttons
+ * beside an editor, asks through here first.
+ */
+const guarded = new Set<{ current: Guarded }>();
+
+/**
+ * True when nothing is unsaved, or the owner chose to leave anyway. Asks once,
+ * with the first unsaved editor's question.
+ */
+export function confirmLeavingUnsaved(): boolean {
+  for (const entry of guarded) {
+    if (entry.current.unsaved) return entry.current.confirmLeave(entry.current.message);
+  }
+  return true;
+}
+
 export type LeaveWarning = {
   /** Lets the page go with no question, for a save that opens another page. */
   release: () => void;
@@ -41,10 +61,16 @@ export function useLeaveWarning(
 ): LeaveWarning {
   const released = useRef(false);
   // Read at the moment of leaving, so a save that just finished counts.
-  const state = useRef({ unsaved, message, confirmLeave });
+  const state = useRef<Guarded>({ unsaved, message, confirmLeave });
   useEffect(() => {
     state.current = { unsaved: unsaved && !released.current, message, confirmLeave };
   });
+  useEffect(() => {
+    guarded.add(state);
+    return () => {
+      guarded.delete(state);
+    };
+  }, []);
 
   useEffect(() => {
     if (!unsaved) return;

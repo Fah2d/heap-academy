@@ -4,6 +4,7 @@ import {
   type ContentStatus,
   moveInOrder,
   moveToPlace,
+  placeAmongShown,
   statusMoves,
 } from "./structure";
 
@@ -64,5 +65,26 @@ describe("moveToPlace [FR-ADM-03]", () => {
   it("leaves the given order untouched", () => {
     moveToPlace(order, "a", 3);
     expect(order).toEqual(["a", "b", "c", "d"]);
+  });
+});
+
+describe("placeAmongShown [FR-ADM-03]", () => {
+  // b is hidden (archived) in the tree.
+  const whole = ["a", "b", "c", "d"];
+
+  it("lands just after the shown item before it, keeping hidden items in place", () => {
+    // Shown a, c, d; d dropped between a and c.
+    expect(placeAmongShown(whole, ["a", "d", "c"], "d")).toBe(1);
+    // a dropped last.
+    expect(placeAmongShown(whole, ["c", "d", "a"], "a")).toBe(3);
+  });
+
+  it("lands just before the shown item after it when dropped first", () => {
+    expect(placeAmongShown(whole, ["d", "a", "c"], "d")).toBe(0);
+    expect(placeAmongShown(["b", "a", "c"], ["c", "a"], "c")).toBe(1);
+  });
+
+  it("is undefined for an item that is not shown", () => {
+    expect(placeAmongShown(whole, ["a", "c"], "b")).toBeUndefined();
   });
 });

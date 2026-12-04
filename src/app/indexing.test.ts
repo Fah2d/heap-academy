@@ -96,6 +96,7 @@ const NOT_INDEXED = new Set([
   "/admin/courses/new",
   "/admin/courses/[id]",
   "/admin/lessons/[id]",
+  "/admin/learners",
   "/admin/lessons/[id]/preview",
   "/admin/setup",
   "/admin/verify",
@@ -123,9 +124,10 @@ function pageFiles(directory: string): Map<string, string> {
     } else if (isPageFile(entry.name)) {
       // The locale segment is not part of the address: English pages are
       // served unprefixed, and the same page answers under /ar (ADR-0035).
+      // Nor is a route group such as `(dashboard)`.
       const folder = relative(APP, directory)
         .split(sep)
-        .filter((part) => part !== "[locale]")
+        .filter((part) => part !== "[locale]" && !/^\(.+\)$/.test(part))
         .join(sep);
       pages.set(folder === "" ? "/" : `/${folder.split(sep).join("/")}`, relative(APP, path));
     }
@@ -151,10 +153,11 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   "/terms": () => import("./[locale]/terms/page"),
   "/sign-in": () => import("./[locale]/sign-in/page"),
   "/profile": () => import("./[locale]/profile/page"),
-  "/admin": () => import("./admin/page"),
-  "/admin/courses/new": () => import("./admin/courses/new/page"),
-  "/admin/courses/[id]": () => import("./admin/courses/[id]/page"),
-  "/admin/lessons/[id]": () => import("./admin/lessons/[id]/page"),
+  "/admin": () => import("./admin/(dashboard)/(content)/page"),
+  "/admin/courses/new": () => import("./admin/(dashboard)/(content)/courses/new/page"),
+  "/admin/courses/[id]": () => import("./admin/(dashboard)/(content)/courses/[id]/page"),
+  "/admin/lessons/[id]": () => import("./admin/(dashboard)/(content)/lessons/[id]/page"),
+  "/admin/learners": () => import("./admin/(dashboard)/learners/page"),
   "/admin/lessons/[id]/preview": () => import("./admin/lessons/[id]/preview/page"),
   "/admin/setup": () => import("./admin/setup/page"),
   "/admin/verify": () => import("./admin/verify/page"),
