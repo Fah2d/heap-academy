@@ -22,9 +22,15 @@ const SAMPLE_INPUT: Record<string, string> = {
   "calculate-with-input": "11\n",
 };
 
+// The course file holds the English details; the Arabic text, the track and
+// the level are set in the dashboard (docs/spec/10-redesign-plan.md section 5.1).
+const details = courseDetails.shape;
 const course = z
   .strictObject({
-    ...courseDetails.shape,
+    title: details.title,
+    slug: details.slug,
+    summary: details.summary,
+    outcomes: details.outcomes,
     chapters: z.array(
       z.strictObject({
         title: z.string().min(1).max(60),

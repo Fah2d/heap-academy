@@ -18,11 +18,5 @@ export type NewCourseFormProps = {
 export function NewCourseForm({ saveCourse, navigate }: NewCourseFormProps) {
   const router = useRouter();
   const open = navigate ?? ((path: string) => router.push(path));
-  return (
-    <CourseDetailsForm
-      initial={{ title: "", slug: "", summary: "", outcomes: [] }}
-      save={saveCourse}
-      onCreated={(id) => open(adminCoursePath(id))}
-    />
-  );
+  return <CourseDetailsForm save={saveCourse} onCreated={(id) => open(adminCoursePath(id))} />;
 }

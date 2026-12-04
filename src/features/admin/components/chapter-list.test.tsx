@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { courseEditor as words, structure } from "@/messages/admin";
+import { arabicFields, courseEditor as words, structure } from "@/messages/admin";
 import type { EditorChapter } from "../types";
 import { type ChapterActions, ChapterList } from "./chapter-list";
 
@@ -35,6 +35,8 @@ const chapters: EditorChapter[] = [
     id: ONE,
     title: "Basics",
     summary: "Printing and names.",
+    titleAr: "الأساسيات",
+    summaryAr: null,
     loadedAt: "2026-11-21T08:00:00.000001+00:00",
     lessons: [{ id: LESSON, title: "Hello", status: "published", completions: 4 }],
   },
@@ -42,6 +44,8 @@ const chapters: EditorChapter[] = [
     id: TWO,
     title: "Loops",
     summary: "",
+    titleAr: null,
+    summaryAr: null,
     loadedAt: "2026-11-21T08:00:00.000002+00:00",
     lessons: [],
   },
@@ -54,7 +58,6 @@ function actions(overrides: Partial<ChapterActions> = {}): ChapterActions {
     saveChapter: vi.fn(() => ok({ id: TWO })),
     deleteChapter: vi.fn(() => ok(null)),
     reorder: vi.fn(() => ok(null)),
-    createLesson: vi.fn(() => ok({ id: "00000000-0000-4000-8000-0000000000e1" })),
     ...overrides,
   };
 }
@@ -74,30 +77,61 @@ describe("ChapterList [FR-ADM-03]", () => {
   it("says what to do when the course has no chapter", () => {
     render(<ChapterList courseId={COURSE} chapters={[]} refresh={vi.fn()} {...actions()} />);
     expect(screen.getByText(words.chaptersEmpty)).toBeTruthy();
-    expect(screen.getByRole("button", { name: words.addChapter })).toBeTruthy();
   });
 
-  it("adds a chapter, reads the course again, and empties the form", async () => {
+  it("[NFR-I18N-04] renames a chapter in English and Arabic, and an empty Arabic field sends null", async () => {
     const all = actions();
     const refresh = vi.fn();
     const user = userEvent.setup();
-    render(<ChapterList courseId={COURSE} chapters={[]} refresh={refresh} {...all} />);
-    await user.click(screen.getByRole("button", { name: words.addChapter }));
-    expect(screen.getByText(words.chapterTitleInvalid)).toBeTruthy();
-    expect(all.saveChapter).not.toHaveBeenCalled();
-    await user.type(screen.getByLabelText(words.newChapterTitleLabel), "  Basics ");
-    await user.click(screen.getByRole("button", { name: words.addChapter }));
+    render(<ChapterList courseId={COURSE} chapters={chapters} refresh={refresh} {...all} />);
+    await user.click(screen.getByRole("button", { name: words.renameChapter("Basics") }));
+    const titleAr = screen.getByLabelText<HTMLInputElement>(
+      arabicFields.chapterTitleLabel("Basics"),
+    );
+    // The saved Arabic title is there, written right to left.
+    expect(titleAr.value).toBe("الأساسيات");
+    expect(titleAr.getAttribute("lang")).toBe("ar");
+    expect(titleAr.getAttribute("dir")).toBe("rtl");
+    await user.clear(titleAr);
+    await user.type(screen.getByLabelText(arabicFields.chapterSummaryLabel("Basics")), " الطباعة ");
+    await user.click(screen.getByRole("button", { name: words.saveChapter }));
     expect(all.saveChapter).toHaveBeenCalledWith({
       courseId: COURSE,
+      id: ONE,
+      loadedAt: "2026-11-21T08:00:00.000001+00:00",
       title: "Basics",
-      summary: "",
+      summary: "Printing and names.",
+      titleAr: null,
+      summaryAr: "الطباعة",
     });
     expect(refresh).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("status").textContent).toBe(words.chapterAdded);
-    const title = screen.getByLabelText<HTMLInputElement>(words.newChapterTitleLabel);
-    expect(title.value).toBe("");
-    // Focus goes back to the empty title, for the next chapter.
-    expect(document.activeElement).toBe(title);
+  });
+
+  it("refuses an Arabic title over 60 characters, and saves nothing", async () => {
+    const all = actions();
+    const user = userEvent.setup();
+    render(<ChapterList courseId={COURSE} chapters={chapters} refresh={vi.fn()} {...all} />);
+    await user.click(screen.getByRole("button", { name: words.renameChapter("Loops") }));
+    const titleAr = screen.getByLabelText(arabicFields.chapterTitleLabel("Loops"));
+    await user.click(titleAr);
+    await user.paste("ع".repeat(61));
+    await user.click(screen.getByRole("button", { name: words.saveChapter }));
+    expect(all.saveChapter).not.toHaveBeenCalled();
+    expect(screen.getByText(arabicFields.fieldInvalid.titleAr)).toBeTruthy();
+  });
+
+  it("opens the rename form of a chapter just added from the content tree", () => {
+    render(
+      <ChapterList
+        courseId={COURSE}
+        chapters={chapters}
+        refresh={vi.fn()}
+        initialRename={TWO}
+        {...actions()}
+      />,
+    );
+    expect(screen.getByLabelText(words.renameTitleLabel("Loops"))).toBeTruthy();
+    expect(screen.queryByLabelText(words.renameTitleLabel("Basics"))).toBeNull();
   });
 
   it("renames a chapter in place, and Cancel leaves it as it was", async () => {
@@ -128,6 +162,8 @@ describe("ChapterList [FR-ADM-03]", () => {
       loadedAt: "2026-11-21T08:00:00.000002+00:00",
       title: "Repeating",
       summary: "",
+      titleAr: null,
+      summaryAr: null,
     });
     expect(screen.queryByRole("button", { name: words.saveChapter })).toBeNull();
     expect(document.activeElement).toBe(
@@ -171,19 +207,16 @@ describe("ChapterList [FR-ADM-03]", () => {
       />,
     );
     expect(reported.at(-1)).toBe(false);
-    await user.type(screen.getByLabelText(words.newChapterTitleLabel), "Lists");
-    expect(reported.at(-1)).toBe(true);
     await user.click(screen.getByRole("button", { name: words.renameChapter("Loops") }));
-    await user.type(screen.getByLabelText(words.renameTitleLabel("Loops")), "!");
-    await user.click(screen.getByRole("button", { name: words.addChapter }));
-    // The add answers after the click; once it has, its field is empty.
-    await waitFor(() => {
-      expect(screen.getByLabelText<HTMLInputElement>(words.newChapterTitleLabel).value).toBe("");
-    });
-    // The rename still holds text.
-    expect(reported.at(-1)).toBe(true);
-    await user.click(screen.getByRole("button", { name: words.cancel }));
+    // An open form with nothing changed holds nothing unsaved.
     expect(reported.at(-1)).toBe(false);
+    await user.type(screen.getByLabelText(arabicFields.chapterTitleLabel("Loops")), "حلقات");
+    expect(reported.at(-1)).toBe(true);
+    await user.click(screen.getByRole("button", { name: words.saveChapter }));
+    // The save answers after the click; once it has, the form closes.
+    await waitFor(() => {
+      expect(reported.at(-1)).toBe(false);
+    });
   });
 
   it("keeps focus on a pressed button while its change is saved", async () => {
