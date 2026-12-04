@@ -252,6 +252,7 @@ Controls and their tests are specified in `06-security-privacy.md`.
 | NFR-I18N-01 | No user-facing string is written inline in a component. All copy comes from the message catalogs, and the English and Arabic catalogs hold the same keys (ADR-0035). | Lint rule |
 | NFR-I18N-02 | Layout uses logical properties only (inline start and end, not left and right). | Lint rule |
 | NFR-I18N-03 | Document language and direction come from the page's locale: English left to right, Arabic right to left under `/ar`. Code is always left to right. | Unit test |
+| NFR-I18N-04 | Content is shown in the page's language where it is written, and in English where it is not (`docs/spec/10-redesign-plan.md` section 4.2). A lesson counts as translated only when its title and instructions are both written in Arabic; each hint and test case text falls back to English on its own. English text on an Arabic page carries `lang="en"` and runs left to right. Arabic test case texts are not graded content. | Unit test, database test, end to end test |
 
 ### 4.9 Cost (COST)
 
