@@ -9,24 +9,34 @@ const fields = {
   slug: "python-basics",
   summary: "Write your first programs.",
   outcomes: ["Print a line", "", "", "", ""],
+  titleAr: "",
+  summaryAr: "",
+  outcomesAr: ["", "", "", "", ""],
+  track: "python" as const,
+  level: "beginner" as const,
+};
+const sent = {
+  title: "Python basics",
+  slug: "python-basics",
+  summary: "Write your first programs.",
+  outcomes: ["Print a line"],
+  titleAr: null,
+  summaryAr: null,
+  outcomesAr: null,
+  track: "python",
+  level: "beginner",
 };
 
 describe("checkCourseFields [FR-ADM-03]", () => {
   it("trims, drops empty outcome lines, and returns what the action accepts", () => {
     const checked = checkCourseFields({ ...fields, title: "  Python basics " });
-    expect(checked).toEqual({
-      ok: true,
-      details: { ...fields, outcomes: ["Print a line"] },
-    });
+    expect(checked).toEqual({ ok: true, details: sent });
     expect(checked.ok && courseDetails.safeParse(checked.details).success).toBe(true);
   });
 
-  it("checks only the four fields when handed a whole course", () => {
+  it("checks only the course's own fields when handed a whole course", () => {
     const course = { ...fields, id: "c1", status: "draft", loadedAt: "2026-11-21", chapters: [] };
-    expect(checkCourseFields(course)).toEqual({
-      ok: true,
-      details: { ...fields, outcomes: ["Print a line"] },
-    });
+    expect(checkCourseFields(course)).toEqual({ ok: true, details: sent });
   });
 
   it("names every field that is wrong, with the outcome's line", () => {
@@ -36,6 +46,11 @@ describe("checkCourseFields [FR-ADM-03]", () => {
         slug: "Python Basics",
         summary: "x".repeat(141),
         outcomes: ["fine", "y".repeat(141), "", "", ""],
+        titleAr: "",
+        summaryAr: "",
+        outcomesAr: ["", "", "", "", ""],
+        track: "python",
+        level: "beginner",
       }),
     ).toEqual({
       ok: false,
@@ -63,5 +78,52 @@ describe("checkCourseFields [FR-ADM-03]", () => {
       ok: false,
       invalid: [{ field: "outcome", index: 5 }],
     });
+  });
+});
+
+describe("checkCourseFields in Arabic [NFR-I18N-04]", () => {
+  it("sends the Arabic trimmed, matched to the English outcomes by place", () => {
+    const checked = checkCourseFields({
+      ...fields,
+      outcomes: ["Print a line", "", "Read input", "", ""],
+      titleAr: " أساسيات بايثون ",
+      summaryAr: "اكتب برامجك الأولى.",
+      outcomesAr: ["", "", "اقرأ مدخلًا", "", ""],
+      level: "intermediate",
+    });
+    expect(checked).toEqual({
+      ok: true,
+      details: {
+        ...sent,
+        outcomes: ["Print a line", "Read input"],
+        titleAr: "أساسيات بايثون",
+        summaryAr: "اكتب برامجك الأولى.",
+        outcomesAr: ["", "اقرأ مدخلًا"],
+        level: "intermediate",
+      },
+    });
+  });
+
+  it("names an Arabic outcome with no English line, and Arabic texts past their limits", () => {
+    expect(
+      checkCourseFields({
+        ...fields,
+        titleAr: "ع".repeat(61),
+        summaryAr: "ع".repeat(141),
+        outcomesAr: ["", "ب", "", "", ""],
+      }),
+    ).toEqual({
+      ok: false,
+      invalid: [{ field: "titleAr" }, { field: "summaryAr" }, { field: "outcomeAr", index: 1 }],
+    });
+  });
+
+  it("refuses an Arabic outcome list longer than the English one", () => {
+    expect(courseDetails.safeParse({ ...sent, outcomesAr: ["أ", "ب"] }).success).toBe(false);
+  });
+
+  it("refuses a track or level the database does not know", () => {
+    expect(courseDetails.safeParse({ ...sent, track: "javascript" }).success).toBe(false);
+    expect(courseDetails.safeParse({ ...sent, level: "expert" }).success).toBe(false);
   });
 });

@@ -40,3 +40,18 @@ export function moveInOrder<Id>(
   next[other] = id;
   return next;
 }
+
+/**
+ * The order after moving one item to place `to` (from 0), as a drag and drop
+ * does; undefined when the item is not there, the place is outside the list,
+ * or the item is already there.
+ */
+export function moveToPlace<Id>(order: readonly Id[], id: Id, to: number): Id[] | undefined {
+  const index = order.indexOf(id);
+  if (index === -1 || !Number.isInteger(to) || to < 0 || to >= order.length || to === index) {
+    return undefined;
+  }
+  const next = order.filter((item) => item !== id);
+  next.splice(to, 0, id);
+  return next;
+}

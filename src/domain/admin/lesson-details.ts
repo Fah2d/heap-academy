@@ -1,5 +1,6 @@
 import { z } from "../schema";
 import { SLUG_PATTERN, trimmedText } from "./course-details";
+import { alignedLines, optionalMarkdown, optionalText, orphanLines } from "./translation";
 
 // A lesson's draft as the owner writes it in the lesson editor
 // (docs/spec/04-content-system.md section 1.3; docs/spec/03-experience.md
@@ -39,6 +40,21 @@ export const lessonDraft = z.strictObject({
   starterCode: code,
   solutionCode: code,
   wrongAnswers: z.array(wrongAnswer).max(LESSON_LIMITS.wrongAnswers),
+  // The Arabic texts (docs/spec/10-redesign-plan.md section 4.2): null when
+  // not written. Arabic hints stand beside the English ones by place; an
+  // empty item shows the English hint there.
+  titleAr: optionalText(LESSON_LIMITS.title),
+  instructionsMdAr: optionalMarkdown(LESSON_LIMITS.instructions),
+  hintsAr: z
+    .array(
+      z
+        .string()
+        .max(LESSON_LIMITS.hint * 4)
+        .transform((value) => value.trim())
+        .pipe(z.string().max(LESSON_LIMITS.hint)),
+    )
+    .max(LESSON_LIMITS.hints)
+    .nullable(),
 });
 
 export type LessonDraft = z.infer<typeof lessonDraft>;
@@ -52,7 +68,10 @@ export type LessonField =
   | "starterCode"
   | "solutionCode"
   | "wrongAnswerLabel"
-  | "wrongAnswerCode";
+  | "wrongAnswerCode"
+  | "titleAr"
+  | "instructionsMdAr"
+  | "hintAr";
 
 /** What the editor's fields hold. Blank hint lines are dropped before sending. */
 export type LessonFields = {
@@ -65,6 +84,10 @@ export type LessonFields = {
   starterCode: string;
   solutionCode: string;
   wrongAnswers: readonly { label: string; code: string }[];
+  titleAr: string;
+  instructionsMdAr: string;
+  /** Five lines beside the five English hint lines. */
+  hintsAr: readonly string[];
 };
 
 export type CheckedLesson =
@@ -95,6 +118,17 @@ export function checkLessonFields(fields: LessonFields): CheckedLesson {
     }
     if (!code.safeParse(answer.code).success) invalid.push({ field: "wrongAnswerCode", index });
   });
+  if (!shape.titleAr.safeParse(fields.titleAr).success) invalid.push({ field: "titleAr" });
+  if (!shape.instructionsMdAr.safeParse(fields.instructionsMdAr).success) {
+    invalid.push({ field: "instructionsMdAr" });
+  }
+  // An Arabic hint goes with its English hint; one beside an empty line has none.
+  const orphans = new Set(orphanLines(fields.hints, fields.hintsAr));
+  fields.hintsAr.forEach((value, index) => {
+    if (orphans.has(index) || value.trim().length > LESSON_LIMITS.hint) {
+      invalid.push({ field: "hintAr", index });
+    }
+  });
   if (invalid.length > 0) return { ok: false, invalid };
   return {
     ok: true,
@@ -108,6 +142,9 @@ export function checkLessonFields(fields: LessonFields): CheckedLesson {
       starterCode: fields.starterCode,
       solutionCode: fields.solutionCode,
       wrongAnswers: fields.wrongAnswers.map(({ label, code }) => ({ label, code })),
+      titleAr: fields.titleAr,
+      instructionsMdAr: fields.instructionsMdAr,
+      hintsAr: alignedLines(fields.hints, fields.hintsAr),
     }),
   };
 }

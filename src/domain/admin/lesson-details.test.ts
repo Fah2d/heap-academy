@@ -20,6 +20,9 @@ const fields = (extra: Partial<LessonFields> = {}): LessonFields => ({
   starterCode: "# Ask for a name\n",
   solutionCode: 'name = input("Name? ")\nprint(f"Hello, {name}")\n',
   wrongAnswers: [{ label: "Prints without a name", code: 'print("Hello")' }],
+  titleAr: "",
+  instructionsMdAr: "",
+  hintsAr: ["", ""],
   ...extra,
 });
 
@@ -38,6 +41,9 @@ describe("checkLessonFields [FR-ADM-04]", () => {
         starterCode: "  x = 1  \n\n",
         solutionCode: 'name = input("Name? ")\nprint(f"Hello, {name}")\n',
         wrongAnswers: [{ label: "Prints without a name", code: 'print("Hello")' }],
+        titleAr: null,
+        instructionsMdAr: null,
+        hintsAr: null,
       },
     });
   });
@@ -116,8 +122,12 @@ describe("checkLessonFields [FR-ADM-04]", () => {
       starterCode: "",
       solutionCode: "",
       wrongAnswers: [],
+      titleAr: null,
+      instructionsMdAr: null,
+      hintsAr: null,
     });
     expect(lessonDraft.safeParse({ ...base, hints: Array(6).fill("h") }).success).toBe(false);
+    expect(lessonDraft.safeParse({ ...base, hintsAr: Array(6).fill("ت") }).success).toBe(false);
     expect(
       lessonDraft.safeParse({ ...base, wrongAnswers: Array(4).fill({ label: "l", code: "" }) })
         .success,
@@ -145,5 +155,44 @@ describe("slugFromTitle and freeSlug", () => {
     expect(freeSlug("loops", new Set(["loops", "loops-2"]))).toBe("loops-3");
     const long = "a".repeat(60);
     expect(freeSlug(long, new Set([long]))).toBe(`${"a".repeat(58)}-2`);
+  });
+});
+
+describe("checkLessonFields in Arabic [NFR-I18N-04]", () => {
+  it("sends the Arabic title trimmed, the instructions as written, and hints by place", () => {
+    const checked = checkLessonFields(
+      fields({
+        hints: ["One", "", "Three"],
+        titleAr: " اسأل ثم أجب ",
+        instructionsMdAr: "## اسأل\n",
+        hintsAr: ["", "", "ثلاثة"],
+      }),
+    );
+    expect(checked.ok && checked.draft).toMatchObject({
+      hints: ["One", "Three"],
+      titleAr: "اسأل ثم أجب",
+      instructionsMdAr: "## اسأل\n",
+      hintsAr: ["", "ثلاثة"],
+    });
+  });
+
+  it("names an Arabic hint with no English hint, and Arabic past its limits", () => {
+    expect(
+      checkLessonFields(
+        fields({
+          titleAr: "ع".repeat(LESSON_LIMITS.title + 1),
+          instructionsMdAr: "ع".repeat(LESSON_LIMITS.instructions + 1),
+          hintsAr: ["", "تلميح"],
+        }),
+      ),
+    ).toEqual({
+      ok: false,
+      invalid: [{ field: "titleAr" }, { field: "instructionsMdAr" }, { field: "hintAr", index: 1 }],
+    });
+  });
+
+  it("parses null Arabic as not written", () => {
+    const checked = checkLessonFields(fields());
+    expect(checked.ok && lessonDraft.safeParse(checked.draft).success).toBe(true);
   });
 });
