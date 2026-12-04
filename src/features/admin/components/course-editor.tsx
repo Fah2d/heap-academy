@@ -107,6 +107,13 @@ export function CourseEditor({
   const params = useSearchParams();
   const asked = params.get("tab");
   const [tab, setTab] = useState<TabKey>(isTab(asked) ? asked : "english");
+  // A chapter added from the tree while this course is open changes only the
+  // address, so the tab it names is taken here as well as on the first render.
+  const [seenAsk, setSeenAsk] = useState(params.toString());
+  if (params.toString() !== seenAsk) {
+    setSeenAsk(params.toString());
+    if (isTab(asked)) setTab(asked);
+  }
   // The version this page loaded, moved on only by this page's own saves.
   const [loadedAt, setLoadedAt] = useState(course.loadedAt);
   const [status, setStatusNow] = useState<ContentStatus>(course.status);

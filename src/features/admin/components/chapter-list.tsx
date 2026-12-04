@@ -217,6 +217,17 @@ export function ChapterList({
   const [renaming, setRenaming] = useState<string | null>(
     chapters.some((chapter) => chapter.id === initialRename) ? initialRename : null,
   );
+  // A second chapter added from the tree while the list is open names a new
+  // chapter to rename, and the list stays mounted.
+  const [seenRename, setSeenRename] = useState(initialRename);
+  if (
+    initialRename !== null &&
+    initialRename !== seenRename &&
+    chapters.some((chapter) => chapter.id === initialRename)
+  ) {
+    setSeenRename(initialRename);
+    setRenaming(initialRename);
+  }
   const [pending, startTransition] = useTransition();
   const list = useRef<HTMLOListElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);

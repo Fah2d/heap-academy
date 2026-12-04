@@ -106,6 +106,15 @@ describe("CourseEditor [FR-ADM-03]", () => {
     ).toBe("true");
   });
 
+  it("opens Chapters when a chapter is added from the tree while the course is open", () => {
+    const all = setup();
+    search.params = new URLSearchParams("tab=chapters&rename=x");
+    all.rerender(course);
+    expect(
+      screen.getByRole("tab", { name: editorFrame.chapters }).getAttribute("aria-selected"),
+    ).toBe("true");
+  });
+
   it("[NFR-I18N-04] saves the English, Arabic and Settings fields at once, over the loaded version", async () => {
     const all = setup();
     await userEvent.type(field(words.summaryLabel), " Today.");

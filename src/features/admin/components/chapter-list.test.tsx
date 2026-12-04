@@ -134,6 +134,29 @@ describe("ChapterList [FR-ADM-03]", () => {
     expect(screen.queryByLabelText(words.renameTitleLabel("Basics"))).toBeNull();
   });
 
+  it("opens the rename form of a second chapter added while the list is open", () => {
+    const view = render(
+      <ChapterList
+        courseId={COURSE}
+        chapters={chapters.slice(0, 1)}
+        refresh={vi.fn()}
+        initialRename={ONE}
+        {...actions()}
+      />,
+    );
+    view.rerender(
+      <ChapterList
+        courseId={COURSE}
+        chapters={chapters}
+        refresh={vi.fn()}
+        initialRename={TWO}
+        {...actions()}
+      />,
+    );
+    expect(screen.getByLabelText(words.renameTitleLabel("Loops"))).toBeTruthy();
+    expect(screen.queryByLabelText(words.renameTitleLabel("Basics"))).toBeNull();
+  });
+
   it("renames a chapter in place, and Cancel leaves it as it was", async () => {
     const all = actions();
     const user = userEvent.setup();
