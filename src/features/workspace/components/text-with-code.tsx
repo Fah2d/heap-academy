@@ -4,6 +4,8 @@
 // right, so `print("Hello")` keeps its order inside the right-to-left line.
 // A backtick with no partner stays as typed.
 
+import { INLINE_CODE_CLASS } from "./inline-code";
+
 const CODE_SPAN = /`([^`]+)`/g;
 
 /** The text split into plain parts and code parts, in order. */
@@ -22,7 +24,7 @@ export function codeParts(text: string): { code: boolean; text: string }[] {
 export function TextWithCode({ text }: { text: string }) {
   return codeParts(text).map((part, index) =>
     part.code ? (
-      <code key={index} className="rounded-control bg-surface-2 px-1 font-mono text-text">
+      <code key={index} className={INLINE_CODE_CLASS}>
         {part.text}
       </code>
     ) : (

@@ -69,6 +69,8 @@ export type ExternalLinkProps = {
   href: string;
   /** Read after the link's text, such as "(opens in a new tab)". */
   newTabLabel: string;
+  /** The label's language, where the link's text is in another one. */
+  newTabLanguage?: { lang: string; dir: "ltr" | "rtl" };
   children: ReactNode;
 };
 
@@ -77,11 +79,14 @@ export type ExternalLinkProps = {
  * opener and no referrer (docs/spec/04-content-system.md section 5), and says
  * so to every reader, by the icon and by words for screen readers.
  */
-export function ExternalLink({ href, newTabLabel, children }: ExternalLinkProps) {
+export function ExternalLink({ href, newTabLabel, newTabLanguage, children }: ExternalLinkProps) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={underlined}>
       {children}
-      <span className="sr-only"> {newTabLabel}</span>
+      <span className="sr-only" {...newTabLanguage}>
+        {" "}
+        {newTabLabel}
+      </span>
       <Launch aria-hidden="true" size={16} className="ms-1 inline-block align-text-bottom" />
     </a>
   );

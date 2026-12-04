@@ -19,9 +19,12 @@ const clipboardWrite: WriteText = (text) => navigator.clipboard.writeText(text);
 
 export function CopyCodeButton({
   code,
+  language,
   writeText = clipboardWrite,
 }: {
   code: string;
+  /** The interface's language, which a lesson in another language does not change. */
+  language?: { lang: string; dir: "ltr" | "rtl" };
   writeText?: WriteText;
 }) {
   const t = useTranslations("lesson.content");
@@ -34,7 +37,7 @@ export function CopyCodeButton({
   }, [state]);
 
   return (
-    <div className="flex items-center gap-3">
+    <div {...language} className="flex items-center gap-3">
       <span role="status" className="text-sm text-text-muted">
         {state === "failed" ? t("copyFailed") : ""}
       </span>
