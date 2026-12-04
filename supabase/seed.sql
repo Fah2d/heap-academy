@@ -7,7 +7,9 @@
 -- Arabic (docs/spec/10-redesign-plan.md section 4.2): the course, both
 -- chapters and the first three lessons have their Arabic texts, so the
 -- Arabic pages have real content; the fourth lesson has none, so an Arabic
--- page shows it in English with the notice that says so. The English of the
+-- page shows it in English with the notice that says so. The third lesson's
+-- last hint has no Arabic, so an Arabic page shows the English one in its
+-- place. The English of the
 -- three content lessons is the content files' own; their test cases and
 -- code are not translated. The example lesson's code block is fenced, as
 -- docs/spec/04-content-system.md section 7 has it (indented blocks are not
@@ -31,8 +33,8 @@ insert into public.courses (id, slug, title, summary, title_ar, summary_ar) valu
   'sample-course',
   'Sample course',
   'A sample course for the local and staging databases.',
-  'دورة تجريبية',
-  'دورة تجريبية لقاعدة البيانات المحلية وبيئة الاختبار.'
+  'دورة نموذجية',
+  'دورة نموذجية لقاعدتي بيانات التطوير المحلي وبيئة الاختبار.'
 );
 
 insert into public.chapters (id, course_id, title, position, title_ar) values (
@@ -126,7 +128,7 @@ insert into public.lessons (id, course_id, chapter_id, slug, title, position,
   'اطبع رسالة',
   $md$## اعرض نصًا على الشاشة
 
-تعرض `print()` سطرًا من النص. يوضع النص بين علامتي اقتباس، وتسمّي بايثون النص بين علامتي الاقتباس **سلسلة نصية** (string).
+تعرض `print()` سطرًا من النص. يوضع النص بين علامتي اقتباس، وتسمّي لغة Python النص بين علامتي الاقتباس **سلسلة نصية** (string).
 
 ```python
 print("Good morning!")
@@ -223,7 +225,7 @@ insert into public.lessons (id, course_id, chapter_id, slug, title, position,
   'اطبع عدة أسطر',
   $md$## استدعاء واحد، سطر واحد
 
-تشغّل بايثون برنامجك من الأعلى إلى الأسفل، وكل استدعاء لـ `print()` يبدأ سطرًا جديدًا.
+تشغّل لغة Python برنامجك من الأعلى إلى الأسفل، وكل استدعاء لـ `print()` يبدأ سطرًا جديدًا.
 
 ```python
 print("Breakfast")
@@ -242,7 +244,7 @@ $md$,
   $json$[
   "احسب عدد الأسطر التي يجب أن تظهر على الشاشة.",
   "استخدم `print()` واحدة لكل سطر.",
-  "اكتب أربعة استدعاءات لـ `print()`، من `3` حتى `Go!`."
+  ""
 ]$json$
 );
 
