@@ -8,7 +8,7 @@ import {
 import type { ReactNode } from "react";
 import ar from "./ar.json";
 import en from "./en.json";
-import { type Locale, MESSAGE_TIME_ZONE } from "./locale";
+import { type Locale, MESSAGE_FORMATS, MESSAGE_TIME_ZONE } from "./locale";
 
 // For tests only: the catalogs as the app loads them, so a component test
 // renders and asserts the real words.
@@ -28,6 +28,7 @@ export function MessagesProvider({
       locale={locale}
       messages={catalogs[locale]}
       timeZone={MESSAGE_TIME_ZONE}
+      formats={MESSAGE_FORMATS}
     >
       {children}
     </NextIntlClientProvider>
@@ -36,7 +37,7 @@ export function MessagesProvider({
 
 /** The translator a component gets, for building the words a test expects. */
 export function translator(locale: Locale = "en") {
-  return createTranslator({ locale, messages: catalogs[locale] });
+  return createTranslator({ locale, messages: catalogs[locale], formats: MESSAGE_FORMATS });
 }
 
 /**
@@ -51,6 +52,7 @@ export function serverMessages(locale: () => Locale = () => "en") {
         createTranslator({
           locale: locale(),
           messages: catalogs[locale()],
+          formats: MESSAGE_FORMATS,
           ...(namespace === undefined ? {} : { namespace }),
         }),
       ),

@@ -2,6 +2,7 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import ar from "./ar.json";
 import en from "./en.json";
+import { MESSAGE_FORMATS } from "./locale";
 import { type LearnerErrorKind, learnerErrorHeading, learnerErrorSuggestion } from "./workspace";
 
 // Every kind of learner error has its own words (FR-WSP-09,
@@ -19,7 +20,12 @@ const KINDS: LearnerErrorKind[] = [
 ];
 const facts = { line: 3, timeLimitSeconds: 5, outputLimit: 64_000 };
 const t = createTranslator({ locale: "en", messages: en, namespace: "workspace" });
-const tAr = createTranslator({ locale: "ar", messages: ar, namespace: "workspace" });
+const tAr = createTranslator({
+  locale: "ar",
+  messages: ar,
+  namespace: "workspace",
+  formats: MESSAGE_FORMATS,
+});
 
 describe("learner error words [FR-WSP-09]", () => {
   it("gives each kind its own heading", () => {

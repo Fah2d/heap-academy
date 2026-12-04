@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { fontVariables, GlobalErrorBody } from "@/features/shell";
 import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
-import { documentAttributes, MESSAGE_TIME_ZONE } from "@/messages/locale";
+import { documentAttributes, MESSAGE_FORMATS, MESSAGE_TIME_ZONE } from "@/messages/locale";
 import "@/ui/styles.css";
 
 // Replaces the root layout when the layout itself fails, so it brings its own
@@ -23,6 +23,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
           locale={locale}
           messages={{ shell: messages.shell, system: messages.system }}
           timeZone={MESSAGE_TIME_ZONE}
+          formats={MESSAGE_FORMATS}
         >
           <GlobalErrorBody error={error} retry={retry} />
         </NextIntlClientProvider>

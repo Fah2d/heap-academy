@@ -35,3 +35,13 @@ export function formatNumber(
  * in the clock helpers), so one fixed zone keeps server and browser equal.
  */
 export const MESSAGE_TIME_ZONE = "UTC";
+
+/**
+ * The named formats messages may use. Every number in ar.json is written
+ * `{n, number, latn}`, never `{n, number}` or a plural's `#`, so Western
+ * digits never depend on how recent the browser's locale data is: CLDR made
+ * them the default for Arabic only in version 42 (WP-10.1 code review).
+ */
+export const MESSAGE_FORMATS = {
+  number: { latn: { numberingSystem: "latn" } },
+} as const;
