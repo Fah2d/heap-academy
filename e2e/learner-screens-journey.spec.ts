@@ -129,6 +129,19 @@ for (const locale of LOCALES) {
       );
       await shot(page, "lesson-failed", locale, width);
       await check(page, locale, phone);
+      if (!phone) {
+        // The completion line is scrolled into view inside the output, above
+        // the lesson's navigation, not under it.
+        const completion = await page.locator("[data-completion]").boundingBox();
+        // The workspace's last part is the previous and next navigation.
+        const navigation = await page.locator("[data-workspace] > :last-child").boundingBox();
+        expect(completion).not.toBeNull();
+        expect(navigation).not.toBeNull();
+        if (completion !== null && navigation !== null) {
+          expect(completion.y).toBeGreaterThanOrEqual(0);
+          expect(completion.y + completion.height).toBeLessThanOrEqual(navigation.y);
+        }
+      }
       await shot(page, "lesson-checked", locale, width);
 
       // Python's files cannot be fetched: the lesson says so and offers Retry.

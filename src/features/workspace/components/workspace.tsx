@@ -815,11 +815,13 @@ export function Workspace({
       )}
       {supported !== false && <Fragment key="actions">{actions}</Fragment>}
       {supported !== false && (
+        // From 768 px the output scrolls inside its own row, so a long result
+        // never slides under the lesson's navigation below it.
         <section
           key="output"
           aria-label={t("output")}
           className={cx(
-            "flex min-h-(--workspace-output-min) flex-col gap-3 px-gutter pbs-3 pbe-4 md:min-h-0",
+            "flex min-h-(--workspace-output-min) flex-col gap-3 px-gutter pbs-3 pbe-4 md:min-h-0 md:overflow-auto",
             beforeWidth,
           )}
         >
