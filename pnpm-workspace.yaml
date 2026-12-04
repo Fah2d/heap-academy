@@ -8,3 +8,7 @@ allowBuilds:
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
 strictDepBuilds: true
+
+# GHSA-ghv9-86vm-4v8m: eslint pins cross-spawn 7.0.x; 7.1.x is the patched line.
+overrides:
+  cross-spawn: "^7.1.2"
