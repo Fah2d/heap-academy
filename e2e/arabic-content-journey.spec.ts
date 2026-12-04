@@ -225,15 +225,17 @@ test.describe("a course with no Arabic", () => {
       const summary = card.getByText("A course written in English only", { exact: false });
       await expect(summary).toHaveAttribute("lang", "en");
       await expect(summary).toHaveAttribute("dir", "ltr");
-      // The English summary's box starts where the card's content starts, on
-      // the left, not after the free space of a right-to-left row.
-      const cardBox = await card.boundingBox();
+      // The English summary's box starts where the card's text starts, on
+      // the left, not after the free space of a right-to-left row. Since
+      // WP-10.2 the track glyph sits at the card's inline end, the left on an
+      // Arabic page, so the text starts just past the glyph.
+      const glyphBox = await card.locator(".track-glyph").boundingBox();
       const summaryBox = await summary.boundingBox();
       const titleBox = await card
         .getByRole("link", { name: english.title, exact: true })
         .boundingBox();
       expect(summaryBox?.x).toBeCloseTo(titleBox?.x ?? Number.NaN, 0);
-      expect((summaryBox?.x ?? 0) - (cardBox?.x ?? 0)).toBeLessThan(40);
+      expect((summaryBox?.x ?? 0) - ((glyphBox?.x ?? 0) + (glyphBox?.width ?? 0))).toBeLessThan(40);
       await noAxeViolations(page);
       await saveScreen(page, "courses-ar-english-card", width, {
         workPackage: WORK_PACKAGE,
@@ -243,16 +245,19 @@ test.describe("a course with no Arabic", () => {
       await page.goto(`/ar/courses/${english.slug}`);
       const heading = page.getByRole("heading", { level: 1, name: english.title });
       await expect(heading).toHaveAttribute("lang", "en");
-      // The header has no visible edge, so the English title stays on the
-      // page's start side, the right, beside the course's action.
-      const headingBox = await heading.boundingBox();
-      const action = page.getByRole("link", { name: arWords.catalog.common.action.begin });
-      const actionBox = await action.first().boundingBox();
+      // The header has no visible edge, so the English title's box stays on
+      // the page's start side, the right, where the Arabic headings start.
+      // Since WP-10.2 the course's action sits at the header's other end.
+      const end = async (name: string, level: number) => {
+        const box = await page.getByRole("heading", { level, name }).boundingBox();
+        return (box?.x ?? 0) + (box?.width ?? 0);
+      };
       expect(
-        (headingBox?.x ?? 0) +
-          (headingBox?.width ?? 0) -
-          ((actionBox?.x ?? 0) + (actionBox?.width ?? 0)),
+        (await end(english.title, 1)) - (await end(arWords.catalog.coursePage.chaptersHeading, 2)),
       ).toBeCloseTo(0, -1);
+      await expect(
+        page.getByRole("link", { name: arWords.catalog.common.action.begin }).first(),
+      ).toBeVisible();
       const outcome = page.getByText("Print a line of text", { exact: true });
       await expect(outcome).toHaveAttribute("lang", "en");
       // A chapter card has visible edges: its English summary starts at the
