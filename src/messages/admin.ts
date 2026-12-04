@@ -92,10 +92,8 @@ export const courseEditor = {
     count === 1 ? "1 completion" : `${count.toLocaleString(DEFAULT_LOCALE)} completions`,
   newTitle: "New course",
   metaTitle: "Edit course",
-  editTitle: (title: string) => `Course: ${title}`,
   loadFailed: "This course could not be loaded. Reload the page to try again.",
   backToCourses: "All courses",
-  detailsHeading: "Details",
   titleLabel: "Title",
   titleHint: "1 to 60 characters.",
   slugLabel: "Address",
@@ -148,17 +146,12 @@ export const courseEditor = {
   chaptersEmpty: "This course has no chapters yet. Add the first one from the content list.",
   chapterLessonsEmpty: "No lessons in this chapter yet.",
   lessonStatus: { draft: "Draft", published: "Published", archived: "Archived" },
-  newChapterTitleLabel: "Title of the new chapter",
-  newChapterSummaryLabel: "Summary of the new chapter (optional)",
   renameTitleLabel: (title: string) => `New title for ${title}`,
   renameSummaryLabel: (title: string) => `New summary for ${title} (optional)`,
   /** The numbers learners see beside a chapter and a lesson: 2, and 2.3. */
   chapterNumber: (chapter: number) => String(chapter),
   lessonNumber: (chapter: number, lesson: number) => `${String(chapter)}.${String(lesson)}`,
   chapterTitleInvalid: "Enter a chapter title of 1 to 60 characters.",
-  addChapterHeading: "Add a chapter",
-  addChapter: "Add chapter",
-  addingChapter: "Adding chapter",
   rename: "Rename",
   renameChapter: (title: string) => `Rename ${title}`,
   saveChapter: "Save chapter",
@@ -171,7 +164,6 @@ export const courseEditor = {
     `Deleting removes the chapter "${title}". You cannot undo this.`,
   deleteConfirm: "Delete chapter",
   chapterSaved: "Chapter saved.",
-  chapterAdded: "Chapter added.",
   chapterDeleted: "Chapter deleted.",
   chapterLessonsLabel: (title: string) => `Lessons in ${title}`,
 } as const;
@@ -221,19 +213,10 @@ export const transfer = {
 /** The lesson editor (docs/spec/03-experience.md section 7.4). */
 export const lessonEditor = {
   metaTitle: "Edit lesson",
-  editTitle: (title: string) => `Lesson: ${title}`,
   loadFailed: "This lesson could not be loaded. Reload the page to try again.",
-  backToCourse: (course: string) => `Back to ${course}`,
-  sectionsLabel: "Sections of this lesson",
   statusNow: { draft: "Draft", published: "Published", archived: "Archived" },
   /** The label of a neutral notice, such as how a published lesson's code changes. */
   noteLabel: "Note",
-  statusLabel: "Status",
-  unsaved: "Unsaved changes",
-  allSaved: "All changes saved",
-  save: "Save lesson",
-  saving: "Saving lesson",
-  saved: "Lesson saved.",
   unsavedWarning: "You have unsaved changes to this lesson. Leave without saving them?",
   detailsHeading: "Details",
   titleLabel: "Title",
@@ -245,13 +228,10 @@ export const lessonEditor = {
   chapterHint: "Moving the lesson to another chapter puts it last there.",
   xpLabel: "XP",
   xpHint: "A whole number from 5 to 50. XP already earned does not change.",
-  instructionsHeading: "Instructions",
   instructionsLabel: "Instructions in Markdown",
   instructionsHint:
     "Headings of level two and three, emphasis, code, fenced code blocks, lists, tables, quotes and https links. Anything else is dropped. Needed before publishing.",
   previewHeading: "Preview",
-  /** The top bar's link to the draft in the real workspace (section 7.7). */
-  previewLesson: "Preview the lesson",
   previewMetaTitle: "Lesson preview",
   backToEditor: "Back to the lesson editor",
   previewLoadFailed: "The preview could not be loaded. Reload the page to try again.",
@@ -280,7 +260,6 @@ export const lessonEditor = {
   publishedCodeNote:
     "This lesson is published. A change to its starter, solution, wrong answers or test cases is saved only together with a passing validation.",
   testCasesHeading: "Test cases",
-  publishHeading: "Publish",
   fieldInvalid: {
     title: "Enter a title of 1 to 60 characters.",
     slug: "Use lowercase letters, digits and single hyphens, up to 60 characters.",
@@ -306,20 +285,9 @@ export const lessonEditor = {
     unavailable: "The lesson could not be saved right now. Try again in a minute.",
     invalid_input: "Some of the values were not accepted. Check them and save again.",
   },
-  /** Save on a published lesson validates first (section 7.6); why nothing was saved. */
-  validateFirst: {
-    failed:
-      "This lesson is published, so Save validates it first. A rule failed, so nothing was saved. The checklist under Publish says what to fix.",
-    stopped:
-      "This lesson is published, so Save validates it first. The validation was stopped, so nothing was saved.",
-    unavailable:
-      "This lesson is published, so Save validates it first. Python could not run the programs, so nothing was saved. Press Save to try again.",
-    unavailableStart:
-      "This lesson is published, so Save validates it first. Python could not start, so nothing was saved. Press Try again under Publish, then Save.",
-  },
 } as const;
 
-/** The status of one lesson, in the lesson editor's Publish section (section 7.6; FR-ADM-09). */
+/** The status of one lesson, on the lesson editor's Settings tab (docs/spec/10-redesign-plan.md section 5.1; FR-ADM-09). */
 export const lessonStatus = {
   heading: "Status",
   now: (status: string) => `This lesson is ${status}.`,
@@ -349,7 +317,7 @@ export const lessonStatus = {
   /** Why a status change was refused. A refused Publish save uses the save's messages. */
   failure: {
     needs_validation:
-      "The lesson changed after its last passing validation, so it was not published. Validate it, then publish.",
+      "The lesson changed after its last passing validation, so it was not published. Press Save and publish, which validates it first.",
     published_incomplete:
       "A published lesson needs instructions and at least one test case, so it was not published.",
     status_not_allowed:
@@ -545,7 +513,6 @@ export const contentTree = {
   /** The title a new chapter or lesson starts with, until the owner renames it. */
   newChapterTitle: "New chapter",
   newLessonTitle: "New lesson",
-  adding: "Adding",
   chapterLine: (number: number, title: string) => `${String(number)} · ${title}`,
   lessonCount: (count: number) => (count === 1 ? "1 lesson" : `${String(count)} lessons`),
   noChapters: "No chapters yet.",
@@ -599,8 +566,6 @@ export const editorFrame = {
               : `Validated ${String(Math.floor(minutes / (24 * 60)))} days ago`,
   notValidated: "Not validated since the last change",
   preview: "Preview",
-  validate: "Validate",
-  validating: "Validating",
   saveDraft: "Save draft",
   saveArchived: "Save",
   saveAndPublish: "Save and publish",
@@ -644,8 +609,6 @@ export const arabicFields = {
   },
   chapterTitleLabel: (title: string) => `Arabic title for ${title} (optional)`,
   chapterSummaryLabel: (title: string) => `Arabic summary for ${title} (optional)`,
-  newChapterTitleLabel: "Arabic title of the new chapter (optional)",
-  newChapterSummaryLabel: "Arabic summary of the new chapter (optional)",
   testCaseArabic: "Arabic name and hint",
   testNameLabel: (n: number) => `Test case ${String(n)}: name in Arabic (optional)`,
   testHintLabel: (n: number) => `Test case ${String(n)}: hint in Arabic (optional)`,
@@ -666,11 +629,8 @@ export const courseSettings = {
 
 /** A lesson's Settings tab (section 5.1). */
 export const lessonSettings = {
-  detailsHeading: "Address, XP and chapter",
   placeHeading: "Place in the chapter",
   place: (index: number, count: number) => `Lesson ${String(index + 1)} of ${String(count)}.`,
-  moveUp: "Move up",
-  moveDown: "Move down",
   moved: "Moved.",
   moveUnsaved: "Save your changes before moving the lesson.",
   toolsHeading: "Copy and export",
