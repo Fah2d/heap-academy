@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { nearMiss } from "@/grader/compare";
 import type { CheckSummary, TestResult } from "@/grader/grade";
 import type { TestCase } from "@/grader/test-case";
@@ -83,7 +83,11 @@ export function TestsPanel({
   const firstFailure = results.find((result) => result.status === "failed")?.testCaseId;
   // A check's rows appear one at a time, then its summary (docs/spec/10-redesign-plan.md
   // section 2). Before a check, or while one runs, every row is as it is.
-  const reveal = useStaggeredReveal(summary, tests.length);
+  // How many rows had their results while the check ran: those were seen as
+  // they streamed in, and stay. Kept as derived state, updated while rendering.
+  const [streamed, setStreamed] = useState(0);
+  if (summary === undefined && results.length !== streamed) setStreamed(results.length);
+  const reveal = useStaggeredReveal(summary, tests.length, streamed);
   const shownCount = summary === undefined ? tests.length : reveal.shown;
   const complete = summary !== undefined && reveal.shown >= tests.length;
   const passedShown = tests
@@ -93,10 +97,22 @@ export function TestsPanel({
   // Focus moves to the summary when a check's summary appears while the panel
   // is shown, not each time the panel mounts: React Aria mounts only the
   // selected tab, and arrow keys in the tab list would otherwise lose their place.
+  // While the rows appear the learner may already be elsewhere, such as back
+  // in the editor: focus moves only if it is still where it was when the
+  // check ended.
   const shownSummary = useRef(summary);
+  const focusWhenEnded = useRef<Element | null>(null);
+  useEffect(() => {
+    if (summary !== undefined) focusWhenEnded.current = document.activeElement;
+  }, [summary]);
   useEffect(() => {
     if (!complete) return;
-    if (summary !== undefined && summary !== shownSummary.current && checkEnded) {
+    if (
+      summary !== undefined &&
+      summary !== shownSummary.current &&
+      checkEnded &&
+      document.activeElement === focusWhenEnded.current
+    ) {
       summaryRef.current?.focus();
     }
     shownSummary.current = summary;
@@ -131,33 +147,6 @@ export function TestsPanel({
           maxValue={Math.max(tests.length, 1)}
           valueLabel={t("summary", { passed: passedShown, total: tests.length })}
         />
-      )}
-      {complete && completion !== undefined && (
-        // DESIGN.md section 7: the pass icon and the words with the XP, at
-        // --text-2xl. It rises into place (section 2).
-        <p
-          data-completion
-          className="flex animate-rise-card items-center gap-2 text-2xl font-semibold text-text"
-        >
-          <span className="text-success">
-            <CheckmarkFilled size={20} aria-hidden="true" />
-          </span>
-          {completion}
-        </p>
-      )}
-      {complete && completion !== undefined && invitation != null && (
-        // Focus lands here when the learner hides the invitation, and goes on
-        // to the summary, which is seen and read out.
-        <div
-          tabIndex={-1}
-          data-invitation-host
-          className="outline-none"
-          onFocus={(event) => {
-            if (event.target === event.currentTarget) summaryRef.current?.focus();
-          }}
-        >
-          {invitation}
-        </div>
       )}
       <ol className="flex flex-col gap-1">
         {tests.map((test, index) => {
@@ -209,6 +198,34 @@ export function TestsPanel({
           );
         })}
       </ol>
+      {complete && completion !== undefined && (
+        // DESIGN.md section 7: the pass icon and the words with the XP, at
+        // --text-2xl, below the rows so the results stay in view
+        // (03-experience.md section 6.6). It rises into place (section 2).
+        <p
+          data-completion
+          className="flex animate-rise-card items-center gap-2 text-2xl font-semibold text-text"
+        >
+          <span className="text-success">
+            <CheckmarkFilled size={20} aria-hidden="true" />
+          </span>
+          {completion}
+        </p>
+      )}
+      {complete && completion !== undefined && invitation != null && (
+        // Focus lands here when the learner hides the invitation, and goes on
+        // to the summary, which is seen and read out.
+        <div
+          tabIndex={-1}
+          data-invitation-host
+          className="outline-none"
+          onFocus={(event) => {
+            if (event.target === event.currentTarget) summaryRef.current?.focus();
+          }}
+        >
+          {invitation}
+        </div>
+      )}
     </div>
   );
 }

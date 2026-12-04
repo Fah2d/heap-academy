@@ -552,6 +552,14 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
       "animate-rise-card",
     );
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("2");
+    // The completion comes after the rows, so the results stay in view
+    // (03-experience.md section 6.6).
+    const rows = document.querySelectorAll("[data-test-status]");
+    expect(
+      rows[rows.length - 1]?.compareDocumentPosition(
+        screen.getByText("Lesson complete").closest("[data-completion]") ?? document.body,
+      ),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     // Focus lands on the summary once it is there.
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: summaryText }));
   });
@@ -571,5 +579,79 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     expect(statuses()).toEqual(["passed", "passed"]);
     expect(screen.getByRole("heading", { name: summaryText })).toBeTruthy();
     expect(document.querySelector(".animate-rise")).toBeNull();
+  });
+
+  const third: TestCase = { ...hostileTest, id: "third" as TestCaseId, name: "Third case" };
+  const three = [hostileTest, second, third];
+  const passedThree = { ...passedBoth, total: 3, passed: 3 };
+  const threeText = t("summary", { passed: 3, total: 3 });
+
+  function Three({
+    results,
+    summary,
+  }: {
+    results: TestResult[];
+    summary: typeof passedThree | undefined;
+  }) {
+    return (
+      <>
+        <button type="button">Elsewhere</button>
+        <TestsPanel
+          tests={three}
+          results={results}
+          summary={summary}
+          checking={summary === undefined && results.length > 0}
+          checkEnded={summary !== undefined}
+          strategy="interactive"
+          onGoToLine={ignore}
+        />
+      </>
+    );
+  }
+  const all = three.map((test) => passed(test.id));
+
+  it("reveals every row of three, one per interval, and only then the summary", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all} summary={passedThree} />);
+    expect(statuses()).toEqual(["passed", "not_run", "not_run"]);
+    act(() => {
+      vi.advanceTimersByTime(380);
+    });
+    expect(statuses()).toEqual(["passed", "passed", "not_run"]);
+    expect(screen.queryByRole("heading", { name: threeText })).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(380);
+    });
+    expect(statuses()).toEqual(["passed", "passed", "passed"]);
+    expect(screen.getByRole("heading", { name: threeText })).toBeTruthy();
+  });
+
+  it("keeps rows whose results streamed in during the check, and reveals only the rest", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all.slice(0, 2)} summary={undefined} />);
+    expect(statuses()).toEqual(["passed", "passed", "not_run"]);
+    rerender(<Three results={all} summary={passedThree} />);
+    // The two rows already seen do not go back to "not run".
+    expect(statuses()).toEqual(["passed", "passed", "not_run"]);
+    act(() => {
+      vi.advanceTimersByTime(380);
+    });
+    expect(statuses()).toEqual(["passed", "passed", "passed"]);
+    expect(screen.getByRole("heading", { name: threeText })).toBeTruthy();
+  });
+
+  it("[NFR-A11Y-03] leaves focus where the learner moved it while the rows appeared", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all} summary={passedThree} />);
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+    act(() => {
+      elsewhere.focus();
+      vi.advanceTimersByTime(760);
+    });
+    expect(screen.getByRole("heading", { name: threeText })).toBeTruthy();
+    expect(document.activeElement).toBe(elsewhere);
   });
 });
