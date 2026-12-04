@@ -1,249 +1,233 @@
 # DESIGN.md
 
-The visual direction for Heap Academy, first release. The owner wrote it in the WP-1.1 design interview on 2026-11-15, and the implementer transcribed it. It replaces the proposals in `docs/spec/03-experience.md` section 10 wherever the two differ.
+The visual direction for Heap Academy. Revision 3 comes from the owner's redesign brief of 2026-12-04 (`docs/spec/10-redesign-plan.md` sections 0 to 3). The implementer wrote it in WP-10.1. Where it and `docs/spec/03-experience.md` section 10 differ, this file wins. Where it and the redesign plan differ, the plan wins, except for the two token values that measurement changed (section 4.3).
 
-Design Read: *Reading this as: a coding practice tool for beginners arriving from short videos, in a formal, clean, professional style, dial ENERGY 1 / RHYTHM 1 / MOTION 1.*
+Design Read: *Reading this as: a coding practice tool for beginners arriving from short videos, in English and Arabic, in a formal, clean, professional style that does not read as machine-made, dial ENERGY 1 / RHYTHM 1 / MOTION 2.*
 
-Dial: ENERGY 1 / RHYTHM 1 / MOTION 1
+Dial: ENERGY 1 / RHYTHM 1 / MOTION 2
 
 ## 1. Identity
 
-- There is no brand kit, and none is coming. The site does not follow the look of Heap's videos. CRT effects and burgundy are not used.
-- Wordmark: the words "Heap Academy" set as live text in IBM Plex Sans, weight 600, in the text color. There is no logo, mark, or mascot.
-- There are no illustrations anywhere: no empty-state art, no completion art, no not-found art.
-- Favicon and app icon: none in this release. The implementer does not make one (`CLAUDE.md` rule 6). The owner may supply one later.
+- The wordmark is the words "Heap Academy" set as live text in IBM Plex Sans 600.
+- The owner approved two marks on 2026-12-04 (`CLAUDE.md` rule 6). One is the amber square mark beside the wordmark. The other is the track glyph: two square brackets with a curve between them, geometry in section 7. WP-10.2 stores the glyph as `brand/track-glyph.svg`, and the interface imports it from there. No other mark, icon set, mascot, or illustration is made.
+- No illustrations anywhere: no empty-state art, no completion art, no not-found art.
+- Favicon and app icon: none. The owner may supply one later.
 
 ## 2. Character
 
-Formal, clean, and professional. A tool that respects the learner's time. Hierarchy comes from type size, weight, and spacing. There is one accent, and decoration is absent.
+Professional and simple. A tool that respects the learner's time. Hierarchy comes from type size, weight, and space. There is one accent, and decoration is absent.
 
 - Every screen has one focal point. On the workspace it is the editor. On every other page it is the one primary action.
 - Layouts are uniform and predictable (RHYTHM 1). Screens of the same kind share one structure.
-- Identity motif: a typographic voice. IBM Plex Mono carries every structural label: lesson numbers (`1.3`), test case names in the tests panel, and console prompts. Plex Sans carries everything else. The current item, such as the current lesson in a list, is marked by a 2 px amber `border-inline-start`, weight 600 text, and `aria-current`. A border, not a pseudo-element background, so it still shows in forced-colors mode. Reason: it marks real state with a cue that is not color alone.
+- Identity motif: a typographic voice. IBM Plex Mono carries the structural labels: lesson numbers (`1.3`), test case names, console prompts. Plex Sans, or Plex Sans Arabic on Arabic pages, carries everything else.
+- The current item in a vertical list has a 2 px amber `border-inline-start`, weight 600 text, and `aria-current`. A selected tab or the current header link has the same 2 px bar on its block-end edge. It is a border, not a background, so it still shows in forced-colors mode.
 
-## 3. Theme
+## 3. Theme and languages
 
-Dark only (ADR-0015). Reason: this is a coding tool whose focal point is the editor, and one theme is verified thoroughly. Components use semantic tokens only, so a second theme stays a token file.
+- Dark only (ADR-0015). Components use the tokens of `src/ui/tokens.css` only, so a second theme stays a token file.
+- Two interface languages, English and Arabic (ADR-0035). English pages are left to right; Arabic pages, under `/ar`, are right to left. Layout uses logical properties only, so one stylesheet serves both.
+- Code, program output, test expectations, email fields, and the editor are always left to right and never translated.
+- Digits are Western (0 to 9) in both languages.
 
 ## 4. Color
 
-### 4.1 Primitives
+### 4.1 Tokens
 
-Raw values. Never used in components.
+`src/ui/tokens.css` is the only place a color value is written. Lint fails a hex literal anywhere else in `src/app`, `src/features`, and `src/ui`, and stylelint fails one in any other stylesheet. Tailwind reads the same values as `--color-<name>` (for example `bg-surface`, `text-text-dim`).
 
-| Token | Value |
-|---|---|
-| `--gray-950` | `#0E0E10` |
-| `--gray-925` | `#121215` |
-| `--gray-900` | `#16161A` |
-| `--gray-850` | `#1E1E23` |
-| `--gray-800` | `#26262C` |
-| `--gray-700` | `#2E2E36` |
-| `--gray-650` | `#34343C` |
-| `--gray-500` | `#74747F` |
-| `--gray-450` | `#A09C94` |
-| `--gray-400` | `#8A877F` |
-| `--gray-300` | `#A9A59D` |
-| `--gray-50` | `#F2F0EC` |
-| `--amber-500` | `#D4A017` |
-| `--amber-400` | `#E3B53A` |
-| `--amber-600` | `#B8890F` |
-| `--green-400` | `#6FD08C` |
-| `--red-400` | `#FF7A7A` |
-| `--pink-300` | `#E3A8C4` |
-| `--teal-300` | `#9FD4C7` |
-| `--sage-300` | `#C9D6A3` |
-| `--blue-300` | `#9CC5E6` |
-| `--black-a60` | `rgb(0 0 0 / 0.6)` |
-
-Gray temperature, on purpose: the surfaces are cool neutral grays, and the text grays are warm, so long reading feels less clinical.
-
-### 4.2 Semantic
-
-Components use only these tokens.
-
-| Token | Primitive | Use |
+| Token | Value | Use |
 |---|---|---|
-| `--color-bg` | `--gray-950` | Page background |
-| `--color-surface` | `--gray-900` | Panels, cards, the console |
-| `--color-surface-raised` | `--gray-850` | Dialogs, menus, hover on `--color-bg` and `--color-surface` |
-| `--color-surface-hover` | `--gray-700` | Hover on `--color-surface-raised`, press fills, the progress track |
-| `--color-surface-editor` | `--gray-925` | The code editor |
-| `--color-text` | `--gray-50` | Body text, headings, the wordmark |
-| `--color-text-muted` | `--gray-300` | Secondary text, metadata |
-| `--color-text-subtle` | `--gray-400` | Placeholder text (never the only label), line numbers |
-| `--color-border` | `--gray-700` | Hairline dividers, the borders of disabled and read-only controls. Never the only boundary of an enabled control. |
-| `--color-border-control` | `--gray-500` | The boundary of text fields and secondary buttons |
-| `--color-action` | `--amber-500` | Primary button fill, links, progress, the current-item marker |
-| `--color-action-hover` | `--amber-400` | Primary button fill on hover |
-| `--color-action-press` | `--amber-600` | Primary button fill while pressed |
-| `--color-on-action` | `--gray-950` | Text and icons on amber. Never white. |
-| `--color-focus` | `--amber-500` | The focus ring |
-| `--color-pass` | `--green-400` | A passing test case, a completion |
-| `--color-fail` | `--red-400` | A failing test case, an error, an invalid field's border, destructive actions |
-| `--color-selection` | `--gray-800` | `::selection` outside the editor |
-| `--color-selection-editor` | `--gray-650` | Selected text in the editor |
-| `--color-backdrop` | `--black-a60` | Behind a dialog |
+| `--bg` | `#0F1115` | Page ground |
+| `--bg-deep` | `#0B0D10` | Editor pane, admin sidebar |
+| `--surface` | `#13161B` | Cards, editor chrome, inputs |
+| `--surface-2` | `#171A20` | Selected row, dialogs, hover on `--bg` |
+| `--surface-3` | `#1E222A` | Selected pill, active tree item, the progress track, hover on `--surface-2` |
+| `--border` | `#22262E` | Section dividers, table rows, disabled controls |
+| `--border-strong` | `#2A2F38` | Card and panel borders |
+| `--border-hover` | `#3A404B` | Card hover, breadcrumb separators |
+| `--border-control` | `#30353F` | Secondary button border |
+| `--border-field` | `#656D7B` | The boundary of a text field or select, and a selected pill |
+| `--text` | `#E8EAEE` | Body, headings, the wordmark |
+| `--text-2` | `#C9CED6` | Lesson prose |
+| `--text-muted` | `#B9BFC9` | Nav links, secondary buttons |
+| `--text-dim` | `#9AA1AD` | Descriptions, labels, field help |
+| `--text-faint` | `#838B98` | Meta (counts, captions), placeholders, disabled text. The lowest color for readable text. |
+| `--text-ghost` | `#5F6775` | Decoration only, such as line numbers away from the caret. Never readable text under 24 px. |
+| `--accent` | `#E0A526` | Primary action, current-step markers, focus, progress, the caret |
+| `--accent-hover` | `#EAB540` | Primary button on hover |
+| `--accent-press` | `#C8921F` | Primary button while pressed |
+| `--accent-fg` | `#0F1115` | Text on amber. Never white. |
+| `--success` | `#7CC8A1` | A passed test, published |
+| `--success-border` | `#2B4A3A` | The level badge's border |
+| `--danger` | `#E07A5F` | A failed test, errors, an invalid field's border |
+| `--warn` | `#D9B36B` | The draft dot, the admin badge |
+| `--track-python` | `#3776AB` | The Python card tint and the glyph's dot |
+| `--backdrop` | `rgb(0 0 0 / 0.6)` | Behind a dialog |
 
-Amber is the single accent. It marks the primary action, focus, progress, and the current item, and it is never decoration.
+Amber is the single accent. It marks action, focus, progress, and the current item, and it is never decoration.
 
-Warning has no hue of its own. Amber owns the warm range, so a second warm hue would read as the accent. A warning is a notice in `--color-text` with the Carbon warning icon and a sentence that says what happened.
+Pass, fail, and warning always carry a word, and an icon where the plan gives one. Color is never the only signal.
 
-Pass, fail, and warning always carry an icon and a word. Color is never the only signal.
+Links in running text are underlined (`text-underline-offset: 0.15em`). On hover the underline thickens from 1 px to 2 px. Header links are `--text-muted` without an underline, and turn `--text` on hover.
 
-Links in running text are always underlined (`text-underline-offset: 0.15em`), because amber on the text color measures only 2.09 to 1 against the surrounding text. On hover the underline thickens from 1 px to 2 px. Visited links look the same as unvisited ones.
+### 4.2 The course card's fade
 
-Header navigation links are `--color-text-muted` and not underlined; on hover they turn `--color-text`. The current one is `--color-text`, weight 600, with a 2 px `--color-action` bar on its block-end edge and `aria-current="page"`, the same marker as a selected tab. The inline-start bar of section 2 is for items in vertical lists.
+Treatment A: the track's color at 18% opacity at the card's inline start, gone by 60% of its width, over `--surface`. One rule in `src/ui/card.css` draws it. Its angle is the variable `--card-fade-angle`: 90deg, or 270deg under `[dir="rtl"]`. It is the only gradient on the site.
 
 ### 4.3 Measured contrast
 
-Measured on 2026-11-15 with `.claude/skills/antislop-human/contrast-check.py` (WCAG 2 formula). Every pair in use is listed here or in section 4.4.
+Measured on 2026-12-04 from `src/ui/tokens.css` with the WCAG 2 formula. `src/ui/tokens-contrast.test.ts` recomputes every pair below on each test run and fails under 4.5 to 1 for text or 3 to 1 for a boundary. `.claude/skills/antislop-human/contrast-check.py` gives the same numbers: `#838B98` on `#1E222A` prints `ratio: 4.64:1`.
+
+Two values differ from the plan. Both were changed because the plan's value failed a WCAG threshold:
+
+- `--text-faint`: the plan's `#7F8794` measured 4.40 on `--surface-3`, under 4.5. `#838B98` measures 4.64 there and passes on every surface.
+- `--border-field` is new. A text field's boundary needs 3 to 1 against its surface (WCAG 1.4.11), and the plan's `--border-strong` measures 1.35 on `--surface`. `#656D7B` measures 3.06 or more on every surface.
 
 Text on surfaces:
 
-| Foreground | `#0E0E10` bg | `#121215` editor | `#16161A` surface | `#1E1E23` raised | `#2E2E36` hover | `#26262C` selection |
-|---|---|---|---|---|---|---|
-| Text `#F2F0EC` | 16.94 | 16.43 | 15.85 | 14.58 | 11.83 | 13.22 |
-| Muted `#A9A59D` | 7.86 | 7.62 | 7.35 | 6.76 | 5.48 | 6.13 |
-| Subtle `#8A877F` (placeholder, line numbers) | 5.37 | 5.21 | 5.03 | not used | not used | not used |
-| Amber `#D4A017` | 8.12 | 7.87 | 7.60 | 6.99 | 5.67 | 6.33 |
-| Pass `#6FD08C` | 10.17 | 9.86 | 9.52 | 8.76 | 7.10 | 7.93 |
-| Fail `#FF7A7A` | 7.64 | 7.41 | 7.15 | 6.57 | 5.33 | 5.96 |
+| Foreground | `--bg` `#0F1115` | `--bg-deep` `#0B0D10` | `--surface` `#13161B` | `--surface-2` `#171A20` | `--surface-3` `#1E222A` |
+|---|---|---|---|---|---|
+| `--text` `#E8EAEE` | 15.69 | 16.15 | 15.05 | 14.47 | 13.23 |
+| `--text-2` `#C9CED6` | 11.95 | 12.31 | 11.47 | 11.02 | 10.08 |
+| `--text-muted` `#B9BFC9` | 10.22 | 10.52 | 9.81 | 9.43 | 8.62 |
+| `--text-dim` `#9AA1AD` | 7.27 | 7.48 | 6.97 | 6.70 | 6.13 |
+| `--text-faint` `#838B98` | 5.50 | 5.66 | 5.28 | 5.07 | 4.64 |
+| `--accent` `#E0A526` | 8.62 | 8.88 | 8.27 | 7.95 | 7.27 |
+| `--success` `#7CC8A1` | 9.57 | 9.85 | 9.18 | 8.82 | 8.07 |
+| `--danger` `#E07A5F` | 6.41 | 6.60 | 6.15 | 5.91 | 5.40 |
+| `--warn` `#D9B36B` | 9.55 | 9.83 | 9.16 | 8.81 | 8.05 |
 
-Text on amber: `#0E0E10` on `#D4A017` (rest) 8.12, on `#E3B53A` (hover) 10.04, on `#B8890F` (press) 6.08.
+`--text-ghost` measures 2.80 to 3.41 on these surfaces, so it is never used for readable text.
 
-Non-text, against the 3 to 1 rule:
+Text on amber: `--accent-fg` on `--accent` 8.62, on `--accent-hover` 10.06, on `--accent-press` 6.83.
+
+Boundaries, against the 3 to 1 rule:
 
 | Element | Against | Ratio |
 |---|---|---|
-| Control border `#74747F` | bg, editor, surface, raised | 4.18, 4.05, 3.91, 3.59 |
-| Field hover border `#A9A59D` | bg | 7.86 |
-| Focus ring `#D4A017` | bg, surface, raised, hover, editor, editor selection `#34343C` | 8.12, 7.60, 6.99, 5.67, 7.87, 5.19 |
-| Progress fill `#D4A017` | track `#2E2E36` | 5.67 |
-| Bracket and search outline `#A9A59D` | editor, editor selection `#34343C` | 7.62, 5.03 |
+| Field border `--border-field` | `--bg`, `--bg-deep`, `--surface`, `--surface-2`, `--surface-3` | 3.62, 3.73, 3.48, 3.34, 3.06 |
+| Focus ring `--focus` (`--accent`) | the five surfaces, then `--editor-selection` | 8.62, 8.88, 8.27, 7.95, 7.27, 6.48 |
+| Progress fill `--accent` | track `--surface-3` | 7.27 |
+| Bracket match `--editor-bracket-match` | `--bg-deep`, `--editor-selection` | 10.52, 7.68 |
+| Invalid field `--danger` | `--bg` | 6.41 |
+| Glyph dot `--track-python` | `--surface` | 3.75 |
 
-Every text pair passes AA for normal text (4.5). Every non-text pair passes 3 to 1. A disabled control is exempt from contrast rules, but it still keeps a visible 1 px `--color-border` outline so its shape shows.
+A secondary button's `--border-control` border (1.54 on `--bg`) is not its only cue: its words name it as a button. A disabled control is exempt from contrast rules and keeps a 1 px `--border` outline so its shape shows.
 
-### 4.4 Syntax highlighting and the editor
+### 4.4 Syntax and the editor
 
-A small palette on `--color-surface-editor` (`#121215`). It is not a stock editor theme. Amber is not used in the editor, so the accent stays for action and focus, and no syntax color sits in amber's warm range. Keywords are set apart by weight, not hue. Comments are not italic, because Plex Mono italic is not shipped.
+The editor sits on `--bg-deep`. Comments are not italic, because Plex Mono italic is not shipped.
 
-| Token | Points to | Value | On editor `#121215` | On selection `#34343C` | Applies to |
+| Token | Value | On `--bg-deep` | On `--surface` | On `--editor-selection` `#262B35` | Applies to |
 |---|---|---|---|---|---|
-| `--syntax-text` | `--color-text` | `#F2F0EC` | 16.43 | 10.84 | Names, operators, punctuation |
-| `--syntax-keyword` | `--color-text`, weight 600 | `#F2F0EC` | 16.43 | 10.84 | `def`, `if`, `for`, `return`, `import` |
-| `--syntax-string` | `--sage-300` | `#C9D6A3` | 12.14 | 8.01 | Strings |
-| `--syntax-number` | `--pink-300` | `#E3A8C4` | 9.50 | 6.26 | Numbers, `True`, `False`, `None` |
-| `--syntax-function` | `--blue-300` | `#9CC5E6` | 10.28 | 6.78 | Function names in definitions and calls |
-| `--syntax-builtin` | `--teal-300` | `#9FD4C7` | 11.32 | 7.47 | Built-ins such as `print`, `input`, `len` |
-| `--syntax-comment` | `--gray-450` | `#A09C94` | 6.84 | 4.51 | Comments |
-| `--syntax-error` | `--color-fail` | `#FF7A7A` | 7.41 | 4.89 | The error underline and gutter marker |
+| `--code-text` | `#E8EAEE` | 16.15 | 15.05 | 11.79 | Operators, punctuation |
+| `--code-keyword` | `#C98AE0` | 7.59 | 7.08 | 5.54 | `def`, `if`, `for`, `return`, `import` |
+| `--code-string` | `#D9B36B` | 9.83 | 9.16 | 7.17 | Strings |
+| `--code-ident` | `#8A93A3` | 6.28 | 5.86 | 4.59 | Names; the glyph's brackets |
+| `--code-number` | `#7CC8A1` | 9.85 | 9.18 | 7.19 | Numbers, `True`, `False`, `None` |
+| `--code-function` | `#E8EAEE` | 16.15 | 15.05 | 11.79 | Function names |
+| `--code-builtin` | `#E0A526` | 8.88 | 8.27 | 6.48 | Built-ins such as `print`, `input`, `len` |
+| `--code-comment` | `#9AA1AD` | 7.48 | 6.97 | 5.46 | Comments |
+| `--code-error` | `#E07A5F` | 6.60 | 6.15 | 4.81 | The error underline and gutter marker |
 
-Syntax tokens are component tokens, the third tier, so they may point at primitives.
-
-Editor chrome:
-
-| Token | Points to | Use |
-|---|---|---|
-| `--editor-selection` | `--color-selection-editor` | Selected text. 1.52 against the editor background, so a selection is easy to see. |
-| `--editor-caret` | `--color-text` | The caret, 2 px wide |
-| `--editor-gutter-text` | `--color-text-subtle` | Line numbers |
-| `--editor-gutter-active` | `--color-text` | The line number of the line with the caret |
-| `--editor-bracket-match` | 1 px `--color-text-muted` outline | The matching bracket |
-| `--editor-search-match` | `--color-selection-editor` fill and a 1 px `--color-text-muted` outline | Search results |
-
-The line with the caret has no background. CodeMirror draws the selection behind the text, and its documentation recommends that content backgrounds be translucent so they do not hide the selection. A translucent active line over the selection still lowered comments to 4.12, so the caret's line is marked in the gutter instead. Check this against current CodeMirror documentation and in a browser in WP-4.2, where the code editor component is built (`CLAUDE.md` rule 13).
+Editor chrome: the selection is `--editor-selection` `#262B35`, 1.37 against the editor. The caret is `--accent`, 2 px wide. Line numbers are `--text-faint`; the caret's line number is `--text`. A matching bracket gets a 1 px `--text-muted` outline. The caret's line has no background, so a selection stays readable; the gutter marks it.
 
 ### 4.5 Component states
 
-Hover is one step above the surface a control sits on: on `--color-bg` or `--color-surface` it is `--color-surface-raised`, and on `--color-surface-raised` (dialogs, menus) it is `--color-surface-hover`.
+Hover is one step above the surface a control sits on.
 
 | Component | Rest | Hover | Press | Disabled | Other |
 |---|---|---|---|---|---|
-| Primary button | `--color-action` fill, `--color-on-action` text | `--color-action-hover` | `--color-action-press` and a 1 px downward shift | No fill, 1 px `--color-border`, text `--color-text-muted`, no hover, `cursor: not-allowed` | One per screen. In the workspace it is Check, then Next once the lesson is complete (`03-experience.md` section 6.6). |
-| Secondary button | `--color-surface` fill, `--color-border-control` border, `--color-text` text | One step above its surface | `--color-surface-hover` and a 1 px downward shift | As primary | Run, Stop, Reset code, Show a hint, Retry, Fill from solution |
-| Destructive button | Transparent fill, `--color-fail` border and text | One step above its surface | `--color-surface-hover` and a 1 px downward shift | As primary | Delete my account, Delete test case, Archive. Never a red fill. |
-| Text field | Fill `--color-bg`, border `--color-border-control`, text `--color-text`, placeholder `--color-text-subtle`, height 44 px | Border `--color-text-muted` | | Fill `--color-surface`, 1 px `--color-border`, text `--color-text-muted` | Invalid: border `--color-fail` plus an error sentence below. Read-only: fill `--color-surface`, 1 px `--color-border`. |
-| Tabs | Text `--color-text-muted` | Text `--color-text` | | | Selected: text `--color-text`, weight 600, and a 2 px `--color-action` bar on the block-end edge |
-| Dialog | Fill `--color-surface-raised`, 1 px `--color-border`, `--radius-dialog`, `--shadow-float`, `--color-backdrop` behind | | | | |
-| Menu item | Fill `--color-surface-raised`, text `--color-text` | Fill `--color-surface-hover` | | Text `--color-text-muted` | |
-| Progress | Track `--color-surface-hover`, fill `--color-action` | | | | Always with a text value |
-| Notice | Fill `--color-surface`, 1 px `--color-border-control` border, text `--color-text`, icon and sentence | | | | Kind shown by icon and words, not by fill |
-| Disclosure | Text `--color-text-muted`, Carbon `ChevronRight`, which turns to point down when open | Text `--color-text` | | | `aria-expanded` |
-| Test case state | Pass: `--color-pass`, Carbon `CheckmarkFilled`, "Passed". Fail: `--color-fail`, `ErrorFilled`, "Failed". | | | | Not run: `--color-text-muted`, Carbon `CircleDash`, "Not run" |
+| Primary button | `--accent` fill, `--accent-fg` text | `--accent-hover` | `--accent-press`, 1 px down | No fill, 1 px `--border`, text `--text-faint` | One per screen |
+| Secondary button | Transparent, `--border-control` border, `--text-muted` text | Text `--text`, one surface step up | `--surface-3`, 1 px down | As primary | Run, Reset, Retry |
+| Ghost button | Transparent, no border, `--text-muted` | Text `--text` | `--surface-3`, 1 px down | As primary | Low-emphasis actions beside a primary |
+| Destructive button | Transparent, `--danger` border and text | One surface step up | `--surface-3`, 1 px down | As primary | Delete my account, Archive. Never a red fill. |
+| Text field, select | `--surface` fill, `--border-field` border, 16 px `--text`, placeholder `--text-faint`, 44 px tall | Border `--text-dim` | | `--bg` fill, `--border`, text `--text-faint` | Invalid: `--danger` border and a sentence below. Read-only: `--bg` fill, `--border`. |
+| Card | `--surface`, 1 px `--border-strong`, 8 px radius | Border `--border-hover`, only on a card that is a link | | | `track` adds the fade of 4.2 |
+| Pill (filter) | Transparent, `--border-strong`, `--text-muted`, fully round | Border `--border-hover`, text `--text` | | Text `--text-faint` | Selected: `--surface-3` fill, `--border-field`, text `--text` |
+| Tabs | Text `--text-muted` | Text `--text` | | | Selected: text `--text`, 600, 2 px `--accent` bar on the block-end edge |
+| Progress bar | Track `--surface-3`, fill `--accent`, 4 px tall | | | | Width eases over 500 ms; always with a text value |
+| Badge | 1 px border, 4 px radius, 12 px text | | | | Level: `--success-border` and `--success`. Status: a dot and a word. |
+| Notice | `--surface`, 1 px `--border-strong`, `--text-muted` text | | | | No icon. The kind is a word in `--text`, or `--danger` / `--success`. |
+| Confirm dialog | `--surface-2`, 1 px `--border-strong`, 8 px radius, `--backdrop` behind | | | | An `alertdialog` |
+| Test case state | Pass: `--success`, check icon, "Passed". Fail: `--danger`, error icon, "Failed". | | | | Not run: `--text-muted`, dash icon, "Not run" |
 
-Focus: the 2 px ring of section 6 appears on every state above. Inside an overflow container (the console, the tests panel, the editor), the ring is inset (`outline-offset: -2px`) so it is not clipped.
+Focus: a 2 px `--focus` ring, offset 2 px, on every focusable element. Inside an overflow container (the console, the tests panel, the editor) the ring is inset so it is not clipped. Nothing else glows.
 
 ## 5. Type
 
-- IBM Plex Sans for the interface, lesson prose, the wordmark, and the XP and streak numerals. IBM Plex Mono for code, the console, and the structural labels of section 2. Handjet is not used. Reason: IBM's typeface for technical interfaces, with a monospace companion and an Arabic companion.
-- `--font-sans`: `"IBM Plex Sans"`, then a metric-matched fallback of the system sans, generated with `size-adjust` so the swap does not shift layout. `--font-mono`: `"IBM Plex Mono"`, then a metric-matched `ui-monospace` fallback.
-- XP and streak numerals use `font-variant-numeric: tabular-nums`.
-- License: SIL Open Font License 1.1. Self-hosted as WOFF2, subset to Latin, with the license file kept beside the fonts. Only the weights in use ship: Sans 400, 500, 600; Mono 400, 600. Only the first view's fonts are preloaded.
-- IBM Plex Sans Arabic exists for a future Arabic interface. It is not shipped now.
+- Families: IBM Plex Sans 400, 500, 600; IBM Plex Mono 400, 500; IBM Plex Sans Arabic 400, 500, 600 in the Arabic subset. All are self-hosted WOFF2 files from Fontsource, under the SIL Open Font License 1.1, with the license files beside them. Only Arabic pages load the Arabic family, and it is not preloaded. Each family has a metric-matched fallback so the swap does not shift layout.
+- Weights: headings 600, body 400, labels and buttons 500. No uppercase labels with wide tracking.
+- Arabic: body line height 1.7; display 48 px at 1.3 with no letter-spacing.
+- XP, streak, and counts use `tabular-nums`.
 
-Sizes below are in px for reading. The tokens are written in rem (16 px = 1rem; 13 px = 0.8125rem), so text follows the browser's zoom and font size.
+Sizes in px for reading. The tokens are in rem, so text follows the browser's zoom.
 
 | Token | Size / line height | Use |
 |---|---|---|
-| `--text-xs` | 13 / 1.45 | Metadata. Never lesson prose. |
-| `--text-sm` | 14 / 1.5 | Dashboard tables, the tests panel |
-| `--text-base` | 16 / 1.6 | Interface text |
+| `--text-2xs` | 12 / 1.5 | Badges, admin previews |
+| `--text-xs` | 13 / 1.5 | Meta, small buttons, field help |
+| `--text-sm` | 14 / 1.5 | Labels, tabs, nav, buttons |
+| `--text-md` | 15 / 1.5 | Descriptions, dialog text |
+| `--text-base` | 16 / 1.5 | Body, inputs |
 | `--text-prose` | 17 / 1.6 | Lesson instructions |
-| `--text-lg` | 20 / 1.4 | Section headings |
-| `--text-xl` | 24 / 1.3 | Page headings |
-| `--text-2xl` | 30 / 1.25 | The home page heading, XP and streak numerals |
-| `--text-code` | 14 / 1.55 at 768 px and wider; 16 / 1.55 below | Editor and console |
+| `--text-lg` | 18 / 1.5 | Ledes, dialog titles |
+| `--text-xl` | 24 / 1.3 | Section headings |
+| `--text-2xl` | 26 / 1.25 | Page headings |
+| `--text-3xl` | 36 / 1.15 | Large headings |
+| `--text-display` | 52 / 1.1, letter-spacing -0.02em | The home headline (Arabic: 48 / 1.3) |
+| `--text-code` | 14 / 1.7 at 768 px and wider; 16 / 1.7 below | The editor |
+| `--text-output` | 13 / 1.6 | Program output, test tables |
 
-- Lesson prose measure: 60 to 75 characters (`max-inline-size: 68ch`).
-- Weights: 400 for text, 500 for labels and buttons, 600 for headings and the wordmark. No uppercase labels with wide tracking.
+Lesson prose measure: 60 to 75 characters (`max-inline-size: 68ch`).
 
 ## 6. Space, shape, depth
 
-- Spacing scale on a 4 px base: `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24, `--space-6` 32, `--space-7` 48, `--space-8` 64 px.
-- Phone side gutter: 16 px. Touch targets at least 44 by 44 px.
-- Program output box: `--spacing-output` 20rem (about 12 lines of code text), the tallest a box of program output grows before it scrolls. The dashboard's validation output and the workspace console use it. **Approved by the owner on 2026-11-24 (proposed in WP-4.3, decision 19).**
-- Radius by role: `--radius-control` 4 px (buttons, fields), `--radius-panel` 6 px (panels, cards), `--radius-dialog` 8 px. Nothing is pill-shaped. Reason: small radii read as precise and formal; they rise with the size of the element.
-- Depth comes from surface steps and hairline borders. A shadow appears only on elements that float above content (dialogs, menus): `--shadow-float: 0 8px 24px rgb(0 0 0 / 0.5)`.
-- Focus ring: 2 px solid `--color-focus`, offset 2 px, on every focusable element; inset inside overflow containers (section 4.5). Nothing else glows.
+- Space on a 4 px base: `--spacing-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 24, `-6` 32, `-7` 48, `-8` 64 px.
+- The page is 1120 px wide at most, with 32 px side padding, or 16 px under 640 px. Legal pages are 680 px wide at most.
+- Touch targets are at least 44 by 44 px.
+- Program output box: `--spacing-output` 20rem, the tallest a box of output grows before it scrolls (approved by the owner on 2026-11-24).
+- Radii: 4 px for chips and badges, 6 px for buttons and inputs, 8 px for cards, panels, and dialogs, fully round for filter pills.
+- Borders are 1 px. Depth comes from surface steps and borders. No `box-shadow` and no `backdrop-filter` anywhere; lint fails both.
 
 ## 7. Motion
 
-- MOTION 1: hover, press, and state changes only. No entrance animations, no scroll effects.
-- Duration 120 to 160 ms, ease-out. `--motion-fast` 120 ms, `--motion-base` 160 ms.
-- Under `prefers-reduced-motion: reduce`, every transition is off.
-- Completion moment: the tests panel shows the pass state, the pass icon, the words that name the lesson as complete, and the XP earned in Plex Sans at `--text-2xl`. Nothing animates beyond the 160 ms state change.
+MOTION 2: state changes, plus the few moments below. WP-10.2 builds the moments; WP-10.1 ships only the state changes.
+
+- State changes: 120 to 160 ms, ease-out (`--motion-fast`, `--motion-base`). A pressed button moves 1 px down.
+- Home hero: the starter program is typed into the real editor at about 45 ms per character, once per page load. Then it runs for real, with no canned output. Any focus, click, or key stops the typing and leaves the whole program editable.
+- Course card hover: the border turns `--border-hover`. The glyph's curve draws itself over 0.9 s, and its brackets sway 3 px in opposite directions over 1.6 s. Glyph: 56 by 56 viewBox, stroke 2.5, round caps. Left bracket `M16 10 H10 V46 H16`, right bracket `M40 10 H46 V46 H40`, both `--code-ident`. Curve `M14 36 C20 36 20 20 28 20 S36 36 42 36`, with a dot of radius 1.6 at (42, 36), both in the track's color.
+- Check results: rows appear one every 380 ms with a 6 px rise and fade. The progress bar's width eases over 500 ms. The summary line appears after the last row.
+- Lesson complete: the completion card rises 8 px and fades in over 250 ms.
+- Caret: a 1 s blink, on the hero only.
+
+Under `prefers-reduced-motion: reduce`, every animation and transition is off and the typing is instant. Nothing else moves: no parallax, no background effects, no scroll-triggered reveals, no GIF, Lottie, or Rive.
 
 ## 8. Icons
 
-- IBM Carbon icons, Apache License 2.0, imported one by one as SVG components and shipped in the bundle. Size 16 or 20 px, `currentColor`.
-- Few icons, each naming a real action or state: Run, Stop, Check, Reset code, pass, fail, warning, menu, close, external link. A new icon needs a real action or state.
-- An icon-only button has an accessible name from `src/messages`.
-- The one exception is the Google sign-in button. It uses Google's official "G" mark and Google's dark button style, unaltered, as Google's branding rules require. It is a third-party mark, not a Heap asset, so `CLAUDE.md` rule 6 does not apply to it.
+- IBM Carbon icons, Apache License 2.0, imported one by one, at 16 or 20 px in `currentColor`. Few, each naming a real action or state: Run, Stop, Check, Reset, pass, fail, menu, close, external link. A new icon needs a real action or state.
+- An icon-only button gets its accessible name from the message catalog.
+- The Google sign-in button uses Google's official "G" mark and dark button style, unaltered, as Google's branding rules require. It is a third-party mark, not a Heap asset.
+- Direction-implying icons (previous, next, breadcrumb separators) flip on Arabic pages.
 
 ## 9. Distinct from IBM's own design system
 
-IBM Plex, Carbon icons, and dark neutral grays together sit close to IBM's Carbon design system. Amber, the Plex Mono label motif, and the radii above keep it distinct. Components do not copy Carbon's look: no square tabs with a filled selected tab, no 0-radius fields, no Carbon component styles. The WP-1.4 screenshot review checks this.
+IBM Plex and Carbon icons sit close to IBM's Carbon design system. The amber accent, the Plex Mono label motif, the 6 and 8 px radii, and the card fade keep it distinct. No square tabs with a filled selected tab, no 0-radius fields, no Carbon component styles.
 
 ## 10. Never
 
 Everything in `docs/spec/03-experience.md` section 10.9, plus:
 
-- No illustration, mascot, or generated imagery of any kind.
-- No logo or mark drawn by the implementer. The wordmark is text.
-- No burgundy, no CRT effects (scanlines, curvature, flicker, phosphor glow).
+- No illustration, mascot, or generated imagery. No mark beyond the two in section 1.
+- No emoji in the interface.
+- No shadows, no gradients except the card fade, no `backdrop-filter`.
 - No second accent color, and no amber used as decoration.
+- No "Coming soon" or "Next course" cards. The catalog shows published courses only.
 
 ## 11. Signature
 
-Owner approval of this direction for the first release:
+Revisions 1 and 2 were signed by Fahad on 2026-11-15.
 
-Signed: Fahad    Date: 2026-11-15 (first version)
+Revision 3, the redesign: the palette, type, Arabic, radii, motion, and states above, written in WP-10.1 from the owner's brief of 2026-12-04 (`docs/spec/10-redesign-plan.md` sections 0 to 3). It includes two measured changes to the plan's values (section 4.3).
 
-Revision 1 after the first design review on 2026-11-15: component states (4.5), link underlines, the editor palette without amber, editor chrome, font tokens, the inset focus ring, the Google button, and reasons for the main choices.
-
-Signed: Fahad    Date: 2026-11-15 (revision 1)
-
-Revision 2 after the second design review on 2026-11-15: a more visible editor selection (`#34343C`), comments raised to `#A09C94`, no active-line background, hover one step above its surface, disabled and read-only outlines, header link states, and the complete contrast record (4.3).
-
-Signed: Fahad    Date: 2026-11-15 (revision 2)
+Signed: awaiting the owner (listed under "Needs the owner" in the WP-10.1 description).

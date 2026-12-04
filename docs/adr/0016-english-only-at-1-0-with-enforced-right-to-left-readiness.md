@@ -1,6 +1,6 @@
 # ADR-0016: English only at 1.0 with enforced right-to-left readiness
 
-- Status: Accepted (owner, WP-1.1, 2026-11-15). Reduced for the first release by ADR-0022.
+- Status: Superseded by ADR-0035
 - Decision due: Day 1 (WP-1.1).
 - Date proposed: 2026-11-13
 - Decider: the owner

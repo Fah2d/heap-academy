@@ -42,7 +42,7 @@ These are deliberate. Each has a reason, and most have a finished design in `doc
 | Lessons as files in the repository | Replaced by the dashboard (ADR-0024). | Never, unless authors want pull requests. |
 | Server-side code execution, competitions, certificates | Needs a judging service; client-side grading can be forged (ADR-0007). | A competition is scheduled. |
 | More than one admin, roles, an audit log | One owner writes the lessons. | A second author joins. |
-| Arabic interface, light theme | Owner decisions; the seams stay cheap (ADR-0015, ADR-0016). | The owner asks. |
+| Light theme | Owner decision; the seam stays cheap (ADR-0015). | The owner asks. |
 | Leaderboards, badges, AI tutor, native apps | Not needed to learn Python. | Field data asks for them. |
 | Component gallery, visual comparison tests, mutation tests, requirement tracing tool | Process weight that eight days cannot carry. | The codebase has more than one implementer. |
 
