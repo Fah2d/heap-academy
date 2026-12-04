@@ -151,7 +151,7 @@ export const gallery = {
 
   languageSwitch: "Language switch",
   // The other language's name in its own script, as the header shows it.
-  otherLanguage: "العربية",
+  otherLanguage: "عربي",
 
   status: "Test case states",
   passed: "Passed",

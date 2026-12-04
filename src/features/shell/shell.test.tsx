@@ -21,7 +21,7 @@ import { PrimitiveGallery } from "./components/primitive-gallery";
 import { FOOTER_LINKS, SiteFooter } from "./components/site-footer";
 import { LessonBar, SiteBar, SiteShell } from "./components/site-shell";
 
-const { legal, shell, system } = catalogs.en;
+const { shell, system } = catalogs.en;
 const { errorPage, notFound } = system;
 
 /** A view inside the messages its components read. */
@@ -363,7 +363,9 @@ describe("legal pages", () => {
       expect(screen.getByRole("heading", { level: 1, name: content.title })).toBeTruthy();
       const time = container.querySelector("time");
       expect(time?.getAttribute("dateTime")).toBe(content.updated.iso);
-      expect(time?.closest("p")?.textContent).toBe(`${legal.updatedLabel} ${content.updated.text}`);
+      expect(time?.closest("p")?.textContent).toBe(
+        `${content.updated.label} ${content.updated.text}`,
+      );
       expect(screen.getByText(content.intro)).toBeTruthy();
       const headings = screen.getAllByRole("heading", { level: 2 });
       expect(headings.map((heading) => heading.textContent)).toEqual(
@@ -397,6 +399,14 @@ describe("legal pages", () => {
 });
 
 describe("legal pages in Arabic", () => {
+  it("[NFR-I18N-03] writes the date line in English, inside the English text, so it reads in order", () => {
+    navigation.pathname = "/ar/privacy";
+    const { container } = renderArabic(<LegalPage content={privacy} />);
+    const line = container.querySelector("time")?.closest("p");
+    expect(line?.textContent).toBe("Last updated 26 November 2026");
+    expect(line?.closest("[lang]")?.getAttribute("lang")).toBe("en");
+  });
+
   it("[NFR-I18N-03] keeps a link to another page of the site in Arabic", () => {
     navigation.pathname = "/ar/terms";
     renderArabic(<LegalPage content={terms} />);

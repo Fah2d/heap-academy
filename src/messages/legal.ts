@@ -28,8 +28,10 @@ export type LegalDocument = {
   readonly title: string;
   /** The search result description. */
   readonly description: string;
-  /** When the text last changed: an ISO date for `<time>`, and the words shown. */
-  readonly updated: { readonly iso: string; readonly text: string };
+  /** When the text last changed: an ISO date for `<time>`, and the words
+   *  shown. The label belongs to the text, so it is in the text's language
+   *  on every page. */
+  readonly updated: { readonly label: string; readonly iso: string; readonly text: string };
   readonly intro: string;
   readonly sections: readonly LegalSection[];
 };
@@ -50,7 +52,7 @@ export const privacy: LegalDocument = {
   title: "Privacy policy",
   description:
     "What Heap Academy keeps about you, why, where, and for how long, and how to delete it.",
-  updated: { iso: "2026-11-26", text: "26 November 2026" },
+  updated: { label: "Last updated", iso: "2026-11-26", text: "26 November 2026" },
   intro:
     'This page lists what Heap Academy keeps about you, why we keep it, who holds it, and for how long. In this policy, "we" means Heap Academy.',
   sections: [
@@ -177,7 +179,7 @@ export const privacy: LegalDocument = {
 export const terms: LegalDocument = {
   title: "Terms of use",
   description: "The rules for using Heap Academy, its lessons, and your account.",
-  updated: { iso: "2026-11-26", text: "26 November 2026" },
+  updated: { label: "Last updated", iso: "2026-11-26", text: "26 November 2026" },
   intro:
     'These terms apply when you use Heap Academy. By using the site, you agree to them. In these terms, "we" means Heap Academy.',
   sections: [

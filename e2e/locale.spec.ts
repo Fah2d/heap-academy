@@ -122,3 +122,24 @@ test("[FR-AUTH-01] files in public/ are served as they are, outside the locale r
     expect(response.headers()["content-type"], name).toContain("image/svg+xml");
   }
 });
+
+for (const path of ["/", "/ar"]) {
+  test(`[FR-WSP-03] [NFR-I18N-03] the home editor on ${path} reads left to right and colours a built-in call`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+    const line = page.locator("[data-home-editor] .cm-line").nth(1);
+    await expect(line).toHaveText('print("Hello, " + name + "!")');
+    await expect(page.locator("[data-home-editor] .cm-content")).toHaveCSS("direction", "ltr");
+    const builtin = line.getByText("print", { exact: true });
+    const accent = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--code-builtin)";
+      document.body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+    await expect(builtin).toHaveCSS("color", accent);
+  });
+}

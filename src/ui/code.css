@@ -70,6 +70,12 @@
     color: var(--code-builtin);
   }
 
+  /* In the editor a built-in call is a mark around the highlighter's own
+     function span, which would otherwise paint it in the function colour. */
+  .syntax-builtin .syntax-function {
+    color: inherit;
+  }
+
   .syntax-comment {
     color: var(--code-comment);
   }

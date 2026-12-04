@@ -65,7 +65,9 @@ describe("digits in the Arabic catalog", () => {
       const { default: ar } = await import("./ar.json");
       const t = createTranslator({ locale: "ar", messages: ar, formats: MESSAGE_FORMATS });
       expect(t("catalog.common.lessonCount", { count: 12 })).toBe("12 درسًا");
-      expect(t("catalog.common.progress", { completed: 3, total: 12 })).toBe("أكملت 3 من 12 درسًا");
+      expect(t("catalog.common.progress", { completed: 3, total: 12 })).toBe(
+        "الدروس المكتملة: 3 من 12",
+      );
     } finally {
       olderEngine.mockRestore();
     }

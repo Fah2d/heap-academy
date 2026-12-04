@@ -21,9 +21,7 @@ for (const { path, content } of PAGES) {
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(`${content.title} | ${words.shell.productName}`);
     await expect(page.getByRole("heading", { level: 1, name: content.title })).toBeVisible();
-    await expect(
-      page.getByText(`${words.legal.updatedLabel} ${content.updated.text}`),
-    ).toBeVisible();
+    await expect(page.getByText(`${content.updated.label} ${content.updated.text}`)).toBeVisible();
     await expect(page.getByRole("heading", { level: 2 })).toHaveText(
       content.sections.map((section) => section.heading),
     );

@@ -3,7 +3,7 @@ import type { Locale } from "./locale";
 export type LanguageSwitchProps = {
   /** The same page in the other language. */
   href: string;
-  /** The other language's name in its own script: "العربية", "English". */
+  /** The other language's name in its own script: "عربي", "English" (docs/spec/10-redesign-plan.md section 3). */
   label: string;
   /** The other language, for `hreflang` and `lang`. */
   locale: Locale;

@@ -12,8 +12,8 @@ afterEach(cleanup);
 
 describe("LanguageSwitch", () => {
   it("[NFR-I18N-03] is a real anchor that loads the other language's document", () => {
-    render(<LanguageSwitch href="/ar/courses" label="العربية" locale="ar" />);
-    const link = screen.getByRole("link", { name: "العربية" });
+    render(<LanguageSwitch href="/ar/courses" label="عربي" locale="ar" />);
+    const link = screen.getByRole("link", { name: "عربي" });
     expect(link.tagName).toBe("A");
     expect(link.getAttribute("href")).toBe("/ar/courses");
     expect(link.hasAttribute("data-client-navigation")).toBe(false);
@@ -27,7 +27,7 @@ describe("LanguageSwitch", () => {
   });
 
   it("[NFR-A11Y-06] is a 44 px target styled as a header link", () => {
-    render(<LanguageSwitch href="/ar" label="العربية" locale="ar" />);
+    render(<LanguageSwitch href="/ar" label="عربي" locale="ar" />);
     const classes = screen.getByRole("link").className.split(/\s+/);
     expect(classes).toEqual(
       expect.arrayContaining([

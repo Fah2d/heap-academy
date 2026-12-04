@@ -63,7 +63,8 @@ export function LegalPage({ content }: { content: LegalDocument }) {
         <div className="flex flex-col gap-3">
           <h1 className="text-xl font-semibold text-balance">{content.title}</h1>
           <p className="text-xs text-text-muted">
-            {t("updatedLabel")} <time dateTime={content.updated.iso}>{content.updated.text}</time>
+            {content.updated.label}{" "}
+            <time dateTime={content.updated.iso}>{content.updated.text}</time>
           </p>
           <p>{content.intro}</p>
         </div>

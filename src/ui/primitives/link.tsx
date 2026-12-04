@@ -44,7 +44,7 @@ const classes: Record<LinkVariant, string> = {
     underlined,
     "inline-flex min-block-target items-center -my-(--target-reach) py-(--target-reach) font-semibold",
   ),
-  nav: "inline-flex min-h-target min-w-target items-center justify-center border-be-(length:--marker-width) no-underline",
+  nav: "inline-flex min-h-target min-w-target items-center justify-center border-be-(length:--marker-width) text-sm no-underline",
   action:
     "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-accent px-4 text-base font-medium text-accent-fg no-underline transition-colors hover:bg-accent-hover active:bg-accent-press",
 };
