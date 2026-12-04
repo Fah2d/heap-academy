@@ -53,15 +53,23 @@ export function markControls(page: Page): Promise<string[]> {
  * hydration mismatch and renders that part again, the marks are lost, and the
  * walk sees focus on unmarked controls (index -1). Seen on the admin gallery
  * in the development server, where hydration can finish after network idle.
- * Controls that code builds outside React (the code editors, frames, the
- * development overlay) never carry React's keys and are not waited for.
+ * Only the controls the walk counts are waited for (as markControls picks
+ * them). Controls that code builds outside React (the code editors, frames,
+ * the development overlay) never carry React's keys and are left out.
  */
 async function hydrated(page: Page) {
   await page.waitForFunction(() => {
     const selector =
       "a[href], button, input, select, textarea, summary, [tabindex], [contenteditable='true']";
     return [...document.querySelectorAll(selector)]
-      .filter((element) => element.closest(".cm-editor, iframe, nextjs-portal") === null)
+      .filter(
+        (element) =>
+          element instanceof HTMLElement &&
+          element.closest(".cm-editor, iframe, nextjs-portal, [inert]") === null &&
+          !element.matches(":disabled") &&
+          element.tabIndex >= 0 &&
+          element.checkVisibility({ visibilityProperty: true }),
+      )
       .every((element) => Object.keys(element).some((key) => key.startsWith("__reactFiber$")));
   });
 }
