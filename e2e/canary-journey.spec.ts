@@ -259,6 +259,7 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
       "/admin",
       "/admin/setup",
       "/admin/verify",
+      "/admin/learners",
       "/admin/courses/new",
       ...courses.map((id) => `/admin/courses/${id}`),
       ...lessons.flatMap((id) => [`/admin/lessons/${id}`, `/admin/lessons/${id}/preview`]),
