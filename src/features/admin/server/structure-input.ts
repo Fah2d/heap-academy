@@ -53,5 +53,9 @@ export const reorderInput = z.union(
   ]),
 );
 
-/** Every structure input is small: five outcomes of 140 characters is the largest. */
+/**
+ * Every structure input is small. The largest is a course save with its
+ * Arabic: at four bytes a character in every field it is about 7.6 KiB, so
+ * a save at the field limits fits and anything past them is refused.
+ */
 export const MAX_STRUCTURE_BYTES = 8 * 1024;
