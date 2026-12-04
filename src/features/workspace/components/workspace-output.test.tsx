@@ -15,7 +15,7 @@ import { errorFacts } from "../client/workspace-view";
 import { ConsolePanel } from "./console-panel";
 import { Hints } from "./hints";
 import { LearnerErrorView } from "./learner-error-view";
-import { TestsPanel } from "./tests-panel";
+import { TestsPanel, testNameFont } from "./tests-panel";
 
 // T-07: everything a program, a test case or a hint carries is shown as text.
 // Markup stays characters, and terminal control sequences are removed.
@@ -153,6 +153,32 @@ const failed = (error?: Extract<TestResult, { status: "failed" }>["error"]): Tes
 });
 
 const summary = { total: 1, passed: 0, failed: 1, notRun: 0, allPassed: false, timeLimit: false };
+
+describe("[NFR-I18N-03] a test case name's family", () => {
+  it("is Plex Mono for an English name and the page's sans family for an Arabic one", () => {
+    expect(testNameFont("Greets Sara by name")).toBe("font-mono");
+    expect(testNameFont("Prints `3`, `2`, `1`")).toBe("font-mono");
+    expect(testNameFont("يحيّي سارة باسمها")).toBe("font-sans");
+    expect(testNameFont("يطبع `I am learning Python.`")).toBe("font-sans");
+  });
+
+  it("runs an English name left to right and an Arabic one right to left, by its own text", () => {
+    render(
+      <TestsPanel
+        tests={[{ ...hostileTest, name: "يحيّي سارة" }]}
+        results={[]}
+        summary={undefined}
+        checking={false}
+        checkEnded={false}
+        strategy="interactive"
+        onGoToLine={ignore}
+      />,
+    );
+    const name = screen.getByText("يحيّي سارة");
+    expect(name.getAttribute("dir")).toBe("auto");
+    expect(name.className).toContain("font-sans");
+  });
+});
 
 describe("[T-07] the tests panel", () => {
   it("shows a test case's name, input, follow-up code, expected output, actual output and hint as text", () => {

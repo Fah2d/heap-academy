@@ -12,6 +12,19 @@ import { consoleText } from "@/domain/workspace/console-text";
 import { testError, TIME_LIMIT_SECONDS } from "../client/workspace-view";
 import { LearnerErrorView } from "./learner-error-view";
 
+// Arabic letters, in the Arabic block and its supplements and presentation forms.
+const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+/**
+ * The family a test case name is set in. DESIGN.md sets names in Plex Mono,
+ * which has no Arabic letters; its fallbacks draw Arabic as separate
+ * monospaced glyphs. A name written in Arabic (WP-10.3) takes the page's sans
+ * family instead, which is Plex Sans Arabic on Arabic pages.
+ */
+export function testNameFont(name: string): "font-mono" | "font-sans" {
+  return ARABIC_SCRIPT.test(name) ? "font-sans" : "font-mono";
+}
+
 const STATE: Record<TestResult["status"], StatusState> = {
   passed: "pass",
   failed: "fail",
@@ -125,7 +138,10 @@ export function TestsPanel({
               </span>
               {/* An English name in an Arabic lesson, where no Arabic was written,
                   keeps its own direction. */}
-              <span dir="auto" className="min-w-0 font-mono text-sm break-words text-text">
+              <span
+                dir="auto"
+                className={`min-w-0 ${testNameFont(test.name)} text-sm break-words text-text`}
+              >
                 {test.name}
               </span>
             </span>
