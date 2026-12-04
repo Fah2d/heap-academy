@@ -248,6 +248,8 @@
 
   /* Lesson prose measure, 60 to 75 characters. */
   --container-prose: 68ch;
+  /* A lesson's instructions: 520 px at most (docs/spec/10-redesign-plan.md section 3). */
+  --container-instructions: 32.5rem;
   /* Legal pages: 680 px. */
   --container-legal: 42.5rem;
   /* The lesson bar's progress: the fraction and a 120 px bar. */
