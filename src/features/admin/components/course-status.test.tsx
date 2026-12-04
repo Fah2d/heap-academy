@@ -68,19 +68,28 @@ describe("CourseStatusPanel [FR-ADM-03, FR-ADM-09]", () => {
     );
   });
 
-  it("offers an archived course only the way back to draft", () => {
+  it("offers an archived course only Restore, and asks before it", async () => {
+    const setStatus = vi.fn<SetCourseStatus>(() =>
+      Promise.resolve({ ok: true, value: { updatedAt: NEWER } }),
+    );
+    const user = userEvent.setup();
     render(
       <CourseStatusPanel
         courseId={ID}
         status="archived"
         loadedAt={LOADED}
-        setStatus={vi.fn()}
+        setStatus={setStatus}
         onChanged={vi.fn()}
       />,
     );
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
-      words.statusAction.draft,
+      words.restore,
     ]);
+    await user.click(screen.getByRole("button", { name: words.restore }));
+    const dialog = screen.getByRole("alertdialog", { name: words.confirmStatusTitle.restore });
+    expect(dialog.textContent).toContain(words.confirmStatusBody.restore);
+    await user.click(within(dialog).getByRole("button", { name: words.restore }));
+    expect(setStatus).toHaveBeenCalledWith({ id: ID, loadedAt: LOADED, status: "draft" });
   });
 
   it("shows the reason when a course with no published lesson cannot be published", async () => {

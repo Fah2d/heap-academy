@@ -25,9 +25,12 @@ export type CourseStatusPanelProps = {
   onChanged: (status: ContentStatus, updatedAt: string) => void;
 };
 
-/** Leaving the site, or archiving, is asked about first. */
-const asks = (from: ContentStatus, to: ContentStatus) =>
-  to === "archived" || (from === "published" && to === "draft");
+/** The question a move asks: leaving the site, archiving, or restoring. Publish asks none. */
+function question(from: ContentStatus, to: ContentStatus) {
+  if (to === "archived") return "archived" as const;
+  if (to === "draft") return from === "archived" ? ("restore" as const) : ("draft" as const);
+  return undefined;
+}
 
 export function CourseStatusPanel({
   courseId,
@@ -104,23 +107,20 @@ export function CourseStatusPanel({
       <div className="flex flex-wrap gap-3">
         {statusMoves(status).map((to) => {
           const variant = to === "archived" ? "destructive" : "secondary";
-          const label = words.statusAction[to];
-          if (!asks(status, to)) {
+          const key = question(status, to);
+          const label = key === "restore" ? words.restore : words.statusAction[to];
+          if (key === undefined) {
             return (
               <Button key={to} variant={variant} isPending={pending} onPress={() => move(to)}>
                 {label}
               </Button>
             );
           }
-          const title =
-            to === "archived" ? words.confirmStatusTitle.archived : words.confirmStatusTitle.draft;
-          const body =
-            to === "archived" ? words.confirmStatusBody.archived : words.confirmStatusBody.draft;
           return (
             <ConfirmDialog
               key={to}
-              title={title}
-              body={body}
+              title={words.confirmStatusTitle[key]}
+              body={words.confirmStatusBody[key]}
               confirmLabel={label}
               cancelLabel={words.cancel}
               destructive={to === "archived"}

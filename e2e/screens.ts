@@ -65,7 +65,9 @@ export async function saveScreen(
     [...document.body.querySelectorAll("*")].some((node) => {
       if (getComputedStyle(node).position !== "fixed") return false;
       const box = node.getBoundingClientRect();
-      return box.width > 0 && box.height > 0;
+      // A visually hidden live region, such as the one dnd-kit keeps for
+      // drag announcements, is fixed but paints nothing.
+      return box.width > 1 && box.height > 1;
     }),
   );
   const whole = clip === undefined && fullPage && !fixed;
@@ -74,10 +76,28 @@ export async function saveScreen(
   // leave its own place empty. The page is captured from its top, and the
   // test then continues from where it was, as in the projects that save no
   // screens.
+  // The code editor measures its lines only once it is in the window, so
+  // an editor below the fold that opened on a hidden tab would be painted
+  // with its line numbers stacked. Every full-page capture, of any work
+  // package, walks the window through the page first, as a person
+  // scrolling it would; panes that scroll on their own are not walked.
   const scrolled = whole
-    ? await page.evaluate(() => {
+    ? await page.evaluate(async () => {
         const at = { x: window.scrollX, y: window.scrollY };
+        const frame = () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                resolve();
+              });
+            });
+          });
+        for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight) {
+          window.scrollTo(0, y);
+          await frame();
+        }
         window.scrollTo(0, 0);
+        await frame();
         return at;
       })
     : undefined;

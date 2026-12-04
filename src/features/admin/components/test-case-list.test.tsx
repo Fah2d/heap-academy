@@ -11,7 +11,7 @@ import {
   type TestCaseId,
 } from "@/grader/test-case";
 import type { TestCaseProblem } from "@/grader/test-case-list";
-import { validation, testCaseList as words } from "@/messages/admin";
+import { arabicFields, validation, testCaseList as words } from "@/messages/admin";
 import { TIME_LIMIT_MS } from "@/runtime/controller";
 import type { SolutionView } from "../validation-view";
 import { TestCaseList } from "./test-case-list";
@@ -408,5 +408,38 @@ describe("TestCaseList [FR-ADM-05]", () => {
     expect((first.getByLabelText(words.expectedLabel) as HTMLTextAreaElement).value).toBe(payload);
     expect(first.getByText(validation.cleaned)).toBeTruthy();
     expect(first.queryByRole("button", { name: validation.fillLabel(payload) })).toBeNull();
+  });
+});
+
+describe("TestCaseList in Arabic [NFR-I18N-04]", () => {
+  it("keeps the Arabic name and hint collapsed until opened, and leaves an emptied one out", async () => {
+    const lists: TestCase[][] = [];
+    render(
+      <Harness initial={[testCase("t1", "Greets Ada")]} onList={(list) => lists.push(list)} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: words.title(1, "Greets Ada") }));
+    const arabic = screen.getByRole("button", { name: arabicFields.testCaseArabic });
+    expect(arabic.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(arabic);
+    const name = screen.getByRole("textbox", { name: arabicFields.testNameLabel(1) });
+    expect(name.getAttribute("dir")).toBe("rtl");
+    await userEvent.type(name, "يحيي آدا");
+    expect(lists.at(-1)?.[0]?.name_ar).toBe("يحيي آدا");
+    await userEvent.clear(name);
+    expect(lists.at(-1)?.[0]).not.toHaveProperty("name_ar");
+  });
+
+  it("marks an Arabic hint over the limit on its field", () => {
+    render(
+      <Harness
+        initial={[{ ...testCase("t1", "Greets Ada"), hint_ar: "ع".repeat(201) }]}
+        problems={
+          new Map([["t1" as TestCaseId, [{ field: "hint_ar", code: "too_long", limit: 200 }]]])
+        }
+      />,
+    );
+    const hint = screen.getByRole("textbox", { name: arabicFields.testHintLabel(1) });
+    expect(hint.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText(words.problem.tooLong.hint_ar(200))).toBeTruthy();
   });
 });

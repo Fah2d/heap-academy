@@ -40,3 +40,38 @@ export function moveInOrder<Id>(
   next[other] = id;
   return next;
 }
+
+/**
+ * The order after moving one item to place `to` (from 0), as a drag and drop
+ * does; undefined when the item is not there, the place is outside the list,
+ * or the item is already there.
+ */
+export function moveToPlace<Id>(order: readonly Id[], id: Id, to: number): Id[] | undefined {
+  const index = order.indexOf(id);
+  if (index === -1 || !Number.isInteger(to) || to < 0 || to >= order.length || to === index) {
+    return undefined;
+  }
+  const next = order.filter((item) => item !== id);
+  next.splice(to, 0, id);
+  return next;
+}
+
+/**
+ * Where an item lands in the whole list after a drop in a list that shows
+ * only some of the items (the tree hides archived ones): just after the
+ * shown item now before it, or just before the shown item now after it.
+ * Hidden items keep their places. Undefined when the item is not shown.
+ */
+export function placeAmongShown<Id>(
+  whole: readonly Id[],
+  shownOrder: readonly Id[],
+  id: Id,
+): number | undefined {
+  const at = shownOrder.indexOf(id);
+  if (at === -1 || !whole.includes(id)) return undefined;
+  const rest = whole.filter((item) => item !== id);
+  const before = shownOrder[at - 1];
+  if (before !== undefined) return rest.indexOf(before) + 1;
+  const after = shownOrder[at + 1];
+  return after === undefined ? 0 : rest.indexOf(after);
+}

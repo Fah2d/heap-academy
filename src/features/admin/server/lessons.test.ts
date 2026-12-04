@@ -18,6 +18,9 @@ const row = {
   status: "draft",
   instructions_md: "## Ask",
   hints: ["Use input()"],
+  title_ar: "اسأل ثم أجب",
+  instructions_md_ar: null,
+  hints_ar: null,
   starter_code: "",
   tests: [
     { id: "t1", name: "Greets Ada", stdin: "Ada\n", expected: "Hello, Ada" },
@@ -30,12 +33,23 @@ const row = {
     },
   ],
   updated_at: "2026-11-22T08:00:00.123456+00:00",
+  validated_at: "2026-11-22T07:00:00+00:00",
+  gradable_changed_at: "2026-11-22T06:00:00+00:00",
   lesson_solutions: { solution_code: "print(1)", wrong_answers: [{ label: "x", code: "" }] },
   courses: {
     title: "Python basics",
     chapters: [
-      { id: "00000000-0000-4000-8000-000000000d02", title: "Second", position: 1 },
-      { id: "00000000-0000-4000-8000-000000000d01", title: "First", position: 0 },
+      {
+        id: "00000000-0000-4000-8000-000000000d02",
+        title: "Second",
+        position: 1,
+        lessons: [
+          { id: "00000000-0000-4000-8000-000000000e02", position: 0 },
+          { id: "00000000-0000-4000-8000-000000000e01", position: 1 },
+          { id: "00000000-0000-4000-8000-000000000e03", position: 2 },
+        ],
+      },
+      { id: "00000000-0000-4000-8000-000000000d01", title: "First", position: 0, lessons: [] },
     ],
   },
 };
@@ -59,6 +73,9 @@ describe("editorLesson [FR-ADM-04]", () => {
         status: "draft",
         instructionsMd: "## Ask",
         hints: ["Use input()"],
+        titleAr: "اسأل ثم أجب",
+        instructionsMdAr: null,
+        hintsAr: null,
         starterCode: "",
         solutionCode: "print(1)",
         wrongAnswers: [{ label: "x", code: "" }],
@@ -83,8 +100,28 @@ describe("editorLesson [FR-ADM-04]", () => {
           },
         ],
         loadedAt: row.updated_at,
+        validatedAt: "2026-11-22T07:00:00+00:00",
+        completions: 0,
+        place: { index: 1, count: 3 },
       },
     });
+  });
+
+  it("[FR-ADM-07] says not validated when gradable content changed after the last validation", () => {
+    const changed = editorLesson({ ...row, gradable_changed_at: "2026-11-22T07:30:00+00:00" });
+    expect(changed.ok && changed.lesson?.validatedAt).toBeNull();
+    const never = editorLesson({ ...row, validated_at: null });
+    expect(never.ok && never.lesson?.validatedAt).toBeNull();
+  });
+
+  it("[FR-ADM-09] carries the lesson's completion count, 0 when the database has no row", () => {
+    const counted = editorLesson(row, [{ lesson_id: row.id, completions: 4 }]);
+    expect(counted.ok && counted.lesson?.completions).toBe(4);
+    const other = editorLesson(row, [
+      { lesson_id: "00000000-0000-4000-8000-000000000e02", completions: 4 },
+    ]);
+    expect(other.ok && other.lesson?.completions).toBe(0);
+    expect(editorLesson(row, [{ lesson_id: row.id, completions: -1 }])).toEqual({ ok: false });
   });
 
   it("takes the solution from a list, and an empty one when there is none", () => {

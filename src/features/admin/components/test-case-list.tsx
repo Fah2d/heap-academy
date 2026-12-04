@@ -18,7 +18,7 @@ import {
   removeTestCase,
   type TestCaseProblem,
 } from "@/grader/test-case-list";
-import { validation, testCaseList as words } from "@/messages/admin";
+import { arabicFields, validation, testCaseList as words } from "@/messages/admin";
 import { TIME_LIMIT_MS } from "@/runtime/controller";
 import { Button, Disclosure, Field, Input, Select, Status, Textarea } from "@/ui";
 import type { MoveDirection } from "../types";
@@ -31,7 +31,7 @@ import { focusMoved, MoveButtons } from "./structure-controls";
 // are open belongs to the editor, so a save that finds a problem can open the
 // test case that has it before focus moves there.
 
-type TextKey = "name" | "stdin" | "expected" | "hint" | "afterCode";
+type TextKey = "name" | "stdin" | "expected" | "hint" | "afterCode" | "name_ar" | "hint_ar";
 
 export type TestCaseListProps = {
   testCases: readonly TestCase[];
@@ -57,6 +57,10 @@ function problemText(problem: TestCaseProblem): string {
   if (problem.code === "missing") return words.problem.nameMissing;
   return words.problem.tooLong[problem.field](problem.limit);
 }
+
+const arabicText = (field: "name_ar" | "hint_ar", value: string): Partial<TestCase> => ({
+  [field]: value,
+});
 
 const isMatchMode = (value: string): value is MatchMode =>
   MATCH_MODES.some((mode) => mode === value);
@@ -103,7 +107,16 @@ export function TestCaseList({
   }
 
   function edit(index: number, next: Partial<TestCase>) {
-    onChange(testCases.map((testCase, at) => (at === index ? { ...testCase, ...next } : testCase)));
+    onChange(
+      testCases.map((testCase, at) => {
+        if (at !== index) return testCase;
+        const changed: TestCase = { ...testCase, ...next };
+        // An emptied Arabic field is left out, as the file format has it.
+        if (changed.name_ar === "") delete changed.name_ar;
+        if (changed.hint_ar === "") delete changed.hint_ar;
+        return changed;
+      }),
+    );
   }
 
   return (
@@ -214,6 +227,34 @@ export function TestCaseList({
                         <Input />
                       </Field>
                     </div>
+                    {/* Collapsed until wanted: most edits are to the English test (section 5.1). */}
+                    <Disclosure
+                      title={arabicFields.testCaseArabic}
+                      level={4}
+                      defaultExpanded={
+                        problemFor("name_ar") !== undefined || problemFor("hint_ar") !== undefined
+                      }
+                    >
+                      <div className="flex max-w-prose flex-col gap-4 pbs-2">
+                        <p className="text-sm text-text-muted">{arabicFields.testArabicHint}</p>
+                        <Field
+                          label={arabicFields.testNameLabel(number)}
+                          value={testCase.name_ar ?? ""}
+                          onChange={(value) => edit(index, arabicText("name_ar", value))}
+                          {...text("name_ar")}
+                        >
+                          <Input arabic />
+                        </Field>
+                        <Field
+                          label={arabicFields.testHintLabel(number)}
+                          value={testCase.hint_ar ?? ""}
+                          onChange={(value) => edit(index, arabicText("hint_ar", value))}
+                          {...text("hint_ar")}
+                        >
+                          <Input arabic />
+                        </Field>
+                      </div>
+                    </Disclosure>
                     <Field
                       label={words.afterCodeLabel}
                       help={words.afterCodeHint}

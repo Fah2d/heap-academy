@@ -70,6 +70,9 @@ const draft = {
   starterCode: "",
   solutionCode: 'print("Hello, " + input())',
   wrongAnswers: [{ label: "No name", code: 'print("Hello")' }],
+  titleAr: "اسأل ثم أجب",
+  instructionsMdAr: "## اسأل",
+  hintsAr: ["استخدم input()"],
 };
 
 beforeEach(() => {
@@ -98,6 +101,8 @@ const calls = [
     () => actions.createLesson({ courseId: COURSE, chapterId: CHAPTER, title: "Loops" }),
   ],
   ["renderInstructionsPreview", () => actions.renderInstructionsPreview({ markdown: "## Hi" })],
+  ["duplicateLesson", () => actions.duplicateLesson({ id: LESSON })],
+  ["deleteLesson", () => actions.deleteLesson({ id: LESSON })],
 ] as const;
 
 describe("lesson actions refuse everyone but an admin [FR-ADM-04, T-20]", () => {
@@ -151,6 +156,15 @@ describe("lesson actions refuse everyone but an admin [FR-ADM-04, T-20]", () => 
       actions.setLessonStatus({ id: "lesson", loadedAt: LOADED, status: "draft" }),
       actions.createLesson({ courseId: COURSE, chapterId: CHAPTER, title: " " }),
       actions.renderInstructionsPreview({ markdown: "x".repeat(20_001) }),
+      actions.saveLesson({ id: LESSON, loadedAt: LOADED, draft, testCases: TESTS, publish: false }),
+      actions.saveLesson({
+        id: LESSON,
+        loadedAt: LOADED,
+        draft: { ...draft, titleAr: "ع".repeat(61) },
+        testCases: TESTS,
+      }),
+      actions.duplicateLesson({ id: "lesson" }),
+      actions.deleteLesson({ id: LESSON, force: true }),
     ];
     for (const result of await Promise.all(refused)) {
       expect(result).toEqual({ ok: false, error: "invalid_input" });
@@ -162,12 +176,15 @@ describe("lesson actions refuse everyone but an admin [FR-ADM-04, T-20]", () => 
 describe("saveLesson for an admin [FR-ADM-04, FR-ADM-10]", () => {
   it("[FR-ADM-05] saves over the loaded version with the test cases it is given, in the current place", async () => {
     asAdmin();
-    state.db.answer({ data: { chapter_id: CHAPTER, position: 3 } }, { data: NEWER });
+    state.db.answer(
+      { data: { chapter_id: CHAPTER, position: 3, status: "draft" } },
+      { data: NEWER },
+    );
     expect(
       await actions.saveLesson({ id: LESSON, loadedAt: LOADED, draft, testCases: TESTS }),
     ).toEqual({
       ok: true,
-      value: { updatedAt: NEWER, validated: false },
+      value: { updatedAt: NEWER, status: "draft", validated: false },
     });
     const rpc = state.db.calls[1];
     expect(rpc?.target).toBe("rpc:save_lesson");
@@ -186,6 +203,11 @@ describe("saveLesson for an admin [FR-ADM-04, FR-ADM-10]", () => {
       p_solution_code: draft.solutionCode,
       p_wrong_answers: draft.wrongAnswers,
       p_validated: false,
+      p_translation: {
+        title_ar: draft.titleAr,
+        instructions_md_ar: draft.instructionsMdAr,
+        hints_ar: draft.hintsAr,
+      },
     });
     expect(state.changed).toHaveBeenCalledTimes(1);
   });
@@ -193,7 +215,7 @@ describe("saveLesson for an admin [FR-ADM-04, FR-ADM-10]", () => {
   it("puts a lesson moved to another chapter last there", async () => {
     asAdmin();
     state.db.answer(
-      { data: { chapter_id: OTHER_CHAPTER, position: 0, tests: [] } },
+      { data: { chapter_id: OTHER_CHAPTER, position: 0, status: "draft", tests: [] } },
       { data: { position: 6 } },
       { data: NEWER },
     );
@@ -205,7 +227,7 @@ describe("saveLesson for an admin [FR-ADM-04, FR-ADM-10]", () => {
   it("[FR-ADM-10] saves nothing when the new chapter's last place cannot be read", async () => {
     asAdmin();
     state.db.answer(
-      { data: { chapter_id: OTHER_CHAPTER, position: 0, tests: [] } },
+      { data: { chapter_id: OTHER_CHAPTER, position: 0, status: "draft", tests: [] } },
       { error: { code: "XX000", message: "boom" } },
     );
     expect(
@@ -231,7 +253,10 @@ describe("saveLesson for an admin [FR-ADM-04, FR-ADM-10]", () => {
     [{ code: "XX000", message: "boom" }, "unavailable"],
   ])("answers %j as %s, and keeps the cache", async (error, reason) => {
     asAdmin();
-    state.db.answer({ data: { chapter_id: CHAPTER, position: 0, tests: [] } }, { error });
+    state.db.answer(
+      { data: { chapter_id: CHAPTER, position: 0, status: "draft", tests: [] } },
+      { error },
+    );
     expect(
       await actions.saveLesson({ id: LESSON, loadedAt: LOADED, draft, testCases: TESTS }),
     ).toEqual({
@@ -278,9 +303,15 @@ describe("saveLesson's test cases and validation [FR-ADM-05, FR-ADM-07]", () => 
 
   it("saves a draft with no test case", async () => {
     asAdmin();
-    state.db.answer({ data: { chapter_id: CHAPTER, position: 0 } }, { data: NEWER });
+    state.db.answer(
+      { data: { chapter_id: CHAPTER, position: 0, status: "draft" } },
+      { data: NEWER },
+    );
     const result = await actions.saveLesson({ id: LESSON, loadedAt: LOADED, draft, testCases: [] });
-    expect(result).toEqual({ ok: true, value: { updatedAt: NEWER, validated: false } });
+    expect(result).toEqual({
+      ok: true,
+      value: { updatedAt: NEWER, status: "draft", validated: false },
+    });
     const args = state.db.calls[1]?.chain[0]?.[1][0] as { p_tests: unknown };
     expect(args.p_tests).toEqual([]);
   });
@@ -294,7 +325,10 @@ describe("saveLesson's test cases and validation [FR-ADM-05, FR-ADM-07]", () => 
       wrongAnswers: draft.wrongAnswers,
       testCases: SAVED_TESTS as never,
     });
-    state.db.answer({ data: { chapter_id: CHAPTER, position: 0 } }, { data: NEWER });
+    state.db.answer(
+      { data: { chapter_id: CHAPTER, position: 0, status: "draft" } },
+      { data: NEWER },
+    );
     const result = await actions.saveLesson({
       id: LESSON,
       loadedAt: LOADED,
@@ -302,7 +336,10 @@ describe("saveLesson's test cases and validation [FR-ADM-05, FR-ADM-07]", () => 
       testCases: TESTS,
       validatedHash,
     });
-    expect(result).toEqual({ ok: true, value: { updatedAt: NEWER, validated: true } });
+    expect(result).toEqual({
+      ok: true,
+      value: { updatedAt: NEWER, status: "draft", validated: true },
+    });
     const args = state.db.calls[1]?.chain[0]?.[1][0] as { p_validated: boolean };
     expect(args.p_validated).toBe(true);
   });
@@ -317,7 +354,7 @@ describe("saveLesson's test cases and validation [FR-ADM-05, FR-ADM-07]", () => 
       testCases: SAVED_TESTS as never,
     });
     state.db.answer(
-      { data: { chapter_id: CHAPTER, position: 0 } },
+      { data: { chapter_id: CHAPTER, position: 0, status: "draft" } },
       { error: { code: "P0001", message: "lesson_not_validated" } },
     );
     const result = await actions.saveLesson({
@@ -330,6 +367,214 @@ describe("saveLesson's test cases and validation [FR-ADM-05, FR-ADM-07]", () => 
     expect(result).toEqual({ ok: false, error: "needs_validation" });
     const args = state.db.calls[1]?.chain[0]?.[1][0] as { p_validated: boolean };
     expect(args.p_validated).toBe(false);
+  });
+});
+
+describe("saveLesson with publish: Save and publish [FR-ADM-07, T-22]", () => {
+  async function hashOf(solutionCode: string) {
+    const { gradableHash } = await import("../gradable-hash");
+    return gradableHash({
+      starterCode: draft.starterCode,
+      solutionCode,
+      wrongAnswers: draft.wrongAnswers,
+      testCases: SAVED_TESTS as never,
+    });
+  }
+
+  it("saves, validates and publishes in one call when the hash is of what is saved", async () => {
+    asAdmin();
+    state.db.answer(
+      { data: { chapter_id: CHAPTER, position: 0, status: "draft" } },
+      { data: NEWER },
+    );
+    const result = await actions.saveLesson({
+      id: LESSON,
+      loadedAt: LOADED,
+      draft,
+      testCases: TESTS,
+      validatedHash: await hashOf(draft.solutionCode),
+      publish: true,
+    });
+    expect(result).toEqual({
+      ok: true,
+      value: { updatedAt: NEWER, status: "published", validated: true },
+    });
+    const args = state.db.calls[1]?.chain[0]?.[1][0] as { p_validated: boolean; p_status: string };
+    expect(args.p_validated).toBe(true);
+    expect(args.p_status).toBe("published");
+    expect(state.changed).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves nothing when the hash is missing or of other content", async () => {
+    asAdmin();
+    for (const validatedHash of [undefined, await hashOf("print('other')")]) {
+      const result = await actions.saveLesson({
+        id: LESSON,
+        loadedAt: LOADED,
+        draft,
+        testCases: TESTS,
+        ...(validatedHash === undefined ? {} : { validatedHash }),
+        publish: true,
+      });
+      expect(result).toEqual({ ok: false, error: "needs_validation" });
+    }
+    expect(state.db.calls).toEqual([]);
+    expect(state.changed).not.toHaveBeenCalled();
+  });
+
+  it("refuses to publish an archived lesson, which comes back only as a draft", async () => {
+    asAdmin();
+    state.db.answer({ data: { chapter_id: CHAPTER, position: 0, status: "archived" } });
+    const result = await actions.saveLesson({
+      id: LESSON,
+      loadedAt: LOADED,
+      draft,
+      testCases: TESTS,
+      validatedHash: await hashOf(draft.solutionCode),
+      publish: true,
+    });
+    expect(result).toEqual({ ok: false, error: "status_not_allowed" });
+    expect(state.db.calls.map((call) => call.target)).toEqual(["lessons"]);
+  });
+
+  it("does not send a status when the save does not publish", async () => {
+    asAdmin();
+    state.db.answer(
+      { data: { chapter_id: CHAPTER, position: 0, status: "published" } },
+      { data: NEWER },
+    );
+    const result = await actions.saveLesson({
+      id: LESSON,
+      loadedAt: LOADED,
+      draft,
+      testCases: TESTS,
+    });
+    expect(result).toEqual({
+      ok: true,
+      value: { updatedAt: NEWER, status: "published", validated: false },
+    });
+    const args = state.db.calls[1]?.chain[0]?.[1][0] as Record<string, unknown>;
+    expect("p_status" in args).toBe(false);
+  });
+});
+
+describe("duplicateLesson for an admin [FR-ADM-04]", () => {
+  const stored = {
+    id: LESSON,
+    course_id: COURSE,
+    chapter_id: CHAPTER,
+    position: 1,
+    title: "Ask, then answer",
+    title_ar: "اسأل ثم أجب",
+    slug: "ask-then-answer",
+    xp: 10,
+    instructions_md: "## Ask",
+    instructions_md_ar: "## اسأل",
+    hints: ["Use input()"],
+    hints_ar: ["استخدم input()"],
+    starter_code: "# Ask\n",
+    tests: TESTS,
+    lesson_solutions: { solution_code: draft.solutionCode, wrong_answers: draft.wrongAnswers },
+  };
+  const COPY = "00000000-0000-4000-8000-000000000e09";
+
+  it("copies every field into a new draft at the end of the chapter, as -copy, never validated", async () => {
+    asAdmin();
+    state.db.answer(
+      { data: stored },
+      { data: { id: CHAPTER } },
+      {
+        data: [
+          { slug: "ask-then-answer", chapter_id: CHAPTER, position: 1 },
+          { slug: "ask-then-answer-copy", chapter_id: CHAPTER, position: 4 },
+        ],
+      },
+      { data: { id: COPY, updated_at: LOADED } },
+      { data: NEWER },
+    );
+    expect(await actions.duplicateLesson({ id: LESSON })).toEqual({
+      ok: true,
+      value: { id: COPY, slug: "ask-then-answer-copy-2" },
+    });
+    const insert = state.db.calls[3]?.chain.find(([method]) => method === "insert")?.[1][0];
+    expect(insert).toEqual({
+      course_id: COURSE,
+      chapter_id: CHAPTER,
+      title: stored.title,
+      slug: "ask-then-answer-copy-2",
+      position: 5,
+      title_ar: stored.title_ar,
+      instructions_md_ar: stored.instructions_md_ar,
+      hints_ar: stored.hints_ar,
+    });
+    const save = state.db.calls[4]?.chain[0]?.[1][0] as Record<string, unknown>;
+    expect(save).toMatchObject({
+      p_lesson_id: COPY,
+      p_instructions_md: stored.instructions_md,
+      p_hints: stored.hints,
+      p_starter_code: stored.starter_code,
+      p_solution_code: draft.solutionCode,
+      p_wrong_answers: draft.wrongAnswers,
+      p_validated: false,
+    });
+    // A new draft is not on the site.
+    expect(state.changed).not.toHaveBeenCalled();
+  });
+
+  it("answers not_found for a lesson this session cannot read", async () => {
+    asAdmin();
+    state.db.answer({ data: null });
+    expect(await actions.duplicateLesson({ id: LESSON })).toEqual({
+      ok: false,
+      error: "not_found",
+    });
+  });
+
+  it("refuses a lesson whose stored test cases do not parse", async () => {
+    asAdmin();
+    state.db.answer({ data: { ...stored, tests: [{ id: "bad id" }] } });
+    expect(await actions.duplicateLesson({ id: LESSON })).toEqual({
+      ok: false,
+      error: "lesson_broken",
+    });
+  });
+});
+
+describe("deleteLesson for an admin [FR-ADM-09]", () => {
+  it("deletes a draft, asking the database for drafts only", async () => {
+    asAdmin();
+    state.db.answer({ data: [{ id: LESSON }] });
+    expect(await actions.deleteLesson({ id: LESSON })).toEqual({ ok: true, value: null });
+    expect(state.db.calls[0]?.chain).toEqual([
+      ["delete", []],
+      ["eq", ["id", LESSON]],
+      ["eq", ["status", "draft"]],
+      ["select", ["id"]],
+    ]);
+    expect(state.changed).not.toHaveBeenCalled();
+  });
+
+  it.each(["23001", "23503"])(
+    "answers has_completions when the foreign key refuses (%s)",
+    async (code) => {
+      asAdmin();
+      state.db.answer({ error: { code, message: "completions_lesson_id_fkey" } });
+      expect(await actions.deleteLesson({ id: LESSON })).toEqual({
+        ok: false,
+        error: "has_completions",
+      });
+    },
+  );
+
+  it("answers status_not_allowed for a published or archived lesson, and not_found for none", async () => {
+    asAdmin();
+    state.db.answer({ data: [] }, { data: { id: LESSON } });
+    expect(await actions.deleteLesson({ id: LESSON })).toEqual({
+      ok: false,
+      error: "status_not_allowed",
+    });
+    state.db.answer({ data: [] }, { data: null });
+    expect(await actions.deleteLesson({ id: LESSON })).toEqual({ ok: false, error: "not_found" });
   });
 });
 

@@ -1,5 +1,10 @@
 import "server-only";
-import { type ContentStatus, type Direction, moveInOrder } from "@/domain/admin/structure";
+import {
+  type ContentStatus,
+  type Direction,
+  moveInOrder,
+  moveToPlace,
+} from "@/domain/admin/structure";
 import type { SessionClient } from "@/infrastructure/db/session-client";
 import type { CourseDetails } from "@/domain/admin/course-details";
 
@@ -52,6 +57,11 @@ const toDb = (details: CourseDetails) => ({
   slug: details.slug,
   summary: details.summary,
   outcomes: details.outcomes,
+  title_ar: details.titleAr,
+  summary_ar: details.summaryAr,
+  outcomes_ar: details.outcomesAr,
+  track: details.track,
+  level: details.level,
 });
 
 export async function createCourse(
@@ -122,9 +132,23 @@ export async function setCourseStatus(
   return updateCourse(db, id, loadedAt, { status });
 }
 
+type ChapterText = {
+  title: string;
+  summary: string;
+  titleAr: string | null;
+  summaryAr: string | null;
+};
+
 export type ChapterSave =
-  | { courseId: string; title: string; summary: string }
-  | { courseId: string; id: string; loadedAt: string; title: string; summary: string };
+  | ({ courseId: string } & ChapterText)
+  | ({ courseId: string; id: string; loadedAt: string } & ChapterText);
+
+const chapterToDb = (chapter: ChapterText) => ({
+  title: chapter.title,
+  summary: chapter.summary,
+  title_ar: chapter.titleAr,
+  summary_ar: chapter.summaryAr,
+});
 
 export async function saveChapter(
   db: SessionClient,
@@ -134,7 +158,7 @@ export async function saveChapter(
     // Written only if the chapter is still the version the editor loaded.
     const { data, error } = await db
       .from("chapters")
-      .update({ title: chapter.title, summary: chapter.summary })
+      .update(chapterToDb(chapter))
       .eq("id", chapter.id)
       .eq("course_id", chapter.courseId)
       .eq("updated_at", chapter.loadedAt)
@@ -160,12 +184,7 @@ export async function saveChapter(
   const position = typeof last?.position === "number" ? last.position + 1 : 0;
   const { data, error } = await db
     .from("chapters")
-    .insert({
-      course_id: chapter.courseId,
-      title: chapter.title,
-      summary: chapter.summary,
-      position,
-    })
+    .insert({ course_id: chapter.courseId, ...chapterToDb(chapter), position })
     .select("id")
     .single();
   if (error !== null || typeof data?.id !== "string")
@@ -186,11 +205,17 @@ export type MoveTarget =
   | { kind: "chapter"; courseId: string; id: string }
   | { kind: "lesson"; chapterId: string; id: string };
 
-/** Moves one course, chapter or lesson a place, rewriting the whole order in one statement. */
+/** A place up or down, or a place to go to, from 0. */
+export type Placement = { direction: Direction } | { to: number };
+
+/**
+ * Moves one course, chapter or lesson a place, or to a place, rewriting the
+ * whole order in one statement.
+ */
 export async function move(
   db: SessionClient,
   target: MoveTarget,
-  direction: Direction,
+  placement: Placement,
 ): Promise<Outcome<null>> {
   const query =
     target.kind === "course"
@@ -210,11 +235,11 @@ export async function move(
             .order("id");
   const { data, error } = await query;
   if (error !== null || !Array.isArray(data)) return { ok: false, error: structureFailure(error) };
-  const order = moveInOrder(
-    data.map((row: { id: unknown }) => String(row.id)),
-    target.id,
-    direction,
-  );
+  const ids = data.map((row: { id: unknown }) => String(row.id));
+  const order =
+    "direction" in placement
+      ? moveInOrder(ids, target.id, placement.direction)
+      : moveToPlace(ids, target.id, placement.to);
   if (order === undefined) return { ok: false, error: "cannot_move" };
   const { error: moveError } =
     target.kind === "course"

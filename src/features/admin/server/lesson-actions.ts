@@ -7,6 +7,7 @@ import { canMoveStatus } from "@/domain/admin/structure";
 import { defineAction } from "@/infrastructure/actions/server-action";
 import {
   createLessonInput,
+  lessonIdInput,
   MAX_CREATE_LESSON_BYTES,
   MAX_PREVIEW_BYTES,
   MAX_SAVE_LESSON_BYTES,
@@ -43,6 +44,10 @@ export const saveLesson = defineAction({
           wrongAnswers: draft.wrongAnswers,
           testCases,
         }));
+    // "Save and publish" saves nothing unless the browser validated exactly
+    // what it sends (docs/spec/10-redesign-plan.md section 5.2).
+    const publish = input.publish === true;
+    if (publish && !validated) return { ok: false as const, error: "needs_validation" as const };
     const saved = await store.saveLesson(
       services.db,
       input.id,
@@ -50,11 +55,36 @@ export const saveLesson = defineAction({
       draft,
       testCases,
       validated,
+      publish,
     );
     if (!saved.ok) return saved;
     contentChanged();
     return { ok: true as const, value: { ...saved.value, validated } };
   },
+});
+
+/**
+ * A copy of a lesson as a new draft at the end of its chapter (section 5.2).
+ * A draft is not on the site, so the published content cache stays.
+ */
+export const duplicateLesson = defineAction({
+  name: "duplicate-lesson",
+  access: "admin",
+  input: lessonIdInput,
+  maxBytes: MAX_STATUS_BYTES,
+  run: (input, { services }) => store.duplicateLesson(services.db, input.id),
+});
+
+/**
+ * Deletes a draft with no completion (section 5.2; FR-ADM-09). A draft is
+ * not on the site, so the published content cache stays.
+ */
+export const deleteLesson = defineAction({
+  name: "delete-lesson",
+  access: "admin",
+  input: lessonIdInput,
+  maxBytes: MAX_STATUS_BYTES,
+  run: (input, { services }) => store.deleteLesson(services.db, input.id),
 });
 
 /** Publish, unpublish or archive (docs/spec/04-content-system.md section 4.3; FR-ADM-09). */

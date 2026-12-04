@@ -1,13 +1,20 @@
 import { notFound } from "next/navigation";
 import { z } from "@/domain/schema";
 import { renderMarkdown } from "@/content/markdown";
-import { adminCoursePath } from "@/domain/admin/gate";
 import { createSessionClient } from "@/infrastructure/db/session-client";
 import { requestNonce } from "@/infrastructure/http/nonce";
 import { lessonEditor as words, structure } from "@/messages/admin";
-import { Link, Notice } from "@/ui";
+import { Notice } from "@/ui";
 import { requireAdminStage } from "../server/gate";
-import { renderInstructionsPreview, saveLesson, setLessonStatus } from "../server/lesson-actions";
+import {
+  deleteLesson,
+  duplicateLesson,
+  renderInstructionsPreview,
+  saveLesson,
+  setLessonStatus,
+} from "../server/lesson-actions";
+import { reorder } from "../server/structure-actions";
+import { exportLesson } from "../server/transfer-actions";
 import { lessonForEditor } from "../server/lessons";
 import { LessonEditor } from "./lesson-editor";
 
@@ -26,7 +33,7 @@ export async function LessonEditorPage({ params }: { params: Promise<{ id: strin
   if (!result.ok || result.lesson === null) {
     return (
       <section aria-labelledby="admin-lesson" className="flex flex-col gap-5">
-        <h1 id="admin-lesson" className="text-xl font-semibold text-text">
+        <h1 id="admin-lesson" className="text-2xl font-semibold text-text">
           {words.metaTitle}
         </h1>
         <Notice kind="error" kindLabel={structure.errorLabel}>
@@ -37,23 +44,20 @@ export async function LessonEditorPage({ params }: { params: Promise<{ id: strin
   }
   const lesson = result.lesson;
   return (
-    <section aria-labelledby="admin-lesson" className="flex flex-col gap-5">
-      <div>
-        <Link href={adminCoursePath(lesson.courseId)} variant="standalone">
-          {words.backToCourse(lesson.courseTitle)}
-        </Link>
-      </div>
-      <h1 id="admin-lesson" className="text-xl font-semibold text-text">
-        {words.editTitle(lesson.title)}
-      </h1>
-      <LessonEditor
-        lesson={lesson}
-        initialPreview={renderMarkdown(lesson.instructionsMd)}
-        nonce={await requestNonce()}
-        save={saveLesson}
-        setStatus={setLessonStatus}
-        renderPreview={renderInstructionsPreview}
-      />
-    </section>
+    <LessonEditor
+      // Another lesson from the tree is a new editor, with nothing carried over.
+      key={lesson.id}
+      lesson={lesson}
+      initialPreview={renderMarkdown(lesson.instructionsMd)}
+      initialPreviewAr={renderMarkdown(lesson.instructionsMdAr ?? "")}
+      nonce={await requestNonce()}
+      save={saveLesson}
+      setStatus={setLessonStatus}
+      renderPreview={renderInstructionsPreview}
+      reorder={reorder}
+      duplicateLesson={duplicateLesson}
+      exportLesson={exportLesson}
+      deleteLesson={deleteLesson}
+    />
   );
 }

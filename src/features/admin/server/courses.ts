@@ -1,7 +1,14 @@
 import "server-only";
 import { z } from "zod";
 import type { SessionClient } from "@/infrastructure/db/session-client";
-import type { AdminCourses, EditorCourseResult } from "../types";
+import { LEVELS, TRACKS } from "@/domain/admin/course-details";
+import type {
+  AdminCourses,
+  ContentTree,
+  EditorCourseResult,
+  LearnerCounts,
+  LearnerCourse,
+} from "../types";
 
 // The dashboard's course list (docs/spec/03-experience.md section 7.2). It
 // reads through the admin's own session, so row level security decides: an
@@ -52,6 +59,11 @@ const editorRow = z.object({
   title: z.string(),
   summary: z.string(),
   outcomes: z.array(z.string()),
+  title_ar: z.string().nullable(),
+  summary_ar: z.string().nullable(),
+  outcomes_ar: z.array(z.string()).nullable(),
+  track: z.enum(TRACKS),
+  level: z.enum(LEVELS),
   status,
   updated_at: z.string(),
   chapters: z.array(
@@ -59,6 +71,8 @@ const editorRow = z.object({
       id: z.uuid(),
       title: z.string(),
       summary: z.string(),
+      title_ar: z.string().nullable(),
+      summary_ar: z.string().nullable(),
       position: z.number().int(),
       updated_at: z.string(),
       lessons: z.array(lessonRow),
@@ -95,12 +109,19 @@ export function editorCourse(row: unknown, counts: unknown): EditorCourseResult 
       title: course.title,
       summary: course.summary,
       outcomes: course.outcomes,
+      titleAr: course.title_ar,
+      summaryAr: course.summary_ar,
+      outcomesAr: course.outcomes_ar,
+      track: course.track,
+      level: course.level,
       status: course.status,
       loadedAt: course.updated_at,
       chapters: [...course.chapters].sort(byPosition).map((chapter) => ({
         id: chapter.id,
         title: chapter.title,
         summary: chapter.summary,
+        titleAr: chapter.title_ar,
+        summaryAr: chapter.summary_ar,
         loadedAt: chapter.updated_at,
         lessons: [...chapter.lessons].sort(byPosition).map((lesson) => ({
           id: lesson.id,
@@ -119,7 +140,7 @@ export async function courseForEditor(db: SessionClient, id: string): Promise<Ed
     db
       .from("courses")
       .select(
-        "id, slug, title, summary, outcomes, status, updated_at, chapters(id, title, summary, position, updated_at, lessons(id, title, status, position))",
+        "id, slug, title, summary, outcomes, title_ar, summary_ar, outcomes_ar, track, level, status, updated_at, chapters(id, title, summary, title_ar, summary_ar, position, updated_at, lessons(id, title, status, position))",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -129,4 +150,113 @@ export async function courseForEditor(db: SessionClient, id: string): Promise<Ed
   ]);
   if (course.error !== null || counts.error !== null) return { ok: false };
   return editorCourse(course.data, counts.data);
+}
+
+const treeRow = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  status,
+  chapters: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      position: z.number().int(),
+      lessons: z.array(lessonRow),
+    }),
+  ),
+});
+
+/**
+ * Every course with its chapters and lessons in order, for the content tree
+ * (docs/spec/10-redesign-plan.md section 5.1). Courses come in the catalog's
+ * order, as the course list reads them.
+ */
+export function contentTree(rows: unknown): ContentTree {
+  const parsed = z.array(treeRow).safeParse(rows);
+  if (!parsed.success) return { ok: false };
+  return {
+    ok: true,
+    courses: parsed.data.map((course) => ({
+      id: course.id,
+      title: course.title,
+      status: course.status,
+      chapters: [...course.chapters].sort(byPosition).map((chapter) => ({
+        id: chapter.id,
+        title: chapter.title,
+        lessons: [...chapter.lessons]
+          .sort(byPosition)
+          .map((lesson) => ({ id: lesson.id, title: lesson.title, status: lesson.status })),
+      })),
+    })),
+  };
+}
+
+const TREE_COLUMNS =
+  "id, title, status, chapters(id, title, position, lessons(id, title, status, position))";
+
+export async function readContentTree(db: SessionClient): Promise<ContentTree> {
+  const { data, error } = await db
+    .from("courses")
+    .select(TREE_COLUMNS)
+    .order("position")
+    .order("title");
+  if (error !== null) return { ok: false };
+  return contentTree(data);
+}
+
+/** The Learners page's window: completions in the last seven days (section 5.3). */
+export const RECENT_DAYS = 7;
+
+const windowCounts = z.array(
+  z.object({
+    lesson_id: z.uuid(),
+    completions: z.number().int().nonnegative(),
+    recent_completions: z.number().int().nonnegative(),
+  }),
+);
+
+/**
+ * Per lesson, how many learners completed it in all and in the window, with
+ * each course's totals (FR-ADM-13). Counts that cannot be read fail the whole
+ * page, so it never shows a number the database did not give.
+ */
+export function learnerCounts(tree: unknown, counts: unknown, days: number): LearnerCounts {
+  const courses = contentTree(tree);
+  const rows = windowCounts.safeParse(counts);
+  if (!courses.ok || !rows.success) return { ok: false };
+  const byLesson = new Map(rows.data.map((row) => [row.lesson_id, row]));
+  return {
+    ok: true,
+    days,
+    courses: courses.courses.map((course): LearnerCourse => {
+      const chapters = course.chapters.map((chapter) => ({
+        id: chapter.id,
+        title: chapter.title,
+        lessons: chapter.lessons.map((lesson) => ({
+          ...lesson,
+          completions: byLesson.get(lesson.id)?.completions ?? 0,
+          recent: byLesson.get(lesson.id)?.recent_completions ?? 0,
+        })),
+      }));
+      const lessons = chapters.flatMap((chapter) => chapter.lessons);
+      return {
+        id: course.id,
+        title: course.title,
+        status: course.status,
+        completions: lessons.reduce((sum, lesson) => sum + lesson.completions, 0),
+        recent: lessons.reduce((sum, lesson) => sum + lesson.recent, 0),
+        chapters,
+      };
+    }),
+  };
+}
+
+export async function readLearnerCounts(db: SessionClient): Promise<LearnerCounts> {
+  const [tree, counts] = await Promise.all([
+    db.from("courses").select(TREE_COLUMNS).order("position").order("title"),
+    // Admin only inside the function, so the database decides who may read them.
+    db.rpc("lesson_completion_counts", { p_days: RECENT_DAYS }),
+  ]);
+  if (tree.error !== null || counts.error !== null) return { ok: false };
+  return learnerCounts(tree.data, counts.data, RECENT_DAYS);
 }

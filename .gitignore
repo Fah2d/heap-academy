@@ -26,5 +26,5 @@ Thumbs.db
 next-env.d.ts
 *.tsbuildinfo
 
-# The Supabase CLI's own state, such as a linked project's reference.
+# The Supabase CLI's own scratch files.
 supabase/.temp/

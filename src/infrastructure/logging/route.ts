@@ -22,7 +22,7 @@ const METHODS: ReadonlySet<string> = new Set([
  * here is logged as `:param`, which loses detail but never leaks; a test
  * checks the list against the folders. `dev`, `primitives` and `error` are
  * WP-1.4's development routes; `catalog` is WP-5.1's; `privacy` and `terms`
- * are WP-6.3's legal pages.
+ * are WP-6.3's legal pages; `learners` is the dashboard's Learners page (WP-10.4).
  */
 export const ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "api",
@@ -50,6 +50,7 @@ export const ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "catalog",
   "privacy",
   "terms",
+  "learners",
 ]);
 
 /** Segments past this many are folded into one `*`, so a line stays short. */

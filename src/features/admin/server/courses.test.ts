@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SessionClient } from "@/infrastructure/db/session-client";
-import { courseForEditor, editorCourse, summarizeCourses } from "./courses";
+import {
+  contentTree,
+  courseForEditor,
+  editorCourse,
+  learnerCounts,
+  summarizeCourses,
+} from "./courses";
 
 vi.mock("server-only", () => ({}));
 
@@ -58,6 +64,11 @@ const row = {
   title: "Python basics",
   summary: "",
   outcomes: [],
+  title_ar: null,
+  summary_ar: null,
+  outcomes_ar: null,
+  track: "python",
+  level: "beginner",
   status: "published",
   updated_at: "2026-11-27T08:00:00+00:00",
   chapters: [
@@ -65,6 +76,8 @@ const row = {
       id: "00000000-0000-4000-8000-0000000000b1",
       title: "First steps",
       summary: "",
+      title_ar: "الخطوات الأولى",
+      summary_ar: null,
       position: 1,
       updated_at: "2026-11-27T08:00:00+00:00",
       lessons: [
@@ -94,6 +107,124 @@ describe("editorCourse [FR-ADM-13]", () => {
 
   it("still says there is no such course", () => {
     expect(editorCourse(null, [])).toEqual({ ok: true, course: null });
+  });
+
+  it("[NFR-I18N-04] carries the course's and chapters' Arabic, track and level", () => {
+    const result = editorCourse(
+      { ...row, title_ar: "بايثون", outcomes_ar: ["", "اطبع"], level: "advanced" },
+      [],
+    );
+    expect(result.ok && result.course).toMatchObject({
+      titleAr: "بايثون",
+      summaryAr: null,
+      outcomesAr: ["", "اطبع"],
+      track: "python",
+      level: "advanced",
+      chapters: [{ titleAr: "الخطوات الأولى", summaryAr: null }],
+    });
+  });
+
+  it("[NFR-I18N-04] fails the read for a track or level it does not know", () => {
+    expect(editorCourse({ ...row, level: "expert" }, [])).toEqual({ ok: false });
+  });
+});
+
+describe("contentTree [FR-ADM-03]", () => {
+  it("gives courses as listed, and chapters and lessons in place order", () => {
+    const tree = contentTree([
+      {
+        id: row.id,
+        title: row.title,
+        status: "draft",
+        chapters: [
+          { id: "00000000-0000-4000-8000-0000000000b2", title: "Two", position: 2, lessons: [] },
+          {
+            id: "00000000-0000-4000-8000-0000000000b1",
+            title: "One",
+            position: 1,
+            lessons: [
+              { id: LESSON_B, title: "Ask", status: "draft", position: 2 },
+              { id: LESSON_A, title: "Print", status: "archived", position: 1 },
+            ],
+          },
+        ],
+      },
+    ]);
+    expect(tree).toEqual({
+      ok: true,
+      courses: [
+        {
+          id: row.id,
+          title: row.title,
+          status: "draft",
+          chapters: [
+            {
+              id: "00000000-0000-4000-8000-0000000000b1",
+              title: "One",
+              lessons: [
+                { id: LESSON_A, title: "Print", status: "archived" },
+                { id: LESSON_B, title: "Ask", status: "draft" },
+              ],
+            },
+            { id: "00000000-0000-4000-8000-0000000000b2", title: "Two", lessons: [] },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("fails the read on rows it cannot parse", () => {
+    expect(contentTree([{ id: "x" }])).toEqual({ ok: false });
+    expect(contentTree(null)).toEqual({ ok: false });
+  });
+});
+
+describe("learnerCounts [FR-ADM-13]", () => {
+  const tree = [
+    {
+      id: row.id,
+      title: row.title,
+      status: "published",
+      chapters: [
+        {
+          id: "00000000-0000-4000-8000-0000000000b1",
+          title: "One",
+          position: 1,
+          lessons: [
+            { id: LESSON_A, title: "Print", status: "published", position: 1 },
+            { id: LESSON_B, title: "Ask", status: "published", position: 2 },
+          ],
+        },
+      ],
+    },
+  ];
+
+  it("gives each lesson its counts, 0 where the database has no row, and each course its totals", () => {
+    const result = learnerCounts(
+      tree,
+      [{ lesson_id: LESSON_A, completions: 12, recent_completions: 3 }],
+      7,
+    );
+    expect(result.ok && result.days).toBe(7);
+    expect(result.ok && result.courses[0]).toMatchObject({
+      completions: 12,
+      recent: 3,
+      chapters: [
+        {
+          lessons: [
+            { id: LESSON_A, completions: 12, recent: 3 },
+            { id: LESSON_B, completions: 0, recent: 0 },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("fails the page when the counts are not what the function returns", () => {
+    expect(learnerCounts(tree, [{ lesson_id: LESSON_A, completions: 1 }], 7)).toEqual({
+      ok: false,
+    });
+    expect(learnerCounts(tree, null, 7)).toEqual({ ok: false });
   });
 });
 

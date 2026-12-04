@@ -10,8 +10,10 @@ import type { PythonState } from "../client/validation-runtime";
 import type { ValidationState } from "../validation-view";
 
 // The checklist of docs/spec/03-experience.md section 7.6 (FR-ADM-06,
-// FR-ADM-07): a state per rule, with what to fix when one fails, and
-// Validate and Stop. The editor owns the validation; this shows it.
+// FR-ADM-07): a state per rule, with what to fix when one fails. Validate and
+// Stop sit in the editor's header (docs/spec/10-redesign-plan.md section
+// 5.1), with the line that says how the validation goes, so they are there
+// whichever tab is open. The editor owns the validation; these show it.
 
 export type ValidationPanelProps = {
   state: ValidationState;
@@ -20,11 +22,22 @@ export type ValidationPanelProps = {
   outdated: boolean;
   /** The test cases in the editor now; only these can be opened from a failed rule, named by their place now. */
   testCases: readonly TestCase[];
-  onValidate: () => void;
-  onStop: () => void;
   onRetry: () => void;
   /** Opens a test case in the list and moves focus to it. */
   onOpenTestCase: (id: TestCaseId) => void;
+};
+
+export type ValidationActionsProps = {
+  state: ValidationState;
+  python: PythonState;
+  onValidate: () => void;
+  onStop: () => void;
+  /**
+   * Whether the buttons carry the status sentence beside them. The lesson
+   * editor's header shows it on its status line instead, so the buttons
+   * keep one row.
+   */
+  showStatus?: boolean;
 };
 
 const RULES: readonly ValidationRule[] = [
@@ -89,7 +102,8 @@ function reason(rule: RuleState, testCases: readonly TestCase[]): string | undef
   }
 }
 
-function liveText(state: ValidationState): string {
+/** The sentence that says where a validation is: running, stopped, or how it finished. */
+export function validationStatusText(state: ValidationState): string {
   switch (state.kind) {
     case "idle":
     case "unavailable":
@@ -109,13 +123,17 @@ function liveText(state: ValidationState): string {
   }
 }
 
+/** The failed rules of a finished validation, as the checklist names them. */
+export function failedRules(state: ValidationState): string[] {
+  if (state.kind !== "done") return [];
+  return state.rules.filter((rule) => rule.state === "failed").map((rule) => words.rule[rule.rule]);
+}
+
 export function ValidationPanel({
   state,
   python,
   outdated,
   testCases,
-  onValidate,
-  onStop,
   onRetry,
   onOpenTestCase,
 }: ValidationPanelProps) {
@@ -129,22 +147,6 @@ export function ValidationPanel({
           open: openers(rule, testCases),
         }))
       : RULES.map((rule) => ({ rule, state: "not_run", why: undefined, open: [] }));
-  const running = state.kind === "running";
-  const live = liveText(state);
-  const actions = useRef<HTMLDivElement>(null);
-  const stopPressed = useRef(false);
-  // Stop leaves the page when the run ends. If it took focus with it, focus
-  // goes back to Validate instead of the start of the page.
-  // Before paint: the run ends on the runtime's callback, not on a press.
-  useLayoutEffect(() => {
-    if (running || !stopPressed.current) return;
-    stopPressed.current = false;
-    const focused = document.activeElement;
-    if (focused === null || focused === document.body) {
-      actions.current?.querySelector<HTMLElement>("[data-validate]")?.focus();
-    }
-  }, [running]);
-
   return (
     <div className="flex max-w-prose flex-col gap-5">
       <p className="text-sm text-text-muted">{words.intro}</p>
@@ -200,6 +202,36 @@ export function ValidationPanel({
           {words.unavailable}
         </Notice>
       )}
+    </div>
+  );
+}
+
+/** Validate, Stop while it runs, and the line that says how it goes. */
+export function ValidationActions({
+  state,
+  python,
+  onValidate,
+  onStop,
+  showStatus = true,
+}: ValidationActionsProps) {
+  const running = state.kind === "running";
+  const live = validationStatusText(state);
+  const actions = useRef<HTMLDivElement>(null);
+  const stopPressed = useRef(false);
+  // Stop leaves the page when the run ends. If it took focus with it, focus
+  // goes back to Validate instead of the start of the page.
+  // Before paint: the run ends on the runtime's callback, not on a press.
+  useLayoutEffect(() => {
+    if (running || !stopPressed.current) return;
+    stopPressed.current = false;
+    const focused = document.activeElement;
+    if (focused === null || focused === document.body) {
+      actions.current?.querySelector<HTMLElement>("[data-validate]")?.focus();
+    }
+  }, [running]);
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
       <div ref={actions} className="flex flex-wrap gap-3">
         <Button variant="secondary" data-validate isPending={running} onPress={onValidate}>
           {!running
@@ -223,9 +255,11 @@ export function ValidationPanel({
         )}
       </div>
       {/* Kept in the page for the live region, and out of the layout while empty. */}
-      <p role="status" className={live === "" ? "sr-only" : "text-sm text-text-muted"}>
-        {live}
-      </p>
+      {showStatus && (
+        <p role="status" className={live === "" ? "sr-only" : "text-sm text-text-muted"}>
+          {live}
+        </p>
+      )}
     </div>
   );
 }

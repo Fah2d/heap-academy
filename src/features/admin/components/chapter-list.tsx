@@ -10,23 +10,33 @@ import {
   useTransition,
 } from "react";
 import { trimmedText } from "@/domain/admin/course-details";
-import { courseEditor as words, structure } from "@/messages/admin";
+import { optionalText } from "@/domain/admin/translation";
+import { arabicFields, courseEditor as words, structure } from "@/messages/admin";
 import { Button, ConfirmDialog, Field, Input, Notice } from "@/ui";
 import type { ActionOutcome, AdminAction, EditorChapter, MoveDirection } from "../types";
-import { AddLessonForm, addLessonFormKey, LessonRows, type LessonRowActions } from "./lesson-rows";
+import { LessonRows, type LessonRowActions } from "./lesson-rows";
 import { focusMoved, MoveButtons, settle, structureFailureText } from "./structure-controls";
 
-// The Structure of a course (docs/spec/03-experience.md section 7.3,
-// FR-ADM-03): its chapters in order, each with its lessons in order and
-// their status; Move up and Move down; rename; delete an empty chapter; and
-// add a chapter at the end. Each change is saved at once, and the list is
-// read again from the database. A rename names the version it loaded and is
-// refused when the chapter is newer (FR-ADM-10). Typed text that is not
-// saved yet is reported to the editor, which asks before leaving.
+// The Chapters tab of the course editor (docs/spec/10-redesign-plan.md
+// section 5.1; docs/spec/03-experience.md section 7.3; FR-ADM-03): its
+// chapters in order, each with its lessons in order, their status and
+// completions; Move up and Move down, the way to reorder without dragging;
+// rename, in English and Arabic; and delete an empty chapter. Chapters and
+// lessons are added from the content tree. Each change is saved at once, and
+// the list is read again from the database. A rename names the version it
+// loaded and is refused when the chapter is newer (FR-ADM-10). Typed text
+// that is not saved yet is reported to the editor, which asks before leaving.
+
+type ChapterText = {
+  title: string;
+  summary: string;
+  titleAr: string | null;
+  summaryAr: string | null;
+};
 
 export type SaveChapterInput =
-  | { courseId: string; title: string; summary: string }
-  | { courseId: string; id: string; loadedAt: string; title: string; summary: string };
+  | ({ courseId: string } & ChapterText)
+  | ({ courseId: string; id: string; loadedAt: string } & ChapterText);
 
 export type ChapterActions = LessonRowActions & {
   saveChapter: AdminAction<SaveChapterInput, { id: string }>;
@@ -40,27 +50,30 @@ export type ChapterListProps = ChapterActions & {
   refresh: () => void;
   /** Whether a chapter form holds text that is not saved. */
   onUnsavedChange?: (unsaved: boolean) => void;
-  /** Whether a form outside the list, such as the course details, holds unsaved text. */
-  otherUnsaved?: boolean;
-  /** Lets the page go with no question, for a new lesson that opens. */
-  onLeaving?: () => void;
+  /** A chapter whose rename form opens at once: one just added from the tree. */
+  initialRename?: string | null;
 };
 
 /** The limits of docs/spec/04-content-system.md section 1.2, as the server checks them. */
 const TITLE = trimmedText(1, 60);
 const SUMMARY = trimmedText(0, 140);
-const within = (text: string, limit: typeof TITLE) => limit.safeParse(text).success;
+const TITLE_AR = optionalText(60);
+const SUMMARY_AR = optionalText(140);
+const within = (text: string, limit: { safeParse: (value: string) => { success: boolean } }) =>
+  limit.safeParse(text).success;
 
 type ChapterFormProps = {
-  initial: { title: string; summary: string };
+  initial: { title: string; summary: string; titleAr: string; summaryAr: string };
   titleLabel: string;
   summaryLabel: string;
+  titleArLabel: string;
+  summaryArLabel: string;
   submitLabel: string;
   pendingLabel: string;
   pending: boolean;
   /** Focus the title field when the form appears (a rename). */
   focusOnOpen?: boolean;
-  onSubmit: (values: { title: string; summary: string }) => Promise<boolean>;
+  onSubmit: (values: ChapterText) => Promise<boolean>;
   onCancel?: () => void;
   /** This form's name in the reports of unsaved text. */
   formKey: string;
@@ -72,6 +85,8 @@ function ChapterForm({
   initial,
   titleLabel,
   summaryLabel,
+  titleArLabel,
+  summaryArLabel,
   submitLabel,
   pendingLabel,
   pending,
@@ -83,11 +98,19 @@ function ChapterForm({
 }: ChapterFormProps) {
   const [title, setTitle] = useState(initial.title);
   const [summary, setSummary] = useState(initial.summary);
-  const [invalid, setInvalid] = useState<"title" | "summary" | null>(null);
+  const [titleAr, setTitleAr] = useState(initial.titleAr);
+  const [summaryAr, setSummaryAr] = useState(initial.summaryAr);
+  const [invalid, setInvalid] = useState<"title" | "summary" | "titleAr" | "summaryAr" | null>(
+    null,
+  );
   const form = useRef<HTMLFormElement>(null);
   const titleField = () => form.current?.querySelector<HTMLInputElement>("input");
 
-  const unsaved = title !== initial.title || summary !== initial.summary;
+  const unsaved =
+    title !== initial.title ||
+    summary !== initial.summary ||
+    titleAr !== initial.titleAr ||
+    summaryAr !== initial.summaryAr;
   useEffect(() => {
     onUnsavedChange(formKey, unsaved);
   }, [formKey, unsaved, onUnsavedChange]);
@@ -100,7 +123,15 @@ function ChapterForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const wrong = !within(title, TITLE) ? "title" : !within(summary, SUMMARY) ? "summary" : null;
+    const wrong = !within(title, TITLE)
+      ? "title"
+      : !within(summary, SUMMARY)
+        ? "summary"
+        : !within(titleAr, TITLE_AR)
+          ? "titleAr"
+          : !within(summaryAr, SUMMARY_AR)
+            ? "summaryAr"
+            : null;
     setInvalid(wrong);
     if (wrong !== null) {
       requestAnimationFrame(() =>
@@ -108,13 +139,12 @@ function ChapterForm({
       );
       return;
     }
-    void onSubmit({ title: title.trim(), summary: summary.trim() }).then((done) => {
-      if (done && onCancel === undefined) {
-        // The add form empties for the next chapter, and its title takes focus.
-        setTitle("");
-        setSummary("");
-        titleField()?.focus();
-      }
+    const arabic = (text: string) => (text.trim() === "" ? null : text.trim());
+    void onSubmit({
+      title: title.trim(),
+      summary: summary.trim(),
+      titleAr: arabic(titleAr),
+      summaryAr: arabic(summaryAr),
     });
   }
 
@@ -139,6 +169,24 @@ function ChapterForm({
       >
         <Input />
       </Field>
+      <Field
+        label={titleArLabel}
+        value={titleAr}
+        onChange={setTitleAr}
+        isInvalid={invalid === "titleAr"}
+        errorMessage={arabicFields.fieldInvalid.titleAr}
+      >
+        <Input arabic />
+      </Field>
+      <Field
+        label={summaryArLabel}
+        value={summaryAr}
+        onChange={setSummaryAr}
+        isInvalid={invalid === "summaryAr"}
+        errorMessage={arabicFields.fieldInvalid.summaryAr}
+      >
+        <Input arabic />
+      </Field>
       <div className="flex gap-3">
         <Button type="submit" variant="secondary" isPending={pending}>
           {pending ? pendingLabel : submitLabel}
@@ -159,21 +207,31 @@ export function ChapterList({
   saveChapter,
   deleteChapter,
   reorder,
-  createLesson,
   refresh,
   onUnsavedChange,
-  otherUnsaved = false,
-  onLeaving,
+  initialRename = null,
 }: ChapterListProps) {
   const [failure, setFailure] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [done, setDone] = useState<string>("");
-  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(
+    chapters.some((chapter) => chapter.id === initialRename) ? initialRename : null,
+  );
+  // A second chapter added from the tree while the list is open names a new
+  // chapter to rename, and the list stays mounted.
+  const [seenRename, setSeenRename] = useState(initialRename);
+  if (
+    initialRename !== null &&
+    initialRename !== seenRename &&
+    chapters.some((chapter) => chapter.id === initialRename)
+  ) {
+    setSeenRename(initialRename);
+    setRenaming(initialRename);
+  }
   const [pending, startTransition] = useTransition();
   const list = useRef<HTMLOListElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const courseChaptersId = useId();
-  const courseAddChapterId = useId();
   const lastMove = useRef<{ id: string; direction: MoveDirection } | null>(null);
   // After a rename closes, focus goes back to that chapter's Rename button.
   const renameClosed = useRef<string | null>(null);
@@ -297,9 +355,16 @@ export function ChapterList({
                       their level. */}
                   <h3 className="sr-only">{chapter.title}</h3>
                   <ChapterForm
-                    initial={chapter}
+                    initial={{
+                      title: chapter.title,
+                      summary: chapter.summary,
+                      titleAr: chapter.titleAr ?? "",
+                      summaryAr: chapter.summaryAr ?? "",
+                    }}
                     titleLabel={words.renameTitleLabel(chapter.title)}
                     summaryLabel={words.renameSummaryLabel(chapter.title)}
+                    titleArLabel={arabicFields.chapterTitleLabel(chapter.title)}
+                    summaryArLabel={arabicFields.chapterSummaryLabel(chapter.title)}
                     submitLabel={words.saveChapter}
                     pendingLabel={words.savingChapter}
                     pending={pending}
@@ -389,37 +454,10 @@ export function ChapterList({
                   />
                 )}
               </div>
-              <AddLessonForm
-                courseId={courseId}
-                chapter={chapter}
-                createLesson={createLesson}
-                onUnsavedChange={reportUnsaved}
-                onLeaving={onLeaving}
-                otherUnsaved={
-                  otherUnsaved ||
-                  [...unsavedForms].some((key) => key !== addLessonFormKey(chapter.id))
-                }
-              />
             </li>
           ))}
         </ol>
       )}
-      <div role="group" aria-labelledby={courseAddChapterId} className="flex flex-col gap-4">
-        <h3 id={courseAddChapterId} className="text-base font-semibold text-text">
-          {words.addChapterHeading}
-        </h3>
-        <ChapterForm
-          initial={{ title: "", summary: "" }}
-          titleLabel={words.newChapterTitleLabel}
-          summaryLabel={words.newChapterSummaryLabel}
-          submitLabel={words.addChapter}
-          pendingLabel={words.addingChapter}
-          pending={pending}
-          formKey="add"
-          onUnsavedChange={reportUnsaved}
-          onSubmit={(values) => run(() => saveChapter({ courseId, ...values }), words.chapterAdded)}
-        />
-      </div>
     </div>
   );
 }

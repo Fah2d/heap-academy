@@ -6,8 +6,8 @@ import type { ActionOutcome, MoveDirection } from "../types";
 
 // Pieces shared by the course list and the course editor
 // (docs/spec/03-experience.md section 7.3): the sentence for a refused
-// change, and Move up and Move down, which work with a keyboard. There is no
-// drag and drop in this release.
+// change, and Move up and Move down: the way to reorder with one pointer
+// press or the keyboard, beside dragging in the content tree.
 
 /** The sentence for an action's failure code; anything unknown is "try again". */
 export function structureFailureText(error: string): string {

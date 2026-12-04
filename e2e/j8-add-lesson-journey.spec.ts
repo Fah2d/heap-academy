@@ -1,15 +1,21 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   courseEditor,
-  dashboard,
+  editorFrame,
   lessonEditor,
-  lessonRows,
-  lessonStatus,
   testCaseList,
   validation,
 } from "../src/messages/admin";
 import { words } from "./messages";
 import { removeAdmin, signInAsAdmin, sqlRows } from "./admin-helpers";
+import {
+  addChapter,
+  addLesson,
+  createCourse,
+  editorBadge,
+  openTab,
+  setCode,
+} from "./admin-content";
 import { saveScreen } from "./screens";
 import { noAxeViolations } from "./journeys";
 
@@ -27,18 +33,6 @@ const ON_SITE_MS = 60_000;
 const TEST_NAME = "Greets Ada";
 const SOLUTION = 'name = input()\nprint("Hello, " + name + "!")';
 
-/** Replaces the whole content of one code editor with `code`. */
-async function setCode(page: Page, label: string, code: string) {
-  const editor = page.getByRole("textbox", { name: label, exact: true });
-  await editor.click();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.insertText(code);
-  await expect(editor).toHaveText(code.replaceAll("\n", ""));
-}
-
-const statusLine = (status: "draft" | "published") =>
-  `${lessonStatus.now(lessonStatus.name[status])} ${lessonStatus.explain[status]}`;
-
 test("[J-8] [FR-ADM-08] [FR-ADM-11] the owner adds a lesson, previews it, publishes it, and a guest sees it within a minute", async ({
   page,
   request,
@@ -50,19 +44,14 @@ test("[J-8] [FR-ADM-08] [FR-ADM-11] the owner adds a lesson, previews it, publis
   const courseSlug = `j8-${stamp}`;
   await signInAsAdmin(page, request, address);
 
-  await page.getByRole("link", { name: dashboard.newCourse }).click();
-  await page.getByLabel(courseEditor.titleLabel).fill("Add a lesson");
-  await page.getByLabel(courseEditor.slugLabel).fill(courseSlug);
-  await page.getByLabel(courseEditor.summaryLabel).fill("A course made by the J-8 journey.");
-  await page.getByLabel(courseEditor.outcomeLabel(1)).fill("Greet someone by name");
-  await page.getByRole("button", { name: courseEditor.create }).click();
-  await page.getByLabel(courseEditor.newChapterTitleLabel).fill("Basics");
-  await page.getByRole("button", { name: courseEditor.addChapter }).click();
-  await page.getByLabel(lessonRows.newLessonTitleLabel("Basics")).fill("Greet by name");
-  await page.getByRole("button", { name: lessonRows.addLesson }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    lessonEditor.editTitle("Greet by name"),
-  );
+  await createCourse(page, {
+    title: "Add a lesson",
+    slug: courseSlug,
+    summary: "A course made by the J-8 journey.",
+    outcome: "Greet someone by name",
+  });
+  await addChapter(page, "Add a lesson", "Basics");
+  await addLesson(page, "Basics", "Greet by name");
   const editorAddress = page.url();
   const [lessonRow] = sqlRows(
     `select l.id, l.slug from public.lessons l join public.courses c on c.id = l.course_id where c.slug = '${courseSlug}'`,
@@ -72,8 +61,9 @@ test("[J-8] [FR-ADM-08] [FR-ADM-11] the owner adds a lesson, previews it, publis
 
   // Instructions, starter, solution, and a test case with no expected output yet.
   await page
-    .getByLabel(lessonEditor.instructionsLabel)
+    .getByLabel(lessonEditor.instructionsLabel, { exact: true })
     .fill("## Greet by name\n\nAsk for a name, then print `Hello, ` and the name with `!`.");
+  await openTab(page, editorFrame.codeAndTests);
   await setCode(page, lessonEditor.starterLabel, "name = input()");
   await setCode(page, lessonEditor.solutionLabel, SOLUTION);
   await page.getByRole("button", { name: testCaseList.add }).click();
@@ -93,11 +83,12 @@ test("[J-8] [FR-ADM-08] [FR-ADM-11] the owner adds a lesson, previews it, publis
   );
   await page.getByRole("button", { name: validation.validate }).click();
   await expect(page.getByText(validation.status.passed)).toBeVisible({ timeout: PYTHON_READY_MS });
-  await page.getByRole("button", { name: lessonEditor.save }).click();
-  await expect(page.getByText(lessonEditor.allSaved)).toBeVisible();
+  await expect(page.getByText(editorFrame.validatedAgo(0))).toBeVisible();
+  await page.getByRole("button", { name: editorFrame.saveDraft }).click();
+  await expect(page.getByText(editorFrame.allSaved)).toBeVisible();
 
   // Preview: the saved lesson in the real workspace, recording nothing.
-  await page.getByRole("link", { name: lessonEditor.previewLesson }).click();
+  await page.getByRole("link", { name: editorFrame.preview, exact: true }).click();
   await expect(page).toHaveURL(`${editorAddress}/preview`);
   await expect(page.getByText(words.workspace.previewBody)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Greet by name");
@@ -114,15 +105,20 @@ test("[J-8] [FR-ADM-08] [FR-ADM-11] the owner adds a lesson, previews it, publis
   await page.getByRole("link", { name: lessonEditor.backToEditor }).click();
   await expect(page).toHaveURL(editorAddress);
 
-  // Publish the lesson (Publish needs a validation of the content now in the editor).
-  await page.getByRole("button", { name: validation.validate }).click();
-  await expect(page.getByText(validation.status.passed)).toBeVisible({ timeout: PYTHON_READY_MS });
-  await page.getByRole("button", { name: lessonStatus.action.published, exact: true }).click();
-  await expect(page.getByText(statusLine("published"), { exact: true })).toBeVisible();
+  // Publish the lesson: one click validates the content in the editor, saves it and publishes.
+  await page.getByRole("button", { name: editorFrame.saveAndPublish }).click();
+  await expect(page.getByText(editorFrame.published)).toBeVisible({ timeout: PYTHON_READY_MS });
+  await expect(editorBadge(page, "Greet by name", lessonEditor.statusNow.published)).toBeVisible();
 
-  // Publish the course from its editor.
-  await page.getByRole("link", { name: lessonEditor.backToCourse("Add a lesson") }).click();
-  await page.getByRole("button", { name: courseEditor.statusAction.published }).click();
+  // Publish the course from its Settings.
+  await page
+    .getByRole("navigation", { name: editorFrame.breadcrumbLabel })
+    .getByRole("link", { name: "Add a lesson" })
+    .click();
+  await openTab(page, editorFrame.settings);
+  await page
+    .getByRole("button", { name: courseEditor.statusAction.published, exact: true })
+    .click();
   await expect(
     page.getByRole("group", { name: courseEditor.statusHeading, exact: true }).getByRole("status"),
   ).toHaveText(courseEditor.statusChanged(courseEditor.statusName.published));

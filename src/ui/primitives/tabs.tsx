@@ -26,6 +26,12 @@ export type TabsProps = {
    * 768 px, 03-experience.md section 6.8).
    */
   kind?: "panes" | "views";
+  /**
+   * Keep every panel mounted, hidden and inert while another is selected,
+   * with the panes' look: a form split over tabs keeps its fields, so a
+   * check can reach a field on another tab (the dashboard's editors).
+   */
+  keepMounted?: boolean;
 };
 
 const tab =
@@ -40,6 +46,7 @@ export function Tabs({
   onSelectionChange,
   fill = false,
   kind = "panes",
+  keepMounted = false,
 }: TabsProps) {
   const views = kind === "views";
   return (
@@ -76,13 +83,15 @@ export function Tabs({
         <TabPanel
           key={item.id}
           id={item.id}
-          shouldForceMount={views}
+          shouldForceMount={views || keepMounted}
           className={
             views
               ? "flex flex-1 flex-col focus-visible:-outline-offset-2 data-inert:hidden"
-              : fill
-                ? "scroll-visible flex min-h-0 flex-1 flex-col overflow-auto pbs-3 focus-visible:-outline-offset-2"
-                : "pbs-4"
+              : keepMounted
+                ? "pbs-5 data-inert:hidden"
+                : fill
+                  ? "scroll-visible flex min-h-0 flex-1 flex-col overflow-auto pbs-3 focus-visible:-outline-offset-2"
+                  : "pbs-4"
           }
         >
           {item.content}

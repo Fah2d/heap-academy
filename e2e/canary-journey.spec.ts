@@ -206,13 +206,14 @@ $canary$;`);
       .poll(
         () =>
           Promise.all(
-            [SHOWN_COURSE(), SHOWN_LESSON()].map(async (path) =>
-              (await request.get(path)).status(),
-            ),
+            // Each language has its own cached list (WP-10.3), so both wait.
+            [SHOWN_COURSE(), SHOWN_LESSON()]
+              .flatMap((path) => [path, `/ar${path}`])
+              .map(async (path) => (await request.get(path)).status()),
           ),
         { timeout: ON_SITE_MS, intervals: [1_000] },
       )
-      .toEqual([200, 200]);
+      .toEqual([200, 200, 200, 200]);
     await request.dispose();
   });
 
@@ -259,6 +260,7 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
       "/admin",
       "/admin/setup",
       "/admin/verify",
+      "/admin/learners",
       "/admin/courses/new",
       ...courses.map((id) => `/admin/courses/${id}`),
       ...lessons.flatMap((id) => [`/admin/lessons/${id}`, `/admin/lessons/${id}/preview`]),

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useLeaveWarning } from "./leave-warning";
+import { confirmLeavingUnsaved, useLeaveWarning } from "./leave-warning";
 
 // Leaving an editor with unsaved changes asks first (FR-ADM-10): closing or
 // reloading the tab, a link inside the page, and Back.
@@ -116,5 +116,31 @@ describe("useLeaveWarning [FR-ADM-10]", () => {
     expect(back).toHaveBeenCalledTimes(1);
     expect(unload()).toBe(false);
     back.mockRestore();
+  });
+});
+
+describe("confirmLeavingUnsaved [FR-ADM-10]", () => {
+  it("lets a button that opens another page go when nothing is unsaved", () => {
+    const confirm = vi.fn(() => false);
+    render(<Editor unsaved={false} confirm={confirm} />);
+    expect(confirmLeavingUnsaved()).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("asks the unsaved editor's question, and goes only when the owner says so", () => {
+    const confirm = vi.fn(() => false);
+    const { rerender } = render(<Editor unsaved confirm={confirm} />);
+    expect(confirmLeavingUnsaved()).toBe(false);
+    expect(confirm).toHaveBeenCalledWith("Leave?");
+    const yes = vi.fn(() => true);
+    rerender(<Editor unsaved confirm={yes} />);
+    expect(confirmLeavingUnsaved()).toBe(true);
+  });
+
+  it("forgets an editor that left the page", () => {
+    const confirm = vi.fn(() => false);
+    const { unmount } = render(<Editor unsaved confirm={confirm} />);
+    unmount();
+    expect(confirmLeavingUnsaved()).toBe(true);
   });
 });

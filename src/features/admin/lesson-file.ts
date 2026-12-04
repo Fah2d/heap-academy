@@ -159,6 +159,11 @@ export function courseFileName(slug: string): string {
   return `${slug}.json`;
 }
 
+/** A lesson's file: its address, marked so it is not taken for a course. */
+export function lessonFileName(slug: string): string {
+  return `${slug}.lesson.json`;
+}
+
 const draft = lessonDraft.shape;
 const englishFields = {
   format: z.literal(LESSON_FILE_FORMAT),

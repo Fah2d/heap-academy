@@ -42,4 +42,19 @@ describe("Tabs, underline style", () => {
     await userEvent.keyboard("{Home}");
     expect(screen.getByRole("tab", { name: "English" }).getAttribute("aria-selected")).toBe("true");
   });
+
+  it("[FR-ADM-04] keepMounted keeps a hidden panel's fields in the page, inert, with their state", async () => {
+    const fields = [
+      { id: "english", title: "English", content: <input aria-label="Title" /> },
+      { id: "arabic", title: "Arabic", content: <input aria-label="Arabic title" /> },
+    ];
+    render(<Tabs label="Language" items={fields} keepMounted />);
+    const arabic = screen.getByLabelText("Arabic title");
+    expect(arabic.closest("[inert]")).not.toBeNull();
+    expect(screen.getByLabelText("Title").closest("[inert]")).toBeNull();
+    await userEvent.type(screen.getByLabelText("Title"), "Loops");
+    await userEvent.click(screen.getByRole("tab", { name: "Arabic" }));
+    await userEvent.click(screen.getByRole("tab", { name: "English" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Title").value).toBe("Loops");
+  });
 });
