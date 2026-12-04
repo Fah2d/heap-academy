@@ -147,6 +147,9 @@ export function TestsPanel({
   useEffect(() => {
     if (!complete || completion === undefined || !showCompletion.current) return;
     showCompletion.current = false;
+    // The learner pressed a key or a pointer while the pass was being kept:
+    // the panel stays where they left it.
+    if (actedSinceEnded.current) return;
     completionRef.current?.scrollIntoView({ block: "nearest" });
     summaryRef.current?.scrollIntoView({ block: "nearest" });
   }, [complete, completion]);

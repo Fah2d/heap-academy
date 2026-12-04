@@ -286,6 +286,11 @@ describe("lesson bar", () => {
     );
     expect(crumbs.textContent).toContain("Input and output");
     expect(crumbs.textContent).toContain("Lesson 2 of 4");
+    // The separator goes with the chapter, so a wrapped breadcrumb never ends
+    // a line on it: the course's item holds only its link.
+    const [course, chapter] = within(crumbs).getAllByRole("listitem");
+    expect(course?.textContent).toBe("Python");
+    expect(chapter?.querySelector("[aria-hidden='true']")?.textContent).toBe("/");
     expect(within(banner).getByRole("heading", { level: 1 }).textContent).toBe("Say hello");
     expect(within(banner).getByText("1/4")).toBeTruthy();
     expect(within(banner).getByRole("navigation", { name: shell.accountNavigation })).toBeTruthy();

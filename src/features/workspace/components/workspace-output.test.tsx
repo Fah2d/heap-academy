@@ -637,6 +637,27 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
   });
 
+  it("does not scroll when the learner acted before the completion line arrived", () => {
+    reduce = true;
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all} summary={passedThree} />);
+    const summary = screen.getByRole("heading", { name: threeText });
+    expect(document.activeElement).toBe(summary);
+    act(() => {
+      fireEvent.keyDown(summary, { key: "Tab" });
+    });
+    rerender(<Three results={all} summary={passedThree} completion="Lesson complete" />);
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("does not scroll when focus never went to the summary, as when the panel opens on results", () => {
+    reduce = true;
+    const { rerender } = render(<Three results={all} summary={passedThree} />);
+    expect(document.activeElement).not.toBe(screen.getByRole("heading", { name: threeText }));
+    rerender(<Three results={all} summary={passedThree} completion="Lesson complete" />);
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
   it("reveals every row of three, one per interval, and only then the summary", () => {
     vi.useFakeTimers();
     const { rerender } = render(<Three results={[]} summary={undefined} />);

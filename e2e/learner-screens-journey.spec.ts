@@ -158,7 +158,7 @@ for (const locale of LOCALES) {
       const retry = page.getByRole("button", { name: m.workspace.retry }).first();
       await expect(retry).toBeVisible();
       // The failed sentence wraps; the workspace never grows past the page,
-      // and Retry sits inside it with the page's side margin.
+      // and Retry sits inside the page, clear of both edges.
       const box = await retry.boundingBox();
       expect(box).not.toBeNull();
       if (box !== null) {
