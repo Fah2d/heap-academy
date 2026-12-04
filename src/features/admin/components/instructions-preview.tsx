@@ -25,8 +25,11 @@ export function InstructionsPreview({
   markdown,
   initial,
   render,
+  arabic = false,
 }: {
   markdown: string;
+  /** The Arabic instructions: the preview reads right to left. */
+  arabic?: boolean;
   /** The saved instructions, rendered on the server with the page. */
   initial: LessonDocument;
   render: RenderPreview;
@@ -72,11 +75,14 @@ export function InstructionsPreview({
         </Notice>
       )}
       <div
-        data-testid="instructions-preview"
+        data-testid={arabic ? "instructions-preview-ar" : "instructions-preview"}
+        {...(arabic && { lang: "ar", dir: "rtl" })}
         className="rounded-panel border border-border bg-surface p-4"
       >
         {document.blocks.length === 0 ? (
-          <p className="text-base text-text-muted">{words.previewEmpty}</p>
+          <p {...(arabic && { lang: "en", dir: "ltr" })} className="text-base text-text-muted">
+            {words.previewEmpty}
+          </p>
         ) : (
           <LessonContent document={document} topHeadingLevel={4} />
         )}

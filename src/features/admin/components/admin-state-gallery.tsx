@@ -48,6 +48,7 @@ const succeed =
   () =>
     Promise.resolve({ ok: true as const, value });
 const SAVED_AT = "2026-11-21T08:10:00.000000+00:00";
+const SAVED_DRAFT = { updatedAt: SAVED_AT, status: "draft" as const, validated: false };
 
 const COURSE_ID = "5eed0000-0000-4000-8000-000000000001";
 
@@ -89,7 +90,13 @@ const sampleLesson: EditorLessonDetail = {
       hint: "",
     },
   ],
+  titleAr: null,
+  instructionsMdAr: null,
+  hintsAr: null,
   loadedAt: "2026-11-22T08:00:00.000000+00:00",
+  validatedAt: null,
+  completions: 0,
+  place: { index: 0, count: 2 },
 };
 
 const emptyLesson: EditorLessonDetail = {
@@ -220,6 +227,11 @@ const refusingCourse: EditorCourse = {
   title: m.sampleCourse,
   summary: m.sampleSummary,
   outcomes: [],
+  titleAr: null,
+  summaryAr: null,
+  outcomesAr: null,
+  track: "python",
+  level: "beginner",
   status: "draft",
   loadedAt: "2026-11-21T08:00:00.000000+00:00",
   chapters: [
@@ -227,6 +239,8 @@ const refusingCourse: EditorCourse = {
       id: "5eed0000-0000-4000-8000-000000000101",
       title: m.sampleChapter,
       summary: "",
+      titleAr: null,
+      summaryAr: null,
       loadedAt: "2026-11-21T08:00:00.000000+00:00",
       lessons: [
         {
@@ -247,6 +261,8 @@ const refusingCourse: EditorCourse = {
       id: "5eed0000-0000-4000-8000-000000000102",
       title: m.secondChapter,
       summary: "",
+      titleAr: null,
+      summaryAr: null,
       loadedAt: "2026-11-21T08:00:00.000000+00:00",
       lessons: [],
     },
@@ -434,7 +450,6 @@ function CourseStates() {
           saveChapter={refuse("unavailable")}
           deleteChapter={refuse("unavailable")}
           reorder={refuse("cannot_move")}
-          createLesson={refuse("unavailable")}
           exportCourse={refuse("unavailable")}
           importLesson={refuse("unavailable")}
           refresh={stay}
@@ -448,7 +463,6 @@ function CourseStates() {
           saveChapter={never}
           deleteChapter={never}
           reorder={never}
-          createLesson={never}
           exportCourse={never}
           importLesson={never}
           refresh={stay}
@@ -462,7 +476,6 @@ function CourseStates() {
           saveChapter={never}
           deleteChapter={never}
           reorder={never}
-          createLesson={never}
           exportCourse={never}
           importLesson={never}
           refresh={stay}
@@ -476,7 +489,6 @@ function CourseStates() {
           saveChapter={succeed({ id: COURSE_ID })}
           deleteChapter={succeed(null)}
           reorder={succeed(null)}
-          createLesson={never}
           exportCourse={never}
           importLesson={never}
           refresh={stay}
@@ -549,10 +561,15 @@ function EmptyLessonExample({ nonce }: { nonce: string }) {
       <LessonEditor
         lesson={emptyLesson}
         initialPreview={{ blocks: [] }}
+        initialPreviewAr={{ blocks: [] }}
         nonce={nonce}
-        save={succeed({ updatedAt: SAVED_AT })}
+        save={succeed(SAVED_DRAFT)}
         setStatus={succeed({ updatedAt: SAVED_AT })}
         renderPreview={succeed({ blocks: [] })}
+        reorder={never}
+        duplicateLesson={never}
+        exportLesson={never}
+        deleteLesson={never}
         openRuntime={sampleRuntime}
       />
     </Example>
@@ -566,10 +583,15 @@ function LessonStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={sampleLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
-          save={succeed({ updatedAt: SAVED_AT })}
+          save={succeed(SAVED_DRAFT)}
           setStatus={succeed({ updatedAt: SAVED_AT })}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={sampleRuntime}
         />
       </Example>
@@ -577,10 +599,15 @@ function LessonStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={sampleLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={refuse("stale")}
           setStatus={refuse("status_not_allowed")}
           renderPreview={refuse("unavailable")}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={sampleRuntime}
         />
       </Example>
@@ -588,10 +615,15 @@ function LessonStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={{ ...sampleLesson, status: "published" }}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={never}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={sampleRuntime}
         />
       </Example>
@@ -599,10 +631,15 @@ function LessonStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={{ ...sampleLesson, status: "archived" }}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={never}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={sampleRuntime}
         />
       </Example>
@@ -610,10 +647,15 @@ function LessonStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={fullLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={refuse("unavailable")}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={sampleRuntime}
         />
       </Example>
@@ -621,10 +663,15 @@ function LessonStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={sampleLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={refuse("slug_taken")}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={sampleRuntime}
         />
       </Example>
@@ -632,10 +679,15 @@ function LessonStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={tooLongLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={sampleRuntime}
         />
       </Example>
@@ -643,10 +695,15 @@ function LessonStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={twelveTestsLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={sampleRuntime}
         />
       </Example>
@@ -654,10 +711,15 @@ function LessonStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={testProblemLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={sampleRuntime}
         />
       </Example>
@@ -678,10 +740,15 @@ function ValidationStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={sampleLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={loadingRuntime}
         />
       </Example>
@@ -689,10 +756,15 @@ function ValidationStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={sampleLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={failedRuntime}
         />
       </Example>
@@ -700,10 +772,15 @@ function ValidationStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={sampleLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={readyRuntime}
         />
       </Example>
@@ -711,10 +788,15 @@ function ValidationStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={sampleLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={cannotRunRuntime}
         />
       </Example>
@@ -722,10 +804,15 @@ function ValidationStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={{ ...sampleLesson, status: "published" }}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={readyRuntime}
         />
       </Example>
@@ -733,10 +820,15 @@ function ValidationStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={{ ...sampleLesson, status: "published" }}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={failedRuntime}
         />
       </Example>
@@ -744,10 +836,15 @@ function ValidationStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={{ ...sampleLesson, status: "published" }}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={cannotRunRuntime}
         />
       </Example>
@@ -755,10 +852,15 @@ function ValidationStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={{ ...wrongExpectedLesson, status: "published" }}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={sampleRuntime}
         />
       </Example>
@@ -766,10 +868,15 @@ function ValidationStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={oddLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
           save={never}
           setStatus={never}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={oddRuntime}
         />
       </Example>
@@ -777,10 +884,15 @@ function ValidationStates({ nonce }: { nonce: string }) {
         <LessonEditor
           lesson={wrongExpectedLesson}
           initialPreview={samplePreview}
+          initialPreviewAr={{ blocks: [] }}
           nonce={nonce}
-          save={succeed({ updatedAt: SAVED_AT })}
+          save={succeed(SAVED_DRAFT)}
           setStatus={succeed({ updatedAt: SAVED_AT })}
           renderPreview={succeed(samplePreview)}
+          reorder={never}
+          duplicateLesson={never}
+          exportLesson={never}
+          deleteLesson={never}
           openRuntime={sampleRuntime}
         />
       </Example>

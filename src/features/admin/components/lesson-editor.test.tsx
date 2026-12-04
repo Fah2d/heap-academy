@@ -15,6 +15,9 @@ import type { TestResult } from "@/grader/grade";
 import { HARNESS_VERSION } from "@/grader/harness";
 import { parseTestCases, type TestCase, type TestCaseId } from "@/grader/test-case";
 import {
+  arabicFields,
+  editorFrame,
+  lessonSettings,
   lessonStatus,
   lessonEditor as words,
   structure,
@@ -27,12 +30,18 @@ import type { OpenValidationRuntime, PythonState } from "../client/validation-ru
 import { gradableHash } from "../gradable-hash";
 import type { EditorLessonDetail } from "../types";
 import { PREVIEW_DELAY_MS } from "./instructions-preview";
-import { LESSON_SECTIONS, LessonEditor, type SaveLesson } from "./lesson-editor";
+import { LessonEditor, type LessonEditorProps, type SaveLesson } from "./lesson-editor";
 import type { SetLessonStatus } from "./lesson-status";
 
-// The lesson editor (FR-ADM-04, FR-ADM-10, docs/spec/03-experience.md section
-// 7.4): its sections, saving through the action with the loaded version, the
-// refusals, the unsaved-changes state and warning, and the live preview.
+// The lesson editor (FR-ADM-04 to FR-ADM-10, NFR-I18N-04;
+// docs/spec/10-redesign-plan.md sections 5.1 and 5.2): its header and tabs,
+// Save draft and Save and publish through the action with the loaded
+// version, the refusals, the unsaved-changes state and warning, the Arabic
+// fields, the status moves, and the live preview.
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
 
 // jsdom lays nothing out, and CodeMirror measures text ranges; an empty
 // measurement lets the editor run without a layout.
@@ -95,8 +104,19 @@ const lesson: EditorLessonDetail = {
       hint: "",
     },
   ],
+  titleAr: null,
+  instructionsMdAr: null,
+  hintsAr: null,
   loadedAt: LOADED,
+  validatedAt: null,
+  completions: 0,
+  place: { index: 0, count: 2 },
 };
+
+/** What a save of the draft answers. */
+const SAVED = { updatedAt: NEWER, status: "draft" as const, validated: false };
+/** The clock the tests fix: five minutes after the lesson was last validated, when it was. */
+const NOW = Date.parse("2026-11-22T08:10:00.000Z");
 
 const doc = (text: string): LessonDocument => ({
   blocks: [{ kind: "paragraph", children: [{ kind: "text", text }] }],
@@ -155,13 +175,27 @@ function setup(
     setStatus?: SetLessonStatus;
     render?: (markdown: string) => Promise<unknown>;
     python?: ReturnType<typeof fakeRuntime>;
-  } = {},
+  } & Partial<
+    Pick<
+      LessonEditorProps,
+      "reorder" | "duplicateLesson" | "exportLesson" | "deleteLesson" | "navigate" | "now"
+    >
+  > = {},
   detail: EditorLessonDetail = lesson,
 ) {
   const python = overrides.python ?? fakeRuntime();
   const save =
     overrides.save ??
-    vi.fn<SaveLesson>(() => Promise.resolve({ ok: true, value: { updatedAt: NEWER } }));
+    vi.fn<SaveLesson>((input) =>
+      Promise.resolve({
+        ok: true,
+        value: { ...SAVED, status: input.publish === true ? "published" : detail.status },
+      }),
+    );
+  const navigate = overrides.navigate ?? vi.fn();
+  const refresh = vi.fn();
+  const reorder =
+    overrides.reorder ?? vi.fn(() => Promise.resolve({ ok: true as const, value: null }));
   const setStatus =
     overrides.setStatus ??
     vi.fn<SetLessonStatus>(() => Promise.resolve({ ok: true, value: { updatedAt: STATUS_AT } }));
@@ -170,56 +204,89 @@ function setup(
       ? Promise.resolve({ ok: true as const, value: doc(`rendered: ${markdown}`) })
       : (overrides.render(markdown) as Promise<{ ok: true; value: LessonDocument }>),
   );
-  render(
-    <LessonEditor
-      lesson={detail}
-      initialPreview={doc("saved preview")}
-      nonce="bm9uY2U="
-      save={save}
-      setStatus={setStatus}
-      renderPreview={renderPreview}
-      newTestCaseId={() => "00000000-0000-4000-8000-0000000000a1"}
-      openRuntime={python.open}
-    />,
-  );
-  return { save, setStatus, renderPreview, python };
+  const props: LessonEditorProps = {
+    lesson: detail,
+    initialPreview: doc("saved preview"),
+    initialPreviewAr: doc("المعاينة"),
+    nonce: "bm9uY2U=",
+    save,
+    setStatus,
+    renderPreview,
+    reorder,
+    duplicateLesson: overrides.duplicateLesson ?? vi.fn(),
+    exportLesson: overrides.exportLesson ?? vi.fn(),
+    deleteLesson: overrides.deleteLesson ?? vi.fn(),
+    refresh,
+    navigate,
+    now: overrides.now ?? (() => NOW),
+    newTestCaseId: () => "00000000-0000-4000-8000-0000000000a1",
+    openRuntime: python.open,
+  };
+  const { rerender } = render(<LessonEditor {...props} />);
+  return {
+    save,
+    setStatus,
+    renderPreview,
+    python,
+    navigate,
+    refresh,
+    reorder,
+    rerender: (next: EditorLessonDetail) => rerender(<LessonEditor {...props} lesson={next} />),
+  };
 }
 
 const field = (name: string) => screen.getByRole("textbox", { name });
-const saveButton = () => screen.getByRole("button", { name: words.save });
+const saveButton = () => screen.getByRole("button", { name: editorFrame.saveDraft });
+const publishButton = () => screen.getByRole("button", { name: editorFrame.saveAndPublish });
+const openTab = (name: string) => userEvent.click(screen.getByRole("tab", { name }));
 
 describe("LessonEditor [FR-ADM-04]", () => {
-  it("shows the status, every section in the side list, and the saved values", () => {
+  it("shows the breadcrumb, the title and status, four tabs, and the saved values", () => {
     setup();
-    const sideList = screen.getByRole("group", { name: words.sectionsLabel });
+    const crumbs = screen.getByRole("navigation", { name: editorFrame.breadcrumbLabel });
     expect(
-      within(sideList)
-        .getAllByRole("link")
-        .map(
-          (link) =>
-            document.getElementById((link.getAttribute("href") ?? "").slice(1))?.textContent,
-        ),
-    ).toEqual(LESSON_SECTIONS.map((section) => section.title));
-    for (const section of LESSON_SECTIONS) {
-      expect(screen.getByRole("heading", { level: 2, name: section.title })).toBeTruthy();
-    }
+      within(crumbs).getByRole("link", { name: editorFrame.content }).getAttribute("href"),
+    ).toBe("/admin");
+    expect(
+      within(crumbs).getByRole("link", { name: lesson.courseTitle }).getAttribute("href"),
+    ).toBe(`/admin/courses/${lesson.courseId}`);
+    expect(screen.getByRole("heading", { level: 1, name: lesson.title })).toBeTruthy();
     expect(screen.getByText(words.statusNow.draft)).toBeTruthy();
-    expect(screen.getByText(words.allSaved)).toBeTruthy();
+    expect(screen.getAllByRole("tab")).toEqual([
+      screen.getByRole("tab", { name: editorFrame.english }),
+      screen.getByRole("tab", { name: editorFrame.arabicMissing }),
+      screen.getByRole("tab", { name: editorFrame.codeAndTests }),
+      screen.getByRole("tab", { name: editorFrame.settings }),
+    ]);
+    expect(
+      screen.getByRole("tab", { name: editorFrame.english }).getAttribute("aria-selected"),
+    ).toBe("true");
+    expect(screen.getByText(editorFrame.allSaved)).toBeTruthy();
+    expect(screen.getByText(editorFrame.notValidated, { exact: false })).toBeTruthy();
     expect((field(words.titleLabel) as HTMLInputElement).value).toBe(lesson.title);
     expect(
       (screen.getByRole("combobox", { name: words.chapterLabel }) as HTMLSelectElement).value,
     ).toBe(CHAPTER);
     expect((field(words.hintLabel(1)) as HTMLInputElement).value).toBe("Use input()");
-    expect(screen.getAllByRole("textbox", { name: /Hint \d \(optional\)/ })).toHaveLength(5);
+    expect(screen.getAllByRole("textbox", { name: /^Hint \d \(optional\)/ })).toHaveLength(5);
     expect(screen.getByRole("button", { name: testCaseList.title(1, "Echoes Ada") })).toBeTruthy();
-    expect(screen.getByRole("button", { name: testCaseList.title(2, "Echoes Omar") })).toBeTruthy();
     expect(screen.getByTestId("instructions-preview").textContent).toBe("saved preview");
     expect(screen.getByRole("textbox", { name: words.starterLabel }).textContent).toBe("# start");
   });
 
+  it("keeps the fields of the other tabs out of reach until their tab is chosen", async () => {
+    setup();
+    const inert = (name: string) => field(name).closest("[inert]") !== null;
+    expect(inert(words.slugLabel)).toBe(true);
+    expect(inert(words.titleLabel)).toBe(false);
+    await openTab(editorFrame.settings);
+    expect(inert(words.slugLabel)).toBe(false);
+    expect(inert(words.titleLabel)).toBe(true);
+  });
+
   it("[FR-ADM-08] links the top bar to the lesson's preview", () => {
     setup();
-    const link = screen.getByRole("link", { name: words.previewLesson });
+    const link = screen.getByRole("link", { name: editorFrame.preview });
     expect(link.getAttribute("href")).toBe(`/admin/lessons/${lesson.id}/preview`);
   });
 
@@ -231,7 +298,7 @@ describe("LessonEditor [FR-ADM-04]", () => {
       screen.getByRole("combobox", { name: words.chapterLabel }),
       OTHER,
     );
-    expect(screen.getByText(words.unsaved)).toBeTruthy();
+    expect(screen.getByText(editorFrame.unsaved)).toBeTruthy();
     await userEvent.click(saveButton());
     expect(save).toHaveBeenCalledWith({
       id: lesson.id,
@@ -246,20 +313,23 @@ describe("LessonEditor [FR-ADM-04]", () => {
         starterCode: lesson.starterCode,
         solutionCode: lesson.solutionCode,
         wrongAnswers: lesson.wrongAnswers,
+        titleAr: null,
+        instructionsMdAr: null,
+        hintsAr: null,
       },
       testCases: lesson.testCases,
     });
-    expect(await screen.findByText(words.saved)).toBeTruthy();
-    expect(screen.getByText(words.allSaved)).toBeTruthy();
+    expect(await screen.findByText(editorFrame.savedDraft)).toBeTruthy();
+    expect(screen.getByText(editorFrame.allSaved)).toBeTruthy();
     expect((field(words.titleLabel) as HTMLInputElement).value).toBe("Ask first");
     await userEvent.type(field(words.slugLabel), "-2");
-    expect(screen.queryByText(words.saved)).toBeNull();
+    expect(screen.queryByText(editorFrame.savedDraft)).toBeNull();
     await userEvent.click(saveButton());
     expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ loadedAt: NEWER }));
   });
 
   it("[FR-ADM-10] keeps text typed while a save is in flight, and still calls it unsaved", async () => {
-    let finish: (value: { ok: true; value: { updatedAt: string } }) => void = () => undefined;
+    let finish: (value: { ok: true; value: typeof SAVED }) => void = () => undefined;
     const save = vi.fn<SaveLesson>(
       () =>
         new Promise((resolve) => {
@@ -272,12 +342,12 @@ describe("LessonEditor [FR-ADM-04]", () => {
     await userEvent.click(saveButton());
     await userEvent.type(field(words.titleLabel), "two");
     await act(async () => {
-      finish({ ok: true, value: { updatedAt: NEWER } });
+      finish({ ok: true, value: SAVED });
       await Promise.resolve();
     });
     expect((field(words.titleLabel) as HTMLInputElement).value).toBe("Ask one two");
-    expect(screen.getByText(words.unsaved)).toBeTruthy();
-    expect(screen.queryByText(words.saved)).toBeNull();
+    expect(screen.getByText(editorFrame.unsaved)).toBeTruthy();
+    expect(screen.queryByText(editorFrame.savedDraft)).toBeNull();
     await userEvent.click(saveButton());
     expect(save).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -288,13 +358,13 @@ describe("LessonEditor [FR-ADM-04]", () => {
     // React joins every async transition in flight, so a save left pending
     // would keep the next test's Save button pending too.
     await act(async () => {
-      finish({ ok: true, value: { updatedAt: NEWER } });
+      finish({ ok: true, value: SAVED });
       await Promise.resolve();
     });
   });
 
   it("[FR-ADM-10] tidies a field after a save only where it still holds what was saved", async () => {
-    let finish: (value: { ok: true; value: { updatedAt: string } }) => void = () => undefined;
+    let finish: (value: { ok: true; value: typeof SAVED }) => void = () => undefined;
     const save = vi.fn<SaveLesson>(
       () =>
         new Promise((resolve) => {
@@ -307,12 +377,12 @@ describe("LessonEditor [FR-ADM-04]", () => {
     await userEvent.click(saveButton());
     await userEvent.type(field(words.hintLabel(2)), "Then print it");
     await act(async () => {
-      finish({ ok: true, value: { updatedAt: NEWER } });
+      finish({ ok: true, value: SAVED });
       await Promise.resolve();
     });
     expect((field(words.titleLabel) as HTMLInputElement).value).toBe("Ask first");
     expect((field(words.hintLabel(2)) as HTMLInputElement).value).toBe("Then print it");
-    expect(screen.getByText(words.unsaved)).toBeTruthy();
+    expect(screen.getByText(editorFrame.unsaved)).toBeTruthy();
   });
 
   it("names every wrong field and sends nothing", async () => {
@@ -334,7 +404,7 @@ describe("LessonEditor [FR-ADM-04]", () => {
     await userEvent.click(saveButton());
     expect(await screen.findByText(words.failure.stale)).toBeTruthy();
     expect(screen.getByRole("button", { name: structure.reload })).toBeTruthy();
-    expect(screen.getByText(words.unsaved)).toBeTruthy();
+    expect(screen.getByText(editorFrame.unsaved)).toBeTruthy();
   });
 
   it.each(["needs_validation", "published_incomplete", "unavailable", "invalid_input", "made_up"])(
@@ -403,17 +473,21 @@ describe("LessonEditor [FR-ADM-04]", () => {
     expect(screen.getByRole("button", { name: words.addWrongAnswer })).toBeTruthy();
   });
 
-  it("gives each editor on a page its own section IDs", () => {
-    setup();
-    setup();
-    const targets = screen
-      .getAllByRole("group", { name: words.sectionsLabel })
-      .flatMap((sideList) =>
-        within(sideList)
-          .getAllByRole("link")
-          .map((link) => link.getAttribute("href")),
-      );
-    expect(new Set(targets).size).toBe(targets.length);
+  it("shows the tab of the first wrong field, in the order the tabs are shown, and focuses it", async () => {
+    const { save } = setup();
+    await openTab(editorFrame.settings);
+    await userEvent.clear(field(words.xpLabel));
+    await userEvent.type(field(words.xpLabel), "70");
+    await openTab(editorFrame.codeAndTests);
+    await userEvent.clear(field(words.wrongAnswerLabel(1)));
+    await openTab(editorFrame.english);
+    await userEvent.click(saveButton());
+    expect(save).not.toHaveBeenCalled();
+    // Code and tests comes before Settings, so it is shown, at its wrong field.
+    expect(
+      screen.getByRole("tab", { name: editorFrame.codeAndTests }).getAttribute("aria-selected"),
+    ).toBe("true");
+    await waitFor(() => expect(document.activeElement).toBe(field(words.wrongAnswerLabel(1))));
   });
 
   it("[NFR-A11Y-03] keeps focus on the wrong answers when one is added or removed", async () => {
@@ -450,7 +524,7 @@ describe("LessonEditor [FR-ADM-04]", () => {
       screen.getByRole("button", { name: testCaseList.title(2, "Echoes Omar") }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Move up: Echoes Omar" }));
-    expect(screen.getByText(words.unsaved)).toBeTruthy();
+    expect(screen.getByText(editorFrame.unsaved)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: testCaseList.add }));
     const added = screen.getByRole("group", { name: testCaseList.group(3) });
     await userEvent.type(
@@ -475,8 +549,8 @@ describe("LessonEditor [FR-ADM-04]", () => {
         ],
       }),
     );
-    expect(await screen.findByText(words.saved)).toBeTruthy();
-    expect(screen.getByText(words.allSaved)).toBeTruthy();
+    expect(await screen.findByText(editorFrame.savedDraft)).toBeTruthy();
+    expect(screen.getByText(editorFrame.allSaved)).toBeTruthy();
   });
 
   it("[FR-ADM-05] opens a test case with a problem, focuses its field, and sends nothing", async () => {
@@ -521,9 +595,16 @@ describe("LessonEditor validation [FR-ADM-06, FR-ADM-07]", () => {
         lesson={lesson}
         initialPreview={doc("saved preview")}
         nonce="bm9uY2U="
+        initialPreviewAr={doc("")}
         save={vi.fn<SaveLesson>()}
         setStatus={vi.fn<SetLessonStatus>()}
         renderPreview={vi.fn()}
+        reorder={vi.fn()}
+        duplicateLesson={vi.fn()}
+        exportLesson={vi.fn()}
+        deleteLesson={vi.fn()}
+        refresh={vi.fn()}
+        navigate={vi.fn()}
         openRuntime={python.open}
       />,
     );
@@ -556,8 +637,11 @@ describe("LessonEditor validation [FR-ADM-06, FR-ADM-07]", () => {
 
   it("[FR-GRD-05] Validate checks the solution, the starter and the wrong answer, then shows the checklist and each verdict", async () => {
     const { python } = setup();
-    expect(screen.getByRole("heading", { level: 2, name: words.publishHeading })).toBeTruthy();
     await validate();
+    // The checklist is in Code and tests, so Validate shows that tab.
+    expect(
+      screen.getByRole("tab", { name: editorFrame.codeAndTests }).getAttribute("aria-selected"),
+    ).toBe("true");
     await waitFor(() => expect(liveStatus()).toContain(validation.status.passed));
     expect(python.runtime.checkProgram.mock.calls.map(([source]) => source)).toEqual([
       lesson.solutionCode,
@@ -587,7 +671,7 @@ describe("LessonEditor validation [FR-ADM-06, FR-ADM-07]", () => {
       testCases: lesson.testCases,
     });
     expect(vi.mocked(save).mock.calls[0]?.[0].validatedHash).toBe(hash);
-    await screen.findByRole("button", { name: words.save });
+    await screen.findByRole("button", { name: editorFrame.saveDraft });
 
     await userEvent.click(
       screen.getByRole("button", {
@@ -697,7 +781,6 @@ describe("LessonEditor validation [FR-ADM-06, FR-ADM-07]", () => {
   });
 });
 
-const publishButton = () => screen.queryByRole("button", { name: lessonStatus.action.published });
 const passValidation = async () => {
   await validate();
   await waitFor(() => expect(liveStatus()).toContain(validation.status.passed));
@@ -709,135 +792,269 @@ const expectedHash = () =>
     wrongAnswers: lesson.wrongAnswers,
     testCases: lesson.testCases,
   });
+const starterPasses: CheckProgram = (source, tests) =>
+  honest(source === lesson.starterCode ? lesson.solutionCode : source, tests);
 
-describe("LessonEditor status [FR-ADM-09]", () => {
-  it("[FR-ADM-07] offers Publish only after a passing validation of the lesson as it is now", async () => {
+describe("LessonEditor Save and publish [FR-ADM-07, FR-ADM-09, T-22]", () => {
+  it("offers Save draft and Save and publish on a draft, only Save and publish when published, and only Save when archived", () => {
     setup();
-    expect(
-      screen.getByText(lessonStatus.now(lessonStatus.name.draft), { exact: false }),
-    ).toBeTruthy();
-    expect(screen.getByText(lessonStatus.publishWaits)).toBeTruthy();
-    expect(publishButton()).toBeNull();
-    await passValidation();
+    expect(saveButton()).toBeTruthy();
     expect(publishButton()).toBeTruthy();
-    expect(screen.queryByText(lessonStatus.publishWaits)).toBeNull();
-    // Rule 1 reads the title too, so any edit after the validation takes Publish away.
+    cleanup();
+    setup({}, { ...lesson, status: "published" });
+    expect(screen.queryByRole("button", { name: editorFrame.saveDraft })).toBeNull();
+    expect(publishButton()).toBeTruthy();
+    cleanup();
+    setup({}, { ...lesson, status: "archived" });
+    expect(screen.queryByRole("button", { name: editorFrame.saveAndPublish })).toBeNull();
+    expect(screen.getByRole("button", { name: editorFrame.saveArchived })).toBeTruthy();
+  });
+
+  it("validates in the browser, then saves with the hash of what passed and publishes, in one click", async () => {
+    const { save, python, refresh } = setup();
     await userEvent.type(field(words.titleLabel), "!");
-    expect(publishButton()).toBeNull();
-    expect(screen.getByText(lessonStatus.publishWaits)).toBeTruthy();
+    await userEvent.click(publishButton());
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(python.runtime.checkProgram).toHaveBeenCalledTimes(3);
+    const sent = vi.mocked(save).mock.calls[0]?.[0];
+    expect(sent?.publish).toBe(true);
+    expect(sent?.validatedHash).toBe(await expectedHash());
+    expect(sent?.draft.title).toBe("Ask, then answer!");
+    await waitFor(() => expect(screen.getByText(words.statusNow.published)).toBeTruthy());
+    expect(screen.getByText(editorFrame.published)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: editorFrame.saveDraft })).toBeNull();
+    // The tree reads the new status.
+    expect(refresh).toHaveBeenCalled();
   });
 
-  it("[FR-ADM-07] offers no Publish after a failed validation", async () => {
-    const starterPasses: CheckProgram = (source, tests) =>
-      honest(source === lesson.starterCode ? lesson.solutionCode : source, tests);
-    setup({ python: fakeRuntime(starterPasses) });
-    await validate();
-    await waitFor(() => expect(liveStatus()).toContain(validation.status.failed(1)));
-    expect(publishButton()).toBeNull();
-  });
-
-  it("[T-22] Publish saves what was validated with its hash, then publishes the saved version", async () => {
-    const { save, setStatus } = setup();
+  it("does not validate again when a passing validation covers the lesson as it is", async () => {
+    const { save, python } = setup();
     await passValidation();
-    await userEvent.click(publishButton() as HTMLElement);
-    await waitFor(() =>
-      expect(setStatus).toHaveBeenCalledWith({
-        id: lesson.id,
-        loadedAt: NEWER,
-        status: "published",
-      }),
-    );
-    expect(save).toHaveBeenCalledTimes(1);
+    await userEvent.click(publishButton());
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(python.runtime.checkProgram).toHaveBeenCalledTimes(3);
     expect(vi.mocked(save).mock.calls[0]?.[0].validatedHash).toBe(await expectedHash());
-    await waitFor(() =>
-      expect(liveStatus()).toContain(lessonStatus.changed(lessonStatus.name.published)),
-    );
-    expect(screen.getByText(words.statusNow.published)).toBeTruthy();
-    expect(screen.getByText(words.publishedCodeNote)).toBeTruthy();
-    expect(document.activeElement?.textContent).toContain(
-      lessonStatus.now(lessonStatus.name.published),
-    );
-    expect(publishButton()).toBeNull();
   });
 
-  it("does not publish when the save before it is refused, and says why in the Publish section", async () => {
-    const { setStatus } = setup({
-      save: vi.fn<SaveLesson>(() => Promise.resolve({ ok: false, error: "stale" })),
-    });
-    await passValidation();
-    await userEvent.click(publishButton() as HTMLElement);
-    const publish = screen.getByRole("group", { name: words.publishHeading });
-    await waitFor(() => expect(within(publish).getByText(words.failure.stale)).toBeTruthy());
-    expect(within(publish).getByRole("button", { name: structure.reload })).toBeTruthy();
-    expect(setStatus).not.toHaveBeenCalled();
+  it("saves nothing when a rule fails, lists the failed rules, and stays on the page", async () => {
+    const { save, navigate } = setup({ python: fakeRuntime(starterPasses) });
+    await userEvent.click(publishButton());
+    await waitFor(() => expect(screen.getByText(editorFrame.notPublished)).toBeTruthy());
+    const list = screen.getByText(validation.rule.starter_fails, { selector: "li" });
+    expect(list).toBeTruthy();
+    expect(screen.getByText(editorFrame.seeChecklist)).toBeTruthy();
+    expect(save).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
     expect(screen.getByText(words.statusNow.draft)).toBeTruthy();
   });
 
-  it("[FR-ADM-10] offers Reload when the status was changed somewhere else", async () => {
-    setup({
-      setStatus: vi.fn<SetLessonStatus>(() =>
-        Promise.resolve({ ok: false, error: "status_not_allowed" }),
-      ),
+  it("[FR-ADM-06] saves nothing when the validation is stopped", async () => {
+    let finish: (results: TestResult[] | undefined) => void = () => undefined;
+    const waiting: CheckProgram = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    const { save } = setup({ python: fakeRuntime(waiting) });
+    await userEvent.click(publishButton());
+    await userEvent.click(await screen.findByRole("button", { name: validation.stop }));
+    await act(async () => {
+      finish(undefined);
+      await Promise.resolve();
     });
-    await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.archived }));
-    await userEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: lessonStatus.action.archived,
-      }),
-    );
-    await waitFor(() =>
-      expect(screen.getByText(lessonStatus.failure.status_not_allowed)).toBeTruthy(),
-    );
-    const publish = screen.getByRole("group", { name: lessonStatus.heading });
-    expect(within(publish).getByRole("button", { name: structure.reload })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(editorFrame.notPublishedStopped)).toBeTruthy());
+    expect(save).not.toHaveBeenCalled();
   });
 
-  it("[NFR-A11Y-03] says the new status once: focus reads it, and the live region stays out of sight", async () => {
-    setup();
-    await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.archived }));
-    await userEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: lessonStatus.action.archived,
-      }),
-    );
-    const changed = await screen.findByText(lessonStatus.changed(lessonStatus.name.archived));
-    expect(changed.className).toBe("sr-only");
-  });
-
-  it("says why the database refused to publish", async () => {
-    setup({
-      setStatus: vi.fn<SetLessonStatus>(() =>
-        Promise.resolve({ ok: false, error: "needs_validation" }),
-      ),
+  it("saves nothing when Python could not start", async () => {
+    const python = fakeRuntime();
+    python.open.mockImplementation((onState) => {
+      onState("failed");
+      return python.runtime;
     });
-    await passValidation();
-    await userEvent.click(publishButton() as HTMLElement);
-    await waitFor(() =>
-      expect(screen.getByText(lessonStatus.failure.needs_validation)).toBeTruthy(),
-    );
-    expect(screen.getByText(words.statusNow.draft)).toBeTruthy();
+    const { save } = setup({ python });
+    await userEvent.click(publishButton());
+    await waitFor(() => expect(screen.getByText(editorFrame.notPublishedUnavailable)).toBeTruthy());
+    expect(save).not.toHaveBeenCalled();
   });
 
-  it("does not publish while a field is wrong, and focuses it", async () => {
-    const { save, setStatus } = setup();
-    await passValidation();
+  it("does not publish while a field is wrong: it shows the field's tab and focuses it", async () => {
+    const { save, python } = setup();
+    await openTab(editorFrame.settings);
     await userEvent.clear(field(words.xpLabel));
     await userEvent.type(field(words.xpLabel), "500");
-    // XP is not part of the checklist, so Publish stays.
-    await userEvent.click(publishButton() as HTMLElement);
+    await openTab(editorFrame.english);
+    await userEvent.click(publishButton());
+    expect(
+      screen.getByRole("tab", { name: editorFrame.settings }).getAttribute("aria-selected"),
+    ).toBe("true");
     await waitFor(() => expect(document.activeElement).toBe(field(words.xpLabel)));
     expect(save).not.toHaveBeenCalled();
-    expect(setStatus).not.toHaveBeenCalled();
+    expect(python.runtime.checkProgram).not.toHaveBeenCalled();
   });
 
+  it("[FR-ADM-10] refuses a save over a newer version with Reload, and does not publish", async () => {
+    setup({ save: () => Promise.resolve({ ok: false, error: "stale" }) });
+    await userEvent.click(publishButton());
+    expect(await screen.findByText(words.failure.stale)).toBeTruthy();
+    expect(screen.getByRole("button", { name: structure.reload })).toBeTruthy();
+    expect(screen.getByText(words.statusNow.draft)).toBeTruthy();
+  });
+
+  it("Save draft saves without validating and keeps the lesson a draft", async () => {
+    const { save, python } = setup();
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(python.runtime.checkProgram).not.toHaveBeenCalled();
+    expect(vi.mocked(save).mock.calls[0]?.[0]).not.toHaveProperty("publish");
+    expect(await screen.findByText(editorFrame.savedDraft)).toBeTruthy();
+  });
+
+  it("Enter in a field of a draft saves it as it is and never publishes", async () => {
+    const { save } = setup();
+    await userEvent.type(field(words.titleLabel), "!{Enter}");
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(save).mock.calls[0]?.[0]).not.toHaveProperty("publish");
+  });
+
+  it("[FR-ADM-10] the status moves and Save and publish wait while a save runs", async () => {
+    let finish: (value: { ok: true; value: typeof SAVED }) => void = () => undefined;
+    const save = vi.fn<SaveLesson>(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    setup({ save });
+    await userEvent.type(field(words.titleLabel), "!");
+    await userEvent.click(saveButton());
+    expect(screen.getByRole("button", { name: editorFrame.saving })).toBeTruthy();
+    expect(liveStatus()).not.toContain(lessonStatus.changing);
+    await openTab(editorFrame.settings);
+    const archive = screen.getByRole("button", { name: lessonStatus.action.archived });
+    expect(archive.hasAttribute("disabled")).toBe(true);
+    expect(publishButton().hasAttribute("disabled")).toBe(true);
+    // React joins every async transition in flight, so a save left pending
+    // would keep the next test's buttons pending too.
+    await act(async () => {
+      finish({ ok: true, value: SAVED });
+      await Promise.resolve();
+    });
+  });
+
+  it("[FR-ADM-10] Save draft waits while a status change runs, and says nothing of saving", async () => {
+    let finish: (value: { ok: true; value: { updatedAt: string } }) => void = () => undefined;
+    const setStatus = vi.fn<SetLessonStatus>(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    setup({ setStatus });
+    await openTab(editorFrame.settings);
+    await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.archived }));
+    await userEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: lessonStatus.action.archived,
+      }),
+    );
+    await waitFor(() => expect(liveStatus()).toContain(lessonStatus.changing));
+    expect(screen.queryByRole("button", { name: editorFrame.saving })).toBeNull();
+    expect(saveButton().hasAttribute("disabled")).toBe(true);
+    await act(async () => {
+      finish({ ok: true, value: { updatedAt: STATUS_AT } });
+      await Promise.resolve();
+    });
+  });
+});
+
+describe("LessonEditor validated line [FR-ADM-07]", () => {
+  it("says when the lesson was last validated, and moves on once a minute", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let now = NOW;
+    setup({ now: () => now }, { ...lesson, validatedAt: "2026-11-22T08:05:00.000Z" });
+    expect(screen.getByText(editorFrame.validatedAgo(5), { exact: false })).toBeTruthy();
+    now += 60_000;
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(screen.getByText(editorFrame.validatedAgo(6), { exact: false })).toBeTruthy();
+  });
+
+  it("says not validated after a change to the code, and validated just now after a pass", async () => {
+    setup({}, { ...lesson, validatedAt: "2026-11-22T08:05:00.000Z" });
+    await openTab(editorFrame.codeAndTests);
+    await userEvent.type(field(words.wrongAnswerLabel(1)), "!");
+    expect(screen.getByText(editorFrame.notValidated, { exact: false })).toBeTruthy();
+    await passValidation();
+    expect(screen.getByText(editorFrame.validatedAgo(0), { exact: false })).toBeTruthy();
+  });
+});
+
+describe("LessonEditor Arabic [NFR-I18N-04]", () => {
+  it("says the Arabic is missing until its title and instructions are both written", async () => {
+    setup();
+    await openTab(editorFrame.arabicMissing);
+    const title = field(arabicFields.titleLabel);
+    expect(title.getAttribute("dir")).toBe("rtl");
+    expect(title.getAttribute("lang")).toBe("ar");
+    await userEvent.type(title, "اسأل ثم أجب");
+    expect(screen.getByRole("tab", { name: editorFrame.arabicMissing })).toBeTruthy();
+    await userEvent.type(field(arabicFields.instructionsLabel), "## اسأل");
+    expect(screen.getByRole("tab", { name: editorFrame.arabic })).toBeTruthy();
+  });
+
+  it("previews the Arabic right to left, beside its field", async () => {
+    setup();
+    const preview = screen.getByTestId("instructions-preview-ar");
+    expect(preview.getAttribute("dir")).toBe("rtl");
+    expect(preview.getAttribute("lang")).toBe("ar");
+    expect(preview.textContent).toBe("المعاينة");
+  });
+
+  it("shows each Arabic hint beside its English line, and saves the Arabic with the draft", async () => {
+    const { save } = setup();
+    await openTab(editorFrame.arabicMissing);
+    const first = field(arabicFields.hintLabel(1));
+    const hintHelp = (first.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(hintHelp).toContain(arabicFields.besideEnglish("Use input()"));
+    await userEvent.type(field(arabicFields.titleLabel), " اسأل ");
+    await userEvent.type(field(arabicFields.instructionsLabel), "## اسأل\n");
+    await userEvent.type(first, "استخدم input()");
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(save).mock.calls[0]?.[0].draft).toMatchObject({
+      titleAr: "اسأل",
+      instructionsMdAr: "## اسأل\n",
+      hintsAr: ["استخدم input()"],
+    });
+    expect(await screen.findByText(editorFrame.savedDraft)).toBeTruthy();
+    expect(screen.getByText(editorFrame.allSaved)).toBeTruthy();
+  });
+
+  it("refuses an Arabic hint with no English hint beside it, and shows the Arabic tab", async () => {
+    const { save } = setup();
+    await openTab(editorFrame.arabicMissing);
+    await userEvent.type(field(arabicFields.hintLabel(3)), "تلميح");
+    await openTab(editorFrame.english);
+    await userEvent.click(saveButton());
+    expect(save).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("tab", { name: editorFrame.arabicMissing }).getAttribute("aria-selected"),
+    ).toBe("true");
+    await waitFor(() => expect(document.activeElement).toBe(field(arabicFields.hintLabel(3))));
+    expect(screen.getByText(arabicFields.fieldInvalid.hintAr)).toBeTruthy();
+  });
+});
+
+describe("LessonEditor status [FR-ADM-09]", () => {
   it("asks before taking a published lesson off the site, and says what learners will see", async () => {
     const { setStatus } = setup({}, { ...lesson, status: "published" });
+    await openTab(editorFrame.settings);
     await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.draft }));
     const dialog = screen.getByRole("alertdialog", { name: lessonStatus.confirmTitle.draft });
     expect(within(dialog).getByText(lessonStatus.confirmBody.draft)).toBeTruthy();
     await userEvent.click(within(dialog).getByRole("button", { name: lessonStatus.cancel }));
     expect(setStatus).not.toHaveBeenCalled();
-
     await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.draft }));
     await userEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -851,9 +1068,9 @@ describe("LessonEditor status [FR-ADM-09]", () => {
     expect(screen.queryByText(words.publishedCodeNote)).toBeNull();
   });
 
-  it("asks before archiving, then moves an archived lesson back to draft without asking", async () => {
-    const { setStatus } = setup();
-    expect(publishButton()).toBeNull();
+  it("asks before archiving, then asks again before restoring it as a draft", async () => {
+    const { setStatus, refresh } = setup();
+    await openTab(editorFrame.settings);
     await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.archived }));
     const dialog = screen.getByRole("alertdialog", { name: lessonStatus.confirmTitle.archived });
     expect(within(dialog).getByText(lessonStatus.confirmBody.archived)).toBeTruthy();
@@ -866,13 +1083,14 @@ describe("LessonEditor status [FR-ADM-09]", () => {
       loadedAt: LOADED,
       status: "archived",
     });
+    expect(refresh).toHaveBeenCalled();
 
-    // The new status can render before the move's transition ends; a pending
-    // button ignores presses, so wait for it to settle.
-    const toDraft = screen.getByRole("button", { name: lessonStatus.action.draft });
-    await waitFor(() => expect(toDraft.getAttribute("aria-disabled")).toBeNull());
-    await userEvent.click(toDraft);
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    const restore = screen.getByRole("button", { name: lessonStatus.action.restore });
+    await waitFor(() => expect(restore.getAttribute("aria-disabled")).toBeNull());
+    await userEvent.click(restore);
+    const asked = screen.getByRole("alertdialog", { name: lessonStatus.confirmTitle.restore });
+    expect(within(asked).getByText(lessonStatus.confirmBody.restore)).toBeTruthy();
+    await userEvent.click(within(asked).getByRole("button", { name: lessonStatus.action.restore }));
     await waitFor(() =>
       expect(setStatus).toHaveBeenLastCalledWith({
         id: lesson.id,
@@ -882,100 +1100,120 @@ describe("LessonEditor status [FR-ADM-09]", () => {
     );
   });
 
-  it("[FR-ADM-10] Save does not say a status is changing, and the moves wait for it", async () => {
-    const save = vi.fn<SaveLesson>(() => new Promise(() => undefined));
-    setup({ save });
-    await userEvent.type(field(words.titleLabel), "!");
-    await userEvent.click(saveButton());
-    expect(screen.getByRole("button", { name: words.saving })).toBeTruthy();
-    expect(liveStatus()).not.toContain(lessonStatus.changing);
-    const archive = screen.getByRole("button", { name: lessonStatus.action.archived });
-    expect(archive.hasAttribute("disabled")).toBe(true);
-  });
-
-  it("[FR-ADM-10] Archive does not say the lesson is saving, and Save waits for it", async () => {
-    const setStatus = vi.fn<SetLessonStatus>(() => new Promise(() => undefined));
-    setup({ setStatus });
+  it("[FR-ADM-10] offers Reload when the status was changed somewhere else", async () => {
+    setup({
+      setStatus: vi.fn<SetLessonStatus>(() =>
+        Promise.resolve({ ok: false, error: "status_not_allowed" }),
+      ),
+    });
+    await openTab(editorFrame.settings);
     await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.archived }));
     await userEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
         name: lessonStatus.action.archived,
       }),
     );
-    await waitFor(() => expect(liveStatus()).toContain(lessonStatus.changing));
-    expect(screen.queryByRole("button", { name: words.saving })).toBeNull();
-    expect(saveButton().hasAttribute("disabled")).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByText(lessonStatus.failure.status_not_allowed)).toBeTruthy(),
+    );
+    const group = screen.getByRole("group", { name: lessonStatus.heading });
+    expect(within(group).getByRole("button", { name: structure.reload })).toBeTruthy();
+  });
+
+  it("[NFR-A11Y-03] says the new status once: focus reads it, and the live region stays out of sight", async () => {
+    setup();
+    await openTab(editorFrame.settings);
+    await userEvent.click(screen.getByRole("button", { name: lessonStatus.action.archived }));
+    await userEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: lessonStatus.action.archived,
+      }),
+    );
+    const changed = await screen.findByText(lessonStatus.changed(lessonStatus.name.archived));
+    expect(changed.className).toBe("sr-only");
+  });
+
+  it("offers no Publish among the status moves: that is Save and publish", async () => {
+    setup();
+    await openTab(editorFrame.settings);
+    const group = screen.getByRole("group", { name: lessonStatus.heading });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual([lessonStatus.action.archived]);
   });
 });
 
-describe("LessonEditor Save on a published lesson [FR-ADM-07, FR-ADM-09]", () => {
-  const published = { ...lesson, status: "published" as const };
+describe("LessonEditor Settings [FR-ADM-03, FR-ADM-09]", () => {
+  it("opens the copy that Duplicate made", async () => {
+    const copy = "00000000-0000-4000-8000-000000000e09";
+    const duplicateLesson = vi.fn(() =>
+      Promise.resolve({ ok: true as const, value: { id: copy, slug: "ask-then-answer-copy" } }),
+    );
+    const { navigate } = setup({ duplicateLesson });
+    await openTab(editorFrame.settings);
+    await userEvent.click(screen.getByRole("button", { name: lessonSettings.duplicate }));
+    expect(duplicateLesson).toHaveBeenCalledWith({ id: lesson.id });
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(`/admin/lessons/${copy}`));
+  });
 
-  it("[T-22] validates first, then saves with the hash of what passed", async () => {
-    const { save, python } = setup({}, published);
+  it("deletes a draft no learner completed after the question, then opens its course", async () => {
+    const deleteLesson = vi.fn(() => Promise.resolve({ ok: true as const, value: null }));
+    const { navigate } = setup({ deleteLesson });
+    await openTab(editorFrame.settings);
+    await userEvent.click(screen.getByRole("button", { name: lessonSettings.delete }));
+    const dialog = screen.getByRole("alertdialog", { name: lessonSettings.deleteTitle });
+    await userEvent.click(within(dialog).getByRole("button", { name: lessonSettings.delete }));
+    expect(deleteLesson).toHaveBeenCalledWith({ id: lesson.id });
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(`/admin/courses/${lesson.courseId}`));
+  });
+
+  it.each([
+    ["a published lesson", { status: "published" as const }],
+    ["an archived lesson", { status: "archived" as const }],
+    ["a draft that learners completed", { completions: 3 }],
+  ])("offers no Delete for %s", (_case, change) => {
+    setup({}, { ...lesson, ...change });
+    expect(screen.queryByRole("button", { name: lessonSettings.delete })).toBeNull();
+  });
+
+  it("moves the lesson down in its chapter, and asks for a save first while anything is unsaved", async () => {
+    const { reorder, refresh } = setup();
+    await openTab(editorFrame.settings);
+    await userEvent.type(field(words.slugLabel), "-2");
+    await userEvent.click(screen.getByRole("button", { name: structure.moveDown(lesson.title) }));
+    expect(reorder).not.toHaveBeenCalled();
+    expect(await screen.findByText(lessonSettings.moveUnsaved)).toBeTruthy();
+    await userEvent.clear(field(words.slugLabel));
+    await userEvent.type(field(words.slugLabel), lesson.slug);
+    await userEvent.click(screen.getByRole("button", { name: structure.moveDown(lesson.title) }));
+    expect(reorder).toHaveBeenCalledWith({
+      kind: "lesson",
+      chapterId: CHAPTER,
+      id: lesson.id,
+      direction: "down",
+    });
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("[FR-ADM-10] takes a newer version read after a move, so the next save is not refused", async () => {
+    const { save, rerender } = setup();
+    rerender({ ...lesson, loadedAt: NEWER, place: { index: 1, count: 2 } });
+    expect(screen.getByText(lessonSettings.place(1, 2))).toBeTruthy();
     await userEvent.type(field(words.titleLabel), "!");
     await userEvent.click(saveButton());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(python.runtime.checkProgram).toHaveBeenCalledTimes(3);
-    expect(liveStatus()).toContain(validation.status.passed);
-    expect(vi.mocked(save).mock.calls[0]?.[0].validatedHash).toBe(await expectedHash());
+    expect(vi.mocked(save).mock.calls[0]?.[0].loadedAt).toBe(NEWER);
   });
 
-  it("does not validate again when a passing validation covers the lesson as it is", async () => {
-    const { save, python } = setup({}, published);
-    await passValidation();
+  it("[FR-ADM-10] keeps its own version when the lesson read again differs from what it loaded", async () => {
+    const { save, rerender } = setup();
+    rerender({ ...lesson, title: "Changed in another tab", loadedAt: NEWER });
+    await userEvent.type(field(words.titleLabel), "!");
     await userEvent.click(saveButton());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(python.runtime.checkProgram).toHaveBeenCalledTimes(3);
-    expect(vi.mocked(save).mock.calls[0]?.[0].validatedHash).toBe(await expectedHash());
-  });
-
-  it("saves nothing when a rule fails, and says where to look", async () => {
-    const starterPasses: CheckProgram = (source, tests) =>
-      honest(source === lesson.starterCode ? lesson.solutionCode : source, tests);
-    const { save } = setup({ python: fakeRuntime(starterPasses) }, published);
-    await userEvent.click(saveButton());
-    await waitFor(() => expect(screen.getByText(words.validateFirst.failed)).toBeTruthy());
-    expect(screen.getByText(validation.starterPasses)).toBeTruthy();
-    expect(save).not.toHaveBeenCalled();
-  });
-
-  it("[FR-ADM-06] saves nothing when the validation is stopped", async () => {
-    let finish: (results: TestResult[] | undefined) => void = () => undefined;
-    const waiting: CheckProgram = () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      });
-    const { save } = setup({ python: fakeRuntime(waiting) }, published);
-    await userEvent.click(saveButton());
-    await userEvent.click(await screen.findByRole("button", { name: validation.stop }));
-    await act(async () => {
-      finish(undefined);
-      await Promise.resolve();
-    });
-    await waitFor(() => expect(screen.getByText(words.validateFirst.stopped)).toBeTruthy());
-    expect(save).not.toHaveBeenCalled();
-  });
-
-  it("saves nothing when Python could not start", async () => {
-    const python = fakeRuntime();
-    python.open.mockImplementation((onState) => {
-      onState("failed");
-      return python.runtime;
-    });
-    const { save } = setup({ python }, published);
-    await userEvent.click(saveButton());
-    await waitFor(() =>
-      expect(screen.getByText(words.validateFirst.unavailableStart)).toBeTruthy(),
-    );
-    expect(save).not.toHaveBeenCalled();
-  });
-
-  it("saves a draft without validating", async () => {
-    const { save, python } = setup();
-    await userEvent.click(saveButton());
-    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(python.runtime.checkProgram).not.toHaveBeenCalled();
+    expect(vi.mocked(save).mock.calls[0]?.[0].loadedAt).toBe(LOADED);
   });
 });
 
@@ -984,7 +1222,8 @@ describe("InstructionsPreview [NFR-SEC-07]", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { renderPreview } = setup();
     const markdown = field(words.instructionsLabel);
-    const updating = screen.getByText(words.previewUpdating);
+    // The English preview comes first; the Arabic one has the same line.
+    const updating = screen.getAllByText(words.previewUpdating)[0] as HTMLElement;
     // The line keeps its place, so the preview does not jump, and it is
     // never announced: only a failure is.
     expect(updating.className).toContain("invisible");
@@ -994,7 +1233,7 @@ describe("InstructionsPreview [NFR-SEC-07]", () => {
     await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS));
     expect(renderPreview).toHaveBeenLastCalledWith({ markdown: "## Ask more" });
     expect(screen.getByTestId("instructions-preview").textContent).toBe("rendered: ## Ask more");
-    expect(screen.getByText(words.previewUpdating).className).toContain("invisible");
+    expect(updating.className).toContain("invisible");
   });
 
   it("keeps the last preview and says so when the renderer fails", async () => {

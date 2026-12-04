@@ -9,7 +9,13 @@ import { validation as words } from "@/messages/admin";
 import { TIME_LIMIT_MS } from "@/runtime/controller";
 import type { ValidationContent } from "../client/validate-lesson";
 import type { ValidationState } from "../validation-view";
-import { ValidationPanel, type ValidationPanelProps } from "./validation-panel";
+import {
+  failedRules,
+  ValidationActions,
+  type ValidationActionsProps,
+  ValidationPanel,
+  type ValidationPanelProps,
+} from "./validation-panel";
 
 // The checklist of docs/spec/03-experience.md section 7.6 (FR-ADM-06,
 // FR-ADM-07): a state per rule with the reason when it fails, Validate and
@@ -56,24 +62,42 @@ const done = (rules: RuleState[], passed = false): ValidationState => ({
   checked,
 });
 
-type Handlers = Pick<ValidationPanelProps, "onValidate" | "onStop" | "onRetry" | "onOpenTestCase">;
+/** The checklist and, as the editor's header holds them, Validate and Stop. */
+type PanelProps = ValidationPanelProps & ValidationActionsProps;
+type Handlers = Pick<PanelProps, "onValidate" | "onStop" | "onRetry" | "onOpenTestCase">;
 
-function panel(props: Partial<ValidationPanelProps>, handlers: Handlers) {
+function panel(props: Partial<PanelProps>, handlers: Handlers) {
+  const all: PanelProps = {
+    state: { kind: "idle" },
+    python: "ready",
+    outdated: false,
+    testCases: checked.testCases,
+    ...handlers,
+    ...props,
+  };
   return (
-    <ValidationPanel
-      state={{ kind: "idle" }}
-      python="ready"
-      outdated={false}
-      testCases={checked.testCases}
-      {...handlers}
-      {...props}
-    />
+    <>
+      <ValidationActions
+        state={all.state}
+        python={all.python}
+        onValidate={all.onValidate}
+        onStop={all.onStop}
+      />
+      <ValidationPanel
+        state={all.state}
+        python={all.python}
+        outdated={all.outdated}
+        testCases={all.testCases}
+        onRetry={all.onRetry}
+        onOpenTestCase={all.onOpenTestCase}
+      />
+    </>
   );
 }
 
 let rerender: ((ui: ReactElement) => void) | undefined;
 
-function renderPanel(props: Partial<ValidationPanelProps> = {}) {
+function renderPanel(props: Partial<PanelProps> = {}) {
   const handlers = {
     onValidate: vi.fn(),
     onStop: vi.fn(),
@@ -85,7 +109,7 @@ function renderPanel(props: Partial<ValidationPanelProps> = {}) {
 }
 
 /** The same panel with new props, as the editor gives it after a state change. */
-function rerenderPanel(props: Partial<ValidationPanelProps>, handlers: Handlers) {
+function rerenderPanel(props: Partial<PanelProps>, handlers: Handlers) {
   if (rerender === undefined) throw new Error("renderPanel first");
   rerender(panel(props, handlers));
 }
@@ -283,5 +307,17 @@ describe("ValidationPanel [FR-ADM-07]", () => {
     renderPanel({ state: passed, outdated: true });
     expect(screen.getByRole("status").textContent).toBe(words.status.passed);
     expect(screen.getByText(words.outdated)).toBeTruthy();
+  });
+
+  it("[FR-ADM-07] names the failed rules, for Save and publish to list", () => {
+    const state = done([
+      { rule: "complete", state: "passed" },
+      { rule: "solution_passes", state: "passed" },
+      { rule: "starter_fails", state: "failed" },
+      { rule: "wrong_answers_fail", state: "failed", wrongAnswers: [0] },
+      { rule: "no_time_limit", state: "passed" },
+    ]);
+    expect(failedRules(state)).toEqual([words.rule.starter_fails, words.rule.wrong_answers_fail]);
+    expect(failedRules({ kind: "stopped" })).toEqual([]);
   });
 });

@@ -1,6 +1,15 @@
 "use client";
 
-import { type FormEvent, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import type { LessonDocument } from "@/content/markdown";
 import {
   checkLessonFields,
@@ -9,13 +18,36 @@ import {
   type LessonField,
   type LessonFields,
 } from "@/domain/admin/lesson-details";
-import { adminLessonPreviewPath } from "@/domain/admin/gate";
+import {
+  ADMIN_PATHS,
+  adminCoursePath,
+  adminLessonPath,
+  adminLessonPreviewPath,
+} from "@/domain/admin/gate";
 import type { ContentStatus } from "@/domain/admin/structure";
-import { CodeEditor } from "@/features/workspace";
+import { arabicLines, hasLessonTranslation } from "@/domain/admin/translation";
 import type { TestCase, TestCaseId } from "@/grader/test-case";
-import { testCaseProblems, type TestCaseProblem } from "@/grader/test-case-list";
-import { lessonStatus, lessonEditor as words, structure } from "@/messages/admin";
-import { Button, Field, FieldErrorMessage, Input, Link, Notice, Select, Textarea } from "@/ui";
+import { gradableText, testCaseProblems, type TestCaseProblem } from "@/grader/test-case-list";
+import {
+  arabicFields,
+  editorFrame,
+  lessonStatus,
+  lessonEditor as words,
+  structure,
+  validation as validationWords,
+} from "@/messages/admin";
+import {
+  Badge,
+  Breadcrumb,
+  Button,
+  Field,
+  Input,
+  Link,
+  Notice,
+  Select,
+  Tabs,
+  Textarea,
+} from "@/ui";
 import { validateLessonContent, type ValidationContent } from "../client/validate-lesson";
 import {
   openBrowserValidationRuntime,
@@ -30,25 +62,32 @@ import {
   validatedHashFor,
   type ValidationState,
 } from "../validation-view";
+import { CodeField, WrongAnswer, type WrongAnswerRow } from "./code-fields";
 import { useFocusAfterCommit } from "./focus-after-commit";
 import { InstructionsPreview, type RenderPreview } from "./instructions-preview";
-import { useLeaveWarning } from "./leave-warning";
+import { confirmLeavingUnsaved, useLeaveWarning } from "./leave-warning";
+import { LessonSettings, type LessonSettingsActions } from "./lesson-settings";
 import { LessonStatusControls, type SetLessonStatus } from "./lesson-status";
 import { settle } from "./structure-controls";
 import { TestCaseList } from "./test-case-list";
-import { ValidationPanel } from "./validation-panel";
+import { failedRules, ValidationActions, ValidationPanel } from "./validation-panel";
 
-// The lesson editor (docs/spec/03-experience.md section 7.4; FR-ADM-04,
-// FR-ADM-05, FR-ADM-10): Details, Instructions with a live preview and
-// hints, Code with the starter, the solution and the wrong answers, the test
-// cases, and Publish with the checklist (FR-ADM-06, FR-ADM-07) and the
-// status (FR-ADM-09), on one page with a side list that jumps between them.
-// A top bar shows the status, whether anything is unsaved, and Save. Leaving
-// with unsaved changes asks first. A save names the version the editor
-// loaded and is refused over a newer one; it carries the validated hash only
-// when the last validation passed for exactly the gradable content it saves.
-// On a published lesson Save validates first, and Publish saves first
-// (section 7.6).
+// The lesson editor (docs/spec/10-redesign-plan.md sections 5.1 and 5.2;
+// docs/spec/03-experience.md section 7.4; FR-ADM-04 to FR-ADM-10,
+// NFR-I18N-04). A header with the breadcrumb, the title and status, when the
+// lesson was last validated, Preview, Validate, and the saves; and four tabs
+// that hold one form: English (title, instructions with the learner preview,
+// hints), Arabic (the same, right to left, each hint beside its English
+// line), Code and tests (starter, solution, wrong answers, test cases and
+// the checklist), and Settings (address, XP, chapter, status, place,
+// Duplicate, Export JSON, Delete).
+//
+// "Save and publish" validates in the browser first; it saves only when every
+// rule passed for exactly what it sends, with that validation's hash, and
+// otherwise saves nothing and lists the failed rules. "Save draft" saves a
+// draft as it is. A save names the version the editor loaded and is refused
+// over a newer one, with Reload (FR-ADM-10). Leaving with unsaved changes
+// asks first.
 
 export type SaveLessonInput = {
   id: string;
@@ -57,10 +96,14 @@ export type SaveLessonInput = {
   testCases: TestCase[];
   /** The hash of the gradable content a passing validation checked (section 4.2). */
   validatedHash?: string;
+  /** Publish with the save; refused unless the hash covers what is saved. */
+  publish?: true;
 };
-export type SaveLesson = AdminAction<SaveLessonInput, { updatedAt: string }>;
+export type SaveLesson = AdminAction<
+  SaveLessonInput,
+  { updatedAt: string; status: ContentStatus; validated: boolean }
+>;
 
-type WrongAnswerRow = { key: number; label: string; code: string };
 type EditorFields = Omit<LessonFields, "wrongAnswers"> & {
   wrongAnswers: WrongAnswerRow[];
   testCases: TestCase[];
@@ -75,6 +118,33 @@ const findTestCaseProblems = (testCases: readonly TestCase[]): TestCaseProblems 
     }),
   );
 type Invalid = { field: LessonField; index?: number }[];
+
+type TabKey = "english" | "arabic" | "code" | "settings";
+const TABS: readonly TabKey[] = ["english", "arabic", "code", "settings"];
+const isTab = (key: unknown): key is TabKey => TABS.some((tab) => tab === key);
+
+/** The tab that holds a field, so a check can show it. */
+const TAB_OF: Record<LessonField, TabKey> = {
+  title: "english",
+  instructionsMd: "english",
+  hint: "english",
+  titleAr: "arabic",
+  instructionsMdAr: "arabic",
+  hintAr: "arabic",
+  starterCode: "code",
+  solutionCode: "code",
+  wrongAnswerLabel: "code",
+  wrongAnswerCode: "code",
+  slug: "settings",
+  xp: "settings",
+};
+
+/** The first tab, in the order they are shown, that holds a problem. */
+function firstTab(invalid: Invalid, testCaseProblem: boolean): TabKey | undefined {
+  const tabs = new Set(invalid.map((entry) => TAB_OF[entry.field]));
+  if (testCaseProblem) tabs.add("code");
+  return TABS.find((tab) => tabs.has(tab));
+}
 
 /** The five hint lines the form shows, filled from the saved hints. */
 export function hintLines(hints: readonly string[]): string[] {
@@ -92,6 +162,9 @@ function fieldsOf(lesson: EditorLessonDetail): EditorFields {
     starterCode: lesson.starterCode,
     solutionCode: lesson.solutionCode,
     wrongAnswers: lesson.wrongAnswers.map((answer, index) => ({ key: index, ...answer })),
+    titleAr: lesson.titleAr ?? "",
+    instructionsMdAr: lesson.instructionsMdAr ?? "",
+    hintsAr: arabicLines(lesson.hintsAr, LESSON_LIMITS.hints),
     testCases: lesson.testCases,
   };
 }
@@ -127,44 +200,36 @@ const STATUS_FAILURES = Object.keys(lessonStatus.failure) as (keyof typeof lesso
 const statusFailureText = (error: string) =>
   lessonStatus.failure[STATUS_FAILURES.find((key) => key === error) ?? "unavailable"];
 
-/** A passing validation of exactly this content, title and instructions included: what Publish needs. */
+/** A passing validation of exactly this content, title and instructions included: what publishing needs. */
 const covers = (state: ValidationState, content: ValidationContent) =>
   state.kind === "done" && state.passed && checkedNow(state, content).whole;
-
-/** Why Save on a published lesson saved nothing, after the validation it ran first. */
-function validateFirstText(state: ValidationState, python: PythonState): string {
-  if (state.kind === "stopped") return words.validateFirst.stopped;
-  if (state.kind === "unavailable") {
-    return python === "failed"
-      ? words.validateFirst.unavailableStart
-      : words.validateFirst.unavailable;
-  }
-  return words.validateFirst.failed;
-}
 
 /** A form that passed its checks, ready to send. */
 type Prepared = { draft: LessonDraft; testCases: TestCase[]; submitted: EditorFields };
 
-/** The editor's sections, in order. Their IDs are made per editor, so two on a page never share one. */
-export const LESSON_SECTIONS = [
-  { key: "details", title: words.detailsHeading },
-  { key: "instructions", title: words.instructionsHeading },
-  { key: "code", title: words.codeHeading },
-  { key: "testCases", title: words.testCasesHeading },
-  { key: "publish", title: words.publishHeading },
-] as const;
+/** The gradable content a validation covered, and when it passed. */
+type Validated = { at: number; gradable: string };
 
-export type LessonEditorProps = {
+const MINUTE_MS = 60_000;
+
+export type LessonEditorProps = LessonSettingsActions & {
   lesson: EditorLessonDetail;
   initialPreview: LessonDocument;
+  initialPreviewAr: LessonDocument;
   nonce: string;
   save: SaveLesson;
   setStatus: SetLessonStatus;
   renderPreview: RenderPreview;
+  /** Reads the lesson and the content tree again. The router's refresh by default. */
+  refresh?: () => void;
+  /** Opens another page inside the app. The router's push by default. */
+  navigate?: (path: string) => void;
   /** The ID of a new test case; random unless a test fixes it. */
   newTestCaseId?: () => string;
   /** Starts the Python that Validate uses; the browser's unless a test gives its own. */
   openRuntime?: OpenValidationRuntime;
+  /** The time now, in milliseconds; the clock unless a test fixes it. */
+  now?: () => number;
 };
 
 const randomTestCaseId = () => crypto.randomUUID();
@@ -172,16 +237,30 @@ const randomTestCaseId = () => crypto.randomUUID();
 export function LessonEditor({
   lesson,
   initialPreview,
+  initialPreviewAr,
   nonce,
   save,
   setStatus,
   renderPreview,
+  reorder,
+  duplicateLesson,
+  exportLesson,
+  deleteLesson,
+  refresh,
+  navigate,
   newTestCaseId = randomTestCaseId,
   openRuntime = openBrowserValidationRuntime,
+  now = Date.now,
 }: LessonEditorProps) {
+  const router = useRouter();
+  const reread = refresh ?? (() => router.refresh());
+  const open = navigate ?? ((path: string) => router.push(path));
+  const [tab, setTab] = useState<TabKey>("english");
   const [fields, setFields] = useState<EditorFields>(() => fieldsOf(lesson));
   const [saved, setSaved] = useState(() => snapshot(fieldsOf(lesson)));
+  const [heading, setHeading] = useState(lesson.title);
   const [loadedAt, setLoadedAt] = useState(lesson.loadedAt);
+  const [seenVersion, setSeenVersion] = useState(lesson.loadedAt);
   const [status, setCurrentStatus] = useState<ContentStatus>(lesson.status);
   const [statusFailure, setStatusFailure] = useState<string | null>(null);
   const [statusChanged, setStatusChanged] = useState<ContentStatus | null>(null);
@@ -189,16 +268,37 @@ export function LessonEditor({
   const [testProblems, setTestProblems] = useState<TestCaseProblems>(() => new Map());
   const [openTestCases, setOpenTestCases] = useState<ReadonlySet<string>>(() => new Set());
   const [failure, setFailure] = useState<string | null>(null);
-  const [savedNow, setSavedNow] = useState(false);
-  // Saving and moving the status are told apart, so each says only what it
-  // does; while one runs, the other waits, so both use the same version.
+  // Why "Save and publish" saved nothing, after the validation it ran.
+  const [notPublished, setNotPublished] = useState<ValidationState | null>(null);
+  const [savedNow, setSavedNow] = useState<"draft" | "published" | null>(null);
   const [savePending, startSave] = useTransition();
   const [statusPending, startStatus] = useTransition();
-  const [moveTarget, setMoveTarget] = useState<ContentStatus | null>(null);
+  const [publishing, setPublishing] = useState(false);
   const [python, setPython] = useState<PythonState>("loading");
   const [validation, setValidation] = useState<ValidationState>({ kind: "idle" });
+  const [validated, setValidated] = useState<Validated | null>(() =>
+    lesson.validatedAt === null
+      ? null
+      : {
+          at: Date.parse(lesson.validatedAt),
+          gradable: gradableText(contentOf(fieldsOf(lesson))),
+        },
+  );
+  const [clock, setClock] = useState(now);
   const runtime = useRef<ValidationRuntime | undefined>(undefined);
   const stopPressed = useRef(false);
+
+  // The tree, a move or a status change elsewhere reads the lesson again
+  // with a newer version. When what the editor loaded is unchanged, only its
+  // place or nothing it shows moved, so the editor takes the new version
+  // and a save is not refused as stale.
+  if (lesson.loadedAt !== seenVersion) {
+    setSeenVersion(lesson.loadedAt);
+    if (snapshot(fieldsOf(lesson)) === saved && lesson.status === status) {
+      setLoadedAt(lesson.loadedAt);
+    }
+  }
+
   // Python starts with the editor, so it is ready when the owner presses Validate.
   useEffect(() => {
     const opened = openRuntime(setPython);
@@ -208,14 +308,24 @@ export function LessonEditor({
       runtime.current = undefined;
     };
   }, [openRuntime]);
+  // "Validated n min ago" moves on once a minute.
+  useEffect(() => {
+    const timer = setInterval(() => setClock(now()), MINUTE_MS);
+    return () => clearInterval(timer);
+  }, [now]);
+
   const form = useRef<HTMLFormElement>(null);
   const focusAfterCommit = useFocusAfterCommit(form);
   const nextKey = useRef(lesson.wrongAnswers.length);
-  const sectionPrefix = useId();
-  const sectionId = (key: (typeof LESSON_SECTIONS)[number]["key"]) => `${sectionPrefix}${key}`;
+  const headingId = useId();
   const ids = {
     hints: useId(),
+    hintsAr: useId(),
     wrong: useId(),
+    details: useId(),
+    code: useId(),
+    testCases: useId(),
+    checklist: useId(),
   };
   // Where focus goes once the wrong answers re-render after an Add or a
   // Remove, so it never falls back to the page.
@@ -234,9 +344,9 @@ export function LessonEditor({
   }, [fields.wrongAnswers]);
 
   const unsaved = snapshot(fields) !== saved;
-  useLeaveWarning(unsaved, words.unsavedWarning);
+  const leave = useLeaveWarning(unsaved, words.unsavedWarning);
   // "Saved" stays only until the next edit.
-  const showSaved = savedNow && !unsaved;
+  const showSaved = savedNow !== null && !unsaved;
 
   const isInvalid = (field: LessonField, index?: number) =>
     invalid.some((entry) => entry.field === field && entry.index === index);
@@ -249,9 +359,15 @@ export function LessonEditor({
       ),
     }));
 
+  /** Shows a tab and moves focus to its first field marked invalid. */
+  function showProblem(where: TabKey) {
+    setTab(where);
+    focusAfterCommit(`[data-lesson-tab="${where}"] [aria-invalid='true']`);
+  }
+
   /**
    * Validates `checked` and shows the result. A defect, not a lesson
-   * problem, rejects: the panel leaves "Validating" first.
+   * problem, rejects: the checklist leaves "Validating" first.
    */
   async function runValidation(checked: ValidationContent): Promise<ValidationState> {
     const current = runtime.current;
@@ -275,11 +391,19 @@ export function LessonEditor({
       throw error;
     }
     setValidation(next);
+    if (next.kind === "done" && next.passed) {
+      const at = now();
+      setValidated({ at, gradable: gradableText(checked) });
+      setClock(at);
+    }
     return next;
   }
 
   function validate() {
     if (validation.kind === "running") return;
+    setNotPublished(null);
+    // The checklist is in Code and tests, so that tab shows it.
+    setTab("code");
     // The worker refuses a test case with a problem, so it is shown and fixed first.
     const problems = findTestCaseProblems(fields.testCases);
     setTestProblems(problems);
@@ -297,10 +421,6 @@ export function LessonEditor({
     runtime.current?.stop();
   }
 
-  function focusFirstInvalid() {
-    focusAfterCommit("[aria-invalid='true']");
-  }
-
   /** Opens a test case named in the checklist and moves focus to its title. */
   function openTestCase(id: TestCaseId) {
     setOpenTestCases((current) => new Set([...current, id]));
@@ -311,10 +431,10 @@ export function LessonEditor({
   function showTestCaseProblems(problems: TestCaseProblems) {
     // A test case with a problem opens in the same render, so focus can reach its field.
     setOpenTestCases((current) => new Set([...current, ...problems.keys()]));
-    focusFirstInvalid();
+    showProblem("code");
   }
 
-  /** Checks the form; on a problem, marks and focuses it and returns nothing. */
+  /** Checks the form; on a problem, marks and shows it and returns nothing. */
   function prepare(): Prepared | undefined {
     const { testCases, ...lessonFields } = fields;
     const checked = checkLessonFields({
@@ -324,8 +444,11 @@ export function LessonEditor({
     const problems = findTestCaseProblems(testCases);
     setTestProblems(problems);
     if (!checked.ok || problems.size > 0) {
-      setInvalid(checked.ok ? [] : checked.invalid);
-      showTestCaseProblems(problems);
+      const wrong = checked.ok ? [] : checked.invalid;
+      setInvalid(wrong);
+      setOpenTestCases((current) => new Set([...current, ...problems.keys()]));
+      const where = firstTab(wrong, problems.size > 0);
+      if (where !== undefined) showProblem(where);
       return undefined;
     }
     setInvalid([]);
@@ -339,7 +462,8 @@ export function LessonEditor({
   async function store(
     { draft, testCases, submitted }: Prepared,
     checked: ValidationState,
-  ): Promise<ActionOutcome<{ updatedAt: string }>> {
+    publish: boolean,
+  ): Promise<ActionOutcome<{ updatedAt: string; status: ContentStatus }>> {
     const validatedHash = validatedHashFor(checked, {
       ...contentOf(submitted),
       starterCode: draft.starterCode,
@@ -353,12 +477,13 @@ export function LessonEditor({
         draft,
         testCases,
         ...(validatedHash === undefined ? {} : { validatedHash }),
+        ...(publish ? { publish: true as const } : {}),
       }),
     );
     if (!outcome.ok) {
       if (outcome.error === "slug_taken") {
         setInvalid([{ field: "slug" }]);
-        focusFirstInvalid();
+        showProblem("settings");
       }
       return outcome;
     }
@@ -370,25 +495,35 @@ export function LessonEditor({
       ...submitted,
       title: draft.title,
       hints: hintLines(draft.hints),
+      titleAr: draft.titleAr ?? "",
+      hintsAr: arabicLines(draft.hintsAr, LESSON_LIMITS.hints),
       wrongAnswers: submitted.wrongAnswers.map((row, index) => ({
         ...row,
         label: draft.wrongAnswers[index]?.label ?? row.label,
       })),
     };
-    setFields((current) => ({
-      ...current,
-      title: current.title === submitted.title ? clean.title : current.title,
-      hints: sameLines(current.hints, submitted.hints) ? clean.hints : current.hints,
-      wrongAnswers: current.wrongAnswers.map((row) => {
-        const sent = submitted.wrongAnswers.find((entry) => entry.key === row.key);
-        const tidy = clean.wrongAnswers.find((entry) => entry.key === row.key);
-        return sent !== undefined && tidy !== undefined && row.label === sent.label
-          ? { ...row, label: tidy.label }
-          : row;
-      }),
-    }));
+    setFields((current) => {
+      const hintsSame =
+        sameLines(current.hints, submitted.hints) && sameLines(current.hintsAr, submitted.hintsAr);
+      return {
+        ...current,
+        title: current.title === submitted.title ? clean.title : current.title,
+        titleAr: current.titleAr === submitted.titleAr ? clean.titleAr : current.titleAr,
+        hints: hintsSame ? clean.hints : current.hints,
+        hintsAr: hintsSame ? clean.hintsAr : current.hintsAr,
+        wrongAnswers: current.wrongAnswers.map((row) => {
+          const sent = submitted.wrongAnswers.find((entry) => entry.key === row.key);
+          const tidy = clean.wrongAnswers.find((entry) => entry.key === row.key);
+          return sent !== undefined && tidy !== undefined && row.label === sent.label
+            ? { ...row, label: tidy.label }
+            : row;
+        }),
+      };
+    });
     setSaved(snapshot(clean));
+    setHeading(draft.title);
     setLoadedAt(outcome.value.updatedAt);
+    setCurrentStatus(outcome.value.status);
     return outcome;
   }
 
@@ -402,55 +537,74 @@ export function LessonEditor({
     }
   }
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function begin() {
     setFailure(null);
-    setSavedNow(false);
+    setNotPublished(null);
+    setSavedNow(null);
+  }
+
+  /** Save draft, or Save for an archived lesson: as it is, with no status change. */
+  function saveAsIs() {
+    begin();
     const prepared = prepare();
     if (prepared === undefined) return;
-    const saveAfter = (checked: ValidationState) =>
+    startSave(async () => {
+      const outcome = await store(prepared, validation, false);
+      if (!outcome.ok) {
+        setFailure(failureText(outcome.error));
+        return;
+      }
+      setSavedNow("draft");
+      reread();
+    });
+  }
+
+  /** Validates in the browser, then saves and publishes only what passed. */
+  function saveAndPublish() {
+    begin();
+    const prepared = prepare();
+    if (prepared === undefined) return;
+    const content = contentOf(prepared.submitted);
+    const publish = (checked: ValidationState) =>
       startSave(async () => {
-        const outcome = await store(prepared, checked);
+        const outcome = await store(prepared, checked, true);
+        setPublishing(false);
         if (!outcome.ok) {
           setFailure(failureText(outcome.error));
           return;
         }
-        setSavedNow(true);
+        setSavedNow("published");
+        reread();
       });
-    // A published lesson is never saved without a passing validation of what
-    // is saved. The validation runs outside the transition, which would hold
-    // "Validating" and Stop back until the save ended.
-    const content = contentOf(prepared.submitted);
-    if (status === "published" && !covers(validation, content)) {
-      void validateForSave(content).then((checked) => {
-        if (covers(checked, content)) saveAfter(checked);
-        else setFailure(validateFirstText(checked, python));
-      });
+    setPublishing(true);
+    if (covers(validation, content)) {
+      publish(validation);
       return;
     }
-    saveAfter(validation);
+    // The validation runs outside the transition, which would hold
+    // "Validating" and Stop back until the save ended.
+    void validateForSave(content).then((checked) => {
+      if (covers(checked, content)) {
+        publish(checked);
+        return;
+      }
+      setPublishing(false);
+      setNotPublished(checked);
+    });
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    // Enter in a field never publishes a draft: it saves it as it is.
+    if (status === "published") saveAndPublish();
+    else saveAsIs();
   }
 
   function moveStatus(to: ContentStatus) {
     setStatusFailure(null);
     setStatusChanged(null);
-    // Publish puts the lesson on the site as it is in the editor, so it saves first.
-    const prepared = to === "published" ? prepare() : undefined;
-    if (to === "published" && prepared === undefined) return;
-    setMoveTarget(to);
     startStatus(async () => {
-      let version = loadedAt;
-      if (prepared !== undefined) {
-        const saved = await store(prepared, validation);
-        if (!saved.ok) {
-          setStatusFailure(failureText(saved.error));
-          return;
-        }
-        version = saved.value.updatedAt;
-      }
-      const outcome = await settle(() =>
-        setStatus({ id: lesson.id, loadedAt: version, status: to }),
-      );
+      const outcome = await settle(() => setStatus({ id: lesson.id, loadedAt, status: to }));
       if (!outcome.ok) {
         setStatusFailure(statusFailureText(outcome.error));
         return;
@@ -458,433 +612,489 @@ export function LessonEditor({
       setLoadedAt(outcome.value.updatedAt);
       setCurrentStatus(to);
       setStatusChanged(to);
+      reread();
     });
+  }
+
+  /** Opens another page after the editor lets go of its leave warning. */
+  function leaveFor(path: string) {
+    leave.release();
+    open(path);
+    reread();
   }
 
   const stale = failure === words.failure.stale;
   const content = contentOf(fields);
   const solution = solutionViews(validation, content);
-  // On a published lesson Save validates first, so it waits for a validation in progress.
-  const saveWaits = status === "published" && validation.kind === "running";
-  // Publish saves first, so the top bar says so while it runs.
-  const publishing = statusPending && moveTarget === "published";
-  const saving = savePending || publishing;
-  return (
-    <form ref={form} noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
-      <div className="sticky inset-bs-0 z-10 flex flex-wrap items-center justify-between gap-4 border-be border-border bg-bg py-3">
-        <p className="text-base text-text">
-          <span className="text-text-muted">{words.statusLabel}: </span>
-          {words.statusNow[status]}
-          <span aria-hidden="true" className="text-text-muted">
-            {" · "}
-          </span>
-          <span className={unsaved ? "font-medium text-text" : "text-text-muted"}>
-            {unsaved ? words.unsaved : words.allSaved}
-          </span>
-        </p>
-        <div className="flex flex-wrap items-center gap-4">
-          {/* The preview shows the last saved version (section 7.7). */}
-          <Link href={adminLessonPreviewPath(lesson.id)} variant="standalone">
-            {words.previewLesson}
-          </Link>
-          <Button
-            type="submit"
-            variant="primary"
-            isPending={saving || saveWaits}
-            isDisabled={statusPending && !publishing}
-          >
-            {saving ? words.saving : words.save}
-          </Button>
+  const running = validation.kind === "running";
+  const busy = savePending || publishing || statusPending;
+  const validatedLine =
+    validated !== null && validated.gradable === gradableText(content)
+      ? editorFrame.validatedAgo(Math.max(0, Math.floor((clock - validated.at) / MINUTE_MS)))
+      : editorFrame.notValidated;
+  const translated = hasLessonTranslation({
+    titleAr: fields.titleAr,
+    instructionsMdAr: fields.instructionsMdAr,
+  });
+
+  const english = (
+    <div data-lesson-tab="english" className="flex flex-col gap-6">
+      <div className="max-w-prose">
+        <Field
+          label={words.titleLabel}
+          help={words.titleHint}
+          value={fields.title}
+          onChange={(title) => edit({ title })}
+          isInvalid={isInvalid("title")}
+          errorMessage={words.fieldInvalid.title}
+        >
+          <Input />
+        </Field>
+      </div>
+      <div className="grid grid-cols-2 gap-6">
+        <Field
+          label={words.instructionsLabel}
+          help={words.instructionsHint}
+          value={fields.instructionsMd}
+          onChange={(instructionsMd) => edit({ instructionsMd })}
+          isInvalid={isInvalid("instructionsMd")}
+          errorMessage={words.fieldInvalid.instructionsMd}
+        >
+          <Textarea mono rows={20} />
+        </Field>
+        <div className="flex min-w-0 flex-col gap-2">
+          <h2 className="text-base font-medium text-text">{words.previewHeading}</h2>
+          <p className="text-sm text-text-muted">{words.previewDescription}</p>
+          <InstructionsPreview
+            markdown={fields.instructionsMd}
+            initial={initialPreview}
+            render={renderPreview}
+          />
         </div>
       </div>
+      <fieldset aria-describedby={ids.hints} className="flex max-w-prose flex-col gap-4">
+        <legend className="pbe-1 text-base font-medium text-text">{words.hintsLabel}</legend>
+        <p id={ids.hints} className="text-sm text-text-muted">
+          {words.hintsHint}
+        </p>
+        {fields.hints.map((line, index) => (
+          <Field
+            // The five lines never move, so their place is their identity.
+            key={index}
+            label={words.hintLabel(index + 1)}
+            value={line}
+            onChange={(value) =>
+              edit({ hints: fields.hints.map((old, at) => (at === index ? value : old)) })
+            }
+            isInvalid={isInvalid("hint", index)}
+            errorMessage={words.fieldInvalid.hint}
+          >
+            <Input />
+          </Field>
+        ))}
+      </fieldset>
+    </div>
+  );
 
-      {/* A taken address is said once, under its field. */}
-      {failure !== null && failure !== words.failure.slug_taken && (
-        <div className="flex flex-col gap-3">
-          <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
-            {failure}
+  const arabic = (
+    <div data-lesson-tab="arabic" className="flex flex-col gap-6">
+      <p className="max-w-prose text-sm text-text-muted">{arabicFields.intro}</p>
+      <div className="max-w-prose">
+        <Field
+          label={arabicFields.titleLabel}
+          value={fields.titleAr}
+          onChange={(titleAr) => edit({ titleAr })}
+          isInvalid={isInvalid("titleAr")}
+          errorMessage={arabicFields.fieldInvalid.titleAr}
+        >
+          <Input arabic />
+        </Field>
+      </div>
+      <div className="grid grid-cols-2 gap-6">
+        <Field
+          label={arabicFields.instructionsLabel}
+          help={words.instructionsHint}
+          value={fields.instructionsMdAr}
+          onChange={(instructionsMdAr) => edit({ instructionsMdAr })}
+          isInvalid={isInvalid("instructionsMdAr")}
+          errorMessage={arabicFields.fieldInvalid.instructionsMdAr}
+        >
+          <Textarea arabic rows={20} />
+        </Field>
+        <div className="flex min-w-0 flex-col gap-2">
+          <h2 className="text-base font-medium text-text">{arabicFields.previewHeading}</h2>
+          <p className="text-sm text-text-muted">{words.previewDescription}</p>
+          <InstructionsPreview
+            arabic
+            markdown={fields.instructionsMdAr}
+            initial={initialPreviewAr}
+            render={renderPreview}
+          />
+        </div>
+      </div>
+      <fieldset aria-describedby={ids.hintsAr} className="flex max-w-prose flex-col gap-4">
+        <legend className="pbe-1 text-base font-medium text-text">{words.hintsLabel}</legend>
+        <p id={ids.hintsAr} className="text-sm text-text-muted">
+          {arabicFields.hintsHint}
+        </p>
+        {fields.hintsAr.map((line, index) => {
+          const english = fields.hints[index] ?? "";
+          return (
+            <Field
+              key={index}
+              label={arabicFields.hintLabel(index + 1)}
+              help={
+                english.trim() === ""
+                  ? arabicFields.noEnglishLine
+                  : arabicFields.besideEnglish(english)
+              }
+              value={line}
+              onChange={(value) =>
+                edit({ hintsAr: fields.hintsAr.map((old, at) => (at === index ? value : old)) })
+              }
+              isInvalid={isInvalid("hintAr", index)}
+              errorMessage={arabicFields.fieldInvalid.hintAr}
+            >
+              <Input arabic />
+            </Field>
+          );
+        })}
+      </fieldset>
+    </div>
+  );
+
+  const code = (
+    <div data-lesson-tab="code" className="flex flex-col gap-8">
+      <div role="group" aria-labelledby={ids.code} className="flex flex-col gap-5">
+        <h2 id={ids.code} className="text-lg font-semibold text-text">
+          {words.codeHeading}
+        </h2>
+        {status === "published" && (
+          <Notice kind="information" kindLabel={words.noteLabel}>
+            {words.publishedCodeNote}
           </Notice>
-          {stale && (
-            <div>
-              <Button variant="secondary" onPress={() => window.location.reload()}>
-                {structure.reload}
+        )}
+        <div className="grid grid-cols-2 gap-6">
+          <CodeField
+            label={words.starterLabel}
+            hint={words.starterHint}
+            invalid={isInvalid("starterCode") ? words.fieldInvalid.starterCode : undefined}
+            nonce={nonce}
+            value={fields.starterCode}
+            onChange={(starterCode) => edit({ starterCode })}
+          />
+          <CodeField
+            label={words.solutionLabel}
+            hint={words.solutionHint}
+            invalid={isInvalid("solutionCode") ? words.fieldInvalid.solutionCode : undefined}
+            nonce={nonce}
+            value={fields.solutionCode}
+            onChange={(solutionCode) => edit({ solutionCode })}
+          />
+        </div>
+        <fieldset aria-describedby={ids.wrong} className="flex flex-col gap-5">
+          <legend className="pbe-1 text-base font-medium text-text">
+            {words.wrongAnswersLabel}
+          </legend>
+          <p id={ids.wrong} className="max-w-prose text-sm text-text-muted">
+            {words.wrongAnswersHint}
+          </p>
+          {fields.wrongAnswers.length === 0 && (
+            <p className="text-sm text-text-muted">{words.wrongAnswersEmpty}</p>
+          )}
+          {fields.wrongAnswers.map((row, index) => (
+            <WrongAnswer
+              key={row.key}
+              number={index + 1}
+              row={row}
+              nonce={nonce}
+              labelInvalid={isInvalid("wrongAnswerLabel", index)}
+              codeInvalid={isInvalid("wrongAnswerCode", index)}
+              onChange={(next) => editAnswer(row.key, next)}
+              onRemove={() => {
+                const rest = fields.wrongAnswers.filter((other) => other.key !== row.key);
+                const next = rest[index] ?? rest[index - 1];
+                focusAfter.current = next === undefined ? "add" : { row: next.key };
+                edit({ wrongAnswers: rest });
+              }}
+            />
+          ))}
+          {fields.wrongAnswers.length < LESSON_LIMITS.wrongAnswers && (
+            <div data-add-wrong-answer>
+              <Button
+                variant="secondary"
+                onPress={() => {
+                  const key = nextKey.current;
+                  nextKey.current += 1;
+                  focusAfter.current = { row: key };
+                  edit({
+                    wrongAnswers: [...fields.wrongAnswers, { key, label: "", code: "" }],
+                  });
+                }}
+              >
+                {words.addWrongAnswer}
               </Button>
             </div>
           )}
-        </div>
-      )}
-      <p role="status" className={showSaved ? "text-sm text-text-muted" : "sr-only"}>
-        {showSaved ? words.saved : ""}
-      </p>
-
-      <div className="flex gap-8">
-        <div
-          role="group"
-          aria-label={words.sectionsLabel}
-          className="sticky inset-bs-20 shrink-0 self-start"
-        >
-          <ul className="flex flex-col gap-1">
-            {LESSON_SECTIONS.map((section) => (
-              <li key={section.key}>
-                <a
-                  href={`#${sectionId(section.key)}`}
-                  className="inline-flex min-h-target items-center text-base text-text-muted underline-offset-(--link-underline-offset) hover:text-text hover:underline"
-                >
-                  {section.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col gap-8">
-          <div
-            role="group"
-            aria-labelledby={sectionId("details")}
-            className="flex max-w-prose flex-col gap-5"
-          >
-            <h2 id={sectionId("details")} className="scroll-mbs-20 text-lg font-semibold text-text">
-              {words.detailsHeading}
-            </h2>
-            <Field
-              label={words.titleLabel}
-              help={words.titleHint}
-              value={fields.title}
-              onChange={(title) => edit({ title })}
-              isInvalid={isInvalid("title")}
-              errorMessage={words.fieldInvalid.title}
-            >
-              <Input />
-            </Field>
-            <Field
-              label={words.slugLabel}
-              help={words.slugHint}
-              value={fields.slug}
-              onChange={(slug) => edit({ slug })}
-              isInvalid={isInvalid("slug")}
-              errorMessage={
-                failure === words.failure.slug_taken
-                  ? words.failure.slug_taken
-                  : words.fieldInvalid.slug
-              }
-            >
-              <Input />
-            </Field>
-            <Select
-              label={words.chapterLabel}
-              help={words.chapterHint}
-              value={fields.chapterId}
-              options={lesson.chapters.map((chapter) => ({
-                value: chapter.id,
-                label: chapter.title,
-              }))}
-              onChange={(chapterId) => edit({ chapterId })}
-            />
-            <Field
-              label={words.xpLabel}
-              help={words.xpHint}
-              inputMode="numeric"
-              value={fields.xp}
-              onChange={(xp) => edit({ xp })}
-              isInvalid={isInvalid("xp")}
-              errorMessage={words.fieldInvalid.xp}
-            >
-              <Input />
-            </Field>
-          </div>
-
-          <div
-            role="group"
-            aria-labelledby={sectionId("instructions")}
-            className="flex flex-col gap-5"
-          >
-            <h2
-              id={sectionId("instructions")}
-              className="scroll-mbs-20 text-lg font-semibold text-text"
-            >
-              {words.instructionsHeading}
-            </h2>
-            <div className="grid grid-cols-2 gap-6">
-              <Field
-                label={words.instructionsLabel}
-                help={words.instructionsHint}
-                value={fields.instructionsMd}
-                onChange={(instructionsMd) => edit({ instructionsMd })}
-                isInvalid={isInvalid("instructionsMd")}
-                errorMessage={words.fieldInvalid.instructionsMd}
-              >
-                <Textarea mono rows={20} />
-              </Field>
-              <div className="flex min-w-0 flex-col gap-2">
-                <h3 className="text-base font-medium text-text">{words.previewHeading}</h3>
-                <p className="text-sm text-text-muted">{words.previewDescription}</p>
-                <InstructionsPreview
-                  markdown={fields.instructionsMd}
-                  initial={initialPreview}
-                  render={renderPreview}
-                />
-              </div>
-            </div>
-            <fieldset aria-describedby={ids.hints} className="flex max-w-prose flex-col gap-4">
-              <legend className="pbe-1 text-base font-medium text-text">{words.hintsLabel}</legend>
-              <p id={ids.hints} className="text-sm text-text-muted">
-                {words.hintsHint}
-              </p>
-              {fields.hints.map((line, index) => (
-                <Field
-                  // The five lines never move, so their place is their identity.
-                  key={index}
-                  label={words.hintLabel(index + 1)}
-                  value={line}
-                  onChange={(value) =>
-                    edit({ hints: fields.hints.map((old, at) => (at === index ? value : old)) })
-                  }
-                  isInvalid={isInvalid("hint", index)}
-                  errorMessage={words.fieldInvalid.hint}
-                >
-                  <Input />
-                </Field>
-              ))}
-            </fieldset>
-          </div>
-
-          <div role="group" aria-labelledby={sectionId("code")} className="flex flex-col gap-5">
-            <h2 id={sectionId("code")} className="scroll-mbs-20 text-lg font-semibold text-text">
-              {words.codeHeading}
-            </h2>
-            {status === "published" && (
-              <Notice kind="information" kindLabel={words.noteLabel}>
-                {words.publishedCodeNote}
-              </Notice>
-            )}
-            <div className="grid grid-cols-2 gap-6">
-              <CodeField
-                label={words.starterLabel}
-                hint={words.starterHint}
-                invalid={isInvalid("starterCode") ? words.fieldInvalid.starterCode : undefined}
-                nonce={nonce}
-                value={fields.starterCode}
-                onChange={(starterCode) => edit({ starterCode })}
-              />
-              <CodeField
-                label={words.solutionLabel}
-                hint={words.solutionHint}
-                invalid={isInvalid("solutionCode") ? words.fieldInvalid.solutionCode : undefined}
-                nonce={nonce}
-                value={fields.solutionCode}
-                onChange={(solutionCode) => edit({ solutionCode })}
-              />
-            </div>
-            <fieldset aria-describedby={ids.wrong} className="flex flex-col gap-5">
-              <legend className="pbe-1 text-base font-medium text-text">
-                {words.wrongAnswersLabel}
-              </legend>
-              <p id={ids.wrong} className="max-w-prose text-sm text-text-muted">
-                {words.wrongAnswersHint}
-              </p>
-              {fields.wrongAnswers.length === 0 && (
-                <p className="text-sm text-text-muted">{words.wrongAnswersEmpty}</p>
-              )}
-              {fields.wrongAnswers.map((row, index) => (
-                <WrongAnswer
-                  key={row.key}
-                  number={index + 1}
-                  row={row}
-                  nonce={nonce}
-                  labelInvalid={isInvalid("wrongAnswerLabel", index)}
-                  codeInvalid={isInvalid("wrongAnswerCode", index)}
-                  onChange={(next) => editAnswer(row.key, next)}
-                  onRemove={() => {
-                    const rest = fields.wrongAnswers.filter((other) => other.key !== row.key);
-                    const next = rest[index] ?? rest[index - 1];
-                    focusAfter.current = next === undefined ? "add" : { row: next.key };
-                    edit({ wrongAnswers: rest });
-                  }}
-                />
-              ))}
-              {fields.wrongAnswers.length < LESSON_LIMITS.wrongAnswers && (
-                <div data-add-wrong-answer>
-                  <Button
-                    variant="secondary"
-                    onPress={() => {
-                      const key = nextKey.current;
-                      nextKey.current += 1;
-                      focusAfter.current = { row: key };
-                      edit({
-                        wrongAnswers: [...fields.wrongAnswers, { key, label: "", code: "" }],
-                      });
-                    }}
-                  >
-                    {words.addWrongAnswer}
-                  </Button>
-                </div>
-              )}
-            </fieldset>
-          </div>
-
-          <div
-            role="group"
-            aria-labelledby={sectionId("testCases")}
-            className="flex flex-col gap-5"
-          >
-            <h2
-              id={sectionId("testCases")}
-              className="scroll-mbs-20 text-lg font-semibold text-text"
-            >
-              {words.testCasesHeading}
-            </h2>
-            <TestCaseList
-              testCases={fields.testCases}
-              onChange={(testCases) => edit({ testCases })}
-              problems={testProblems}
-              solution={solution}
-              expanded={openTestCases}
-              onExpandedChange={(id, isOpen) =>
-                setOpenTestCases((current) => {
-                  const next = new Set(current);
-                  if (isOpen) next.add(id);
-                  else next.delete(id);
-                  return next;
-                })
-              }
-              newId={newTestCaseId}
-            />
-          </div>
-
-          <div role="group" aria-labelledby={sectionId("publish")} className="flex flex-col gap-5">
-            <h2 id={sectionId("publish")} className="scroll-mbs-20 text-lg font-semibold text-text">
-              {words.publishHeading}
-            </h2>
-            <ValidationPanel
-              state={validation}
-              python={python}
-              outdated={!checkedNow(validation, content).whole}
-              testCases={fields.testCases}
-              onValidate={validate}
-              onStop={stopValidation}
-              onRetry={() => runtime.current?.retry()}
-              onOpenTestCase={openTestCase}
-            />
-            <LessonStatusControls
-              status={status}
-              canPublish={covers(validation, content)}
-              pending={statusPending}
-              busy={savePending || saveWaits}
-              failure={statusFailure}
-              stale={
-                statusFailure === lessonStatus.failure.stale ||
-                statusFailure === lessonStatus.failure.status_not_allowed ||
-                statusFailure === words.failure.stale
-              }
-              changed={statusChanged}
-              onMove={moveStatus}
-            />
-          </div>
-        </div>
+        </fieldset>
       </div>
-    </form>
-  );
-}
-
-/**
- * A code editor with its visible label, hint and error, in the order a text
- * field has them. The editor's text area carries the invalid state and is
- * described by the hint and the error, so focus lands on it and both are read.
- */
-function CodeField({
-  label,
-  hint,
-  invalid,
-  nonce,
-  value,
-  onChange,
-}: {
-  label: string;
-  hint?: string;
-  invalid: string | undefined;
-  nonce: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const labelId = useId();
-  const hintId = useId();
-  const errorId = useId();
-  const describedBy = [
-    hint === undefined ? undefined : hintId,
-    invalid === undefined ? undefined : errorId,
-  ]
-    .filter((id) => id !== undefined)
-    .join(" ");
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <span id={labelId} className="text-base font-medium text-text">
-        {label}
-      </span>
-      <CodeEditor
-        labelledBy={labelId}
-        {...(describedBy === "" ? {} : { describedBy })}
-        invalid={invalid !== undefined}
-        nonce={nonce}
-        value={value}
-        onChange={onChange}
-      />
-      {hint !== undefined && (
-        <p id={hintId} className="text-sm text-text-muted">
-          {hint}
-        </p>
-      )}
-      {invalid !== undefined && <FieldErrorMessage id={errorId}>{invalid}</FieldErrorMessage>}
+      <div role="group" aria-labelledby={ids.testCases} className="flex flex-col gap-5">
+        <h2 id={ids.testCases} className="text-lg font-semibold text-text">
+          {words.testCasesHeading}
+        </h2>
+        <TestCaseList
+          testCases={fields.testCases}
+          onChange={(testCases) => edit({ testCases })}
+          problems={testProblems}
+          solution={solution}
+          expanded={openTestCases}
+          onExpandedChange={(id, isOpen) =>
+            setOpenTestCases((current) => {
+              const next = new Set(current);
+              if (isOpen) next.add(id);
+              else next.delete(id);
+              return next;
+            })
+          }
+          newId={newTestCaseId}
+        />
+      </div>
+      <div role="group" aria-labelledby={ids.checklist} className="flex flex-col gap-5">
+        <h2 id={ids.checklist} className="text-lg font-semibold text-text">
+          {validationWords.checklistLabel}
+        </h2>
+        <ValidationPanel
+          state={validation}
+          python={python}
+          outdated={!checkedNow(validation, content).whole}
+          testCases={fields.testCases}
+          onRetry={() => runtime.current?.retry()}
+          onOpenTestCase={openTestCase}
+        />
+      </div>
     </div>
   );
+
+  const settings = (
+    <div data-lesson-tab="settings" className="flex flex-col gap-8">
+      <div role="group" aria-labelledby={ids.details} className="flex max-w-prose flex-col gap-5">
+        <h2 id={ids.details} className="text-lg font-semibold text-text">
+          {words.detailsHeading}
+        </h2>
+        <Field
+          label={words.slugLabel}
+          help={words.slugHint}
+          value={fields.slug}
+          onChange={(slug) => edit({ slug })}
+          isInvalid={isInvalid("slug")}
+          errorMessage={
+            failure === words.failure.slug_taken
+              ? words.failure.slug_taken
+              : words.fieldInvalid.slug
+          }
+        >
+          <Input mono />
+        </Field>
+        <Field
+          label={words.xpLabel}
+          help={words.xpHint}
+          inputMode="numeric"
+          value={fields.xp}
+          onChange={(xp) => edit({ xp })}
+          isInvalid={isInvalid("xp")}
+          errorMessage={words.fieldInvalid.xp}
+        >
+          <Input />
+        </Field>
+        <Select
+          label={words.chapterLabel}
+          help={words.chapterHint}
+          value={fields.chapterId}
+          options={lesson.chapters.map((chapter) => ({
+            value: chapter.id,
+            label: chapter.title,
+          }))}
+          onChange={(chapterId) => edit({ chapterId })}
+        />
+      </div>
+      <LessonStatusControls
+        status={status}
+        pending={statusPending}
+        busy={savePending || publishing}
+        failure={statusFailure}
+        stale={
+          statusFailure === lessonStatus.failure.stale ||
+          statusFailure === lessonStatus.failure.status_not_allowed
+        }
+        changed={statusChanged}
+        onMove={moveStatus}
+      />
+      <LessonSettings
+        lesson={{
+          id: lesson.id,
+          title: heading,
+          chapterId: lesson.chapterId,
+          status,
+          completions: lesson.completions,
+          place: lesson.place,
+        }}
+        unsaved={unsaved}
+        reorder={reorder}
+        duplicateLesson={duplicateLesson}
+        exportLesson={exportLesson}
+        deleteLesson={deleteLesson}
+        refresh={reread}
+        mayLeave={confirmLeavingUnsaved}
+        onDuplicated={(id) => leaveFor(adminLessonPath(id))}
+        onDeleted={() => leaveFor(adminCoursePath(lesson.courseId))}
+      />
+    </div>
+  );
+
+  const panels: Record<TabKey, { title: string; content: ReactNode }> = {
+    english: { title: editorFrame.english, content: english },
+    arabic: {
+      title: translated ? editorFrame.arabic : editorFrame.arabicMissing,
+      content: arabic,
+    },
+    code: { title: editorFrame.codeAndTests, content: code },
+    settings: { title: editorFrame.settings, content: settings },
+  };
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-5">
+      <Breadcrumb
+        label={editorFrame.breadcrumbLabel}
+        items={[
+          { label: editorFrame.content, href: ADMIN_PATHS.allow },
+          { label: lesson.courseTitle, href: adminCoursePath(lesson.courseId) },
+          { label: heading },
+        ]}
+      />
+      <form ref={form} noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4 border-be border-border pbe-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 id={headingId} className="min-w-0 text-2xl font-semibold text-text">
+              {heading}
+            </h1>
+            <Badge variant="status" status={status}>
+              {words.statusNow[status]}
+            </Badge>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm text-text-muted">
+              {validatedLine}
+              <span aria-hidden="true">{" · "}</span>
+              <span className={unsaved ? "font-medium text-text" : undefined}>
+                {unsaved ? editorFrame.unsaved : editorFrame.allSaved}
+              </span>
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              {/* The preview shows the last saved version (section 7.7). */}
+              <Link href={adminLessonPreviewPath(lesson.id)} variant="standalone">
+                {editorFrame.preview}
+              </Link>
+              <ValidationActions
+                state={validation}
+                python={python}
+                onValidate={validate}
+                onStop={stopValidation}
+              />
+              {status !== "published" && (
+                <Button
+                  variant={status === "draft" ? "secondary" : "primary"}
+                  isPending={savePending && !publishing}
+                  isDisabled={(busy && !savePending) || running}
+                  onPress={saveAsIs}
+                >
+                  {savePending && !publishing
+                    ? editorFrame.saving
+                    : status === "draft"
+                      ? editorFrame.saveDraft
+                      : editorFrame.saveArchived}
+                </Button>
+              )}
+              {status !== "archived" && (
+                <Button
+                  variant="primary"
+                  isPending={publishing}
+                  isDisabled={(busy && !publishing) || (running && !publishing)}
+                  onPress={saveAndPublish}
+                >
+                  {publishing ? editorFrame.publishing : editorFrame.saveAndPublish}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* A taken address is said once, under its field. */}
+        {failure !== null && failure !== words.failure.slug_taken && (
+          <div className="flex flex-col gap-3">
+            <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
+              {failure}
+            </Notice>
+            {stale && (
+              <div>
+                <Button variant="secondary" onPress={() => window.location.reload()}>
+                  {structure.reload}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+        {notPublished !== null && <NotPublished state={notPublished} />}
+        <p role="status" className={showSaved ? "text-sm text-text-muted" : "sr-only"}>
+          {!showSaved
+            ? ""
+            : savedNow === "published"
+              ? editorFrame.published
+              : editorFrame.savedDraft}
+        </p>
+
+        <Tabs
+          label={editorFrame.tabsLabel}
+          keepMounted
+          selectedKey={tab}
+          onSelectionChange={(key) => {
+            if (isTab(key)) setTab(key);
+          }}
+          items={TABS.map((key) => ({ id: key, ...panels[key] }))}
+        />
+        {/* Enter in a field submits the form: it saves a draft as it is. */}
+        <button type="submit" hidden tabIndex={-1} />
+      </form>
+    </section>
+  );
 }
 
-function WrongAnswer({
-  number,
-  row,
-  nonce,
-  labelInvalid,
-  codeInvalid,
-  onChange,
-  onRemove,
-}: {
-  number: number;
-  row: WrongAnswerRow;
-  nonce: string;
-  labelInvalid: boolean;
-  codeInvalid: boolean;
-  onChange: (next: Partial<WrongAnswerRow>) => void;
-  onRemove: () => void;
-}) {
+/** Why "Save and publish" saved nothing: the failed rules, a stop, or Python. */
+function NotPublished({ state }: { state: ValidationState }) {
+  if (state.kind === "stopped") {
+    return (
+      <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
+        {editorFrame.notPublishedStopped}
+      </Notice>
+    );
+  }
+  if (state.kind !== "done") {
+    return (
+      <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
+        {editorFrame.notPublishedUnavailable}
+      </Notice>
+    );
+  }
   return (
-    <div
-      data-wrong-answer={row.key}
-      className="flex flex-col gap-3 rounded-panel border border-border p-4"
-    >
-      <Field
-        label={words.wrongAnswerLabel(number)}
-        value={row.label}
-        onChange={(label) => onChange({ label })}
-        isInvalid={labelInvalid}
-        errorMessage={words.fieldInvalid.wrongAnswerLabel}
-      >
-        <Input />
-      </Field>
-      <CodeField
-        label={words.wrongAnswerCodeLabel(number)}
-        invalid={codeInvalid ? words.fieldInvalid.wrongAnswerCode : undefined}
-        nonce={nonce}
-        value={row.code}
-        onChange={(code) => onChange({ code })}
-      />
-      <div>
-        <Button
-          variant="destructive"
-          aria-label={words.removeWrongAnswer(number)}
-          onPress={onRemove}
-        >
-          {words.removeShort}
-        </Button>
-      </div>
+    <div className="flex flex-col gap-3">
+      <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
+        {editorFrame.notPublished}
+      </Notice>
+      <ul className="flex list-disc flex-col gap-1 ps-5 text-sm text-text">
+        {failedRules(state).map((rule) => (
+          <li key={rule}>{rule}</li>
+        ))}
+      </ul>
+      <p className="text-sm text-text-muted">{editorFrame.seeChecklist}</p>
     </div>
   );
 }

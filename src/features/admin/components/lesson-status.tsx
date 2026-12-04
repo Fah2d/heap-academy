@@ -6,21 +6,18 @@ import { lessonStatus as words, structure } from "@/messages/admin";
 import { Button, ConfirmDialog, Notice } from "@/ui";
 import type { AdminAction } from "../types";
 
-// The status of one lesson in the editor's Publish section
-// (docs/spec/03-experience.md section 7.6; FR-ADM-09): what it is now, who
-// can see it, and the moves of docs/spec/04-content-system.md section 4.3.
-// Publish is offered only when the checklist passed for the content now in
-// the editor; the database refuses it otherwise. Taking a lesson off the
-// site and archiving ask first and say what learners will see. The editor
-// owns the moves, because Publish saves first.
+// The status of one lesson in the editor's Settings tab
+// (docs/spec/10-redesign-plan.md section 5.2; docs/spec/03-experience.md
+// section 7.6; FR-ADM-09): what it is now, who can see it, and the moves of
+// docs/spec/04-content-system.md section 4.3 other than Publish, which is
+// "Save and publish" in the header. Each move asks first and says what
+// learners will see: moving back to draft, archiving, and restoring.
 
 export type SetLessonStatusInput = { id: string; loadedAt: string; status: ContentStatus };
 export type SetLessonStatus = AdminAction<SetLessonStatusInput, { updatedAt: string }>;
 
 export type LessonStatusControlsProps = {
   status: ContentStatus;
-  /** A passing validation covers the lesson as it is in the editor. */
-  canPublish: boolean;
   pending: boolean;
   /** A save is running: the moves wait, so they use the version it leaves. */
   busy: boolean;
@@ -32,13 +29,14 @@ export type LessonStatusControlsProps = {
   onMove: (to: ContentStatus) => void;
 };
 
-/** Leaving the site, or archiving, is asked about first. */
-const asks = (from: ContentStatus, to: ContentStatus) =>
-  to === "archived" || (from === "published" && to === "draft");
+/** The question each move asks: archive, restore an archived lesson, or take one off the site. */
+function question(from: ContentStatus, to: Exclude<ContentStatus, "published">) {
+  if (to === "archived") return "archived" as const;
+  return from === "archived" ? ("restore" as const) : ("draft" as const);
+}
 
 export function LessonStatusControls({
   status,
-  canPublish,
   pending,
   busy,
   failure,
@@ -64,8 +62,9 @@ export function LessonStatusControls({
     focusStatus.current = true;
     onMove(to);
   };
-  const moves = statusMoves(status).filter((to) => to !== "published" || canPublish);
-  const waits = status === "draft" && !canPublish;
+  const moves = statusMoves(status).filter(
+    (to): to is Exclude<ContentStatus, "published"> => to !== "published",
+  );
 
   return (
     <div role="group" aria-labelledby={headingId} className="flex max-w-prose flex-col gap-4">
@@ -75,10 +74,6 @@ export function LessonStatusControls({
       <p ref={statusLine} tabIndex={-1} className="text-base text-text">
         {words.now(words.name[status])} {words.explain[status]}
       </p>
-      {waits && <p className="text-sm text-text-muted">{words.publishWaits}</p>}
-      {moves.includes("published") && (
-        <p className="text-sm text-text-muted">{words.publishSaves}</p>
-      )}
       {failure !== null && (
         <div className="flex flex-col gap-3">
           <Notice kind="error" kindLabel={structure.errorLabel} announce="assertive">
@@ -101,23 +96,8 @@ export function LessonStatusControls({
       </p>
       <div className="flex flex-wrap gap-3">
         {moves.map((to) => {
-          // One primary action per page: Save, in the top bar.
-          const variant = to === "archived" ? "destructive" : "secondary";
-          const label = words.action[to];
-          if (!asks(status, to)) {
-            return (
-              <Button
-                key={to}
-                variant={variant}
-                isPending={pending}
-                isDisabled={busy}
-                onPress={() => move(to)}
-              >
-                {label}
-              </Button>
-            );
-          }
-          const key = to === "archived" ? "archived" : "draft";
+          const key = question(status, to);
+          const label = words.action[key];
           return (
             <ConfirmDialog
               key={to}
@@ -128,7 +108,12 @@ export function LessonStatusControls({
               destructive={to === "archived"}
               onConfirm={() => move(to)}
               trigger={
-                <Button variant={variant} isPending={pending} isDisabled={busy}>
+                // One primary action per page: Save, in the header.
+                <Button
+                  variant={to === "archived" ? "destructive" : "secondary"}
+                  isPending={pending}
+                  isDisabled={busy}
+                >
                   {label}
                 </Button>
               }
