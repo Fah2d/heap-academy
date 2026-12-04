@@ -55,6 +55,10 @@ describe("[FR-PRG-02] the progress sync runs for a signed-in learner only", () =
     expect(screen.getByRole("link", { name: account.profile }).getAttribute("href")).toBe(
       "/profile",
     );
+    // Below 640 px the header keeps one row; Sign out stays on the profile.
+    expect(
+      screen.getByRole("button", { name: account.signOut }).closest(".max-sm\\:hidden"),
+    ).not.toBeNull();
   });
 });
 

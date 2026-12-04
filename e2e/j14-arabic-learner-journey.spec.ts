@@ -107,7 +107,24 @@ test("[NFR-I18N-03] [NFR-I18N-04] [NFR-A11Y-02] J-14: an Arabic learner switches
   await page.goto(`/ar${UNTRANSLATED}`);
   await expectDocument(page, "ar");
   await expect(page.getByText(arWords.workspace.untranslated)).toBeVisible();
-  await expect(lessonBar(page).locator("h1")).toHaveText("Leave a comment");
-  await expect(lessonBar(page).locator("h1")).toHaveAttribute("lang", "en");
+  const title = lessonBar(page).locator("h1 > span");
+  await expect(title).toHaveText("Leave a comment");
+  await expect(title).toHaveAttribute("lang", "en");
+  // The English title starts where the Arabic breadcrumb starts, on the right.
+  const right = (locator: typeof title) =>
+    locator.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getBoundingClientRect().right;
+    });
+  expect(
+    (await right(title)) -
+      (await right(
+        page
+          .getByRole("navigation", { name: arWords.workspace.breadcrumbLabel })
+          .locator("li")
+          .first(),
+      )),
+  ).toBeCloseTo(0, -1);
   await noAxeViolations(page);
 });

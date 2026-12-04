@@ -7,8 +7,8 @@ import { SignOutForm } from "./sign-out-form";
 
 /**
  * The account control at the end of the header (docs/spec/03-experience.md
- * section 4): "Sign in" for a visitor, "Sign out" for a signed-in learner.
- * A signed-in learner also gets "Profile". Being on every page, it also starts
+ * section 4): "Sign in" for a visitor, "Sign out" for a signed-in learner
+ * from 640 px. A signed-in learner also gets "Profile". Being on every page, it also starts
  * the progress sync for a signed-in learner (FR-PRG-02).
  */
 export async function AccountControl() {
@@ -18,7 +18,11 @@ export async function AccountControl() {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <SignedInProgressSync />
       <ProfileNavLink />
-      <SignOutForm />
+      {/* Below 640 px the header keeps one row: Sign out stays in the
+          profile's account section, one tap away through "Profile". */}
+      <div className="max-sm:hidden">
+        <SignOutForm />
+      </div>
     </div>
   );
 }

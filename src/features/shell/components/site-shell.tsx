@@ -123,7 +123,7 @@ export function LessonBar({
               <li className="flex items-center gap-x-2">
                 <NextLink
                   href={course.href}
-                  className="-my-(--target-reach) inline-flex items-center py-(--target-reach) text-text-muted underline-offset-(--link-underline-offset) hover:text-text hover:underline"
+                  className="-my-(--target-reach) inline-flex min-w-target items-center py-(--target-reach) text-text-muted underline-offset-(--link-underline-offset) hover:text-text hover:underline"
                   {...course.language}
                 >
                   {course.title}
@@ -139,11 +139,11 @@ export function LessonBar({
               </li>
             </ol>
           </nav>
-          <h1
-            className="min-w-0 text-lg font-semibold text-text max-md:order-last max-md:basis-full max-md:pbe-2"
-            {...titleLanguage}
-          >
-            {title}
+          {/* The heading keeps the page's direction, so an English title on an
+              Arabic page starts where the breadcrumb starts; only the title's
+              own text is marked as English. */}
+          <h1 className="min-w-0 text-lg font-semibold text-text max-md:order-last max-md:basis-full max-md:pbe-2">
+            <span {...titleLanguage}>{title}</span>
           </h1>
         </div>
         {progress !== undefined && <div className="max-md:hidden">{progress}</div>}

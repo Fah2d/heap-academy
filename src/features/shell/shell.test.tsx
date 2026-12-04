@@ -308,7 +308,11 @@ describe("lesson bar", () => {
     );
     expect(screen.getByRole("link", { name: "Python" }).getAttribute("lang")).toBe("en");
     expect(screen.getByText("Input and output").getAttribute("dir")).toBe("ltr");
-    expect(screen.getByRole("heading", { level: 1 }).getAttribute("lang")).toBe("en");
+    // The heading keeps the page's direction; only the title's text is English.
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.getAttribute("dir")).toBeNull();
+    expect(heading.querySelector("span")?.getAttribute("lang")).toBe("en");
+    expect(heading.querySelector("span")?.getAttribute("dir")).toBe("ltr");
   });
 });
 

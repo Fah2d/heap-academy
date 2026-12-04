@@ -30,7 +30,7 @@ const NO_FULL_STOP = 'print("I am learning Python")\n';
 
 const python = (page: Page) => page.locator("[data-python]");
 const editor = (page: Page) => page.locator(".cm-content");
-const lessonBarTitle = (page: Page) => page.locator("[data-lesson-bar] h1");
+const lessonBarTitle = (page: Page) => page.locator("[data-lesson-bar] h1 > span");
 
 async function check(page: Page, phone: boolean, code: string, viewCode: string, label: string) {
   if (phone) await page.getByRole("tab", { name: viewCode }).click();
