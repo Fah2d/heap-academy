@@ -82,7 +82,7 @@ I can judge the Arabic.
 - The filter pills: only one track exists, so they are correctly hidden.
 
 ## Screenshots looked at (75)
-All in `/Users/fahad/heap-fix/.claude/worktrees/wp102/docs/reports/screens/wp-10.2/`:
+All in `docs/reports/screens/wp-10.2/`:
 - home: en and ar at 375, 768, 1280
 - courses: en and ar at 375, 768, 1280
 - course: en and ar at 375, 768, 1280
@@ -116,7 +116,7 @@ Commits after the rebase onto `e0520a7`.
   - Those development pages are outside the locale segment, so they have no Arabic captures. This is listed as a deviation.
 - **MINOR 8, empty row at 768:** fixed in `6df4e1c6`. The home editor's status does not reserve the row (`reserveRow={false}`).
 - **MINOR 9, amber spread thin:** fixed in `56c0ca1a`. Lesson titles use the text color, and only the row marked `aria-current="step"` turns amber.
-- **MINOR 10, signed-in header on two rows at 375:** fixed in `94639dfe`. Below 640 px the header has no Sign out, and Sign out stays under Account.
+- **MINOR 10, signed-in header on two rows at 375:** built in `94639dfe`, then reversed after security review 2 (MINOR 1). Spec 03 lists "Profile, Sign out", and the profile page is the error page during an outage, so a phone user would have had no Sign out. The header keeps two rows at 375 px when signed in. This is recorded as decision 15.
 - **MINOR 11, lede:** shortened in `585e9073` to "Short lessons that you read, write, and run in your browser."
 - **MINOR 12, "Lesson 1 of 1":** now "Lesson 1 of 1 in this chapter" (`585e9073`).
 - **MINOR 13, download on every visit:** the comments were corrected, and the cost is under "Needs the owner".
