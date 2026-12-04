@@ -1,0 +1,165 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import { sql } from "./admin-helpers";
+import { arT, arWords, t, words } from "./messages";
+import { noAxeViolations, READY_MS } from "./journeys";
+import { saveScreen } from "./screens";
+import { signInWithCode } from "./sign-in-helpers";
+
+// WP-10.2 (docs/spec/10-redesign-plan.md section 3): every learner screen in
+// both languages at 375, 768 and 1280 px, with axe on each, saved as
+// docs/reports/screens/wp-10.2/<screen>-<locale>-<width>.png. The error page
+// is in e2e/catalog-outage.spec.ts, which serves the build with no database.
+// Motion is reduced here so each screen is captured at rest: the home program
+// appears at once and runs, and check results appear together. Runs in the
+// `stack` project, with the seed's sample course.
+test.describe.configure({ timeout: 180_000 });
+
+const WORK_PACKAGE = "wp-10.2";
+const WIDTHS = [375, 768, 1280] as const;
+const LOCALES = ["en", "ar"] as const;
+type Locale = (typeof LOCALES)[number];
+
+const COURSE = "/courses/sample-course";
+const TRANSLATED = "/learn/sample-course/say-hello-by-name";
+const UNTRANSLATED = "/learn/sample-course/write-comments";
+const SOLUTION = 'name = input("What is your name? ")\nprint("Hello, " + name + "!")\n';
+
+const catalogs = { en: words, ar: arWords } as const;
+const translators = { en: t, ar: arT } as const;
+// Prefixed in both languages, as the language switch links: after an Arabic
+// page the remembered choice would send a bare address to Arabic.
+const address = (locale: Locale, path: string) => `/${locale}${path === "/" ? "" : path}`;
+
+async function shot(page: Page, screen: string, locale: Locale, width: number) {
+  await noAxeViolations(page);
+  await saveScreen(page, `${screen}-${locale}`, width, { workPackage: WORK_PACKAGE });
+}
+
+async function check(page: Page, locale: Locale, phone: boolean) {
+  const m = catalogs[locale].workspace;
+  if (phone) await page.getByRole("tab", { name: m.viewCode }).click();
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.press("Delete");
+  await page.keyboard.insertText(SOLUTION);
+  await expect(page.locator("[data-python]")).toHaveAttribute("data-python", "ready", {
+    timeout: READY_MS,
+  });
+  await page.getByRole("button", { name: new RegExp(`^${m.check}`) }).click();
+  await expect(
+    page.getByRole("heading", {
+      name: translators[locale]("workspace.summary", { passed: 2, total: 2 }),
+    }),
+  ).toBeVisible();
+}
+
+test.use({ reducedMotion: "reduce" });
+
+for (const locale of LOCALES) {
+  const m = catalogs[locale];
+  for (const width of WIDTHS) {
+    const phone = width < 768;
+
+    test(`[NFR-A11Y-02] [NFR-I18N-03] the public screens in ${locale} at ${String(width)} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      // A fresh visit: the language comes from the address alone.
+      await page.context().clearCookies();
+
+      await page.goto(address(locale, "/"));
+      await expect(
+        page.getByRole("heading", { level: 1, name: m.catalog.home.heading }),
+      ).toBeVisible();
+      // Under reduced motion the program is there at once, and runs.
+      await expect(page.locator("[data-home-editor]").getByTestId("console-output")).toHaveText(
+        "Hello, Sara!\nS\na\nr\na\nDone.\n",
+        { timeout: READY_MS },
+      );
+      await shot(page, "home", locale, width);
+
+      await page.goto(address(locale, "/courses"));
+      await expect(
+        page.getByRole("heading", { level: 1, name: m.catalog.courseList.heading }),
+      ).toBeVisible();
+      // The track tint starts at the card's inline start: the left in
+      // English, the right in Arabic.
+      const card = page.locator(".card-track").first();
+      expect(await card.evaluate((element) => getComputedStyle(element).backgroundImage)).toMatch(
+        new RegExp(`^linear-gradient\\(${locale === "ar" ? "270" : "90"}deg`),
+      );
+      await shot(page, "courses", locale, width);
+
+      await page.goto(address(locale, COURSE));
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await shot(page, "course", locale, width);
+
+      await page.goto(address(locale, TRANSLATED));
+      await expect(page.locator("[data-lesson-bar] h1")).toBeVisible();
+      await shot(page, "lesson", locale, width);
+      await check(page, locale, phone);
+      await shot(page, "lesson-checked", locale, width);
+
+      if (locale === "ar") {
+        await page.goto(address(locale, UNTRANSLATED));
+        await expect(page.getByText(m.workspace.untranslated)).toBeVisible();
+        await shot(page, "lesson-untranslated", locale, width);
+      }
+
+      await page.goto(address(locale, "/sign-in"));
+      await expect(page.getByRole("heading", { level: 1, name: m.signIn.title })).toBeVisible();
+      await shot(page, "sign-in", locale, width);
+
+      for (const legal of ["privacy", "terms"] as const) {
+        await page.goto(address(locale, `/${legal}`));
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await shot(page, legal, locale, width);
+      }
+
+      const missing = await page.goto(address(locale, "/no-such-page"));
+      expect(missing?.status()).toBe(404);
+      await expect(
+        page.getByRole("heading", { level: 1, name: m.system.notFound.heading }),
+      ).toBeVisible();
+      await shot(page, "not-found", locale, width);
+    });
+  }
+}
+
+test.describe("signed in", () => {
+  const email = `screens-${randomUUID().replaceAll("-", "").slice(0, 16)}@example.test`;
+
+  test.afterAll(() => {
+    // The account's profile and completions go with it (on delete cascade).
+    sql(`delete from auth.users where email = '${email}';`);
+  });
+
+  test("[NFR-A11Y-02] [NFR-I18N-03] the profile in both languages, empty and with a completed lesson", async ({
+    page,
+    request,
+  }) => {
+    await signInWithCode(page, request, email);
+    for (const state of ["profile-empty", "profile"] as const) {
+      if (state === "profile") {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(address("en", TRANSLATED));
+        await check(page, "en", false);
+        await expect(page.locator("[data-completion]")).toBeVisible();
+      }
+      for (const locale of LOCALES) {
+        await page.goto(address(locale, "/profile"));
+        await expect(
+          page.getByRole("heading", { level: 1, name: catalogs[locale].profile.heading }),
+        ).toBeVisible();
+        if (state === "profile-empty") {
+          await expect(page.getByText(catalogs[locale].profile.emptyTitle)).toBeVisible();
+        }
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: 900 });
+          await shot(page, state, locale, width);
+        }
+      }
+    }
+  });
+});

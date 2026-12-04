@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { words } from "./messages";
+import { arWords, words } from "./messages";
 import { expectEveryControlReached } from "./keyboard";
 import { saveScreen } from "./screens";
 
@@ -67,3 +67,27 @@ test("[NFR-A11Y-03] [FR-SYS-01] the keyboard reaches every control on the error 
   await page.setViewportSize({ width: 375, height: 900 });
   await expectEveryControlReached(page);
 });
+
+// WP-10.2 (docs/spec/10-redesign-plan.md section 3): the error page in both
+// languages at the review widths, as docs/reports/screens/wp-10.2/error-<locale>-<width>.png.
+for (const [locale, path, m] of [
+  ["en", "/courses", words],
+  ["ar", "/ar/courses", arWords],
+] as const) {
+  test(`[FR-SYS-01] [NFR-A11Y-02] [NFR-I18N-03] the error page in ${locale} has one way home and no axe violation`, async ({
+    page,
+  }) => {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(500);
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(
+      page.getByRole("heading", { level: 1, name: m.system.errorPage.heading }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: m.system.errorPage.homeLink })).toHaveCount(1);
+    for (const width of [375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await saveScreen(page, `error-${locale}`, width, { workPackage: "wp-10.2" });
+    }
+  });
+}
