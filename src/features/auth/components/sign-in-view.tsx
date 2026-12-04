@@ -348,42 +348,46 @@ export function SignInView({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-dialog flex-col gap-6 px-gutter py-7">
-      <div className="flex flex-col gap-3">
-        <h1 className="text-xl font-semibold text-text">{t("title")}</h1>
-        <p className="text-base text-text-muted">{t("intro")}</p>
-      </div>
-      {googleFailed && (
-        <Notice kind="error" kindLabel={t("errorLabel")}>
-          {t("googleFailed")}
-        </Notice>
-      )}
-      {inAppBrowser ? (
-        <>
-          <Notice kind="information" kindLabel={t("informationLabel")}>
-            {t("inAppBrowser")}
+    // One card (docs/spec/10-redesign-plan.md section 3): the email and its
+    // code first, Google under them.
+    <div className="mx-auto w-full max-w-dialog px-gutter py-7">
+      <div className="flex flex-col gap-6 rounded-panel border border-border-strong bg-surface p-5 sm:p-6">
+        <div className="flex flex-col gap-3">
+          <h1 className="text-xl font-semibold text-text">{t("title")}</h1>
+          <p className="text-base text-text-muted">{t("intro")}</p>
+        </div>
+        {googleFailed && (
+          <Notice kind="error" kindLabel={t("errorLabel")}>
+            {t("googleFailed")}
           </Notice>
-          {emailSection}
-          {showGoogle ? (
-            googleSection
-          ) : (
-            <Button
-              variant="secondary"
-              onPress={() => {
-                setShowGoogle(true);
-                setFocusGoogle(true);
-              }}
-            >
-              {t("showGoogle")}
-            </Button>
-          )}
-        </>
-      ) : (
-        <>
-          {googleSection}
-          {emailSection}
-        </>
-      )}
+        )}
+        {inAppBrowser ? (
+          <>
+            <Notice kind="information" kindLabel={t("informationLabel")}>
+              {t("inAppBrowser")}
+            </Notice>
+            {emailSection}
+            {showGoogle ? (
+              googleSection
+            ) : (
+              <Button
+                variant="secondary"
+                onPress={() => {
+                  setShowGoogle(true);
+                  setFocusGoogle(true);
+                }}
+              >
+                {t("showGoogle")}
+              </Button>
+            )}
+          </>
+        ) : (
+          <>
+            {emailSection}
+            {googleSection}
+          </>
+        )}
+      </div>
     </div>
   );
 }

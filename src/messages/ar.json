@@ -120,7 +120,7 @@
     "currentStreak": "السلسلة الحالية",
     "longestStreak": "أطول سلسلة",
     "days": "{count, plural, zero {0 يوم} one {يوم واحد} two {يومان} few {{count, number, latn} أيام} many {{count, number, latn} يومًا} other {{count, number, latn} يوم}}",
-    "empty": "لم تُكمل أي درس بعد. اجتز اختبارات درس لتحصل على نقاط XP.",
+    "empty": "اجتز اختبارات درس لتُكمله وتحصل على نقاط XP.",
     "coursesLink": "تصفّح الدورات",
     "coursesHeading": "دوراتك",
     "accountHeading": "الحساب",
@@ -148,7 +148,9 @@
     "deletedHome": "انتقل إلى الصفحة الرئيسية",
     "deleteSignInAgain": "لحذف حسابك، سجّل الخروج، ثم سجّل الدخول مرة أخرى، واحذفه خلال 5 دقائق.",
     "deleteFailed": "لم نتمكن من حذف حسابك. حاول مرة أخرى.",
-    "deleteSignedOut": "انتهت جلسة دخولك. سجّل الدخول مرة أخرى لحذف حسابك."
+    "deleteSignedOut": "انتهت جلسة دخولك. سجّل الدخول مرة أخرى لحذف حسابك.",
+    "timeZone": "تُحسب أيام سلسلتك بتوقيت <name>{zone}</name>.",
+    "emptyTitle": "لم تُكمل أي درس بعد"
   },
   "signIn": {
     "title": "تسجيل الدخول",

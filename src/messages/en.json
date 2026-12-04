@@ -120,7 +120,7 @@
     "currentStreak": "Current streak",
     "longestStreak": "Longest streak",
     "days": "{count, plural, one {# day} other {# days}}",
-    "empty": "You have not completed a lesson yet. Pass a lesson's tests to earn XP.",
+    "empty": "Pass a lesson's tests to complete it and earn XP.",
     "coursesLink": "See the courses",
     "coursesHeading": "Your courses",
     "accountHeading": "Account",
@@ -148,7 +148,9 @@
     "deletedHome": "Go to the home page",
     "deleteSignInAgain": "To delete your account, sign out, sign in again, and delete it within 5 minutes.",
     "deleteFailed": "We could not delete your account. Try again.",
-    "deleteSignedOut": "Your sign-in has ended. Sign in again to delete your account."
+    "deleteSignedOut": "Your sign-in has ended. Sign in again to delete your account.",
+    "timeZone": "Days in your streak are counted in the <name>{zone}</name> time zone.",
+    "emptyTitle": "No lessons completed yet"
   },
   "signIn": {
     "title": "Sign in",

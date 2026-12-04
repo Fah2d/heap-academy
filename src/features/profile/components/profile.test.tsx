@@ -119,6 +119,27 @@ describe("[FR-PRF-01] the profile", () => {
     expect(screen.getByRole("button", { name: "out" })).toBeTruthy();
   });
 
+  it("[FR-PRG-05] names the time zone the streak's days are counted in, left to right", () => {
+    renderArabic(view({ ...summary, timeZone: "Asia/Riyadh" }));
+    const zone = screen.getByText("Asia/Riyadh");
+    expect(zone.tagName).toBe("BDI");
+    expect(zone.getAttribute("dir")).toBe("ltr");
+  });
+
+  it("draws each started course's progress as a bar", () => {
+    render(
+      view(summary, [{ slug: "basics", title: "Basics", lang: "en", completed: 2, total: 5 }]),
+    );
+    const bar = screen.getByRole("progressbar");
+    expect(bar.getAttribute("aria-valuenow")).toBe("2");
+    expect(bar.getAttribute("aria-valuemax")).toBe("5");
+  });
+
+  it("says a new account has no completed lesson under a heading", () => {
+    render(view({ ...summary, xp: 0, lessons: 0 }));
+    expect(screen.getByRole("heading", { level: 2, name: words.emptyTitle })).toBeTruthy();
+  });
+
   it("has no course list before a course is started", () => {
     render(view(summary));
     expect(screen.queryByRole("heading", { name: words.coursesHeading })).toBeNull();
