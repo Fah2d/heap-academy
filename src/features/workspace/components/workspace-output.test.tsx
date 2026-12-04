@@ -629,7 +629,11 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     expect(scrolled).not.toHaveBeenCalled();
     // The pass is kept a moment later, and the line appears below the rows.
     rerender(<Three results={all} summary={passedThree} completion="Lesson complete" />);
-    expect(scrolled).toHaveBeenCalledTimes(1);
+    // First to the line, then back as far as the focused summary needs.
+    expect(scrolled.mock.contexts).toEqual([
+      screen.getByText("Lesson complete").closest("[data-completion]"),
+      screen.getByRole("heading", { name: threeText }),
+    ]);
     expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
   });
 

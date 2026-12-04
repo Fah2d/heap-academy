@@ -130,16 +130,23 @@ for (const locale of LOCALES) {
       await shot(page, "lesson-failed", locale, width);
       await check(page, locale, phone);
       if (!phone) {
-        // The completion line is scrolled into view inside the output, above
-        // the lesson's navigation, not under it.
-        const completion = await page.locator("[data-completion]").boundingBox();
-        // The workspace's last part is the previous and next navigation.
-        const navigation = await page.locator("[data-workspace] > :last-child").boundingBox();
-        expect(completion).not.toBeNull();
-        expect(navigation).not.toBeNull();
-        if (completion !== null && navigation !== null) {
-          expect(completion.y).toBeGreaterThanOrEqual(0);
-          expect(completion.y + completion.height).toBeLessThanOrEqual(navigation.y);
+        // The focused summary stays in view; where there is room, as at
+        // 1280 px, the completion line below the rows is scrolled into view
+        // too, above the lesson's navigation, not under it.
+        const summary = page.getByRole("heading", {
+          name: translators[locale]("workspace.summary", { passed: 2, total: 2 }),
+        });
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport({ ratio: 1 });
+        if (width >= 1280) {
+          const completion = await page.locator("[data-completion]").boundingBox();
+          // The workspace's last part is the previous and next navigation.
+          const navigation = await page.locator("[data-workspace] > :last-child").boundingBox();
+          expect(completion).not.toBeNull();
+          expect(navigation).not.toBeNull();
+          if (completion !== null && navigation !== null) {
+            expect(completion.y + completion.height).toBeLessThanOrEqual(navigation.y);
+          }
         }
       }
       await shot(page, "lesson-checked", locale, width);

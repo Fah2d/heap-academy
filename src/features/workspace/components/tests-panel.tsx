@@ -141,11 +141,14 @@ export function TestsPanel({
   }, [summary, checkEnded, complete]);
   // The completion line sits below the rows and can arrive a moment after
   // them, once the pass is kept. When focus went to the summary, the panel
-  // scrolls just far enough to show the line, at once (nothing glides).
+  // scrolls just far enough to show the line, at once (nothing glides), and
+  // then back as far as the summary needs: the focused summary stays in view
+  // when both do not fit.
   useEffect(() => {
     if (!complete || completion === undefined || !showCompletion.current) return;
     showCompletion.current = false;
     completionRef.current?.scrollIntoView({ block: "nearest" });
+    summaryRef.current?.scrollIntoView({ block: "nearest" });
   }, [complete, completion]);
 
   return (
