@@ -11,9 +11,10 @@ import { latestCode, signInWithCode } from "./sign-in-helpers";
 // docs/reports/screens/wp-10.2/<screen>-<locale>-<width>.png. The error page
 // is in e2e/catalog-outage.spec.ts, which serves the build with no database.
 // States that only a development page can reach (an empty catalog, too many
-// codes or tries, sign-in down, a profile that cannot load) are in the
-// galleries, in English: e2e/catalog-gallery.spec.ts, sign-in-gallery.spec.ts
-// and profile-gallery.spec.ts.
+// codes or tries, sign-in not working, the profile's waits and failures) are
+// in the galleries, in English: e2e/catalog-gallery.spec.ts,
+// sign-in-gallery.spec.ts and profile-gallery.spec.ts. A profile that cannot
+// load is the shared error page above.
 // Motion is reduced here so each screen is captured at rest: the home program
 // appears at once and runs, and check results appear together. Runs in the
 // `stack` project, with the seed's sample course.
@@ -130,23 +131,22 @@ for (const locale of LOCALES) {
       await shot(page, "lesson-failed", locale, width);
       await check(page, locale, phone);
       if (!phone) {
-        // The focused summary stays in view; where there is room, as at
-        // 1280 px, the completion line below the rows is scrolled into view
-        // too, above the lesson's navigation, not under it.
+        // The focused summary stays in view, and the completion line below
+        // the rows is scrolled into view too, above the lesson's navigation,
+        // not under it.
         const summary = page.getByRole("heading", {
           name: translators[locale]("workspace.summary", { passed: 2, total: 2 }),
         });
         await expect(summary).toBeFocused();
         await expect(summary).toBeInViewport({ ratio: 1 });
-        if (width >= 1280) {
-          const completion = await page.locator("[data-completion]").boundingBox();
-          // The workspace's last part is the previous and next navigation.
-          const navigation = await page.locator("[data-workspace] > :last-child").boundingBox();
-          expect(completion).not.toBeNull();
-          expect(navigation).not.toBeNull();
-          if (completion !== null && navigation !== null) {
-            expect(completion.y + completion.height).toBeLessThanOrEqual(navigation.y);
-          }
+        await expect(page.locator("[data-completion]")).toBeInViewport({ ratio: 1 });
+        const completion = await page.locator("[data-completion]").boundingBox();
+        // The workspace's last part is the previous and next navigation.
+        const navigation = await page.locator("[data-workspace] > :last-child").boundingBox();
+        expect(completion).not.toBeNull();
+        expect(navigation).not.toBeNull();
+        if (completion !== null && navigation !== null) {
+          expect(completion.y + completion.height).toBeLessThanOrEqual(navigation.y);
         }
       }
       await shot(page, "lesson-checked", locale, width);
@@ -323,4 +323,53 @@ test.describe("the sign-in code step", () => {
       }
     });
   }
+});
+
+// The two notices the real sign-in page shows without the auth service: a
+// Google sign-in that did not finish, and an app's own browser, where Google
+// refuses sign-in. The user agent is Instagram's, as in e2e/sign-in.spec.ts.
+const IN_APP_BROWSER =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0.0.0.0";
+
+async function signInNotice(page: Page, locale: Locale, path: string, notice: string) {
+  const m = catalogs[locale].signIn;
+  await page.goto(address(locale, path));
+  await expect(page.getByRole("heading", { level: 1, name: m.title })).toBeVisible();
+  await expect(page.getByRole("main").getByText(notice)).toBeVisible();
+  await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, {
+    timeout: 15_000,
+  });
+}
+
+test.describe("the sign-in notices", () => {
+  for (const locale of LOCALES) {
+    test(`[FR-AUTH-01] [NFR-I18N-03] a Google sign-in that did not finish in ${locale}`, async ({
+      page,
+    }) => {
+      const m = catalogs[locale].signIn;
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await signInNotice(page, locale, "/sign-in?failed=google", m.googleFailed);
+        await shot(page, "sign-in-google-failed", locale, width);
+      }
+    });
+  }
+
+  test.describe("in an app's browser", () => {
+    test.use({ userAgent: IN_APP_BROWSER });
+
+    for (const locale of LOCALES) {
+      test(`[FR-AUTH-03] [NFR-I18N-03] the in-app browser notice in ${locale}`, async ({
+        page,
+      }) => {
+        const m = catalogs[locale].signIn;
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: 900 });
+          await signInNotice(page, locale, "/sign-in", m.inAppBrowser);
+          await expect(page.getByRole("button", { name: m.showGoogle })).toBeVisible();
+          await shot(page, "sign-in-in-app-browser", locale, width);
+        }
+      });
+    }
+  });
 });

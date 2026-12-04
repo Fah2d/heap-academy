@@ -5,8 +5,8 @@ import { noAxeViolations } from "./journeys";
 import { saveScreen } from "./screens";
 
 // The sign-in states that wait on the auth service (docs/spec/03-experience.md
-// sections 5.4 and 8): sending, too many codes, the code step, checking, a
-// code not accepted, and too many tries, on the development-only page
+// sections 5.4 and 8): sending, too many codes, sign-in not working, the code
+// step, checking, a code not accepted, and too many tries, on the development-only page
 // /dev/sign-in, whose answers never reach a server (WP-8.1 design review, M2
 // and m2). The journey that signs in for real is e2e/sign-in-journey.spec.ts.
 // Runs in the `gallery` project, against the development server.
@@ -65,6 +65,18 @@ for (const width of WIDTHS) {
     await noSidewaysScroll(page);
     await noAxeViolations(page);
     await saveScreen(page, "sign-in-too-many-codes", width, {
+      workPackage: WORK_PACKAGE,
+      element: main(page),
+    });
+  });
+
+  test(`[FR-AUTH-02] sign-in not working says so at ${String(width)} px`, async ({ page }) => {
+    await sendCode(page, width, "send=down");
+    const step = page.getByRole("region", { name: words.signIn.emailHeading });
+    await expect(step.getByRole("alert")).toContainText(words.signIn.unavailable);
+    await noSidewaysScroll(page);
+    await noAxeViolations(page);
+    await saveScreen(page, "sign-in-unavailable", width, {
       workPackage: WORK_PACKAGE,
       element: main(page),
     });
