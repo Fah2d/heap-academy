@@ -62,6 +62,7 @@
      or more and measures 1.37 against the editor. */
   --editor-selection: #262b35;
   --editor-caret: var(--accent);
+  --caret-width: 2px;
   --editor-gutter-text: var(--text-faint);
   --editor-gutter-active: var(--text);
   --editor-bracket-match: var(--text-muted);

@@ -66,7 +66,7 @@ vi.mock("./code-editor", () => ({
   ),
 }));
 
-const { HomeEditor } = await import("./home-editor");
+const { HomeEditor, resetHeroTyping } = await import("./home-editor");
 
 const words = catalogs.en.workspace;
 const homeWords = catalogs.en.catalog.homeEditor;
@@ -205,5 +205,123 @@ describe("the home page's live editor when the editor's code cannot be fetched",
     expect(runButton()).toBeTruthy();
     await userEvent.click(runButton());
     expect(runtime.enabled.at(-1)).toBe(true);
+  });
+});
+
+describe("the home page's hero typing (docs/spec/10-redesign-plan.md section 2)", () => {
+  // The browser's view and motion preference, replaced: the test says when
+  // the editor comes into view and whether motion is reduced.
+  let seen: ((entries: { isIntersecting: boolean }[]) => void) | undefined;
+  let reduce = false;
+
+  beforeEach(() => {
+    seen = undefined;
+    reduce = false;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          seen = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)" && reduce,
+    }));
+    resetHeroTyping();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const editorValue = () =>
+    (screen.getByRole("textbox", { name: homeWords.heading }) as HTMLTextAreaElement).value;
+
+  const comeIntoView = () => {
+    act(() => {
+      seen?.([{ isIntersecting: true }]);
+    });
+  };
+
+  it("[FR-LND-01] types the program once in view, then runs it for real", async () => {
+    render(<HomeEditor nonce="nonce" />);
+    await screen.findByRole("textbox", { name: homeWords.heading });
+    expect(editorValue()).toBe("");
+    vi.useFakeTimers();
+    comeIntoView();
+    act(() => {
+      vi.advanceTimersByTime(45 * 5);
+    });
+    expect(editorValue()).toBe(HOME_PROGRAM.slice(0, 5));
+    // Typing is not an edit: Python is not started by it.
+    expect(runtime.enabled.every((enabled) => !enabled)).toBe(true);
+    act(() => {
+      vi.advanceTimersByTime(45 * HOME_PROGRAM.length);
+    });
+    expect(editorValue()).toBe(HOME_PROGRAM);
+    // The Run is kept until Python is starting (FR-WSP-17).
+    expect(runtime.enabled.at(-1)).toBe(true);
+    expect(runButton().textContent).toContain(words.runPending);
+  });
+
+  it("[FR-LND-01] any focus in the editor stops the typing and leaves the whole program editable, not run", async () => {
+    render(<HomeEditor nonce="nonce" />);
+    const editor = await screen.findByRole("textbox", { name: homeWords.heading });
+    vi.useFakeTimers();
+    comeIntoView();
+    act(() => {
+      vi.advanceTimersByTime(45 * 3);
+    });
+    fireEvent.focus(editor);
+    expect(editorValue()).toBe(HOME_PROGRAM);
+    act(() => {
+      vi.advanceTimersByTime(45 * HOME_PROGRAM.length * 2);
+    });
+    expect(runtime.enabled.every((enabled) => !enabled)).toBe(true);
+    fireEvent.change(editor, { target: { value: 'print("mine")' } });
+    expect(runtime.source).toBe('print("mine")');
+  });
+
+  it("[FR-LND-01] a click in the editor stops the typing too", async () => {
+    render(<HomeEditor nonce="nonce" />);
+    const editor = await screen.findByRole("textbox", { name: homeWords.heading });
+    comeIntoView();
+    fireEvent.pointerDown(editor);
+    expect(editorValue()).toBe(HOME_PROGRAM);
+  });
+
+  it("[FR-LND-01] [NFR-A11Y-08] under reduced motion the program appears at once, with no caret blinking", async () => {
+    reduce = true;
+    const { container } = render(<HomeEditor nonce="nonce" />);
+    await screen.findByRole("textbox", { name: homeWords.heading });
+    comeIntoView();
+    expect(editorValue()).toBe(HOME_PROGRAM);
+    expect(container.querySelector("[data-typing]")).toBeNull();
+    expect(runtime.enabled.at(-1)).toBe(true);
+  });
+
+  it("[FR-LND-01] plays once per page load: a second visit shows the whole program", async () => {
+    reduce = true;
+    render(<HomeEditor nonce="nonce" />);
+    await screen.findByRole("textbox", { name: homeWords.heading });
+    comeIntoView();
+    cleanup();
+    runtime.enabled = [];
+    seen = undefined;
+    render(<HomeEditor nonce="nonce" />);
+    await screen.findByRole("textbox", { name: homeWords.heading });
+    expect(editorValue()).toBe(HOME_PROGRAM);
+    expect(seen).toBeUndefined();
+    expect(runtime.enabled.every((enabled) => !enabled)).toBe(true);
+  });
+
+  it("[FR-LND-01] shows the caret while the typing is still to come", async () => {
+    const { container } = render(<HomeEditor nonce="nonce" />);
+    await screen.findByRole("textbox", { name: homeWords.heading });
+    expect(container.querySelector("[data-typing]")).not.toBeNull();
   });
 });

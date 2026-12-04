@@ -84,3 +84,35 @@
      src/features/workspace/components/code-editor-extensions.ts: rules here
      would lose to CodeMirror's base theme, which sits outside every layer. */
 }
+
+/*
+ * The home hero's caret while its program is typed (docs/spec/10-redesign-plan.md
+ * section 2): a 2 px amber bar after the last character, blinking once a
+ * second in steps. It stands still under reduced motion, where the typing is
+ * instant and the caret is gone at once.
+ */
+@layer components {
+  [data-typing] .cm-content .cm-line:last-child::after,
+  [data-typing] pre::after {
+    content: "";
+    display: inline-block;
+    inline-size: var(--caret-width);
+    block-size: 1lh;
+    vertical-align: top;
+    background-color: var(--editor-caret);
+    animation: caret-blink var(--motion-caret) steps(1) infinite;
+  }
+
+  @keyframes caret-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-typing] .cm-content .cm-line:last-child::after,
+    [data-typing] pre::after {
+      animation: none !important;
+    }
+  }
+}
