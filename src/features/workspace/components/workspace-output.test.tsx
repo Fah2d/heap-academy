@@ -155,7 +155,7 @@ const failed = (error?: Extract<TestResult, { status: "failed" }>["error"]): Tes
 
 const summary = { total: 1, passed: 0, failed: 1, notRun: 0, allPassed: false, timeLimit: false };
 
-describe("[NFR-I18N-03] a test case name's family", () => {
+describe("[NFR-I18N-03] [NFR-I18N-04] a test case name's family", () => {
   it("is Plex Mono for an English name and the page's sans family for an Arabic one", () => {
     expect(testNameFont("Greets Sara by name")).toBe("font-mono");
     expect(testNameFont("Prints `3`, `2`, `1`")).toBe("font-mono");
@@ -225,6 +225,26 @@ describe("[NFR-I18N-04] test case texts on an Arabic page", () => {
     expect(hint?.textContent).toBe("Use print");
     expect(hint?.getAttribute("lang")).toBe("en");
     expect(hint?.getAttribute("dir")).toBe("ltr");
+  });
+
+  it("marks a name and its hint each by its own language", () => {
+    renderArabic(
+      <TestsPanel
+        tests={[{ ...arabicTest, hint: "Use quotes" }]}
+        languages={{ arabic: { name: "ar", hint: "en" } }}
+        results={[{ ...failed(), testCaseId: arabicTest.id }]}
+        summary={summary}
+        checking={false}
+        checkEnded
+        strategy="interactive"
+        onGoToLine={ignore}
+      />,
+    );
+    const name = screen.getByText("print", { selector: "code" }).parentElement;
+    expect(name?.hasAttribute("lang")).toBe(false);
+    const hint = screen.getByText("Use quotes");
+    expect(hint.getAttribute("lang")).toBe("en");
+    expect(hint.getAttribute("dir")).toBe("ltr");
   });
 
   it("marks an English hint as English and leaves an Arabic one to the page", () => {

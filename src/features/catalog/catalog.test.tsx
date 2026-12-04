@@ -498,7 +498,7 @@ describe("the course page", () => {
     );
   });
 
-  it("[NFR-I18N-03] marks English course text on an Arabic page as English, left to right, and leaves Arabic text unmarked", async () => {
+  it("[NFR-I18N-03] [NFR-I18N-04] marks English course text on an Arabic page as English, left to right, and leaves Arabic text unmarked", async () => {
     state.course = {
       ok: true,
       value: {
@@ -523,7 +523,7 @@ describe("the course page", () => {
     expect(lesson.getAttribute("lang")).toBe("en");
   });
 
-  it("[NFR-I18N-03] marks nothing on an English page", async () => {
+  it("[NFR-I18N-03] [NFR-I18N-04] marks nothing on an English page", async () => {
     state.course = { ok: true, value: COURSE };
     render(await CoursePage({ params: params("python-basics") }));
     const title = screen.getByRole("heading", { level: 1, name: COURSE.title });

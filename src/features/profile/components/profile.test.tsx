@@ -191,6 +191,19 @@ describe("[FR-PRF-01] the profile", () => {
     );
   });
 
+  it("[NFR-I18N-04] marks an English course title as English on an Arabic page, and leaves an Arabic one to the page", () => {
+    renderArabic(
+      view(summary, [
+        { slug: "basics", title: "Basics", lang: "en", completed: 2, total: 5 },
+        { slug: "intro", title: "مقدمة", lang: "ar", completed: 1, total: 3 },
+      ]),
+    );
+    const english = screen.getByText("Basics", { exact: true });
+    expect(english.getAttribute("lang")).toBe("en");
+    expect(english.getAttribute("dir")).toBe("ltr");
+    expect(screen.getByText("مقدمة", { exact: true }).hasAttribute("lang")).toBe(false);
+  });
+
   it("fails to the error page when the profile cannot be read", async () => {
     mocks.pageIdentity.mockResolvedValue({ userId: "u1" });
     mocks.read.mockResolvedValue(null);
