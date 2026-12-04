@@ -44,7 +44,7 @@ const classes: Record<LinkVariant, string> = {
   heading: cx(underlined, "inline-flex min-block-target items-center -my-2 py-2 font-semibold"),
   nav: "inline-flex min-h-target min-w-target items-center justify-center border-be-(length:--marker-width) no-underline",
   action:
-    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-accent px-4 text-base font-medium text-on-action no-underline transition-colors hover:bg-accent-hover active:bg-accent-press",
+    "inline-flex min-h-target min-w-target items-center justify-center rounded-control border border-transparent bg-accent px-4 text-base font-medium text-accent-fg no-underline transition-colors hover:bg-accent-hover active:bg-accent-press",
 };
 
 // Exclusive sets: when two utilities set one property, the stylesheet's order

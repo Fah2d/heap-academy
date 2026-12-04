@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { Card } from "@/ui";
+
+// jsdom gives modules a URL that is not a file path, so read from the root.
+const ui = join(process.cwd(), "src", "ui");
+
+afterEach(cleanup);
+
+describe("Card", () => {
+  it("[ADR-0014] is a plain surface with the card border and radius", () => {
+    render(<Card as="article">Python basics</Card>);
+    const card = screen.getByRole("article");
+    const classes = card.className.split(/\s+/);
+    expect(classes).toEqual(
+      expect.arrayContaining(["bg-surface", "border-border-strong", "rounded-panel"]),
+    );
+    expect(classes).not.toContain("card-track");
+    expect(card.hasAttribute("data-track")).toBe(false);
+  });
+
+  it("[ADR-0014] draws the track's edge fade with the track named", () => {
+    render(
+      <Card as="article" track="python">
+        Python basics
+      </Card>,
+    );
+    const card = screen.getByRole("article");
+    expect(card.className.split(/\s+/)).toContain("card-track");
+    expect(card.className.split(/\s+/)).not.toContain("bg-surface");
+    expect(card.dataset["track"]).toBe("python");
+  });
+
+  it("[NFR-I18N-02] fades from the inline start in both directions through one angle token", () => {
+    const css = readFileSync(join(ui, "card.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(css).toContain("var(--card-fade-angle)");
+    expect(css).toContain('.card-track[data-track="python"]');
+    expect(css).not.toMatch(/\b(?:90|270)deg\b/);
+    const base = readFileSync(join(ui, "base.css"), "utf8");
+    expect(base).toMatch(/\[dir="rtl"\]\s*\{\s*--card-fade-angle:\s*270deg;/);
+  });
+
+  it("[ADR-0014] lightens its border under the pointer only when it leads somewhere", () => {
+    render(
+      <>
+        <Card as="li" interactive>
+          Linked
+        </Card>
+        <Card as="li">Still</Card>
+      </>,
+    );
+    const [linked, still] = screen.getAllByRole("listitem");
+    expect(linked?.className).toContain("hover:border-border-hover");
+    expect(still?.className).not.toContain("hover:border-border-hover");
+  });
+});

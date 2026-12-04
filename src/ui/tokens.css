@@ -81,6 +81,9 @@
   --card-fade-angle: 90deg;
   --card-fade-strength: 0.18;
   --card-fade-end: 60%;
+  /* Each track's tint at the fade's start, for card.css. Here because a
+     color function is a raw color anywhere outside this file. */
+  --track-python-tint: rgb(from var(--track-python) r g b / var(--card-fade-strength));
 
   /* The bot challenge's widget is 65 px tall, or 140 px when compact in a
      column under 300 px; its space is kept so nothing moves when it appears.
