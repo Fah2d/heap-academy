@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Locator, test, type Page } from "@playwright/test";
 import {
   adminNav,
   arabicFields,
@@ -62,10 +62,25 @@ async function setAddress(page: Page, slug: string) {
 
 /** Opens a lesson from the tree. */
 async function openLesson(page: Page, title: string) {
-  await tree(page)
-    .getByRole("link", { name: new RegExp(`^${title}\\s*(,|$)`) })
-    .first()
-    .click();
+  await openTreeLink(
+    page,
+    tree(page)
+      .getByRole("link", { name: new RegExp(`^${title}\\s*(,|$)`) })
+      .first(),
+    title,
+  );
+}
+
+/**
+ * Follows a link in the tree and waits for its address: a copy has the same
+ * title as the lesson it came from, so the heading alone does not say the
+ * new page is open.
+ */
+async function openTreeLink(page: Page, link: Locator, title: string) {
+  const href = await link.getAttribute("href");
+  expect(href).not.toBeNull();
+  await link.click();
+  await expect(page).toHaveURL((url) => url.pathname === href);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 }
 
@@ -196,6 +211,7 @@ test("[J-15] [FR-ADM-03] [FR-ADM-04] [FR-ADM-09] [FR-ADM-11] [FR-ADM-12] [FR-ADM
       `Say hello, ${contentTree.status.draft}`,
       `Say goodbye, ${contentTree.status.draft}`,
     ]);
+  await openTab(page, editorFrame.codeAndTests);
   await noAxeViolations(page);
   await shot(page, "admin-lesson-code-and-tests");
 
@@ -303,8 +319,23 @@ test("[J-15] [FR-ADM-03] [FR-ADM-04] [FR-ADM-09] [FR-ADM-11] [FR-ADM-12] [FR-ADM
     await expect(page.getByLabel(lessonEditor.slugLabel, { exact: true })).toHaveValue(slug);
     await expect(editorBadge(page, "Say hello", lessonEditor.statusNow.draft)).toBeVisible();
   }
+  await openTab(page, editorFrame.settings);
   await noAxeViolations(page);
   await shot(page, "admin-lesson-settings-copy");
+
+  // Export the second copy alone: one lesson file, named for its address.
+  const lessonDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: lessonSettings.exportLesson }).click();
+  const lessonFile = await lessonDownload;
+  expect(lessonFile.suggestedFilename()).toBe("say-hello-copy-2.lesson.json");
+  const exportedLesson = JSON.parse(await readFile(await lessonFile.path(), "utf8")) as {
+    slug: string;
+    title: string;
+  };
+  expect(exportedLesson).toMatchObject({ slug: "say-hello-copy-2", title: "Say hello" });
+  await expect(
+    page.getByText(lessonSettings.exported("say-hello-copy-2.lesson.json")),
+  ).toBeVisible();
 
   // Export the course: one JSON file with every lesson, named for its address.
   await tree(page).getByRole("link", { name: course, exact: true }).click();
@@ -325,6 +356,33 @@ test("[J-15] [FR-ADM-03] [FR-ADM-04] [FR-ADM-09] [FR-ADM-11] [FR-ADM-12] [FR-ADM
     "say-hello-copy-2",
   ]);
   await expect(page.getByText(transfer.exported(`${courseSlug}.json`))).toBeVisible();
+
+  // Delete the second copy, a draft no learner completed: it asks, then the course opens without it.
+  await openTreeLink(
+    page,
+    tree(page)
+      .getByRole("link", { name: new RegExp(`^Say hello\\s*, ${contentTree.status.draft}$`) })
+      .last(),
+    "Say hello",
+  );
+  await openTab(page, editorFrame.settings);
+  await expect(page.getByLabel(lessonEditor.slugLabel, { exact: true })).toHaveValue(
+    "say-hello-copy-2",
+  );
+  await page.getByRole("button", { name: lessonSettings.delete }).click();
+  const removing = page.getByRole("alertdialog", { name: lessonSettings.deleteTitle });
+  await expect(removing).toContainText(lessonSettings.deleteBody("Say hello"));
+  await noAxeViolations(page);
+  await shot(page, "admin-lesson-delete-question");
+  await removing.getByRole("button", { name: lessonSettings.delete }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(course);
+  await expect
+    .poll(() => lessonOrder(page))
+    .toEqual([
+      `Say hello, ${contentTree.status.published}`,
+      `Say goodbye, ${contentTree.status.draft}`,
+      `Say hello, ${contentTree.status.draft}`,
+    ]);
 
   // Learners: each course's totals and the last seven days, from the database.
   await dashboardNav.getByRole("link", { name: adminNav.learners }).click();

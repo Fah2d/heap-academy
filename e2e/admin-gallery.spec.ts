@@ -5,9 +5,11 @@ import { CHECK_TEST_LIMIT } from "../src/grader/test-case";
 import {
   adminArea,
   arabicFields,
+  contentTree,
   courseEditor,
   dashboard,
   editorFrame,
+  learners,
   lessonEditor,
   lessonSettings,
   lessonStatus,
@@ -510,7 +512,7 @@ test("[FR-ADM-04] [NFR-I18N-04] the lesson editor's Arabic and Settings tabs, at
   const preview = editing.getByTestId("instructions-preview-ar");
   await expect(preview).toHaveAttribute("dir", "rtl");
   // The gallery's renderer answers with its sample document whatever it is given.
-  await expect(preview.getByRole("heading")).toHaveText(adminGallery.previewHeading);
+  await expect(preview.getByRole("heading")).toHaveText(adminGallery.previewHeadingAr);
   await noAxeViolations(page);
   await shot("admin-lesson-arabic");
 
@@ -933,7 +935,7 @@ test("[FR-ADM-06] [FR-ADM-07] Save and publish validates first, and saves nothin
     adminGallery.lessonSavePythonFailed,
   );
   await publish(noPython);
-  await expect(noPython.getByText(editorFrame.notPublishedUnavailable)).toBeVisible();
+  await expect(noPython.getByText(editorFrame.notPublishedStart)).toBeVisible();
   await noAxeViolations(page);
   await shot("admin-publish-refused-python");
 
@@ -956,7 +958,7 @@ test("[FR-ADM-06] [FR-ADM-07] Save and publish validates first, and saves nothin
   );
   await publish(ruleFailed);
   await expect(ruleFailed.getByText(editorFrame.notPublished)).toBeVisible();
-  await expect(ruleFailed.getByText(editorFrame.seeChecklist)).toBeVisible();
+  await expect(ruleFailed.getByRole("button", { name: editorFrame.openChecklist })).toBeVisible();
   await expect(ruleFailed.getByText(validation.status.failed(1))).toBeVisible();
   await noAxeViolations(page);
   await shot("admin-publish-refused-rule");
@@ -1039,4 +1041,97 @@ test("[FR-ADM-09] [FR-ADM-07] the lesson status: published with one click, refus
   await statusGroup(archived).scrollIntoViewIfNeeded();
   await noAxeViolations(page);
   await shot("admin-lesson-archived");
+});
+
+test("[FR-ADM-03] [FR-ADM-13] the content tree and the Learners page when they could not load, are empty, or refuse a change, at 1280 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const shot = (name: string, element: Locator) =>
+    saveScreen(page, name, 1280, { workPackage: "WP-10.4", element });
+
+  const failed = await openExample(
+    page,
+    "/dev/admin?example=gallery-tree-failed",
+    adminGallery.treeFailed,
+  );
+  await expect(failed.getByText(contentTree.loadFailed)).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-tree-failed", failed);
+
+  const empty = await openExample(
+    page,
+    "/dev/admin?example=gallery-tree-empty",
+    adminGallery.treeEmpty,
+  );
+  await expect(empty.getByText(contentTree.empty)).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-tree-empty", empty);
+
+  // A drop the server refuses: picked up, moved, dropped, then put back with a notice.
+  const refusing = await openExample(
+    page,
+    "/dev/admin?example=gallery-tree-refusing",
+    adminGallery.treeRefusing,
+  );
+  await refusing
+    .getByRole("button", { name: contentTree.showCourse(adminGallery.sampleCourse) })
+    .click();
+  const handle = refusing.getByRole("button", {
+    name: contentTree.reorder(adminGallery.sampleLesson),
+  });
+  await handle.focus();
+  await page.keyboard.press("Space");
+  await expect(
+    refusing.getByText(contentTree.pickedUp(adminGallery.sampleLesson, 0, 2)),
+  ).toBeAttached();
+  await page.keyboard.press("ArrowDown");
+  // dnd-kit announces each step in its own live region, at the end of the page.
+  await expect(page.getByText(contentTree.movedTo(adminGallery.sampleLesson, 1, 2))).toBeAttached();
+  await noAxeViolations(page);
+  await shot("admin-tree-moving", refusing);
+  await page.keyboard.press("Space");
+  await expect(refusing.getByRole("alert")).toContainText(contentTree.moveFailed);
+  await expect(
+    refusing.getByRole("link").filter({ hasText: adminGallery.secondLesson }),
+  ).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-tree-move-refused", refusing);
+
+  // A lesson the server could not make: nothing opens, and the tree says so.
+  await refusing
+    .getByRole("button", { name: contentTree.addLessonLabel(adminGallery.sampleChapter) })
+    .click();
+  await expect(refusing.getByRole("alert")).toContainText(contentTree.addFailed);
+  await noAxeViolations(page);
+  await shot("admin-tree-add-refused", refusing);
+
+  const noCounts = await openExample(
+    page,
+    "/dev/admin?example=gallery-learners-failed",
+    adminGallery.learnersFailed,
+  );
+  await expect(noCounts.getByText(learners.loadFailed)).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-learners-failed", noCounts);
+
+  const noCourse = await openExample(
+    page,
+    "/dev/admin?example=gallery-learners-empty",
+    adminGallery.learnersEmpty,
+  );
+  await expect(noCourse.getByText(learners.empty)).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-learners-empty", noCourse);
+
+  const counts = await openExample(
+    page,
+    "/dev/admin?example=gallery-learners-rows",
+    adminGallery.learnersRows,
+  );
+  await expect(
+    counts.getByRole("table", { name: learners.tableCaption(adminGallery.sampleCourse) }),
+  ).toBeVisible();
+  await noAxeViolations(page);
+  await shot("admin-learners-rows", counts);
 });

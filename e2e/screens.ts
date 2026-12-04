@@ -76,10 +76,27 @@ export async function saveScreen(
   // leave its own place empty. The page is captured from its top, and the
   // test then continues from where it was, as in the projects that save no
   // screens.
+  // The code editor measures its lines only once it is in the window, so
+  // an editor below the fold that opened on a hidden tab would be painted
+  // with its line numbers stacked. The page is walked through first, a
+  // window at a time, as a person scrolling it would see each part.
   const scrolled = whole
-    ? await page.evaluate(() => {
+    ? await page.evaluate(async () => {
         const at = { x: window.scrollX, y: window.scrollY };
+        const frame = () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                resolve();
+              });
+            });
+          });
+        for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight) {
+          window.scrollTo(0, y);
+          await frame();
+        }
         window.scrollTo(0, 0);
+        await frame();
         return at;
       })
     : undefined;
