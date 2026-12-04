@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { words } from "./messages";
 import { expectEveryControlReached } from "./keyboard";
+import { READY_MS } from "./journeys";
 
 // WP-7.2: the keyboard walkthrough (NFR-A11Y-03) of the catalog's states and
 // every admin state, on their development-only pages. Tab reaches each
@@ -14,19 +15,35 @@ import { expectEveryControlReached } from "./keyboard";
 
 const PAGES = [
   { name: "the catalog gallery", path: "/dev/catalog" },
-  { name: "the home page with no course", path: "/dev/catalog?state=home-empty" },
+  { name: "the home page with no course", path: "/dev/catalog?state=home-empty", hero: true },
   { name: "the empty course list", path: "/dev/catalog?state=list-empty" },
   { name: "the course list", path: "/dev/catalog?state=list-rows" },
   { name: "the course page", path: "/dev/catalog?state=course" },
 ];
 
-for (const { name, path } of PAGES) {
+for (const { name, path, hero = false } of PAGES) {
   for (const width of [375, 1280]) {
     test(`[NFR-A11Y-03] the keyboard reaches every control on ${name}, in order, at ${String(width)} px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
+      // The home program is typed in once it is in view, then runs
+      // (WP-10.2), and the editor's name is its text: the walk starts once
+      // the program and its run are complete, so the names hold still.
+      if (hero) {
+        await page.locator("[data-home-editor]").scrollIntoViewIfNeeded();
+        await expect(page.locator("[data-home-editor] [data-typing]")).toHaveCount(0, {
+          timeout: 30_000,
+        });
+        await expect(page.locator("[data-home-editor]").getByTestId("console-output")).toHaveText(
+          "Hello, Sara!\nS\na\nr\na\nDone.\n",
+          { timeout: READY_MS },
+        );
+        await page.evaluate(() => {
+          window.scrollTo(0, 0);
+        });
+      }
       await expectEveryControlReached(page);
     });
   }

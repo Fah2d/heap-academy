@@ -64,16 +64,80 @@ for (const width of WIDTHS) {
   test.describe(`at ${String(width)} px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test(`[FR-LND-01] the program is in the real editor and Python is not fetched`, async ({
+    test(`[FR-LND-01] the program is typed into the real editor once in view, then runs; Python is fetched only when the typing ends`, async ({
       page,
     }) => {
       const requests = runtimeRequests(page);
       await page.goto("/");
-      await expect(editor(page)).toHaveText(HOME_PROGRAM.split("\n").join(""));
-      await page.waitForLoadState("networkidle");
+      await section(page).scrollIntoViewIfNeeded();
+      await expect(section(page).locator("[data-typing]")).toBeAttached();
+      // While it types, the editor holds the start of the program, and
+      // Python has not been asked for.
+      const typed = await editor(page).innerText();
+      expect(HOME_PROGRAM.replaceAll("\n", "")).toContain(typed.replaceAll("\n", ""));
       expect(requests).toEqual([]);
+
+      await expect(section(page).locator("[data-typing]")).toHaveCount(0, { timeout: 30_000 });
+      await expect(editor(page)).toHaveText(HOME_PROGRAM.split("\n").join(""));
+      await expect(consoleOutput(page)).toHaveText("Hello, Sara!\nS\na\nr\na\nDone.\n", {
+        timeout: READY_MS,
+      });
+      expect(requests.length).toBeGreaterThan(0);
       await expect(runButton(page)).toBeEnabled();
       await shot(page, "home-editor", width);
+    });
+
+    test(`[FR-LND-01] a click in the editor stops the typing, leaves the whole program editable, and runs nothing`, async ({
+      page,
+    }) => {
+      const requests = runtimeRequests(page);
+      await page.goto("/");
+      await section(page).scrollIntoViewIfNeeded();
+      await expect(section(page).locator("[data-typing]")).toBeAttached();
+      await editor(page).click();
+      await expect(section(page).locator("[data-typing]")).toHaveCount(0);
+      await expect(editor(page)).toHaveText(HOME_PROGRAM.split("\n").join(""));
+      // Nothing ran: the console is not there until a run.
+      await expect(consoleOutput(page)).toHaveCount(0);
+      expect(requests).toEqual([]);
+      await page.keyboard.press("ControlOrMeta+End");
+      await page.keyboard.insertText("\nprint(1)");
+      await expect(editor(page)).toContainText("print(1)");
+    });
+
+    test(`[FR-LND-01] the typing plays once per page load: back on the home page, the program is there at once`, async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await section(page).scrollIntoViewIfNeeded();
+      await expect(section(page).locator("[data-typing]")).toBeAttached();
+      await editor(page).click();
+      await page
+        .getByRole("navigation", { name: words.shell.mainNavigation })
+        .getByRole("link", { name: words.catalog.common.coursesLink })
+        .click();
+      await expect(page).toHaveURL(/\/courses$/);
+      await page.getByRole("link", { name: words.shell.productName }).click();
+      await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+      await section(page).scrollIntoViewIfNeeded();
+      await expect(editor(page)).toHaveText(HOME_PROGRAM.split("\n").join(""));
+      await expect(section(page).locator("[data-typing]")).toHaveCount(0);
+    });
+
+    test.describe("with reduced motion", () => {
+      test.use({ reducedMotion: "reduce" });
+
+      test(`[FR-LND-01] [NFR-A11Y-08] the program appears at once, with no caret, and runs`, async ({
+        page,
+      }) => {
+        await page.goto("/");
+        await section(page).scrollIntoViewIfNeeded();
+        await expect(consoleOutput(page)).toHaveText("Hello, Sara!\nS\na\nr\na\nDone.\n", {
+          timeout: READY_MS,
+        });
+        await expect(editor(page)).toHaveText(HOME_PROGRAM.split("\n").join(""));
+        await expect(section(page).locator("[data-typing]")).toHaveCount(0);
+      });
     });
 
     test(`[FR-LND-01] [FR-WSP-17] Run starts Python, keeps the press, and prints the output`, async ({
