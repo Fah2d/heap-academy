@@ -79,6 +79,7 @@ export function TestsPanel({
   const t = useTranslations("workspace");
   const locale = useLocale();
   const summaryRef = useRef<HTMLHeadingElement>(null);
+  const completionRef = useRef<HTMLParagraphElement>(null);
   const byId = new Map(results.map((result) => [result.testCaseId, result]));
   const firstFailure = results.find((result) => result.status === "failed")?.testCaseId;
   // A check's rows appear one at a time, then its summary (docs/spec/10-redesign-plan.md
@@ -97,23 +98,44 @@ export function TestsPanel({
   // Focus moves to the summary when a check's summary appears while the panel
   // is shown, not each time the panel mounts: React Aria mounts only the
   // selected tab, and arrow keys in the tab list would otherwise lose their place.
-  // While the rows appear the learner may already be elsewhere, such as back
-  // in the editor: focus moves only if it is still where it was when the
-  // check ended.
+  // While the rows appear the learner may already be doing something else,
+  // such as typing in the editor: focus moves only if they have not pressed a
+  // key or a pointer since the check ended, and focus is still where it was.
+  // A row that streamed in is drawn again when the check completes, so focus
+  // on it falls to the page; that is not the learner's move.
   const shownSummary = useRef(summary);
   const focusWhenEnded = useRef<Element | null>(null);
+  const actedSinceEnded = useRef(false);
   useEffect(() => {
-    if (summary !== undefined) focusWhenEnded.current = document.activeElement;
+    if (summary === undefined) return;
+    focusWhenEnded.current = document.activeElement;
+    actedSinceEnded.current = false;
+    const acted = () => {
+      actedSinceEnded.current = true;
+    };
+    document.addEventListener("keydown", acted, true);
+    document.addEventListener("pointerdown", acted, true);
+    return () => {
+      document.removeEventListener("keydown", acted, true);
+      document.removeEventListener("pointerdown", acted, true);
+    };
   }, [summary]);
   useEffect(() => {
     if (!complete) return;
+    const before = focusWhenEnded.current;
+    const now = document.activeElement;
+    const stillThere = now === before || (before?.isConnected === false && now === document.body);
     if (
       summary !== undefined &&
       summary !== shownSummary.current &&
       checkEnded &&
-      document.activeElement === focusWhenEnded.current
+      !actedSinceEnded.current &&
+      stillThere
     ) {
       summaryRef.current?.focus();
+      // The completion line sits below the rows; the panel scrolls just far
+      // enough to show it, at once (no smooth scroll, so nothing moves).
+      completionRef.current?.scrollIntoView({ block: "nearest" });
     }
     shownSummary.current = summary;
   }, [summary, checkEnded, complete]);
@@ -174,7 +196,15 @@ export function TestsPanel({
             <li
               key={test.id}
               data-test-status={status}
-              className={cx(shown && summary !== undefined && reveal.staggered && "animate-rise")}
+              className={cx(
+                // Only the rows the reveal adds rise in; a row seen while the
+                // check ran stays still.
+                shown &&
+                  index >= streamed &&
+                  summary !== undefined &&
+                  reveal.staggered &&
+                  "animate-rise",
+              )}
             >
               {result === undefined || result.status === "not_run" ? (
                 <div className="flex min-h-target items-center ps-6">{title}</div>
@@ -203,6 +233,7 @@ export function TestsPanel({
         // --text-2xl, below the rows so the results stay in view
         // (03-experience.md section 6.6). It rises into place (section 2).
         <p
+          ref={completionRef}
           data-completion
           className="flex animate-rise-card items-center gap-2 text-2xl font-semibold text-text"
         >

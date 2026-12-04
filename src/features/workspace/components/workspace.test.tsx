@@ -169,6 +169,10 @@ const button = (name: string) => screen.getByRole("button", { name: new RegExp(`
 // jsdom has no media queries; each test says how wide the screen is.
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 let narrow = false;
+// jsdom draws nothing, so it has no scrollIntoView; the tests panel calls it
+// to show the completion line.
+Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+
 beforeEach(() => {
   narrow = false;
   // Motion is reduced here, so a check's rows and summary show at once; the

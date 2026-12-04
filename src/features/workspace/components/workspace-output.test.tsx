@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render as renderBare, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderBare, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createTranslator } from "next-intl";
 import { type ReactElement, useState } from "react";
@@ -32,9 +32,15 @@ const t = createTranslator({ locale: "en", messages: catalogs.en, namespace: "wo
 /** Renders under the English catalog, as the app does. */
 const render = (ui: ReactElement) => renderBare(ui, { wrapper: MessagesProvider });
 
+// jsdom draws nothing, so it has no scrollIntoView; the panel calls it to show
+// the completion line.
+const scrolled = vi.fn<(options?: ScrollIntoViewOptions) => void>();
+Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scrolled });
+
 afterEach(() => {
   cleanup();
   document.title = "";
+  scrolled.mockClear();
 });
 
 function expectInert(container: HTMLElement) {
@@ -560,8 +566,10 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
         screen.getByText("Lesson complete").closest("[data-completion]") ?? document.body,
       ),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    // Focus lands on the summary once it is there.
+    // Focus lands on the summary once it is there, and the completion below
+    // the rows is scrolled into view, only as far as needed.
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: summaryText }));
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
   });
 
   it("[NFR-A11Y-08] shows every row and the summary at once under reduced motion, with no rise", () => {
@@ -640,6 +648,41 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     });
     expect(statuses()).toEqual(["passed", "passed", "passed"]);
     expect(screen.getByRole("heading", { name: threeText })).toBeTruthy();
+    // Only the row the reveal added rises in; the two seen stay still.
+    const rows = [...document.querySelectorAll("[data-test-status]")];
+    expect(rows.map((row) => row.classList.contains("animate-rise"))).toEqual([false, false, true]);
+  });
+
+  it("[NFR-A11Y-03] gives the summary focus when focus was on a streamed row that is drawn again", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all.slice(0, 2)} summary={undefined} />);
+    const row = document.querySelector("[data-test-status='passed'] button");
+    if (!(row instanceof HTMLElement)) throw new Error("no row button");
+    act(() => {
+      row.focus();
+    });
+    rerender(<Three results={all} summary={passedThree} />);
+    act(() => {
+      vi.advanceTimersByTime(380);
+    });
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: threeText }));
+  });
+
+  it("[NFR-A11Y-03] leaves focus where it is when the learner goes on typing while the rows appear", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    const editor = screen.getByRole("button", { name: "Elsewhere" });
+    act(() => {
+      editor.focus();
+    });
+    rerender(<Three results={all} summary={passedThree} />);
+    act(() => {
+      fireEvent.keyDown(editor, { key: "a" });
+      vi.advanceTimersByTime(760);
+    });
+    expect(screen.getByRole("heading", { name: threeText })).toBeTruthy();
+    expect(document.activeElement).toBe(editor);
   });
 
   it("[NFR-A11Y-03] leaves focus where the learner moved it while the rows appeared", () => {
