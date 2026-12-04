@@ -256,7 +256,7 @@ export function SignInView({
             errorMessage={t("emailInvalid")}
             autoFocus={focusEmail}
           >
-            <Input />
+            <Input ltr />
           </Field>
           {challenge}
           {notice}
@@ -290,7 +290,7 @@ export function SignInView({
             // field the learner needs next.
             autoFocus
           >
-            <Input />
+            <Input ltr />
           </Field>
           {/* The field shows the refusal; this says it once to a screen reader.
               The wrapper takes it out of the form's flow, so it adds no gap. */}

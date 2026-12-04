@@ -9,16 +9,20 @@ export type InputProps = {
   placeholder?: string;
   /** For code and identifiers, such as a slug: set in the monospace face. */
   mono?: boolean;
+  /** For a value that reads left to right in every language, such as an
+   *  email address or a code (NFR-I18N-03). */
+  ltr?: boolean;
 };
 
 /**
  * A one-line text control. It goes inside a `Field`, which gives it its label,
  * value, and validation; on its own it has no name.
  */
-export function Input({ placeholder, mono = false }: InputProps) {
+export function Input({ placeholder, mono = false, ltr = false }: InputProps) {
   return (
     <AriaInput
       {...(placeholder !== undefined && { placeholder })}
+      {...(ltr && { dir: "ltr" })}
       className={cx(fieldControl, ariaControlStates, "min-h-target", mono && "font-mono")}
     />
   );

@@ -144,6 +144,23 @@ describe("Field with Input", () => {
   });
 });
 
+describe("[NFR-I18N-03] an Input for a value that reads left to right", () => {
+  it("keeps an email address or a code left to right on an Arabic page, and others follow the page", () => {
+    render(
+      <div dir="rtl">
+        <Field label="Email address">
+          <Input ltr />
+        </Field>
+        <Field label="Display name">
+          <Input />
+        </Field>
+      </div>,
+    );
+    expect(screen.getByRole("textbox", { name: "Email address" }).getAttribute("dir")).toBe("ltr");
+    expect(screen.getByRole("textbox", { name: "Display name" }).hasAttribute("dir")).toBe(false);
+  });
+});
+
 describe("Field with Textarea", () => {
   it("[ADR-0014] is a multi-line textbox with its label, rows, and invalid state", () => {
     render(

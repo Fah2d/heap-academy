@@ -150,8 +150,10 @@ export function CodeEditor({
     editor.focus();
   }, [insert]);
 
+  // Python reads left to right on an Arabic page too (NFR-I18N-03).
   return (
     <div
+      dir="ltr"
       className={`code-surface overflow-hidden rounded-panel border ${invalid ? "border-danger" : "border-border-control"} ${fill ? "code-fill flex h-full min-h-0 flex-col" : ""}`}
     >
       <span id={hintId} className="sr-only">

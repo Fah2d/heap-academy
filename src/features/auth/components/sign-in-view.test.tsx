@@ -88,6 +88,11 @@ describe("sign-in view", () => {
     expect(google.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("[NFR-I18N-03] keeps the email address left to right in either language", () => {
+    view();
+    expect(screen.getByRole("textbox", { name: words.emailLabel }).getAttribute("dir")).toBe("ltr");
+  });
+
   it("[FR-AUTH-03] in an in-app browser, leads with the email code, says why, and can still show Google", async () => {
     view({ inAppBrowser: true });
     expect(screen.getByText(words.inAppBrowser)).toBeTruthy();
@@ -146,6 +151,7 @@ describe("sign-in view", () => {
     expect(document.activeElement).toBe(field);
     expect(field.getAttribute("autocomplete")).toBe("one-time-code");
     expect(field.getAttribute("inputmode")).toBe("numeric");
+    expect(field.getAttribute("dir")).toBe("ltr");
   });
 
   it.each([

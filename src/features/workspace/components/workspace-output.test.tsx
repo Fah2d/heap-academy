@@ -70,6 +70,22 @@ function CountedHints({ hints }: { hints: readonly string[] }) {
   );
 }
 
+describe("[NFR-I18N-03] the console on an Arabic page", () => {
+  it("lays the program's output out left to right", () => {
+    const view: RuntimeView = {
+      ...INITIAL_VIEW,
+      status: "ready",
+      output: [{ stream: "stdout", text: 'print("Done.")\n' }],
+    };
+    render(
+      <div dir="rtl">
+        <ConsolePanel {...consoleProps} view={view} />
+      </div>,
+    );
+    expect(screen.getByTestId("console-output").getAttribute("dir")).toBe("ltr");
+  });
+});
+
 describe("[T-07] the console", () => {
   it("shows standard output and standard error as text, without control sequences", () => {
     const view: RuntimeView = {

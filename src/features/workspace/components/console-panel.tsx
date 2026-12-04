@@ -100,6 +100,7 @@ export function ConsolePanel({
             <p className="text-base text-text-muted">{t("consoleEmpty")}</p>
           ) : (
             <pre
+              dir="ltr"
               data-testid="console-output"
               className="font-mono text-code whitespace-pre-wrap break-words text-text"
             >
