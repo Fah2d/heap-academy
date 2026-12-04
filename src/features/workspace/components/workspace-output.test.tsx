@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render as renderBare, screen } from "@testing-library/react";
+import { act, cleanup, render as renderBare, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createTranslator } from "next-intl";
 import { type ReactElement, useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NearMiss } from "@/grader/compare";
 import type { TestResult } from "@/grader/grade";
 import type { TestCase, TestCaseId } from "@/grader/test-case";
@@ -478,3 +478,98 @@ const nearMissKinds: [NearMiss] extends [NearMissWord]
     : never
   : never = true;
 void nearMissKinds;
+
+describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign-plan.md section 2)", () => {
+  const second: TestCase = { ...hostileTest, id: "second" as TestCaseId, name: "Second case" };
+  const both = [hostileTest, second];
+  const passedBoth = {
+    total: 2,
+    passed: 2,
+    failed: 0,
+    notRun: 0,
+    allPassed: true,
+    timeLimit: false,
+  };
+  const passed = (id: TestCaseId): TestResult => ({
+    testCaseId: id,
+    status: "passed",
+    actual: "",
+    truncated: false,
+    harnessVersion: "7",
+  });
+  let reduce = false;
+
+  beforeEach(() => {
+    reduce = false;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)" && reduce,
+    }));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  function Panel({ checked }: { checked: boolean }) {
+    return (
+      <TestsPanel
+        tests={both}
+        results={checked ? [passed(hostileTest.id), passed(second.id)] : []}
+        summary={checked ? passedBoth : undefined}
+        completion={checked ? "Lesson complete" : undefined}
+        checking={false}
+        checkEnded={checked}
+        strategy="interactive"
+        onGoToLine={ignore}
+      />
+    );
+  }
+
+  const statuses = () =>
+    [...document.querySelectorAll("[data-test-status]")].map((row) =>
+      row.getAttribute("data-test-status"),
+    );
+  const summaryText = t("summary", { passed: 2, total: 2 });
+
+  it("shows a row every 380 ms, then the summary and the completion, and the bar fills as rows pass", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Panel checked={false} />);
+    rerender(<Panel checked />);
+    expect(statuses()).toEqual(["passed", "not_run"]);
+    expect(screen.queryByRole("heading", { name: summaryText })).toBeNull();
+    expect(screen.queryByText("Lesson complete")).toBeNull();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("1");
+    expect(document.querySelector("[data-test-status='passed']")?.className).toContain(
+      "animate-rise",
+    );
+    act(() => {
+      vi.advanceTimersByTime(380);
+    });
+    expect(statuses()).toEqual(["passed", "passed"]);
+    expect(screen.getByRole("heading", { name: summaryText })).toBeTruthy();
+    expect(screen.getByText("Lesson complete").closest("[data-completion]")?.className).toContain(
+      "animate-rise-card",
+    );
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("2");
+    // Focus lands on the summary once it is there.
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: summaryText }));
+  });
+
+  it("[NFR-A11Y-08] shows every row and the summary at once under reduced motion, with no rise", () => {
+    reduce = true;
+    const { rerender } = render(<Panel checked={false} />);
+    rerender(<Panel checked />);
+    expect(statuses()).toEqual(["passed", "passed"]);
+    expect(screen.getByRole("heading", { name: summaryText })).toBeTruthy();
+    expect(document.querySelector(".animate-rise")).toBeNull();
+  });
+
+  it("shows results that were there when the panel opened whole, with no replay", () => {
+    vi.useFakeTimers();
+    render(<Panel checked />);
+    expect(statuses()).toEqual(["passed", "passed"]);
+    expect(screen.getByRole("heading", { name: summaryText })).toBeTruthy();
+    expect(document.querySelector(".animate-rise")).toBeNull();
+  });
+});

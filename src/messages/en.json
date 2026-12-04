@@ -68,8 +68,7 @@
       "headingRunOnly": "A Python program you can run",
       "introRunOnly": "Press Run to run it.",
       "programLabel": "The program, read-only",
-      "editorFailed": "The editor did not load, so this program cannot be changed.",
-      "fileName": "main.py"
+      "editorFailed": "The editor did not load, so this program cannot be changed."
     },
     "courseList": {
       "title": "Courses",
@@ -380,6 +379,7 @@
       }
     },
     "breadcrumbLabel": "Where this lesson is",
-    "lessonPlace": "Lesson {lesson, number} of {total, number}"
+    "lessonPlace": "Lesson {lesson, number} of {total, number}",
+    "passedLabel": "Test cases passed"
   }
 }

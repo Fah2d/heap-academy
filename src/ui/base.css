@@ -148,8 +148,13 @@
     cursor: not-allowed;
   }
 
-  /* MOTION 1 is state changes only, and none of it is essential (NFR-A11Y-08). */
+  /* No motion is essential (NFR-A11Y-08): under reduced motion it is all off. */
   @media (prefers-reduced-motion: reduce) {
+    .animate-rise,
+    .animate-rise-card {
+      animation: none !important;
+    }
+
     *,
     ::before,
     ::after {

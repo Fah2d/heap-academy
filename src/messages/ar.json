@@ -68,8 +68,7 @@
       "headingRunOnly": "برنامج Python يمكنك تشغيله",
       "introRunOnly": "اضغط «تشغيل» لتشغيله.",
       "programLabel": "البرنامج، للقراءة فقط",
-      "editorFailed": "لم يكتمل تحميل المحرر، لذلك لا يمكن تغيير هذا البرنامج.",
-      "fileName": "main.py"
+      "editorFailed": "لم يكتمل تحميل المحرر، لذلك لا يمكن تغيير هذا البرنامج."
     },
     "courseList": {
       "title": "الدورات",
@@ -380,6 +379,7 @@
       }
     },
     "breadcrumbLabel": "موقع هذا الدرس",
-    "lessonPlace": "الدرس {lesson, number, latn} من {total, number, latn}"
+    "lessonPlace": "الدرس {lesson, number, latn} من {total, number, latn}",
+    "passedLabel": "حالات الاختبار التي نجحت"
   }
 }

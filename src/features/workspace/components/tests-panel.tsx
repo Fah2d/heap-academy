@@ -6,9 +6,11 @@ import { nearMiss } from "@/grader/compare";
 import type { CheckSummary, TestResult } from "@/grader/grade";
 import type { TestCase } from "@/grader/test-case";
 import { failureWords } from "@/messages/workspace";
-import { Disclosure, type Locale, Status, type StatusState, textLanguage } from "@/ui";
+import { Disclosure, type Locale, ProgressBar, Status, type StatusState, textLanguage } from "@/ui";
+import { cx } from "@/ui/class-names";
 import { CheckmarkFilled } from "@/ui/icons";
 import { consoleText } from "@/domain/workspace/console-text";
+import { useStaggeredReveal } from "../client/staggered-reveal";
 import { testError, TIME_LIMIT_SECONDS } from "../client/workspace-view";
 import { LearnerErrorView } from "./learner-error-view";
 import { TextWithCode } from "./text-with-code";
@@ -79,23 +81,36 @@ export function TestsPanel({
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const byId = new Map(results.map((result) => [result.testCaseId, result]));
   const firstFailure = results.find((result) => result.status === "failed")?.testCaseId;
+  // A check's rows appear one at a time, then its summary (docs/spec/10-redesign-plan.md
+  // section 2). Before a check, or while one runs, every row is as it is.
+  const reveal = useStaggeredReveal(summary, tests.length);
+  const shownCount = summary === undefined ? tests.length : reveal.shown;
+  const complete = summary !== undefined && reveal.shown >= tests.length;
+  const passedShown = tests
+    .slice(0, shownCount)
+    .filter((test) => byId.get(test.id)?.status === "passed").length;
 
-  // Focus moves to the summary when a check ends while the panel is shown,
-  // not each time the panel mounts: React Aria mounts only the selected tab,
-  // and arrow keys in the tab list would otherwise lose their place.
+  // Focus moves to the summary when a check's summary appears while the panel
+  // is shown, not each time the panel mounts: React Aria mounts only the
+  // selected tab, and arrow keys in the tab list would otherwise lose their place.
   const shownSummary = useRef(summary);
   useEffect(() => {
+    if (!complete) return;
     if (summary !== undefined && summary !== shownSummary.current && checkEnded) {
       summaryRef.current?.focus();
     }
     shownSummary.current = summary;
-  }, [summary, checkEnded]);
+  }, [summary, checkEnded, complete]);
 
   return (
     <div className="flex flex-col gap-3">
-      {summary === undefined ? (
+      {!complete ? (
         <p className="text-base text-text-muted">
-          {checking ? t("checking") : tests.length === 0 ? t("noTests") : t("testsBefore")}
+          {checking || summary !== undefined
+            ? t("checking")
+            : tests.length === 0
+              ? t("noTests")
+              : t("testsBefore")}
         </p>
       ) : (
         <h3
@@ -107,16 +122,30 @@ export function TestsPanel({
           {t("summary", { passed: summary.passed, total: summary.total })}
         </h3>
       )}
-      {completion !== undefined && (
-        // DESIGN.md section 7: the pass icon and the words with the XP, at --text-2xl.
-        <p data-completion className="flex items-center gap-2 text-2xl font-semibold text-text">
+      {summary !== undefined && (
+        // Its width eases as each passed row appears.
+        <ProgressBar
+          label={t("passedLabel")}
+          labelVisibility="hidden"
+          value={passedShown}
+          maxValue={Math.max(tests.length, 1)}
+          valueLabel={t("summary", { passed: passedShown, total: tests.length })}
+        />
+      )}
+      {complete && completion !== undefined && (
+        // DESIGN.md section 7: the pass icon and the words with the XP, at
+        // --text-2xl. It rises into place (section 2).
+        <p
+          data-completion
+          className="flex animate-rise-card items-center gap-2 text-2xl font-semibold text-text"
+        >
           <span className="text-success">
             <CheckmarkFilled size={20} aria-hidden="true" />
           </span>
           {completion}
         </p>
       )}
-      {completion !== undefined && invitation != null && (
+      {complete && completion !== undefined && invitation != null && (
         // Focus lands here when the learner hides the invitation, and goes on
         // to the summary, which is seen and read out.
         <div
@@ -131,8 +160,9 @@ export function TestsPanel({
         </div>
       )}
       <ol className="flex flex-col gap-1">
-        {tests.map((test) => {
-          const result = byId.get(test.id);
+        {tests.map((test, index) => {
+          const shown = index < shownCount;
+          const result = shown ? byId.get(test.id) : undefined;
           const status = result?.status ?? "not_run";
           const title = (
             // The name wraps in its own column beside the status, so every
@@ -152,15 +182,19 @@ export function TestsPanel({
             </span>
           );
           return (
-            <li key={test.id} data-test-status={status}>
+            <li
+              key={test.id}
+              data-test-status={status}
+              className={cx(shown && summary !== undefined && reveal.staggered && "animate-rise")}
+            >
               {result === undefined || result.status === "not_run" ? (
                 <div className="flex min-h-target items-center ps-6">{title}</div>
               ) : (
                 <Disclosure
-                  key={`${test.id}-${summary === undefined ? "running" : "done"}`}
+                  key={`${test.id}-${complete ? "done" : "running"}`}
                   title={title}
                   level={4}
-                  defaultExpanded={summary !== undefined && test.id === firstFailure}
+                  defaultExpanded={complete && test.id === firstFailure}
                 >
                   <TestDetails
                     test={test}

@@ -167,11 +167,14 @@ const editor = () => screen.getByRole("textbox", { name: words.work });
 const button = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
 
 // jsdom has no media queries; each test says how wide the screen is.
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 let narrow = false;
 beforeEach(() => {
   narrow = false;
+  // Motion is reduced here, so a check's rows and summary show at once; the
+  // one-row-at-a-time reveal has its own tests (workspace-output.test.tsx).
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query === NARROW_QUERY && narrow,
+    matches: (query === NARROW_QUERY && narrow) || query === REDUCED_MOTION,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));

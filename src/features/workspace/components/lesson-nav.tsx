@@ -23,12 +23,17 @@ export function LessonNav({
   const { previous, next } = neighbours;
   // The title is content: an English title on an Arabic page is marked so,
   // and the words around it keep the page's language (NFR-I18N-04).
-  const label = (direction: string, lesson: LessonLink) =>
-    t.rich("neighbour", {
-      direction,
-      name: lesson.title,
-      title: (chunks) => <span {...textLanguage(lesson.lang ?? locale, locale)}>{chunks}</span>,
-    });
+  // One span around the words: the link is a flex box, which would drop the
+  // space between the direction and the title as a run of its own.
+  const label = (direction: string, lesson: LessonLink) => (
+    <span>
+      {t.rich("neighbour", {
+        direction,
+        name: lesson.title,
+        title: (chunks) => <span {...textLanguage(lesson.lang ?? locale, locale)}>{chunks}</span>,
+      })}
+    </span>
+  );
   return (
     <nav
       aria-label={t("lessons")}

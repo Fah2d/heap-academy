@@ -113,35 +113,40 @@ export function LessonBar({
           and the account control share the first line and the title takes
           the next; the title is not focusable, so the keyboard's order is
           the same. */}
-      <div data-lesson-bar className="contents md:me-auto md:flex md:min-w-0 md:flex-col">
-        <nav aria-label={breadcrumbLabel} className="min-w-0 max-md:me-auto">
-          <ol className="flex flex-wrap items-center gap-x-2 text-xs text-text-dim">
-            <li className="flex items-center gap-x-2">
-              <NextLink
-                href={course.href}
-                className="-my-(--target-reach) inline-flex items-center py-(--target-reach) text-text-muted underline-offset-(--link-underline-offset) hover:text-text hover:underline"
-                {...course.language}
-              >
-                {course.title}
-              </NextLink>
-              <span aria-hidden="true" className="text-text-faint">
-                /
-              </span>
-            </li>
-            <li className="max-md:hidden">
-              <span {...chapter.language}>{chapter.title}</span>
-              <span className="tabular-nums"> · {place}</span>
-            </li>
-          </ol>
-        </nav>
-        <h1
-          className="min-w-0 text-lg font-semibold text-text max-md:order-last max-md:basis-full max-md:pbe-2"
-          {...titleLanguage}
-        >
-          {title}
-        </h1>
+      <div
+        data-lesson-bar
+        className="contents md:flex md:min-w-0 md:flex-1 md:items-center md:gap-x-5"
+      >
+        <div className="contents md:flex md:min-w-0 md:flex-1 md:flex-col">
+          <nav aria-label={breadcrumbLabel} className="min-w-0 max-md:me-auto">
+            <ol className="flex flex-wrap items-center gap-x-2 text-xs text-text-dim">
+              <li className="flex items-center gap-x-2">
+                <NextLink
+                  href={course.href}
+                  className="-my-(--target-reach) inline-flex items-center py-(--target-reach) text-text-muted underline-offset-(--link-underline-offset) hover:text-text hover:underline"
+                  {...course.language}
+                >
+                  {course.title}
+                </NextLink>
+                <span aria-hidden="true" className="text-text-faint">
+                  /
+                </span>
+              </li>
+              <li className="max-md:hidden">
+                <span {...chapter.language}>{chapter.title}</span>
+                <span className="tabular-nums"> · {place}</span>
+              </li>
+            </ol>
+          </nav>
+          <h1
+            className="min-w-0 text-lg font-semibold text-text max-md:order-last max-md:basis-full max-md:pbe-2"
+            {...titleLanguage}
+          >
+            {title}
+          </h1>
+        </div>
+        {progress !== undefined && <div className="max-md:hidden">{progress}</div>}
       </div>
-      {progress !== undefined && <div className="max-md:hidden">{progress}</div>}
     </>
   );
 }

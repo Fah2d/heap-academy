@@ -284,6 +284,23 @@
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --default-transition-duration: var(--motion-fast);
   --default-transition-timing-function: var(--ease-out);
+  /* A check's row, 6 px up and in, and the completion card, 8 px (section 2). */
+  --animate-rise: rise var(--motion-row) var(--ease-out);
+  --animate-rise-card: rise-card var(--motion-rise) var(--ease-out);
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 var(--rise-distance);
+    }
+  }
+
+  @keyframes rise-card {
+    from {
+      opacity: 0;
+      translate: 0 var(--rise-distance-card);
+    }
+  }
 
   /* Breakpoints: 640 px for the gutter, 768 px for the workspace split, and
      1024 px for the dashboard. */
