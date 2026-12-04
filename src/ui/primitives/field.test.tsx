@@ -61,6 +61,55 @@ describe("Field with Input", () => {
     ).toThrow(INVALID_WITHOUT_SENTENCE);
   });
 
+  it("[ADR-0014] refuses a validation whose sentence is blank", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(() =>
+      render(
+        <Field label="Name" validate={() => " "}>
+          <Input />
+        </Field>,
+      ),
+    ).toThrow(INVALID_WITHOUT_SENTENCE);
+  });
+
+  it("[ADR-0014] refuses a blank sentence even when validation has one", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(() =>
+      render(
+        <Field label="Name" errorMessage=" " validate={() => "Enter your name."}>
+          <Input />
+        </Field>,
+      ),
+    ).toThrow(INVALID_WITHOUT_SENTENCE);
+  });
+
+  it("[ADR-0014] never shows the browser's own message for an empty required field", async () => {
+    render(
+      <form>
+        <Field label="Name" isRequired>
+          <Input />
+        </Field>
+      </form>,
+    );
+    const input = screen.getByRole("textbox", { name: "Name" });
+    expect(input.getAttribute("aria-required")).toBe("true");
+    expect(input.hasAttribute("required")).toBe(false);
+    await userEvent.type(input, "a");
+    await userEvent.clear(input);
+    await userEvent.tab();
+    expect(input.getAttribute("aria-invalid")).toBeNull();
+    expect(input.getAttribute("aria-describedby")).toBeNull();
+  });
+
+  it("[ADR-0014] shows no error icon on a valid field", () => {
+    const { container } = render(
+      <Field label="Name" validate={() => null}>
+        <Input />
+      </Field>,
+    );
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
   it("[ADR-0014] supports disabled and read-only fields", () => {
     render(
       <>
@@ -108,6 +157,8 @@ describe("Field with Textarea", () => {
     expect(area.getAttribute("spellcheck")).toBe("false");
     expect(area.getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByRole("textbox", { description: "Write the instructions." })).toBe(area);
+    // As the one-line control: the invalid border outlasts the hover border.
+    expect(area.className).toContain("data-invalid:data-hovered:border-danger");
   });
 });
 

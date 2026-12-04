@@ -188,7 +188,7 @@ async function setCourseStatus(page: Page, to: "published" | "draft") {
   const [row] = sqlRows(`select id from public.courses where slug = '${SLUG}'`);
   await page.goto(`/admin/courses/${row?.[0] ?? ""}`);
   await page.getByRole("button", { name: courseEditor.statusAction[to], exact: true }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("alertdialog");
   if (to === "draft")
     await dialog.getByRole("button", { name: courseEditor.statusAction[to], exact: true }).click();
   // The editor has a status line per panel; this is the one in the Status panel.

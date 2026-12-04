@@ -28,7 +28,7 @@ async function hideDevelopmentOverlay(page: Page) {
 
 async function openDialog(page: Page) {
   await page.getByRole("button", { name: gallery.openDialog }).click();
-  await expect(page.getByRole("dialog", { name: gallery.dialogTitle })).toBeVisible();
+  await expect(page.getByRole("alertdialog", { name: gallery.dialogTitle })).toBeVisible();
 }
 
 for (const width of WIDTHS) {

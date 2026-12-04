@@ -213,6 +213,7 @@ test("[FR-AUTH-07] [FR-PRG-01] a guest is invited to save progress after a first
   );
   // Inline, not a dialog: the next action stays available.
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(checkButton(page)).toBeEnabled();
   await noAxeViolations(page);
   await screens(page, "workspace-invitation", { workPackage: "WP-5.4" });
@@ -422,7 +423,7 @@ test("[FR-WSP-10] reset asks first, and Undo brings the code back", async ({ pag
   await write(page, 'print("mine")\n');
   await page.getByRole("button", { name: words.workspace.reset }).click();
   await page
-    .getByRole("dialog")
+    .getByRole("alertdialog")
     .getByRole("button", { name: words.workspace.resetConfirm })
     .click();
   await expect(editor(page)).toHaveText(EXAMPLE_LESSON.starter.trimEnd());

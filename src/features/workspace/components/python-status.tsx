@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { formatNumber } from "@/messages/locale";
 import type { RuntimeState } from "@/runtime/workspace-chart";
-import { Button, Progress } from "@/ui";
+import { Button, ProgressBar } from "@/ui";
 import { cx } from "@/ui/class-names";
 
 /**
@@ -61,7 +61,7 @@ export function PythonStatus({
           </span>
         ) : (
           <div className="w-full md:w-(--python-progress-width)">
-            <Progress
+            <ProgressBar
               label={t("starting")}
               value={progress.loadedBytes}
               maxValue={Math.max(progress.totalBytes, 1)}

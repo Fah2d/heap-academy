@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { type DisplayNameProblem, parseDisplayName } from "@/domain/display-name";
 import { useTranslations } from "next-intl";
-import { Button, Notice, TextField } from "@/ui";
+import { Button, Field, Input, Notice } from "@/ui";
 
 type Answer = { ok: true } | { ok: false; error: string };
 
@@ -80,7 +80,7 @@ export function DisplayName({
   }
   return (
     <form noValidate onSubmit={save} className="flex max-inline-prose flex-col items-start gap-3">
-      <TextField
+      <Field
         label={t("nameLabel")}
         value={draft}
         onChange={(value) => {
@@ -92,7 +92,9 @@ export function DisplayName({
         {...(problem === null
           ? { isInvalid: false as const }
           : { isInvalid: true as const, errorMessage: t(`nameProblem.${problem}`) })}
-      />
+      >
+        <Input />
+      </Field>
       {failure !== null && (
         <Notice kind="error" kindLabel={t("errorLabel")} announce="assertive">
           {failure}

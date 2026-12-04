@@ -20,7 +20,7 @@ import {
 } from "@/grader/test-case-list";
 import { validation, testCaseList as words } from "@/messages/admin";
 import { TIME_LIMIT_MS } from "@/runtime/controller";
-import { Button, Disclosure, SelectField, Status, TextArea, TextField } from "@/ui";
+import { Button, Disclosure, Field, Input, Select, Status, Textarea } from "@/ui";
 import type { MoveDirection } from "../types";
 import type { SolutionVerdict, SolutionView } from "../validation-view";
 import { focusMoved, MoveButtons } from "./structure-controls";
@@ -143,33 +143,35 @@ export function TestCaseList({
                     aria-label={words.group(number)}
                     className="flex flex-col gap-5 pbs-2"
                   >
-                    <TextField
+                    <Field
                       label={words.nameLabel}
-                      description={words.nameHint(TEST_CASE_LIMITS.name)}
+                      help={words.nameHint(TEST_CASE_LIMITS.name)}
                       value={testCase.name}
                       onChange={(name) => edit(index, { name })}
                       {...text("name")}
-                    />
+                    >
+                      <Input />
+                    </Field>
                     <div className="grid grid-cols-2 gap-6">
-                      <TextArea
+                      <Field
                         label={words.stdinLabel}
-                        description={words.stdinHint}
-                        mono
-                        rows={4}
+                        help={words.stdinHint}
                         value={testCase.stdin}
                         onChange={(stdin) => edit(index, { stdin })}
                         {...text("stdin")}
-                      />
+                      >
+                        <Textarea mono rows={4} />
+                      </Field>
                       <div data-expected className="flex flex-col gap-2">
-                        <TextArea
+                        <Field
                           label={words.expectedLabel}
-                          description={words.expectedHint}
-                          mono
-                          rows={4}
+                          help={words.expectedHint}
                           value={testCase.expected}
                           onChange={(expected) => edit(index, { expected })}
                           {...text("expected")}
-                        />
+                        >
+                          <Textarea mono rows={4} />
+                        </Field>
                         {result?.fillable === true && (
                           <div>
                             <Button
@@ -188,9 +190,9 @@ export function TestCaseList({
                     </div>
                     {result !== undefined && <SolutionResult view={result} />}
                     <div className="max-w-prose">
-                      <SelectField
+                      <Select
                         label={words.matchLabel}
-                        description={words.matchHint}
+                        help={words.matchHint}
                         value={testCase.match}
                         options={MATCH_MODES.map((mode) => ({
                           value: mode,
@@ -202,23 +204,25 @@ export function TestCaseList({
                       />
                     </div>
                     <div className="max-w-prose">
-                      <TextField
+                      <Field
                         label={words.hintLabel}
-                        description={words.hintHint}
+                        help={words.hintHint}
                         value={testCase.hint}
                         onChange={(hint) => edit(index, { hint })}
                         {...text("hint")}
-                      />
+                      >
+                        <Input />
+                      </Field>
                     </div>
-                    <TextArea
+                    <Field
                       label={words.afterCodeLabel}
-                      description={words.afterCodeHint}
-                      mono
-                      rows={4}
+                      help={words.afterCodeHint}
                       value={testCase.afterCode}
                       onChange={(afterCode) => edit(index, { afterCode })}
                       {...text("afterCode")}
-                    />
+                    >
+                      <Textarea mono rows={4} />
+                    </Field>
                     <div className="flex flex-wrap gap-2">
                       {!full && (
                         <Button

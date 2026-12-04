@@ -120,7 +120,7 @@ test("[J-13] [FR-GRD-05] [T-22] [FR-ADM-06] [FR-ADM-07] [FR-ADM-09] a broken les
 
   // 4. Moving it back to draft asks first and says what learners will see.
   await page.getByRole("button", { name: lessonStatus.action.draft, exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: lessonStatus.confirmTitle.draft });
+  const dialog = page.getByRole("alertdialog", { name: lessonStatus.confirmTitle.draft });
   await expect(dialog).toContainText(lessonStatus.confirmBody.draft);
   await noAxeViolations(page);
   await dialog.getByRole("button", { name: lessonStatus.action.draft, exact: true }).click();

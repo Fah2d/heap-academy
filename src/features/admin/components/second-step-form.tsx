@@ -3,7 +3,7 @@
 import { type FormEvent, useRef, useState, useTransition } from "react";
 import { ADMIN_PATHS } from "@/domain/admin/gate";
 import { secondStep as words } from "@/messages/admin";
-import { Button, Notice, TextField } from "@/ui";
+import { Button, Field, Input, Notice } from "@/ui";
 import type { ActionOutcome } from "../types";
 
 // The code field of /admin/setup and /admin/verify (docs/spec/03-experience.md
@@ -86,7 +86,7 @@ export function SecondStepForm({
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
       <div ref={fieldArea}>
-        <TextField
+        <Field
           label={words.codeLabel}
           name="code"
           inputMode="numeric"
@@ -100,7 +100,9 @@ export function SecondStepForm({
           isInvalid={invalid}
           errorMessage={words.codeInvalid}
           autoFocus={autoFocus}
-        />
+        >
+          <Input />
+        </Field>
       </div>
       {failure !== null && (
         <Notice kind="error" kindLabel={words.errorLabel} announce="assertive">

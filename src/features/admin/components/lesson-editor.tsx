@@ -15,7 +15,7 @@ import { CodeEditor } from "@/features/workspace";
 import type { TestCase, TestCaseId } from "@/grader/test-case";
 import { testCaseProblems, type TestCaseProblem } from "@/grader/test-case-list";
 import { lessonStatus, lessonEditor as words, structure } from "@/messages/admin";
-import { Button, FieldErrorMessage, Link, Notice, SelectField, TextArea, TextField } from "@/ui";
+import { Button, Field, FieldErrorMessage, Input, Link, Notice, Select, Textarea } from "@/ui";
 import { validateLessonContent, type ValidationContent } from "../client/validate-lesson";
 import {
   openBrowserValidationRuntime,
@@ -546,17 +546,19 @@ export function LessonEditor({
             <h2 id={sectionId("details")} className="scroll-mbs-20 text-lg font-semibold text-text">
               {words.detailsHeading}
             </h2>
-            <TextField
+            <Field
               label={words.titleLabel}
-              description={words.titleHint}
+              help={words.titleHint}
               value={fields.title}
               onChange={(title) => edit({ title })}
               isInvalid={isInvalid("title")}
               errorMessage={words.fieldInvalid.title}
-            />
-            <TextField
+            >
+              <Input />
+            </Field>
+            <Field
               label={words.slugLabel}
-              description={words.slugHint}
+              help={words.slugHint}
               value={fields.slug}
               onChange={(slug) => edit({ slug })}
               isInvalid={isInvalid("slug")}
@@ -565,10 +567,12 @@ export function LessonEditor({
                   ? words.failure.slug_taken
                   : words.fieldInvalid.slug
               }
-            />
-            <SelectField
+            >
+              <Input />
+            </Field>
+            <Select
               label={words.chapterLabel}
-              description={words.chapterHint}
+              help={words.chapterHint}
               value={fields.chapterId}
               options={lesson.chapters.map((chapter) => ({
                 value: chapter.id,
@@ -576,15 +580,17 @@ export function LessonEditor({
               }))}
               onChange={(chapterId) => edit({ chapterId })}
             />
-            <TextField
+            <Field
               label={words.xpLabel}
-              description={words.xpHint}
+              help={words.xpHint}
               inputMode="numeric"
               value={fields.xp}
               onChange={(xp) => edit({ xp })}
               isInvalid={isInvalid("xp")}
               errorMessage={words.fieldInvalid.xp}
-            />
+            >
+              <Input />
+            </Field>
           </div>
 
           <div
@@ -599,16 +605,16 @@ export function LessonEditor({
               {words.instructionsHeading}
             </h2>
             <div className="grid grid-cols-2 gap-6">
-              <TextArea
+              <Field
                 label={words.instructionsLabel}
-                description={words.instructionsHint}
-                mono
-                rows={20}
+                help={words.instructionsHint}
                 value={fields.instructionsMd}
                 onChange={(instructionsMd) => edit({ instructionsMd })}
                 isInvalid={isInvalid("instructionsMd")}
                 errorMessage={words.fieldInvalid.instructionsMd}
-              />
+              >
+                <Textarea mono rows={20} />
+              </Field>
               <div className="flex min-w-0 flex-col gap-2">
                 <h3 className="text-base font-medium text-text">{words.previewHeading}</h3>
                 <p className="text-sm text-text-muted">{words.previewDescription}</p>
@@ -625,7 +631,7 @@ export function LessonEditor({
                 {words.hintsHint}
               </p>
               {fields.hints.map((line, index) => (
-                <TextField
+                <Field
                   // The five lines never move, so their place is their identity.
                   key={index}
                   label={words.hintLabel(index + 1)}
@@ -635,7 +641,9 @@ export function LessonEditor({
                   }
                   isInvalid={isInvalid("hint", index)}
                   errorMessage={words.fieldInvalid.hint}
-                />
+                >
+                  <Input />
+                </Field>
               ))}
             </fieldset>
           </div>
@@ -852,13 +860,15 @@ function WrongAnswer({
       data-wrong-answer={row.key}
       className="flex flex-col gap-3 rounded-panel border border-border p-4"
     >
-      <TextField
+      <Field
         label={words.wrongAnswerLabel(number)}
         value={row.label}
         onChange={(label) => onChange({ label })}
         isInvalid={labelInvalid}
         errorMessage={words.fieldInvalid.wrongAnswerLabel}
-      />
+      >
+        <Input />
+      </Field>
       <CodeField
         label={words.wrongAnswerCodeLabel(number)}
         invalid={codeInvalid ? words.fieldInvalid.wrongAnswerCode : undefined}

@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { type ContentStatus, statusMoves } from "@/domain/admin/structure";
 import { courseEditor as words, structure } from "@/messages/admin";
-import { Button, Dialog, DialogActions, Notice } from "@/ui";
+import { Button, ConfirmDialog, Notice } from "@/ui";
 import type { AdminAction } from "../types";
 import { settle, structureFailureText } from "./structure-controls";
 
@@ -117,36 +117,20 @@ export function CourseStatusPanel({
           const body =
             to === "archived" ? words.confirmStatusBody.archived : words.confirmStatusBody.draft;
           return (
-            <Dialog
+            <ConfirmDialog
               key={to}
               title={title}
+              body={body}
+              confirmLabel={label}
+              cancelLabel={words.cancel}
+              destructive={to === "archived"}
+              onConfirm={() => move(to)}
               trigger={
                 <Button variant={variant} isPending={pending}>
                   {label}
                 </Button>
               }
-            >
-              {(close) => (
-                <>
-                  <p className="text-base text-text">{body}</p>
-                  <DialogActions>
-                    <Button variant="secondary" surface="raised" onPress={close}>
-                      {words.cancel}
-                    </Button>
-                    <Button
-                      variant={variant}
-                      surface="raised"
-                      onPress={() => {
-                        close();
-                        move(to);
-                      }}
-                    >
-                      {words.statusAction[to]}
-                    </Button>
-                  </DialogActions>
-                </>
-              )}
-            </Dialog>
+            />
           );
         })}
       </div>

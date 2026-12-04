@@ -6,7 +6,7 @@ import { trimmedText } from "@/domain/admin/course-details";
 import { adminLessonPath } from "@/domain/admin/gate";
 import { LESSON_LIMITS } from "@/domain/admin/lesson-details";
 import { courseEditor, lessonEditor, lessonRows as words, structure } from "@/messages/admin";
-import { Button, Link, Notice, TextField } from "@/ui";
+import { Button, Field, Input, Link, Notice } from "@/ui";
 import type { AdminAction, EditorChapter, MoveDirection, ReorderInput } from "../types";
 import type { ConfirmLeave } from "./leave-warning";
 import { focusMoved, MoveButtons, settle, structureFailureText } from "./structure-controls";
@@ -197,7 +197,7 @@ export function AddLessonForm({
         </h4>
         <div ref={field} className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
-            <TextField
+            <Field
               label={words.newLessonTitleLabel(chapter.title)}
               value={title}
               onChange={(next) => {
@@ -206,7 +206,9 @@ export function AddLessonForm({
               }}
               isInvalid={invalid}
               errorMessage={words.lessonTitleInvalid}
-            />
+            >
+              <Input />
+            </Field>
           </div>
         </div>
         {failure !== null && (

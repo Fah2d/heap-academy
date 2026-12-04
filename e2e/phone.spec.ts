@@ -45,7 +45,7 @@ test("[NFR-A11Y-06] every control can be tapped: at least 44 by 44 px", async ({
 test("[NFR-A11Y-06] the dialog's buttons can be tapped: at least 44 by 44 px", async ({ page }) => {
   await page.goto("/dev/primitives");
   await page.getByRole("button", { name: gallery.openDialog }).click();
-  const dialog = page.getByRole("dialog", { name: gallery.dialogTitle });
+  const dialog = page.getByRole("alertdialog", { name: gallery.dialogTitle });
   await expect(dialog).toBeVisible();
   const buttons = await dialog.getByRole("button").all();
   expect(buttons.length).toBeGreaterThan(0);

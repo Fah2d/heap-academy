@@ -11,7 +11,7 @@ import {
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import type { Translator } from "@/messages/translator";
-import { Button, LiveRegion, Notice, TextField } from "@/ui";
+import { Button, Field, Input, LiveRegion, Notice } from "@/ui";
 import type { ActionOutcome, StartGoogleState } from "../types";
 import { BotChallenge, type BotChallengeProps } from "./bot-challenge";
 
@@ -240,9 +240,9 @@ export function SignInView({
           {t("emailHeading")}
         </h2>
         <form noValidate onSubmit={onEmailSubmit} className="flex flex-col gap-5">
-          <TextField
+          <Field
             label={t("emailLabel")}
-            description={t("emailDescription")}
+            help={t("emailDescription")}
             type="email"
             name="email"
             autoComplete="email"
@@ -255,7 +255,9 @@ export function SignInView({
             isInvalid={emailInvalid}
             errorMessage={t("emailInvalid")}
             autoFocus={focusEmail}
-          />
+          >
+            <Input />
+          </Field>
           {challenge}
           {notice}
           <Button type="submit" variant="primary" isDisabled={pending}>
@@ -270,7 +272,7 @@ export function SignInView({
         </h2>
         <p className="text-base text-text-muted">{t("codeSentTo", { email: step.email })}</p>
         <form noValidate onSubmit={onCodeSubmit} className="flex flex-col gap-5">
-          <TextField
+          <Field
             label={t("codeLabel")}
             name="code"
             inputMode="numeric"
@@ -287,7 +289,9 @@ export function SignInView({
             // The code step replaces the email form, so focus moves to the
             // field the learner needs next.
             autoFocus
-          />
+          >
+            <Input />
+          </Field>
           {/* The field shows the refusal; this says it once to a screen reader.
               The wrapper takes it out of the form's flow, so it adds no gap. */}
           {codeRejected && (

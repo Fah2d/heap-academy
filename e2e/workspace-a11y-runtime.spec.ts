@@ -222,7 +222,7 @@ test("[NFR-A11Y-03] the reset dialog holds focus until Escape, then gives it bac
   const reset = page.getByRole("button", { name: words.workspace.reset });
   await reset.focus();
   await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
   await noAxeViolations(page);
   for (let step = 0; step < 6; step += 1) {

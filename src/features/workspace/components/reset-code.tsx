@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Button, Dialog, DialogActions } from "@/ui";
+import { Button, ConfirmDialog } from "@/ui";
 import { Reset } from "@/ui/icons";
 
 /**
@@ -13,34 +13,18 @@ import { Reset } from "@/ui/icons";
 export function ResetCode({ disabled, onReset }: { disabled: boolean; onReset: () => void }) {
   const t = useTranslations("workspace");
   return (
-    <Dialog
+    <ConfirmDialog
       title={t("resetTitle")}
+      body={t("resetBody")}
+      confirmLabel={t("resetConfirm")}
+      cancelLabel={t("cancel")}
+      destructive
+      onConfirm={onReset}
       trigger={
         <Button variant="secondary" icon={<Reset size={16} />} isPending={disabled}>
           {t("reset")}
         </Button>
       }
-    >
-      {(close) => (
-        <>
-          <p className="text-base text-text">{t("resetBody")}</p>
-          <DialogActions>
-            <Button variant="secondary" surface="raised" onPress={close}>
-              {t("cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              surface="raised"
-              onPress={() => {
-                onReset();
-                close();
-              }}
-            >
-              {t("resetConfirm")}
-            </Button>
-          </DialogActions>
-        </>
-      )}
-    </Dialog>
+    />
   );
 }

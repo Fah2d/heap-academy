@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { localizedPath } from "@/messages/routing";
 import type { Translator } from "@/messages/translator";
 import { DELETE_CONFIRMATION } from "../confirmation";
-import { Button, Dialog, DialogActions, Link, Notice, TextField } from "@/ui";
+import { Button, Dialog, DialogActions, Field, Input, Link, Notice } from "@/ui";
 
 type Answer = { ok: true } | { ok: false; error: string };
 
@@ -104,7 +104,7 @@ function Confirm({
   return (
     <form noValidate onSubmit={confirm} className="flex flex-col gap-4">
       <p className="text-base text-text">{t("deleteWarning")}</p>
-      <TextField
+      <Field
         label={t("confirmLabel")}
         value={draft}
         onChange={(value) => {
@@ -116,7 +116,9 @@ function Confirm({
         {...(mistyped
           ? { isInvalid: true as const, errorMessage: t("confirmProblem") }
           : { isInvalid: false as const })}
-      />
+      >
+        <Input />
+      </Field>
       {failure !== null && (
         <Notice kind="error" kindLabel={t("errorLabel")} announce="assertive">
           {failure}

@@ -256,7 +256,7 @@ describe("[FR-WSP-10] reset with undo", () => {
 
     await userEvent.click(reset);
     await userEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: words.resetConfirm }),
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: words.resetConfirm }),
     );
     expect(editor()).toHaveProperty("value", EXAMPLE_LESSON.starter);
     expect(screen.getByText(words.resetDone)).toBeTruthy();
@@ -664,6 +664,7 @@ describe("[FR-WSP-06] [FR-PRG-01] [NFR-REL-01] the completion moment", () => {
     const completion = document.querySelector("[data-completion]");
     expect(completion?.compareDocumentPosition(host!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(button(words.check).hasAttribute("disabled")).toBe(false);
   });
 

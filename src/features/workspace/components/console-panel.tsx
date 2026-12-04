@@ -4,7 +4,7 @@ import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { InputRequest } from "@/runtime/controller";
 import { OUTPUT_LIMIT, STDIN_LINE_LENGTH_LIMIT } from "@/runtime/protocol";
-import { Button, TextArea } from "@/ui";
+import { Button, Field, Textarea } from "@/ui";
 import { cx } from "@/ui/class-names";
 import type { RuntimeView } from "../client/runtime-view";
 import { runError, transcript } from "../client/workspace-view";
@@ -77,14 +77,14 @@ export function ConsolePanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       {showBatch && (
-        <TextArea
+        <Field
           label={t("batchLabel")}
-          description={t("batchHint")}
+          help={t("batchHint")}
           value={batchInput}
           onChange={onBatchInput}
-          rows={3}
-          mono
-        />
+        >
+          <Textarea rows={3} mono />
+        </Field>
       )}
       {error !== undefined && (
         <LearnerErrorView error={error} strategy={strategy} onGoToLine={onGoToLine} />

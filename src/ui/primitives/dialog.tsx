@@ -28,7 +28,9 @@ export function DialogActions({ children }: { children: ReactNode }) {
 }
 
 /**
- * A modal dialog. Escape closes it, focus stays inside while it is open, and
+ * A modal dialog that hosts a form, such as the typed confirmation before an
+ * account is deleted. A question answered by Confirm or Cancel alone is a
+ * `ConfirmDialog`. Escape closes it, focus stays inside while it is open, and
  * focus returns to the trigger when it closes. React Aria provides all three.
  */
 export function Dialog({ trigger, title, children, defaultOpen = false }: DialogProps) {
@@ -39,7 +41,7 @@ export function Dialog({ trigger, title, children, defaultOpen = false }: Dialog
         isDismissable
         className="fixed inset-0 z-10 flex items-center justify-center bg-backdrop p-gutter"
       >
-        <Modal className="w-full max-w-dialog rounded-panel border border-border bg-surface-2">
+        <Modal className="w-full max-w-dialog rounded-panel border border-border-strong bg-surface-2">
           <AriaDialog className="flex flex-col gap-4 p-5">
             {({ close }) => (
               <>

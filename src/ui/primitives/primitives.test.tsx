@@ -4,19 +4,7 @@ import { Activity } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  Button,
-  Dialog,
-  Disclosure,
-  Link,
-  Notice,
-  Progress,
-  Status,
-  Tabs,
-  TextArea,
-  TextField,
-} from "@/ui";
-import { INVALID_WITHOUT_SENTENCE } from "./text-field";
+import { Button, Dialog, Disclosure, Link, Notice, Status, Tabs } from "@/ui";
 
 afterEach(cleanup);
 
@@ -245,110 +233,6 @@ describe("Link", () => {
   });
 });
 
-describe("TextField", () => {
-  it("[ADR-0014] has a visible label tied to the field and a description", () => {
-    render(
-      <TextField
-        label="Email address"
-        description="We send a code."
-        placeholder="name@example.com"
-      />,
-    );
-    const field = screen.getByRole("textbox", { name: "Email address" });
-    expect(field.getAttribute("placeholder")).toBe("name@example.com");
-    expect(screen.getByRole("textbox", { description: "We send a code." })).toBe(field);
-  });
-
-  it("[ADR-0014] shows the error sentence and marks the field invalid", () => {
-    render(
-      <TextField
-        label="Email address"
-        isInvalid
-        errorMessage="Enter an email address with an @ sign."
-      />,
-    );
-    const field = screen.getByRole("textbox", { name: "Email address" });
-    expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByText("Enter an email address with an @ sign.")).toBeTruthy();
-    expect(
-      screen.getByRole("textbox", { description: "Enter an email address with an @ sign." }),
-    ).toBe(field);
-    // The hover border is more specific than the invalid one, so the invalid
-    // field keeps its red border under the pointer too (DESIGN.md 4.5).
-    expect(field.className).toContain("data-invalid:data-hovered:border-danger");
-  });
-
-  it("[ADR-0014] an invalid text area keeps its red border under the pointer too", () => {
-    render(<TextArea label="Summary" isInvalid errorMessage="Write a summary." />);
-    const area = screen.getByRole("textbox", { name: "Summary" });
-    expect(area.getAttribute("aria-invalid")).toBe("true");
-    expect(area.className).toContain("data-invalid:data-hovered:border-danger");
-  });
-
-  it("[ADR-0014] falls back to the field's own validation message when no sentence is given", () => {
-    render(<TextField label="Name" validate={() => "Enter your name."} />);
-    const field = screen.getByRole("textbox", { name: "Name" });
-    expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByRole("textbox", { description: "Enter your name." })).toBe(field);
-  });
-
-  it("[ADR-0014] refuses an invalid field whose sentence is empty", () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect(() => render(<TextField label="Email address" isInvalid errorMessage=" " />)).toThrow(
-      INVALID_WITHOUT_SENTENCE,
-    );
-    vi.restoreAllMocks();
-  });
-
-  it("[ADR-0014] refuses a validation whose sentence is blank", () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect(() => render(<TextField label="Name" validate={() => " "} />)).toThrow(
-      INVALID_WITHOUT_SENTENCE,
-    );
-    vi.restoreAllMocks();
-  });
-
-  it("[ADR-0014] refuses a blank sentence even when validation has one", () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect(() =>
-      render(<TextField label="Name" errorMessage=" " validate={() => "Enter your name."} />),
-    ).toThrow(INVALID_WITHOUT_SENTENCE);
-    vi.restoreAllMocks();
-  });
-
-  it("[ADR-0014] never shows the browser's own message for an empty required field", async () => {
-    render(
-      <form>
-        <TextField label="Name" isRequired />
-      </form>,
-    );
-    const field = screen.getByRole("textbox", { name: "Name" });
-    expect(field.getAttribute("aria-required")).toBe("true");
-    expect(field.hasAttribute("required")).toBe(false);
-    await userEvent.type(field, "a");
-    await userEvent.clear(field);
-    await userEvent.tab();
-    expect(field.getAttribute("aria-invalid")).toBeNull();
-    expect(field.getAttribute("aria-describedby")).toBeNull();
-  });
-
-  it("[ADR-0014] shows no error icon on a valid field", () => {
-    const { container } = render(<TextField label="Name" validate={() => null} />);
-    expect(container.querySelector("svg")).toBeNull();
-  });
-
-  it("[ADR-0014] supports disabled and read-only fields", () => {
-    render(
-      <>
-        <TextField label="Disabled" isDisabled />
-        <TextField label="Read-only" isReadOnly />
-      </>,
-    );
-    expect(screen.getByRole("textbox", { name: "Disabled" })).toHaveProperty("disabled", true);
-    expect(screen.getByRole("textbox", { name: "Read-only" })).toHaveProperty("readOnly", true);
-  });
-});
-
 describe("Tabs", () => {
   it("[ADR-0014] moves the selection with the arrow keys and shows the matching panel", async () => {
     render(
@@ -509,18 +393,6 @@ describe("Notice", () => {
         "Information: Your code is saved on this device.",
       );
     });
-  });
-});
-
-describe("Progress", () => {
-  it("[ADR-0014] exposes its value and always shows it as text", () => {
-    render(
-      <Progress label="Starting Python" value={2.7} maxValue={5.5} valueLabel="2.7 of 5.5 MB" />,
-    );
-    const bar = screen.getByRole("progressbar", { name: "Starting Python" });
-    expect(bar.getAttribute("aria-valuenow")).toBe("2.7");
-    expect(bar.getAttribute("aria-valuetext")).toBe("2.7 of 5.5 MB");
-    expect(screen.getByText("2.7 of 5.5 MB")).toBeTruthy();
   });
 });
 

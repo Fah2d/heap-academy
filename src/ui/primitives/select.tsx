@@ -2,8 +2,8 @@
 
 import { useId } from "react";
 import { cx } from "../class-names";
-import { ErrorFilled } from "../icons";
-import { errorSentence, fieldControl, fieldError, fieldHelp, fieldLabel } from "./field-parts";
+import { FieldErrorMessage } from "./field-error-message";
+import { errorSentence, fieldControl, fieldHelp, fieldLabel } from "./field-parts";
 
 export type SelectChoice = { value: string; label: string };
 
@@ -86,14 +86,7 @@ export function Select({
           {help}
         </p>
       )}
-      {sentence !== null && (
-        <p id={errorId} className={fieldError}>
-          <span aria-hidden="true" className="inline-flex pbs-1">
-            <ErrorFilled size={16} />
-          </span>
-          <span>{sentence}</span>
-        </p>
-      )}
+      {sentence !== null && <FieldErrorMessage id={errorId}>{sentence}</FieldErrorMessage>}
     </div>
   );
 }

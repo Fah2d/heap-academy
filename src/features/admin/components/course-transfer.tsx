@@ -3,7 +3,7 @@
 import { type FormEvent, useId, useRef, useState, useTransition } from "react";
 import { adminLessonPath } from "@/domain/admin/gate";
 import { structure, transfer as words } from "@/messages/admin";
-import { Button, FieldErrorMessage, Link, Notice, SelectField } from "@/ui";
+import { Button, FieldErrorMessage, Link, Notice, Select } from "@/ui";
 import {
   jsonByteLength,
   LESSON_FILE_MAX_BYTES,
@@ -199,7 +199,7 @@ export function CourseTransfer({
           <p className="text-base text-text-muted">{words.importNeedsChapter}</p>
         ) : (
           <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-            <SelectField
+            <Select
               label={words.chapterLabel}
               value={chapter.id}
               options={chapters.map((one) => ({ value: one.id, label: one.title }))}
