@@ -256,7 +256,7 @@ export const lessonEditor = {
   previewFailed: "The preview could not be updated. It shows the last version that worked.",
   hintsLabel: "Hints",
   hintsHint:
-    "Up to five, each at most 300 characters. Learners see them as plain text, one at a time.",
+    "Up to five, each at most 300 characters. Learners see them one at a time, as plain text in which text between backticks shows as code.",
   hintLabel: (n: number) => `Hint ${String(n)} (optional)`,
   codeHeading: "Code",
   starterLabel: "Starter",
@@ -377,7 +377,7 @@ export const testCaseList = {
   title: (n: number, name: string) => `${testCaseGroup(n)}${testCaseTitleName(name)}`,
   nameLabel: "Name",
   nameHint: (limit: number) =>
-    `What the learner reads, written as a requirement, such as: Prints the total on one line. 1 to ${count.format(limit)} characters.`,
+    `What the learner reads, written as a requirement, such as: Prints the total on one line. Text between backticks shows as code. 1 to ${count.format(limit)} characters.`,
   stdinLabel: "Input",
   stdinHint: "What the program is given, one answer per line. It may be empty.",
   expectedLabel: "Expected output",
@@ -390,7 +390,8 @@ export const testCaseList = {
     contains: "The output contains this text",
   },
   hintLabel: "Hint (optional)",
-  hintHint: "Shown when this test case fails. Say what to look at, never the answer.",
+  hintHint:
+    "Shown when this test case fails. Say what to look at, never the answer. Text between backticks shows as code.",
   afterCodeLabel: "Follow-up code (optional)",
   afterCodeHint:
     "Python that runs after the learner's program, for checking a variable or calling a function.",
