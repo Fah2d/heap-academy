@@ -183,6 +183,13 @@ test.describe("a course with no Arabic", () => {
 
   test.beforeAll(() => {
     english.write();
+    // Outcomes and a chapter summary, so the screens show where English
+    // lists and summaries sit on an Arabic page.
+    sql(`update public.courses
+      set outcomes = '["Print a line of text", "Read a name and greet it"]'
+      where slug = '${english.slug}';
+    update public.chapters set summary = 'Text in and text out.'
+      where course_id = (select id from public.courses where slug = '${english.slug}');`);
   });
 
   test.afterAll(() => {
@@ -236,6 +243,26 @@ test.describe("a course with no Arabic", () => {
       await page.goto(`/ar/courses/${english.slug}`);
       const heading = page.getByRole("heading", { level: 1, name: english.title });
       await expect(heading).toHaveAttribute("lang", "en");
+      // The header has no visible edge, so the English title stays on the
+      // page's start side, the right, beside the course's action.
+      const headingBox = await heading.boundingBox();
+      const action = page.getByRole("link", { name: arWords.catalog.common.action.begin });
+      const actionBox = await action.first().boundingBox();
+      expect(
+        (headingBox?.x ?? 0) +
+          (headingBox?.width ?? 0) -
+          ((actionBox?.x ?? 0) + (actionBox?.width ?? 0)),
+      ).toBeCloseTo(0, -1);
+      const outcome = page.getByText("Print a line of text", { exact: true });
+      await expect(outcome).toHaveAttribute("lang", "en");
+      // A chapter card has visible edges: its English summary starts at the
+      // card's left, under its English title.
+      const chapterSummary = page.getByText("Text in and text out.", { exact: true });
+      const chapterTitle = page.getByText("Input and output", { exact: true });
+      expect((await chapterSummary.boundingBox())?.x).toBeCloseTo(
+        (await chapterTitle.boundingBox())?.x ?? Number.NaN,
+        0,
+      );
       await expect(page.getByRole("link", { name: lesson.title })).toBeVisible();
       await noAxeViolations(page);
       await saveScreen(page, "course-ar-english", width, { workPackage: WORK_PACKAGE });
