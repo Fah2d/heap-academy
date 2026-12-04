@@ -71,10 +71,6 @@
     }
   }
 
-  [dir="rtl"] {
-    --card-fade-angle: 270deg;
-  }
-
   /*
    * From 768 px the workspace fills the window and each pane scrolls on its
    * own; the page itself does not scroll (FR-WSP-01).

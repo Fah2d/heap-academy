@@ -2,7 +2,7 @@
  * The course card's track tint (docs/spec/10-redesign-plan.md section 1.1,
  * treatment A): the track's color at 18% at the inline start, gone by 60% of
  * the width, over the card surface. The angle is 90deg, or 270deg under
- * `[dir="rtl"]` (base.css), so one rule serves both directions.
+ * `[dir="rtl"]` (tokens.css), so one rule serves both directions.
  */
 @layer components {
   .card-track {

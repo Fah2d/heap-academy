@@ -78,7 +78,7 @@
   --press-shift: 1px;
 
   /* The course card's track tint, fading out by 60% of the card's width
-     (section 1.1). The angle follows the reading direction (base.css). */
+     (section 1.1). The angle follows the reading direction (below). */
   --card-fade-angle: 90deg;
   --card-fade-strength: 0.18;
   --card-fade-end: 60%;
@@ -131,6 +131,16 @@
   --code-editor-min: 10rem;
   --home-editor-size: 11rem;
   --python-progress-width: 12rem;
+}
+
+/*
+ * The track tint's angle on right-to-left pages. Unlayered, as `:root` is, and
+ * after it, so it wins on the same element: set from base.css's layer it lost
+ * to `:root`, and Arabic cards were tinted at their inline end (found in
+ * WP-10.2).
+ */
+[dir="rtl"] {
+  --card-fade-angle: 270deg;
 }
 
 /*
