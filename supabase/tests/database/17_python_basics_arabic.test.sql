@@ -5,7 +5,7 @@
 -- leaves alone.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(25);
 
 delete from public.lessons;
 delete from public.chapters;
@@ -42,8 +42,14 @@ values
    now() - interval '1 hour', now() - interval '1 hour'),
   ('77200000-0000-4000-8000-000000000004', '77000000-0000-4000-8000-000000000001',
    '77100000-0000-4000-8000-000000000001', 'print-several-lines', 'Print several lines',
-   'Print them.', '["Count the lines."]', '', '[]', 'draft', now() - interval '2 hours', null,
-   null, now() - interval '1 hour'),
+   'Print them.', '["Count the lines."]', '',
+   '[{"id":"countdown","name":"Counts down","expected":"3"}]', 'draft',
+   now() - interval '2 hours', null, null, now() - interval '1 hour'),
+  ('77200000-0000-4000-8000-000000000005', '77000000-0000-4000-8000-000000000001',
+   '77100000-0000-4000-8000-000000000002', 'make-a-variable', 'Make a variable', 'Store it.',
+   '[]', '',
+   '[{"id":"prints-falcon","name":"Prints falcon","expected":"falcon","hint":"Owner hint","hint_ar":"تلميح كتبه المالك"}]',
+   'draft', now() - interval '2 hours', null, null, now() - interval '1 hour'),
   ('77200000-0000-4000-8000-000000000002', '77000000-0000-4000-8000-000000000001',
    '77100000-0000-4000-8000-000000000001', 'owner-lesson', 'Owner lesson', '', '[]', '', '[]',
    'draft', now() - interval '2 hours', null, null, now() - interval '1 hour'),
@@ -135,6 +141,17 @@ select is(
   (select tests -> 1 from public.lessons where id = '77200000-0000-4000-8000-000000000001'),
   (select tests -> 1 from before_lessons where id = '77200000-0000-4000-8000-000000000001'),
   '[NFR-I18N-04] a test case the files do not have is kept as it was');
+
+select ok(
+  (select tests -> 0 ->> 'name_ar' = 'يطبع `3` و`2` و`1` و`Go!` في أربعة أسطر'
+      and not tests -> 0 ? 'hint_ar'
+   from public.lessons where id = '77200000-0000-4000-8000-000000000004'),
+  '[NFR-I18N-04] a test case with no English hint gets its Arabic name and no Arabic hint');
+select is(
+  (select tests -> 0 ->> 'hint_ar' from public.lessons
+   where id = '77200000-0000-4000-8000-000000000005'),
+  'تلميح كتبه المالك',
+  '[NFR-I18N-04] an Arabic hint the files do not have is kept');
 
 -- Nothing graded moves, and the lesson stays published.
 select is(

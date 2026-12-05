@@ -565,7 +565,8 @@ $md$,
     get diagnostics lessons_updated = row_count;
 
     -- Each test case gets its Arabic keys, matched by id; the others, and
-    -- every other key, are kept in their order.
+    -- every other key, are kept in their order. A test case with no English
+    -- hint gets no Arabic one.
     create temporary table pg_temp.python_basics_test_arabic (slug text, id text, texts jsonb)
       on commit drop;
     insert into pg_temp.python_basics_test_arabic (slug, id, texts) values
@@ -625,7 +626,11 @@ $md$,
     update public.lessons set tests = (
       select jsonb_agg(
           case when arabic.texts is null then test_case.item
-            else test_case.item - 'name_ar' - 'hint_ar' || arabic.texts end
+            -- An Arabic hint only beside an English one; an Arabic hint
+            -- the files do not have is kept.
+            when coalesce(test_case.item ->> 'hint', '') = ''
+              then test_case.item || (arabic.texts - 'hint_ar')
+            else test_case.item || arabic.texts end
           order by test_case.place)
       from jsonb_array_elements(lessons.tests) with ordinality as test_case (item, place)
       left join pg_temp.python_basics_test_arabic as arabic
