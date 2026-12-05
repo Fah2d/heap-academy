@@ -90,6 +90,14 @@ describe("legal text", () => {
     expect(privacyText).toContain("anyone can download an encrypted copy");
   });
 
+  // docs/spec/12-profile-picture-plan.md section 5.
+  it("[FR-PRF-02] [NFR-PRIV-01] says where a profile picture is kept, who sees it, and when it goes", () => {
+    expect(privacyText).toContain(
+      "Your profile picture, if you add one. We store it privately, and only you see it. We delete it when you remove it or delete your account.",
+    );
+    expect(privacy.updated.iso).toBe("2026-12-06");
+  });
+
   // docs/spec/06-security-privacy.md section 7.2.
   it("[FR-SYS-03] says that a learner deletes the account without contacting anyone", () => {
     expect(privacyText).toContain("You can delete your account yourself");

@@ -52,7 +52,7 @@ export const privacy: LegalDocument = {
   title: "Privacy policy",
   description:
     "What Heap Academy keeps about you, why, where, and for how long, and how to delete it.",
-  updated: { label: "Last updated", iso: "2026-12-05", text: "5 December 2026" },
+  updated: { label: "Last updated", iso: "2026-12-06", text: "6 December 2026" },
   intro:
     'This page lists what Heap Academy keeps about you, why we keep it, who holds it, and for how long. In this policy, "we" means Heap Academy.',
   sections: [
@@ -79,6 +79,7 @@ export const privacy: LegalDocument = {
         list(
           "Your email address, so that you can sign in. Our sign-in provider keeps it.",
           "Your display name, which you see on your profile and can change.",
+          "Your profile picture, if you add one. We store it privately, and only you see it. We delete it when you remove it or delete your account.",
           "Your time zone, which your browser tells us, so that a streak day starts and ends at midnight where you live.",
           "Each lesson you complete, with the code that passed its tests, so that your progress is the same on every device you use.",
           "The time you last signed in, and the network address of each device where you are signed in. Our sign-in provider keeps these to protect your account.",
