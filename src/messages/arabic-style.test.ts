@@ -8,7 +8,7 @@ import en from "./en.json";
 // Arabic half of the sign-in email. Text is compared with its diacritics
 // removed, so a shadda or a vowel mark cannot hide a banned word.
 
-/** No Arabic letter just before (punctuation and tatweel do not count): the match starts a word. */
+/** No Arabic letter just before, so the match starts a word. Punctuation does not count; `bare()` has removed tatweel already. */
 const START = "(?<![\\u0621-\\u064A])";
 /** The prefixes a word may carry: and, so, with, the, and their pairs. */
 const PREFIX = "(?:[\\u0648\\u0641\\u0628\\u0644]?\\u0627\\u0644|[\\u0648\\u0641\\u0628\\u0644])?";
@@ -29,7 +29,7 @@ const NEVER: readonly Banned[] = [
   {
     label: "\u0634\u064A\u0641\u0631\u0629",
     pattern: /\u0634\u064A\u0641\u0631/u,
-    bad: "\u0627\u0633\u062A\u0639\u064A\u062F\u062A \u0634\u064A\u0641\u0631\u062A\u0643",
+    bad: "\u0627\u0633\u062A\u0639\u064A\u062F\u062A \u0634\u0640\u064A\u0641\u0631\u062A\u0643",
     good: "\u0634\u064A\u0621",
   },
   {
@@ -47,10 +47,10 @@ const NEVER: readonly Banned[] = [
   {
     label: "\u0646\u0641\u0651\u0630",
     pattern: new RegExp(
-      `${START}[\\u0648\\u0641]?\\u0633?[\\u064a\\u062a\\u0646\\u0627]?\\u0646\\u0641\\u0630`,
+      `${START}[\\u0648\\u0641\\u0644]?\\u0633?[\\u064a\\u062a\\u0646\\u0627]?\\u0646\\u0641\\u0630`,
       "u",
     ),
-    bad: "\u0646\u0641\u0651\u0630 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062C",
+    bad: "\u0633\u064A\u0646\u0641\u0630 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062C",
     good: "\u0645\u0646\u0641\u0630",
   },
   {
@@ -68,7 +68,7 @@ const NEVER: readonly Banned[] = [
   {
     label: "\u0627\u0641\u062D\u0635",
     pattern: word("\u0627\u0641\u062D\u0635"),
-    bad: "\u0627\u0641\u062D\u0635 \u0627\u0644\u0643\u0648\u062F",
+    bad: "\u060C\u0627\u0641\u062D\u0635 \u0627\u0644\u0643\u0648\u062F",
     good: "\u062A\u062D\u0642\u0651\u0642",
   },
   {
@@ -87,9 +87,9 @@ const NEVER: readonly Banned[] = [
   },
   {
     label: "\u0647\u064A\u0628 (Heap Academy)",
-    pattern: word("\u0647\u064A\u0628"),
+    pattern: word("\u0647\u064A\u0628(?![\\u0629\\u062A])"),
     bad: "\u0647\u064A\u0628 \u0623\u0643\u0627\u062F\u064A\u0645\u064A",
-    good: "\u0634\u064A\u0621 \u0631\u0647\u064A\u0628",
+    good: "\u0634\u064A\u0621 \u0631\u0647\u064A\u0628 \u0644\u0647 \u0647\u064A\u0628\u0629",
   },
 ];
 
@@ -116,17 +116,17 @@ const CUT: readonly Banned[] = [
   {
     label: "\u062D\u064A\u062B \u0623\u0646",
     pattern: word(
-      "\u062D\u064A\u062B \u0627\u0646(?:\\u0647|\\u0647\\u0627|\\u0647\\u0645|\\u0643|\\u0643\\u0645|\\u0646\\u0627)?(?![\\u0621-\\u064A])",
+      "\u062D\u064A\u062B \u0627\u0646(?:\\u0647|\\u0647\\u0627|\\u0647\\u0645|\\u0647\\u0645\\u0627|\\u0643|\\u0643\\u0645|\\u0643\\u0645\\u0627|\\u0646\\u0627|\\u0646\\u064A|\\u064A)?(?![\\u0621-\\u064A])",
     ),
-    bad: "\u062D\u064A\u062B \u0623\u0646 \u0627\u0644\u0643\u0648\u062F",
+    bad: "\u062D\u064A\u062B \u0623\u0646\u0647\u0645\u0627 \u0645\u0643\u062A\u0648\u0628\u0627\u0646",
     good: "\u062A\u0627\u0628\u0639 \u0645\u0646 \u062D\u064A\u062B \u0623\u0646\u0647\u064A\u062A",
   },
   {
     label: "\u0643\u0645\u0627 \u0623\u0646",
     pattern: word(
-      "\u0643\u0645\u0627 \u0627\u0646(?:\\u0647|\\u0647\\u0627|\\u0647\\u0645|\\u0643|\\u0643\\u0645|\\u0646\\u0627)?(?![\\u0621-\\u064A])",
+      "\u0643\u0645\u0627 \u0627\u0646(?:\\u0647|\\u0647\\u0627|\\u0647\\u0645|\\u0647\\u0645\\u0627|\\u0643|\\u0643\\u0645|\\u0643\\u0645\\u0627|\\u0646\\u0627|\\u0646\\u064A|\\u064A)?(?![\\u0621-\\u064A])",
     ),
-    bad: "\u0643\u0645\u0627 \u0623\u0646 \u0627\u0644\u062F\u0631\u0633",
+    bad: "\u0643\u0645\u0627 \u0623\u0646\u0643\u0645\u0627 \u062A\u0639\u0631\u0641\u0627\u0646",
     good: "\u0643\u0645\u0627 \u0623\u0646\u0634\u0623\u062A\u0647",
   },
   {
