@@ -329,6 +329,7 @@ export const catalogGallery = {
   homeEmpty: "Home page with no course",
   listEmpty: "Course list with no course",
   listRows: "Course list with courses, one with the longest title the dashboard allows",
+  listSoonOnly: "Course list with only announced courses",
   courseNoOutcomes: "Course page with no outcomes, one chapter with no summary",
   sampleCourse: "Python basics",
   sampleSummary: "Print text, keep values in names, and do sums.",
@@ -341,6 +342,10 @@ export const catalogGallery = {
   lessonHello: "Say hello",
   lessonNames: "Keep a value in a name",
   lessonSums: "Add two numbers that someone typed",
+  soonCourse: "Machine Learning",
+  soonSummary: "Use Python to teach a program to find patterns in data and make predictions.",
+  laterCourse: "Java",
+  laterSummary: "Write your first Java programs: variables, choices, loops, and methods.",
 } as const;
 
 // The development-only profile page (/dev/profile, WP-8.2): the profile in

@@ -33,7 +33,14 @@ vi.mock("@/infrastructure/logging/logger", () => ({ log: (entry: unknown) => log
 const content = await import("./index");
 
 /** A course's fields beside its texts, with no Arabic written. */
-const ENGLISH_COURSE = { title_ar: null, summary_ar: null, track: "python", level: "beginner" };
+const ENGLISH_COURSE = {
+  title_ar: null,
+  summary_ar: null,
+  track: "python",
+  level: "beginner",
+  status: "published",
+  announced: false,
+};
 
 /** The course list's answer naming `slug`, read before a course page. */
 function listed(slug: string) {
@@ -77,8 +84,8 @@ describe("published content [FR-ADM-11]", () => {
   // answer in one language must not serve the other: they carry the language.
   it("[FR-CAT-02] [NFR-I18N-04] keys the answers by the version of their shape and by language", () => {
     expect(state.cacheKeys).toEqual([
-      ["published-courses-3-en"],
-      ["published-courses-3-ar"],
+      ["published-courses-4-en"],
+      ["published-courses-4-ar"],
       ["published-course-3-en"],
       ["published-course-3-ar"],
       ["published-lesson-3-en"],
@@ -115,6 +122,7 @@ describe("published content [FR-ADM-11]", () => {
           lang: "en",
           track: "python",
           level: "beginner",
+          soon: false,
           lessonCount: 2,
           lessons: ids("a", "b"),
         },
@@ -125,6 +133,7 @@ describe("published content [FR-ADM-11]", () => {
           lang: "en",
           track: "python",
           level: "beginner",
+          soon: false,
           lessonCount: 1,
           lessons: ids("c"),
         },
@@ -134,9 +143,10 @@ describe("published content [FR-ADM-11]", () => {
       [
         "select",
         [
-          "slug, title, title_ar, summary, summary_ar, track, level, chapters(position, lessons(id, slug, position))",
+          "slug, title, title_ar, summary, summary_ar, track, level, status, announced, chapters(position, lessons(id, slug, position))",
         ],
       ],
+      ["or", ["status.eq.published,and(status.eq.draft,announced.is.true)"]],
       ["order", ["position"]],
       ["order", ["title"]],
     ]);
@@ -262,6 +272,7 @@ describe("published content [FR-ADM-11]", () => {
           lang: "en",
           track: "python",
           level: "beginner",
+          soon: false,
           lessonCount: 1,
           lessons: ids("a"),
         },
@@ -354,6 +365,103 @@ describe("published content [FR-ADM-11]", () => {
     expect(state.db.calls[0]?.chain).not.toContainEqual(["eq", ["slug", "made-up-course"]]);
   });
 
+  it("[FR-CAT-01] lists announced courses after the published ones, marked soon, in both languages", async () => {
+    const announced = (slug: string, title: string, titleAr: string) => ({
+      slug,
+      title,
+      summary: `${title} soon.`,
+      ...ENGLISH_COURSE,
+      title_ar: titleAr,
+      summary_ar: `${titleAr} قريبًا.`,
+      track: slug,
+      status: "draft",
+      announced: true,
+      // Row level security hides an announced course's chapters; were any
+      // read, none would count.
+      chapters: [chapter(0, ["z"])],
+    });
+    const rows = [
+      announced("machine-learning", "Machine Learning", "تعلّم الآلة"),
+      {
+        slug: "one",
+        title: "One",
+        summary: "S1",
+        ...ENGLISH_COURSE,
+        chapters: [chapter(0, ["a"])],
+      },
+      announced("java", "Java", "Java"),
+    ];
+    state.db.answer({ data: rows }, { data: rows });
+    const soon = (slug: string, title: string, summary: string, lang: "en" | "ar") => ({
+      slug,
+      title,
+      summary,
+      lang,
+      track: slug,
+      level: "beginner",
+      soon: true,
+      lessonCount: 0,
+      lessons: [],
+    });
+    const english = await content.publishedCourses("en");
+    expect(english.ok && english.value.map((course) => [course.slug, course.soon])).toEqual([
+      ["one", false],
+      ["machine-learning", true],
+      ["java", true],
+    ]);
+    expect(english.ok && english.value.slice(1)).toEqual([
+      soon("machine-learning", "Machine Learning", "Machine Learning soon.", "en"),
+      soon("java", "Java", "Java soon.", "en"),
+    ]);
+    const arabic = await content.publishedCourses("ar");
+    expect(arabic.ok && arabic.value.slice(1)).toEqual([
+      soon("machine-learning", "تعلّم الآلة", "تعلّم الآلة قريبًا.", "ar"),
+      soon("java", "Java", "Java قريبًا.", "ar"),
+    ]);
+  });
+
+  it("[FR-CAT-04] leaves a draft out of the course list unless it is announced", async () => {
+    state.db.answer({
+      data: [
+        {
+          slug: "draft",
+          title: "Draft",
+          summary: "S",
+          ...ENGLISH_COURSE,
+          status: "draft",
+          announced: false,
+          chapters: [chapter(0, ["a"])],
+        },
+      ],
+    });
+    expect(await content.publishedCourses("en")).toEqual({ ok: true, value: [] });
+  });
+
+  it("[FR-CAT-01] [T-14] answers an announced course's address with not-found and no course query", async () => {
+    state.db.answer({
+      data: [
+        {
+          slug: "java",
+          title: "Java",
+          summary: "S",
+          ...ENGLISH_COURSE,
+          track: "java",
+          status: "draft",
+          announced: true,
+          chapters: [],
+        },
+      ],
+    });
+    expect(await content.publishedCourse("java", "en")).toEqual({ ok: true, value: null });
+    expect(state.db.calls).toHaveLength(1);
+  });
+
+  it("[FR-CAT-01] reads a course page only for a published course", async () => {
+    state.db.answer(listed("one"), { data: null });
+    expect(await content.publishedCourse("one", "en")).toEqual({ ok: true, value: null });
+    expect(state.db.calls[1]?.chain).toContainEqual(["eq", ["status", "published"]]);
+  });
+
   it("answers a failure for a course page when the course list cannot be read", async () => {
     state.db.answer({ error: { code: "57014" } });
     expect(await content.publishedCourse("one", "en")).toEqual({ ok: false });
@@ -434,6 +542,7 @@ describe("published content [FR-ADM-11]", () => {
       ],
       ["eq", ["slug", "printing"]],
       ["eq", ["courses.slug", "python-basics"]],
+      ["eq", ["courses.status", "published"]],
       ["maybeSingle", []],
     ]);
   });

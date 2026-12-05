@@ -270,7 +270,14 @@ export function SignInView({
         <h2 id="sign-in-code" className="text-lg font-semibold text-text">
           {t("codeHeading")}
         </h2>
-        <p className="text-base text-text-muted">{t("codeSentTo", { email: step.email })}</p>
+        {/* The address reads left to right inside an Arabic sentence too,
+            whatever its first or last character. */}
+        <p className="text-base text-text-muted">
+          {t.rich("codeSentTo", {
+            email: step.email,
+            address: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+          })}
+        </p>
         <form noValidate onSubmit={onCodeSubmit} className="flex flex-col gap-5">
           <Field
             label={t("codeLabel")}

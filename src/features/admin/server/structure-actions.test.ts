@@ -57,6 +57,7 @@ const details = {
   outcomesAr: ["اطبع سطرًا"],
   track: "python",
   level: "beginner",
+  announced: false,
 };
 /** `details` as the course row stores it. */
 const detailsRow = {
@@ -69,6 +70,7 @@ const detailsRow = {
   outcomes_ar: details.outcomesAr,
   track: "python",
   level: "beginner",
+  announced: false,
 };
 /** A chapter with no Arabic written. */
 const NO_AR = { titleAr: null, summaryAr: null };
@@ -139,6 +141,7 @@ describe("course structure actions refuse everyone but an admin [FR-ADM-03, T-20
       actions.reorder({ kind: "course", id: COURSE, to: 1, direction: "up" }),
       actions.saveCourse({ details: { ...details, titleAr: "ع".repeat(61) } }),
       actions.saveCourse({ details: { ...details, track: "javascript" } }),
+      actions.saveCourse({ details: { ...details, announced: "yes" } }),
       actions.saveCourse({ details: { ...details, outcomesAr: ["أ", "ب"] } }),
       actions.saveChapter({ courseId: COURSE, title: "One", summary: "" }),
       actions.reorder({ kind: "chapter", id: CHAPTER, direction: "up" }),
@@ -181,6 +184,29 @@ describe("course structure actions for an admin [FR-ADM-03, FR-ADM-10, FR-ADM-11
     expect(update).toContainEqual(["eq", ["id", COURSE]]);
     expect(update).toContainEqual(["eq", ["updated_at", LOADED]]);
     expect(state.changed).toHaveBeenCalledTimes(1);
+  });
+
+  it("[FR-ADM-03] saves whether a draft shows as soon, and names a course that left draft meanwhile", async () => {
+    asAdmin();
+    state.db.answer({ data: { updated_at: NEWER } });
+    const soon = { ...details, track: "java", announced: true };
+    expect(await actions.saveCourse({ id: COURSE, loadedAt: LOADED, details: soon })).toEqual({
+      ok: true,
+      value: { id: COURSE, updatedAt: NEWER },
+    });
+    const update = state.db.calls[0]?.chain.find(([method]) => method === "update");
+    expect(update?.[1][0]).toEqual({ ...detailsRow, track: "java", announced: true });
+    state.db.answer({
+      error: {
+        code: "23514",
+        message:
+          'new row for relation "courses" violates check constraint "courses_announced_draft_only"',
+      },
+    });
+    expect(await actions.saveCourse({ id: COURSE, loadedAt: LOADED, details: soon })).toEqual({
+      ok: false,
+      error: "status_not_allowed",
+    });
   });
 
   it("refuses a stale save, and tells it apart from a course that is gone", async () => {

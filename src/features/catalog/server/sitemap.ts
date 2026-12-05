@@ -18,7 +18,8 @@ export async function catalogSitemap(): Promise<MetadataRoute.Sitemap> {
   const paths = [
     HOME_PATH,
     COURSES_PATH,
-    ...courses.value.map((course) => coursePath(course.slug)),
+    // An announced course has no page (docs/spec/11-arabic-and-catalog-plan.md section 5.2).
+    ...courses.value.filter((course) => !course.soon).map((course) => coursePath(course.slug)),
     "/privacy",
     "/terms",
   ];

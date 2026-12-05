@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Add to a list",
+  "title_ar": "أضف إلى القائمة",
   "slug": "add-to-a-list",
   "xp": 15,
   "instructions_md": "## A list can grow\n\n`append()` adds a value to the end of a list. `len()` counts the values.\n\n```python\nguests = [\"Huda\"]\nguests.append(\"Yusuf\")\nprint(guests)\nprint(len(guests))\n```\n\n```text\n['Huda', 'Yusuf']\n2\n```\n\n## Your task\n\nThe starter has a list called `bag`. Ask `Add: ` and add the answer to the end of the list. Then print the list, and on the next line print how many things it holds.\n",
+  "instructions_md_ar": "## القائمة تكبر\n\nتضيف `append()` قيمة إلى آخر القائمة. وتعدّ `len()` القيم.\n\n```python\nguests = [\"Huda\"]\nguests.append(\"Yusuf\")\nprint(guests)\nprint(len(guests))\n```\n\n```text\n['Huda', 'Yusuf']\n2\n```\n\n## مهمتك\n\nفي كود البداية قائمة اسمها `bag`. اسأل `Add: ` وأضف الجواب إلى آخر القائمة. ثم اطبع القائمة، وفي السطر التالي اطبع كم شيئًا فيها.\n",
   "hints": [
     "Read the answer before you add it.",
     "Use `bag.append()` and `len(bag)`.",
     "Store the answer, append it, print `bag`, then print its length."
+  ],
+  "hints_ar": [
+    "اقرأ الجواب قبل أن تضيفه.",
+    "استخدم `bag.append()` و`len(bag)`.",
+    "خزّن الجواب، وأضفه، واطبع `bag`، ثم اطبع طولها."
   ],
   "starter_code": "bag = [\"book\", \"pencil\"]\n# Ask for one more thing and add it.\n",
   "solution_code": "bag = [\"book\", \"pencil\"]\nthing = input(\"Add: \")\nbag.append(thing)\nprint(bag)\nprint(len(bag))\n",
@@ -30,7 +37,8 @@
       "afterCode": "",
       "expected": "Add: ['book', 'pencil', 'ruler']\n3",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "يضيف `ruler` ويعدّ 3"
     },
     {
       "id": "adds-apple",
@@ -39,7 +47,9 @@
       "afterCode": "",
       "expected": "Add: ['book', 'pencil', 'apple']\n3",
       "match": "normalized",
-      "hint": "Add what the person typed."
+      "hint": "Add what the person typed.",
+      "name_ar": "يعمل مع شيء آخر",
+      "hint_ar": "أضف ما كتبه الشخص."
     }
   ]
 }

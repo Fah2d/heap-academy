@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Make a list",
+  "title_ar": "أنشئ قائمة",
   "slug": "make-a-list",
   "xp": 15,
   "instructions_md": "## Many values, one name\n\nA **list** holds values in order. Write them inside `[]` with commas. Each place has a number called an **index**. The first index is `0`.\n\n```python\ncolors = [\"red\", \"green\", \"blue\"]\nprint(colors[0])\nprint(colors[2])\n```\n\n```text\nred\nblue\n```\n\n## Your task\n\nMake a list called `fruits` with `apple`, `banana` and `date`, in that order. Print the first fruit, then the last fruit.\n",
+  "instructions_md_ar": "## قيم كثيرة باسم واحد\n\n**القائمة** تحفظ القيم بالترتيب. اكتبها داخل `[]` وافصل بينها بفواصل. لكل مكان فيها رقم اسمه **الفهرس** (index). وأول فهرس هو `0`.\n\n```python\ncolors = [\"red\", \"green\", \"blue\"]\nprint(colors[0])\nprint(colors[2])\n```\n\n```text\nred\nblue\n```\n\n## مهمتك\n\nأنشئ قائمة اسمها `fruits` فيها `apple` و`banana` و`date`، بهذا الترتيب. اطبع أول فاكهة، ثم آخر فاكهة.\n",
   "hints": [
     "Store all three strings in one list.",
     "Indexes start at 0, not 1.",
     "Print `fruits` at index 0 and then at index 2."
+  ],
+  "hints_ar": [
+    "خزّن النصوص الثلاثة في قائمة واحدة.",
+    "الفهارس تبدأ من 0، لا من 1.",
+    "اطبع `fruits` عند الفهرس 0، ثم عند الفهرس 2."
   ],
   "starter_code": "# Make the list, then print two of its fruits.\n",
   "solution_code": "fruits = [\"apple\", \"banana\", \"date\"]\nprint(fruits[0])\nprint(fruits[2])\n",
@@ -30,7 +37,8 @@
       "afterCode": "",
       "expected": "apple\ndate",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "يطبع أول فاكهة وآخر فاكهة"
     },
     {
       "id": "list-contents",
@@ -39,7 +47,9 @@
       "afterCode": "print(fruits)",
       "expected": "apple\ndate\n['apple', 'banana', 'date']",
       "match": "normalized",
-      "hint": "Check the order and the spelling."
+      "hint": "Check the order and the spelling.",
+      "name_ar": "`fruits` فيها الفواكه الثلاث بالترتيب",
+      "hint_ar": "تأكّد من الترتيب والتهجئة."
     }
   ]
 }

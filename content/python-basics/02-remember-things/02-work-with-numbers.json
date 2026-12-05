@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Work with numbers",
+  "title_ar": "احسب بالأرقام",
   "slug": "work-with-numbers",
   "xp": 10,
   "instructions_md": "## Numbers need no quotes\n\nPython can calculate. Use `+` to add, `-` to subtract and `*` to multiply.\n\n```python\nboxes = 4\npens_in_box = 6\npens = boxes * pens_in_box\nprint(pens)\n```\n\n```text\n24\n```\n\n## Your task\n\nA library has `12` shelves. Each shelf holds `30` books. Store the numbers in `shelves` and `books_per_shelf`. Store the total in `books`, then print `books`.\n",
+  "instructions_md_ar": "## الأرقام بدون علامات تنصيص\n\nتستطيع Python أن تحسب. استخدم `+` للجمع، و`-` للطرح، و`*` للضرب.\n\n```python\nboxes = 4\npens_in_box = 6\npens = boxes * pens_in_box\nprint(pens)\n```\n\n```text\n24\n```\n\n## مهمتك\n\nفي مكتبة `12` رفًا. كل رف يحمل `30` كتابًا. خزّن العددين في `shelves` و`books_per_shelf`. خزّن العدد الكلي في `books`، ثم اطبع `books`.\n",
   "hints": [
     "You need three variables.",
     "The total is one number multiplied by the other.",
     "Set `shelves` and `books_per_shelf`, multiply them into `books`, then print `books`."
+  ],
+  "hints_ar": [
+    "تحتاج ثلاثة متغيّرات.",
+    "العدد الكلي هو حاصل ضرب العددين.",
+    "حدّد قيمة `shelves` و`books_per_shelf`، وخزّن حاصل ضربهما في `books`، ثم اطبع `books`."
   ],
   "starter_code": "# Store the numbers, calculate, then print.\n",
   "solution_code": "shelves = 12\nbooks_per_shelf = 30\nbooks = shelves * books_per_shelf\nprint(books)\n",
@@ -30,7 +37,8 @@
       "afterCode": "",
       "expected": "360",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "يطبع عدد الكتب"
     },
     {
       "id": "uses-variables",
@@ -39,7 +47,9 @@
       "afterCode": "print(shelves, books_per_shelf, books)",
       "expected": "360\n12 30 360",
       "match": "normalized",
-      "hint": "Check the spelling of the three variable names."
+      "hint": "Check the spelling of the three variable names.",
+      "name_ar": "`shelves` و`books_per_shelf` و`books` فيها الأرقام",
+      "hint_ar": "تأكّد من تهجئة أسماء المتغيّرات الثلاثة."
     }
   ]
 }

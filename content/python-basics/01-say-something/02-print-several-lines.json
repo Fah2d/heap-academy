@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Print several lines",
+  "title_ar": "اطبع أكثر من سطر",
   "slug": "print-several-lines",
   "xp": 10,
   "instructions_md": "## One call, one line\n\nPython runs your program from top to bottom. Each `print()` starts a new line.\n\n```python\nprint(\"Breakfast\")\nprint(\"Lunch\")\n```\n\n```text\nBreakfast\nLunch\n```\n\n## Your task\n\nPrint a countdown. Show `3`, `2`, `1` and then `Go!`, each on its own line.\n",
+  "instructions_md_ar": "## كل استدعاء بسطر\n\nتشغّل Python برنامجك من الأعلى إلى الأسفل. وكل `print()` تبدأ سطرًا جديدًا.\n\n```python\nprint(\"Breakfast\")\nprint(\"Lunch\")\n```\n\n```text\nBreakfast\nLunch\n```\n\n## مهمتك\n\nاطبع عدًّا تنازليًا: `3` ثم `2` ثم `1` ثم `Go!`، كل واحد في سطر.\n",
   "hints": [
     "Count how many lines the screen must show.",
     "Use one `print()` for each line.",
     "Write four calls to `print()`, from `3` down to `Go!`."
+  ],
+  "hints_ar": [
+    "احسب كم سطرًا يجب أن يظهر على الشاشة.",
+    "استخدم `print()` واحدة لكل سطر.",
+    "اكتب `print()` أربع مرات، من `3` نزولًا إلى `Go!`."
   ],
   "starter_code": "# Write your countdown below this line.\n",
   "solution_code": "print(\"3\")\nprint(\"2\")\nprint(\"1\")\nprint(\"Go!\")\n",
@@ -30,7 +37,9 @@
       "afterCode": "",
       "expected": "3\n2\n1\nGo!",
       "match": "normalized",
-      "hint": "Each item needs its own line, in this order."
+      "hint": "Each item needs its own line, in this order.",
+      "name_ar": "يطبع `3` و`2` و`1` و`Go!` في أربعة أسطر",
+      "hint_ar": "كل واحد في سطر خاص به، وبهذا الترتيب."
     }
   ]
 }

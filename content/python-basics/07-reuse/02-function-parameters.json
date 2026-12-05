@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Give a function information",
+  "title_ar": "أعط الدالة معلومات",
   "slug": "function-parameters",
   "xp": 15,
   "instructions_md": "## Parameters\n\nA **parameter** is a name inside the brackets of a function. Each call gives it a value.\n\n```python\ndef label(owner):\n    print(f\"This book belongs to {owner}.\")\n\nlabel(\"Mariam\")\nlabel(\"Ali\")\n```\n\n```text\nThis book belongs to Mariam.\nThis book belongs to Ali.\n```\n\n## Your task\n\nDefine `invite(name, day)`. It prints one line like this:\n\n`Lina, come on Sunday.`\n",
+  "instructions_md_ar": "## المعاملات\n\n**المعامل** (parameter) اسم داخل قوسي الدالة. وكل استدعاء يعطيه قيمة.\n\n```python\ndef label(owner):\n    print(f\"This book belongs to {owner}.\")\n\nlabel(\"Mariam\")\nlabel(\"Ali\")\n```\n\n```text\nThis book belongs to Mariam.\nThis book belongs to Ali.\n```\n\n## مهمتك\n\nعرّف `invite(name, day)`. الدالة تطبع سطرًا واحدًا مثل هذا:\n\n`Lina, come on Sunday.`\n",
   "hints": [
     "The function takes two values, separated by a comma.",
     "Use an f-string with both parameters.",
     "Write `def invite(name, day):` and print the sentence inside it."
+  ],
+  "hints_ar": [
+    "الدالة تأخذ قيمتين بينهما فاصلة.",
+    "استخدم f-string فيه المعاملان.",
+    "اكتب `def invite(name, day):` واطبع الجملة داخلها."
   ],
   "starter_code": "# Define invite below.\n",
   "solution_code": "def invite(name, day):\n    print(f\"{name}, come on {day}.\")\n",
@@ -30,7 +37,8 @@
       "afterCode": "invite(\"Lina\", \"Sunday\")",
       "expected": "Lina, come on Sunday.",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "`invite(\"Lina\", \"Sunday\")` تطبع السطر"
     },
     {
       "id": "invite-hamad",
@@ -39,7 +47,9 @@
       "afterCode": "invite(\"Hamad\", \"Monday\")",
       "expected": "Hamad, come on Monday.",
       "match": "normalized",
-      "hint": "Use the parameters, not fixed words."
+      "hint": "Use the parameters, not fixed words.",
+      "name_ar": "يعمل مع اسم ويوم آخرين",
+      "hint_ar": "استخدم المعاملات، لا كلمات ثابتة."
     }
   ]
 }

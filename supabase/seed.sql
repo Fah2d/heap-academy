@@ -4,16 +4,17 @@
 -- content/python-basics in a second chapter, each saved through save_lesson
 -- as a validated lesson so the publish rule holds.
 --
--- Arabic (docs/spec/10-redesign-plan.md section 4.2): the course, both
--- chapters and the first three lessons have their Arabic texts, so the
--- Arabic pages have real content; the fourth lesson has none, so an Arabic
--- page shows it in English with the notice that says so. The third lesson's
--- last hint has no Arabic, so an Arabic page shows the English one in its
--- place. The English of the
--- three content lessons is the content files' own; their test cases and
--- code are not translated. The example lesson's code block is fenced, as
--- docs/spec/04-content-system.md section 7 has it (indented blocks are not
--- in the renderer's allowlist, so they showed as a paragraph).
+-- Arabic (docs/spec/10-redesign-plan.md section 4.2,
+-- docs/spec/11-arabic-and-catalog-plan.md section 4): the course, both
+-- chapters and every lesson have their Arabic texts, so every Arabic page
+-- has real content. The three content lessons carry the Arabic of their
+-- content files, test case names and hints included; their code is not
+-- translated. A lesson with no Arabic, or a hint with none, is made by the
+-- journey that needs it (e2e/stack-course.ts). The English of the three
+-- content lessons is the content files' own. The example lesson's code
+-- block is fenced, as docs/spec/04-content-system.md section 7 has it
+-- (indented blocks are not in the renderer's allowlist, so they showed as a
+-- paragraph).
 --
 -- The deploy workflow runs it on staging with the migrations
 -- (scripts/apply-migrations.sh --include-seed). The CLI records the file's
@@ -37,12 +38,19 @@ insert into public.courses (id, slug, title, summary, title_ar, summary_ar) valu
   'دورة نموذجية لقاعدة البيانات المحلية ولبيئة التجربة قبل النشر.'
 );
 
+-- The announced courses Machine Learning and Java come from migration
+-- 20261205100000_announced_courses.sql, which runs before this file and
+-- puts them after every course that existed then: on an empty database, at
+-- the first places. They move after the sample course
+-- (docs/spec/11-arabic-and-catalog-plan.md section 5.2).
+update public.courses set position = position + 1 where announced;
+
 insert into public.chapters (id, course_id, title, position, title_ar) values (
   '5eed0000-0000-4000-8000-000000000002',
   '5eed0000-0000-4000-8000-000000000001',
   'Input and output',
   0,
-  'الإدخال والإخراج'
+  'المدخلات والناتج'
 ), (
   '5eed0000-0000-4000-8000-000000000004',
   '5eed0000-0000-4000-8000-000000000001',
@@ -58,8 +66,8 @@ values (
   '5eed0000-0000-4000-8000-000000000002',
   'say-hello-by-name',
   'Say hello by name',
-  'حيِّ شخصًا باسمه',
-  $md$## اسأل ثم أجب
+  'سلّم على الشخص باسمه',
+  $md$## اسأل ثم ردّ
 
 تنتظر `input()` حتى يكتب الشخص شيئًا، ثم تعطيك ما كتبه.
 
@@ -100,7 +108,7 @@ $md$,
 $py$,
   $json$[
     {"id": "greets-sara", "name": "Greets Sara by name", "stdin": "Sara",
-     "expected": "What is your name? Hello, Sara!", "name_ar": "يحيّي سارة باسمها"},
+     "expected": "What is your name? Hello, Sara!", "name_ar": "يسلّم على سارة باسمها"},
     {"id": "works-for-omar", "name": "Works for a different name", "stdin": "Omar",
      "expected": "What is your name? Hello, Omar!", "name_ar": "يعمل مع اسم آخر"}
   ]$json$,
@@ -128,7 +136,7 @@ insert into public.lessons (id, course_id, chapter_id, slug, title, position,
   'اطبع رسالة',
   $md$## اعرض نصًا على الشاشة
 
-تعرض `print()` سطرًا من النص. يوضع النص بين علامتي اقتباس، وتسمّي لغة Python النص بين علامتي الاقتباس **سلسلة نصية** (string).
+تعرض `print()` سطرًا من الكلام. ضع الكلام بين علامتي تنصيص. والكلام بين علامتي التنصيص تسمّيه Python **نصًا** (string).
 
 ```python
 print("Good morning!")
@@ -145,8 +153,8 @@ Good morning!
 `I am learning Python.`
 $md$,
   $json$[
-  "تحتاج إلى سطر واحد من الشيفرة.",
-  "استخدم `print()` وضع الجملة بين علامتي اقتباس.",
+  "تحتاج سطرًا واحدًا من الكود.",
+  "استخدم `print()` وضع الجملة بين علامتي تنصيص.",
   "اكتب `print(\"...\")` وضع الجملة مكان النقاط الثلاث."
 ]$json$
 );
@@ -194,7 +202,7 @@ $py$,
     "match": "normalized",
     "hint": "Check capital letters and the full stop.",
     "name_ar": "يطبع `I am learning Python.`",
-    "hint_ar": "تحقّق من الأحرف الكبيرة ومن النقطة في آخر الجملة."
+    "hint_ar": "تأكّد من الأحرف الكبيرة ومن النقطة في آخر الجملة."
   }
 ]$json$,
   $py$print("I am learning Python.")
@@ -222,10 +230,10 @@ insert into public.lessons (id, course_id, chapter_id, slug, title, position,
   'print-several-lines',
   'Print several lines',
   1,
-  'اطبع عدة أسطر',
-  $md$## استدعاء واحد، سطر واحد
+  'اطبع أكثر من سطر',
+  $md$## كل استدعاء بسطر
 
-تشغّل لغة Python برنامجك من الأعلى إلى الأسفل، وكل استدعاء لـ `print()` يبدأ سطرًا جديدًا.
+تشغّل Python برنامجك من الأعلى إلى الأسفل. وكل `print()` تبدأ سطرًا جديدًا.
 
 ```python
 print("Breakfast")
@@ -239,12 +247,12 @@ Lunch
 
 ## مهمتك
 
-اطبع عدًّا تنازليًا: `3` ثم `2` ثم `1` ثم `Go!`، كل واحد في سطر مستقل.
+اطبع عدًّا تنازليًا: `3` ثم `2` ثم `1` ثم `Go!`، كل واحد في سطر.
 $md$,
   $json$[
-  "احسب عدد الأسطر التي يجب أن تظهر على الشاشة.",
+  "احسب كم سطرًا يجب أن يظهر على الشاشة.",
   "استخدم `print()` واحدة لكل سطر.",
-  ""
+  "اكتب `print()` أربع مرات، من `3` نزولًا إلى `Go!`."
 ]$json$
 );
 
@@ -291,7 +299,7 @@ $py$,
     "match": "normalized",
     "hint": "Each item needs its own line, in this order.",
     "name_ar": "يطبع `3` و`2` و`1` و`Go!` في أربعة أسطر",
-    "hint_ar": "يحتاج كل عنصر إلى سطر خاص به، بهذا الترتيب."
+    "hint_ar": "كل واحد في سطر خاص به، وبهذا الترتيب."
   }
 ]$json$,
   $py$print("3")
@@ -314,13 +322,40 @@ $py$,
 
 update public.lessons set status = 'published' where id = '5eed0000-0000-4000-8000-000000000006';
 
-insert into public.lessons (id, course_id, chapter_id, slug, title, position) values (
+insert into public.lessons (id, course_id, chapter_id, slug, title, position,
+  title_ar, instructions_md_ar, hints_ar) values (
   '5eed0000-0000-4000-8000-000000000007',
   '5eed0000-0000-4000-8000-000000000001',
   '5eed0000-0000-4000-8000-000000000004',
   'write-comments',
   'Leave a comment',
-  2
+  2,
+  'اكتب تعليقًا',
+  $md$## ملاحظات لمن يقرأ الكود
+
+السطر الذي يبدأ بـ `#` اسمه **تعليق**. تتجاهله Python. ويكتب الناس التعليقات ليشرحوا الكود.
+
+```python
+# Greet the reader.
+print("Welcome!")
+# print("This line does not run.")
+```
+
+```text
+Welcome!
+```
+
+حتى لا يعمل سطر من الكود، ضع `#` في أوله.
+
+## مهمتك
+
+البرنامج يطبع ثلاثة أسطر. غيّره ليطبع `Open the book.` و`Close the book.` فقط. لا تحذف السطر الأوسط. حوّله إلى تعليق.
+$md$,
+  $json$[
+  "ابحث عن السطر الذي يجب ألا يعمل.",
+  "التعليق يبدأ برمز خاص واحد.",
+  "ضع `#` في بداية سطر `print()` الثاني."
+]$json$
 );
 
 perform public.save_lesson(
@@ -368,7 +403,9 @@ $py$,
     "afterCode": "",
     "expected": "Open the book.\nClose the book.",
     "match": "normalized",
-    "hint": "Only the middle line should be a comment."
+    "hint": "Only the middle line should be a comment.",
+    "name_ar": "يطبع سطر البداية وسطر النهاية فقط",
+    "hint_ar": "السطر الأوسط وحده يجب أن يكون تعليقًا."
   }
 ]$json$,
   $py$print("Open the book.")

@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Make a variable",
+  "title_ar": "أنشئ متغيّرًا",
   "slug": "make-a-variable",
   "xp": 10,
   "instructions_md": "## Give a value a name\n\nA **variable** is a name for a value. Use `=` to store a value in it. After that, use the name to get the value back.\n\n```python\ncity = \"Muscat\"\nprint(city)\n```\n\n```text\nMuscat\n```\n\nThe name `city` has no quotes. With quotes, Python would print the word `city`.\n\n## Your task\n\nMake a variable called `animal` that holds `falcon`. Then print the variable.\n",
+  "instructions_md_ar": "## سمّ القيمة\n\n**المتغيّر** اسم لقيمة. استخدم `=` لتخزّن فيه قيمة. بعدها استخدم الاسم لتسترجع القيمة.\n\n```python\ncity = \"Muscat\"\nprint(city)\n```\n\n```text\nMuscat\n```\n\nالاسم `city` بدون علامتي تنصيص. لو كتبته بينهما، لطبعت Python كلمة `city` نفسها.\n\n## مهمتك\n\nأنشئ متغيّرًا اسمه `animal` فيه `falcon`. ثم اطبع المتغيّر.\n",
   "hints": [
     "First store the value, then print it.",
     "Use `=` with the name on the left and the string on the right.",
     "Line one stores the string in `animal`. Line two prints `animal` without quotes."
+  ],
+  "hints_ar": [
+    "خزّن القيمة أولًا، ثم اطبعها.",
+    "استخدم `=`، واكتب الاسم قبلها والنص بعدها.",
+    "السطر الأول يخزّن النص في `animal`. والسطر الثاني يطبع `animal` بدون علامتي تنصيص."
   ],
   "starter_code": "# Make your variable, then print it.\n",
   "solution_code": "animal = \"falcon\"\nprint(animal)\n",
@@ -30,7 +37,8 @@
       "afterCode": "",
       "expected": "falcon",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "يطبع `falcon`"
     },
     {
       "id": "animal-holds-falcon",
@@ -39,7 +47,9 @@
       "afterCode": "print(animal)",
       "expected": "falcon\nfalcon",
       "match": "normalized",
-      "hint": "The variable must be named `animal`, in small letters."
+      "hint": "The variable must be named `animal`, in small letters.",
+      "name_ar": "`animal` فيه `falcon`",
+      "hint_ar": "يجب أن يكون اسم المتغيّر `animal`، بأحرف صغيرة."
     }
   ]
 }

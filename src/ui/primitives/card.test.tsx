@@ -45,6 +45,40 @@ describe("Card", () => {
     expect(tokens).toMatch(/\[dir="rtl"\]\s*\{\s*--card-fade-angle:\s*270deg;/);
   });
 
+  it.each(["python", "machine-learning", "java"] as const)(
+    "[FR-CAT-01] draws the %s fade at full strength, or at half on a soon card",
+    (track) => {
+      render(
+        <>
+          <Card as="li" track={track} interactive>
+            Open
+          </Card>
+          <Card as="li" track={track} soon>
+            Soon
+          </Card>
+        </>,
+      );
+      const [open, soon] = screen.getAllByRole("listitem");
+      expect(open?.hasAttribute("data-soon")).toBe(false);
+      expect(soon?.hasAttribute("data-soon")).toBe(true);
+      const css = readFileSync(join(ui, "card.css"), "utf8");
+      expect(css).toMatch(
+        new RegExp(
+          `\\.card-track\\[data-track="${track}"\\] \\{\\s*--card-tint: var\\(--track-${track}-tint\\);`,
+        ),
+      );
+      expect(css).toMatch(
+        new RegExp(
+          `\\.card-track\\[data-track="${track}"\\]\\[data-soon\\] \\{\\s*--card-tint: var\\(--track-${track}-tint-soon\\);`,
+        ),
+      );
+      const tokens = readFileSync(join(ui, "tokens.css"), "utf8");
+      expect(tokens).toMatch(/--card-fade-strength:\s*0\.18;/);
+      expect(tokens).toMatch(/--card-fade-strength-soon:\s*0\.09;/);
+      expect(tokens).toContain(`--track-${track}-tint-soon: rgb(`);
+    },
+  );
+
   it("[ADR-0014] lightens its border under the pointer only when it leads somewhere", () => {
     render(
       <>
@@ -57,5 +91,8 @@ describe("Card", () => {
     const [linked, still] = screen.getAllByRole("listitem");
     expect(linked?.className).toContain("hover:border-border-hover");
     expect(still?.className).not.toContain("hover:border-border-hover");
+    // The Python logo's turn (card.css) follows the same mark.
+    expect(linked?.hasAttribute("data-interactive")).toBe(true);
+    expect(still?.hasAttribute("data-interactive")).toBe(false);
   });
 });
