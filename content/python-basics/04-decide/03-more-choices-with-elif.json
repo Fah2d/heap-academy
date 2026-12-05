@@ -6,7 +6,7 @@
   "slug": "more-choices-with-elif",
   "xp": 15,
   "instructions_md": "## Several paths\n\n`elif` means \"else if\". Python checks the conditions from top to bottom and runs the first block that is `True`.\n\n```python\nhour = 14\nif hour < 12:\n    print(\"Morning\")\nelif hour < 18:\n    print(\"Afternoon\")\nelse:\n    print(\"Evening\")\n```\n\n```text\nAfternoon\n```\n\n## Your task\n\nAsk `Temperature: ` and print one word:\n\n- `Hot` for 35 or more\n- `Warm` for 20 to 34\n- `Cool` for less than 20\n",
-  "instructions_md_ar": "## أكثر من طريق\n\n`elif` تعني \"else if\"، أي: وإلا إذا. تتحقّق Python من الشروط من الأعلى إلى الأسفل، وتشغّل أول كتلة شرطها `True`.\n\n```python\nhour = 14\nif hour < 12:\n    print(\"Morning\")\nelif hour < 18:\n    print(\"Afternoon\")\nelse:\n    print(\"Evening\")\n```\n\n```text\nAfternoon\n```\n\n## مهمتك\n\nاسأل `Temperature: ` واطبع كلمة واحدة:\n\n- `Hot` من 35 فما فوق\n- `Warm` من 20 إلى 34\n- `Cool` لأقل من 20\n",
+  "instructions_md_ar": "## أكثر من طريق\n\n`elif` تعني «else if»، أي: وإلا إذا. تتحقّق Python من الشروط من الأعلى إلى الأسفل، وتشغّل أول كتلة شرطها `True`.\n\n```python\nhour = 14\nif hour < 12:\n    print(\"Morning\")\nelif hour < 18:\n    print(\"Afternoon\")\nelse:\n    print(\"Evening\")\n```\n\n```text\nAfternoon\n```\n\n## مهمتك\n\nاسأل `Temperature: ` واطبع كلمة واحدة:\n\n- `Hot` من 35 فما فوق\n- `Warm` من 20 إلى 34\n- `Cool` لأقل من 20\n",
   "hints": [
     "There are three outcomes, so you need three blocks.",
     "Check the highest range first.",
