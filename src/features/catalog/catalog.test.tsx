@@ -195,11 +195,12 @@ describe("the home page", () => {
   it("[FR-LND-02] [FR-CAT-04] says that no course is open yet when only soon courses exist, above their cards", async () => {
     state.courses = { ok: true, value: SOON_COURSES };
     render(await HomePage());
-    expect(screen.getByText(courseList.onlySoon)).toBeTruthy();
+    const sentence = screen.getByText(courseList.onlySoon);
     expect(screen.queryByText(courseList.empty)).toBeNull();
-    expect(
-      within(screen.getByRole("list", { name: home.coursesHeading })).getAllByRole("listitem"),
-    ).toHaveLength(2);
+    const list = screen.getByRole("list", { name: home.coursesHeading });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    // The sentence comes before the cards.
+    expect(sentence.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("[FR-LND-02] lists the published courses with their real lesson counts, each linking into the course", async () => {

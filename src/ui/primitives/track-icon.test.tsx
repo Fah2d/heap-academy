@@ -126,13 +126,18 @@ describe("the Python logo's turn on a linked card", () => {
     if (item === null || group === null) throw new Error("no card or logo");
     return { item, group, links: [...item.querySelectorAll("a")], unmount };
   };
+  /** Stubs the reduced-motion setting; the result changes it as the system would. */
   const reducedMotion = (matches: boolean) => {
+    const listeners = new Set<() => void>();
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches,
       media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
+      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
     }));
+    return () => {
+      for (const listener of listeners) listener();
+    };
   };
 
   it("[NFR-A11Y-08] starts when the pointer enters, and runs to its end after the pointer leaves", () => {
@@ -200,10 +205,20 @@ describe("the Python logo's turn on a linked card", () => {
   it("[NFR-A11Y-08] stops listening once the card is gone", () => {
     reducedMotion(false);
     const { item, group, unmount } = card();
+    const removed = vi.spyOn(item, "removeEventListener");
     unmount();
     expect(group.hasAttribute("data-turn-armed")).toBe(false);
+    expect(removed.mock.calls.map(([type]) => type).sort()).toEqual(["focusin", "pointerenter"]);
     fireEvent.pointerEnter(item);
-    fireEvent.focusIn(item);
+    expect(group.hasAttribute("data-turning")).toBe(false);
+  });
+
+  it("[NFR-A11Y-08] ends a turn when reduced motion is turned on in the middle of it", () => {
+    const change = reducedMotion(false);
+    const { item, group } = card();
+    fireEvent.pointerEnter(item);
+    expect(group.hasAttribute("data-turning")).toBe(true);
+    change();
     expect(group.hasAttribute("data-turning")).toBe(false);
   });
 

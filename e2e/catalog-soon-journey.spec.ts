@@ -242,7 +242,16 @@ test("[FR-CAT-01] [NFR-A11Y-08] the Python logo turns half a turn and back on a 
   await expect.poll(() => logoTurn(card)).toEqual([]);
   await noAxeViolations(page);
   await saveScreen(page, "python-card-hover", 1280, { workPackage: WORK_PACKAGE, element: card });
+  // Focus that a press on the title link gives starts nothing: the hover
+  // already turned the logo. The pointer is released off the card, so the
+  // press opens nothing.
+  await card.getByRole("link").first().hover();
+  await page.mouse.down();
+  // Read at once: a waiting assertion would pass once a wrongly started turn ended.
+  expect(await card.locator(".python-logo-turn").getAttribute("data-turning")).toBeNull();
+  expect(await logoTurn(card)).toEqual([]);
   await page.mouse.move(0, 0);
+  await page.mouse.up();
   // Keyboard focus moving into the card turns it too: from the card's title
   // link, back out with Shift+Tab, then in again with Tab.
   await card.getByRole("link").first().focus();
