@@ -55,9 +55,9 @@ for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/ar${TRANSLATED}`);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(lessonBarTitle(page)).toHaveText("سلّم على شخص باسمه");
+    await expect(lessonBarTitle(page)).toHaveText("سلّم على الشخص باسمه");
     await expect(lessonBarTitle(page)).not.toHaveAttribute("lang", /.+/);
-    await expect(page.getByRole("heading", { name: "اسأل ثم أجب" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "اسأل ثم ردّ" })).toBeVisible();
     await expect(page.getByText(arWords.workspace.untranslated)).toHaveCount(0);
     // Code in Arabic instructions stays code, left to right.
     const sample = page.locator("pre", { hasText: 'name = input("What is your name? ")' });
@@ -71,7 +71,7 @@ for (const width of [375, 768, 1280]) {
       name: arT("workspace.summary", { passed: 2, total: 2 }),
     });
     await expect(summary).toBeVisible();
-    await expect(page.getByText("يحيّي سارة باسمها")).toBeVisible();
+    await expect(page.getByText("يسلّم على سارة باسمها")).toBeVisible();
     await expect(page.getByText("يعمل مع اسم آخر")).toBeVisible();
     await noAxeViolations(page);
     // The summary and the completion line, as the check leaves the screen.
@@ -128,7 +128,7 @@ for (const width of [375, 768, 1280]) {
     await page.goto(`/ar${COURSE}`);
     await expect(page.getByRole("heading", { level: 1, name: "دورة نموذجية" })).toBeVisible();
     await expect(page.getByText("اطبع نصًا", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "سلّم على شخص باسمه" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "سلّم على الشخص باسمه" })).toBeVisible();
     // Every seeded lesson is in Arabic: no lesson title is marked English.
     await expect(page.getByRole("link", { name: "اكتب تعليقًا" })).toBeVisible();
     await expect(page.locator('main [lang="en"]')).toHaveCount(0);
@@ -178,7 +178,6 @@ $md$,
       page,
       request,
     }) => {
-      test.setTimeout(2 * ON_SITE_MS + 60_000);
       await english.onSite(request, { arabic: true });
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/ar${lesson.address}`);
@@ -200,7 +199,6 @@ $md$,
       page,
       request,
     }) => {
-      test.setTimeout(2 * ON_SITE_MS + 60_000);
       await english.onSite(request, { arabic: true });
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/ar${partly.address}`);
@@ -320,7 +318,7 @@ test("[NFR-I18N-04] the English addresses show the English texts and no notice",
     page.getByRole("heading", { name: t("workspace.summary", { passed: 2, total: 2 }) }),
   ).toBeVisible();
   await expect(page.getByText("Greets Sara by name")).toBeVisible();
-  await expect(page.getByText("يحيّي سارة باسمها")).toHaveCount(0);
+  await expect(page.getByText("يسلّم على سارة باسمها")).toHaveCount(0);
 
   await page.goto(SEED_ENGLISH);
   await expect(lessonBarTitle(page)).toHaveText("Leave a comment");

@@ -5,7 +5,7 @@
 -- leaves alone.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(28);
 
 delete from public.lessons;
 delete from public.chapters;
@@ -27,6 +27,16 @@ insert into public.chapters (id, course_id, title, summary, position) values
    'Say something', 'Print.', 0),
   ('77100000-0000-4000-8000-000000000002', '77000000-0000-4000-8000-000000000001',
    'Remember things', 'Store.', 2),
+  ('77100000-0000-4000-8000-000000000004', '77000000-0000-4000-8000-000000000001',
+   'Ask and calculate', 'Ask.', 3),
+  ('77100000-0000-4000-8000-000000000005', '77000000-0000-4000-8000-000000000001',
+   'Decide', 'Choose.', 4),
+  ('77100000-0000-4000-8000-000000000006', '77000000-0000-4000-8000-000000000001',
+   'Repeat', 'Loop.', 5),
+  ('77100000-0000-4000-8000-000000000007', '77000000-0000-4000-8000-000000000001',
+   'Collect', 'Lists.', 6),
+  ('77100000-0000-4000-8000-000000000008', '77000000-0000-4000-8000-000000000001',
+   'Reuse', 'Functions.', 7),
   ('77100000-0000-4000-8000-000000000003', '77000000-0000-4000-8000-000000000002',
    'Other chapter', 'Other.', 0);
 insert into public.lessons
@@ -191,6 +201,16 @@ select is(
 
 -- Rows that do not match are skipped.
 select ok(
+  (select title_ar is null and summary_ar is null and outcomes_ar is null
+   from public.courses where slug = 'other-course')
+    and (select title_ar is null from public.chapters
+         where id = '77100000-0000-4000-8000-000000000003'),
+  '[NFR-I18N-04] another course and its chapter get no Arabic');
+select is(
+  (select title_ar from public.chapters where id = '77100000-0000-4000-8000-000000000008'),
+  'أعد استخدام الكود',
+  '[NFR-I18N-04] the seventh chapter has its Arabic title');
+select ok(
   (select title_ar is null and instructions_md_ar is null from public.lessons
    where id = '77200000-0000-4000-8000-000000000002'),
   '[NFR-I18N-04] a lesson the files do not have is skipped');
@@ -200,16 +220,23 @@ select ok(
    where l.id = '77200000-0000-4000-8000-000000000003'),
   '[NFR-I18N-04] a lesson with the same slug in another course is skipped');
 
--- Running it again writes the same text, and leaves out outcomes that no
--- longer line up with the English ones.
+-- Running it again writes the same text, and leaves out outcomes and
+-- chapters that no longer line up with the files.
 update public.courses set outcomes = '["Only one"]', outcomes_ar = null
 where slug = 'python-basics';
+update public.chapters set title_ar = null
+where id = '77100000-0000-4000-8000-000000000002';
+insert into public.chapters (course_id, title, summary, position) values
+  ('77000000-0000-4000-8000-000000000001', 'Added by the owner', '', 1);
 select lives_ok($$select private.python_basics_arabic()$$,
   '[NFR-I18N-04] the Arabic data function can run again');
 select ok(
   (select outcomes_ar is null and title_ar = 'أساسيات Python' from public.courses
    where slug = 'python-basics'),
   '[NFR-I18N-04] Arabic outcomes are left out where the English outcomes are not the same number');
+select ok(
+  (select title_ar is null from public.chapters where id = '77100000-0000-4000-8000-000000000002'),
+  '[NFR-I18N-04] no chapter is written when the course has a chapter the files do not');
 
 select * from finish();
 rollback;

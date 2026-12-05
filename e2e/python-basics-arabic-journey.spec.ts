@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { sql } from "./admin-helpers";
-import { arWords } from "./messages";
+import { arT, arWords } from "./messages";
 import { noAxeViolations, READY_MS } from "./journeys";
 import { saveScreen } from "./screens";
 import { ON_SITE_MS } from "./stack-course";
@@ -15,7 +15,7 @@ import { ON_SITE_MS } from "./stack-course";
 // Arabic. Axe on each screen captured; three lessons and the card at 375 and
 // 1280 px. Runs in the `stack` project. The local seed has no course with
 // this slug, so the journey writes it and removes it.
-test.describe.configure({ timeout: 2 * ON_SITE_MS + 180_000 });
+test.describe.configure({ timeout: ON_SITE_MS + 180_000 });
 
 const WORK_PACKAGE = "WP-11.3";
 const SLUG = "python-basics";
@@ -121,7 +121,7 @@ test("[NFR-I18N-04] every Python basics lesson under /ar is in Arabic, and so is
         ]);
         return [(await list.text()).includes(course.title_ar), coursePage.status()];
       },
-      { timeout: 2 * ON_SITE_MS, intervals: [1_000] },
+      { timeout: ON_SITE_MS, intervals: [1_000] },
     )
     .toEqual([true, 200]);
 
@@ -153,5 +153,26 @@ test("[NFR-I18N-04] every Python basics lesson under /ar is in Arabic, and so is
       await noAxeViolations(page);
       await saveScreen(page, `lesson-${slug}-ar`, width, { workPackage: WORK_PACKAGE });
     }
+
+    // Checked with its solution: the test names in Arabic, code left to right.
+    const lesson = lessons.find((candidate) => candidate.slug === "return-a-value");
+    if (lesson === undefined) throw new Error("No lesson return-a-value in the files.");
+    if (width < 768) await page.getByRole("tab", { name: arWords.workspace.viewCode }).click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.press("Delete");
+    await page.keyboard.insertText(lesson.solution_code);
+    await page.getByRole("button", { name: new RegExp(`^${arWords.workspace.check}`) }).click();
+    const total = lesson.tests.length;
+    await expect(
+      page.getByRole("heading", { name: arT("workspace.summary", { passed: total, total }) }),
+    ).toBeVisible();
+    for (const test of lesson.tests) {
+      await expect(page.getByText(String(test["name_ar"]).replaceAll("`", ""))).toBeVisible();
+    }
+    await noAxeViolations(page);
+    await saveScreen(page, "lesson-return-a-value-checked-ar", width, {
+      workPackage: WORK_PACKAGE,
+    });
   }
 });

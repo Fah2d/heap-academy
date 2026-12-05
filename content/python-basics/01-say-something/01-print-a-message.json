@@ -6,7 +6,7 @@
   "slug": "print-a-message",
   "xp": 10,
   "instructions_md": "## Show text on the screen\n\n`print()` shows a line of text. The text goes inside quotes. Python calls text in quotes a **string**.\n\n```python\nprint(\"Good morning!\")\n```\n\n```text\nGood morning!\n```\n\n## Your task\n\nPrint this line:\n\n`I am learning Python.`\n",
-  "instructions_md_ar": "## اعرض نصًا على الشاشة\n\nتعرض `print()` سطرًا من النص. يوضع النص بين علامتي تنصيص. والنص بين علامتي التنصيص تسمّيه Python **نصًا** (string).\n\n```python\nprint(\"Good morning!\")\n```\n\n```text\nGood morning!\n```\n\n## مهمتك\n\nاطبع هذا السطر:\n\n`I am learning Python.`\n",
+  "instructions_md_ar": "## اعرض نصًا على الشاشة\n\nتعرض `print()` سطرًا من الكلام. ضع الكلام بين علامتي تنصيص. والكلام بين علامتي التنصيص تسمّيه Python **نصًا** (string).\n\n```python\nprint(\"Good morning!\")\n```\n\n```text\nGood morning!\n```\n\n## مهمتك\n\nاطبع هذا السطر:\n\n`I am learning Python.`\n",
   "hints": [
     "You need one line of code.",
     "Use `print()` and put the sentence inside quotes.",

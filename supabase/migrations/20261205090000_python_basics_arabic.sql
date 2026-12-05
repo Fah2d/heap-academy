@@ -4,7 +4,9 @@
 --
 -- - Rows are matched by the course slug, a chapter's place in the course
 --   (its position order, 0 first), a lesson's slug, and a test case's id.
---   A row or test case that does not match is skipped.
+--   A row or test case that does not match is skipped. Chapters are written
+--   only when the course has as many as the files, so a chapter added or
+--   removed shows as 0 chapters in the notice, not as titles one place off.
 -- - Outcomes and hints are matched by place, so their Arabic is written
 --   only where the English list has as many items as the files; otherwise
 --   it stays as it is, and no Arabic line stands without its English one.
@@ -64,7 +66,8 @@ begin
       from public.chapters
       where course_id = course
     ) as placed
-    where chapters.id = placed.id and placed.place = arabic.place;
+    where chapters.id = placed.id and placed.place = arabic.place
+      and (select count(*) from public.chapters where course_id = course) = 7;
     get diagnostics chapters_updated = row_count;
 
     update public.lessons set
@@ -79,7 +82,7 @@ begin
       ('print-a-message', $ar$اطبع رسالة$ar$,
         $md$## اعرض نصًا على الشاشة
 
-تعرض `print()` سطرًا من النص. يوضع النص بين علامتي تنصيص. والنص بين علامتي التنصيص تسمّيه Python **نصًا** (string).
+تعرض `print()` سطرًا من الكلام. ضع الكلام بين علامتي تنصيص. والكلام بين علامتي التنصيص تسمّيه Python **نصًا** (string).
 
 ```python
 print("Good morning!")
@@ -117,7 +120,7 @@ Lunch
 $md$,
         $json$["احسب كم سطرًا يجب أن يظهر على الشاشة.", "استخدم `print()` واحدة لكل سطر.", "اكتب `print()` أربع مرات، من `3` نزولًا إلى `Go!`."]$json$::jsonb),
       ('write-comments', $ar$اكتب تعليقًا$ar$,
-        $md$## ملاحظات للناس
+        $md$## ملاحظات لمن يقرأ الكود
 
 السطر الذي يبدأ بـ `#` اسمه **تعليق**. تتجاهله Python. ويكتب الناس التعليقات ليشرحوا الكود.
 
@@ -303,7 +306,7 @@ False
 
 ## مهمتك
 
-كود البداية يسأل `Temperature: ` ويخزّن الرقم في `temperature`. تعمل `int()` و`input()` كما في الفصل السابق. أنشئ متغيّرًا `is_hot` قيمته `True` عندما تكون `temperature` تساوي `35` أو أكثر. ثم اطبع `is_hot`.
+كود البداية يسأل `Temperature: ` ويخزّن الرقم في `temperature`. تعمل `int()` و`input()` كما في الفصل السابق. أنشئ متغيّرًا `is_hot` قيمته `True` عندما تكون قيمة `temperature` هي `35` أو أكثر. ثم اطبع `is_hot`.
 $md$,
         $json$["يمكنك أن تخزّن المقارنة في متغيّر.", "تحتاج العلامة التي تعني أكبر من أو يساوي.", "خزّن مقارنة `temperature` بالعدد 35 في `is_hot`، ثم اطبعه."]$json$::jsonb),
       ('if-and-else', $ar$اختر بـ if وelse$ar$,
@@ -353,9 +356,9 @@ Afternoon
 
 - `Hot` من 35 فما فوق
 - `Warm` من 20 إلى 34
-- `Cool` لأقل من 20
+- `Cool` أقل من 20
 $md$,
-        $json$["هناك ثلاث نتائج، فأنت تحتاج ثلاث كتل.", "تحقّق من المدى الأعلى أولًا.", "استخدم `if` من 35 فما فوق، و`elif` من 20 فما فوق، و`else` للباقي."]$json$::jsonb),
+        $json$["النتائج ثلاث، فتحتاج ثلاث كتل.", "تحقّق من المدى الأعلى أولًا.", "استخدم `if` من 35 فما فوق، و`elif` من 20 فما فوق، و`else` للباقي."]$json$::jsonb),
       ('for-loops', $ar$كرّر بـ for وrange$ar$,
         $md$## مرة بعد مرة
 
@@ -374,9 +377,9 @@ Lap 3
 
 ## مهمتك
 
-اطبع جدول ضرب 5 من 1 إلى 10. كل سطر يكون مثل `5 x 1 = 5`. والسطر الأخير هو `5 x 10 = 50`.
+اطبع جدول ضرب 5 من 1 إلى 10. كل سطر بهذا الشكل: `5 x 1 = 5`. والسطر الأخير هو `5 x 10 = 50`.
 $md$,
-        $json$["الحلقة تكتب لك الأسطر العشرة كلها.", "يجب أن يصل المدى إلى 10، ففكّر أين يتوقف.", "كرّر على `range(1, 11)` واطبع f-string يضرب في 5."]$json$::jsonb),
+        $json$["تستطيع الحلقة أن تكتب لك الأسطر العشرة كلها.", "يجب أن يصل المدى إلى 10، ففكّر أين يتوقف.", "مرّ على `range(1, 11)` بحلقة، واطبع f-string يضرب في 5."]$json$::jsonb),
       ('while-loops', $ar$كرّر بـ while$ar$,
         $md$## ما دام الشرط صحيحًا
 
@@ -401,7 +404,7 @@ Empty
 
 اسأل `Start: `. عدّ تنازليًا من هذا الرقم إلى 1، كل رقم في سطر. ثم اطبع `Lift off!`.
 $md$,
-        $json$["احتفظ برقم يصغر في كل مرة.", "كرّر ما دام الرقم أكبر من 0، واطرح 1 داخل الحلقة.", "اقرأ البداية بـ `int()`، وكرّر واطبع، ثم اطبع السطر الأخير بعد الحلقة."]$json$::jsonb),
+        $json$["احتفظ برقم يصغر في كل مرة.", "كرّر ما دام الرقم أكبر من 0، واطرح 1 داخل الحلقة.", "اقرأ رقم البداية بـ `int()`، وكرّر واطبع، ثم اطبع السطر الأخير بعد الحلقة."]$json$::jsonb),
       ('stop-with-break', $ar$أوقف الحلقة بـ break$ar$,
         $md$## توقّف مبكرًا
 
@@ -471,7 +474,7 @@ $md$,
       ('loop-over-a-list', $ar$مرّ على القائمة بحلقة$ar$,
         $md$## كل قيمة بدورها
 
-تأخذ حلقة `for` قيم القائمة واحدة بعد واحدة. ويمكنك أن تبني مجموعًا وأنت تمرّ عليها.
+تأخذ حلقة `for` قيم القائمة واحدة بعد واحدة. ويمكنك أن تحسب المجموع وأنت تمرّ عليها.
 
 ```python
 prices = [3, 5, 2]
@@ -487,9 +490,9 @@ print(total)
 
 ## مهمتك
 
-في كود البداية قائمة اسمها `steps`. اطبع كل عدد خطوات في سطر. ثم اطبع `Total: ` وبعده المجموع.
+في كود البداية قائمة اسمها `steps`. اطبع كل رقم في القائمة في سطر. ثم اطبع `Total: ` وبعده المجموع.
 $md$,
-        $json$["ابدأ المجموع من 0 قبل الحلقة.", "داخل الحلقة، اطبع القيمة وأضفها إلى المجموع.", "كرّر على `steps`، ثم اطبع المجموع مرة واحدة بعد الحلقة."]$json$::jsonb),
+        $json$["ابدأ المجموع من 0 قبل الحلقة.", "داخل الحلقة، اطبع القيمة وأضفها إلى المجموع.", "مرّ على `steps` بحلقة، ثم اطبع المجموع مرة واحدة بعد الحلقة."]$json$::jsonb),
       ('define-a-function', $ar$عرّف دالة$ar$,
         $md$## سمّ كتلة من الكود
 
@@ -533,11 +536,11 @@ This book belongs to Ali.
 
 ## مهمتك
 
-عرّف `invite(name, day)`. تطبع سطرًا واحدًا مثل هذا:
+عرّف `invite(name, day)`. الدالة تطبع سطرًا واحدًا مثل هذا:
 
 `Lina, come on Sunday.`
 $md$,
-        $json$["الدالة تأخذ قيمتين بينهما فاصلة.", "استخدم f-string فيها المعاملان.", "اكتب `def invite(name, day):` واطبع الجملة داخلها."]$json$::jsonb),
+        $json$["الدالة تأخذ قيمتين بينهما فاصلة.", "استخدم f-string فيه المعاملان.", "اكتب `def invite(name, day):` واطبع الجملة داخلها."]$json$::jsonb),
       ('return-a-value', $ar$أرجع قيمة$ar$,
         $md$## الدالة ترجع جوابًا
 
@@ -557,7 +560,7 @@ print(result + 1)
 
 ## مهمتك
 
-عرّف `area(width, height)`. ترجع مساحة المستطيل: العرض مضروبًا في الطول. لا تطبع داخل الدالة.
+عرّف `area(width, height)`. الدالة ترجع مساحة المستطيل: العرض مضروبًا في الطول. لا تطبع داخل الدالة.
 $md$,
         $json$["الدالة تحتاج معاملين.", "استخدم `return`، لا `print()`.", "اكتب `def area(width, height):` وأرجع حاصل ضرب القيمتين."]$json$::jsonb)
     ) as arabic (slug, title_ar, instructions_md_ar, hints_ar)
@@ -572,7 +575,7 @@ $md$,
     insert into pg_temp.python_basics_test_arabic (slug, id, texts) values
       ('print-a-message', 'prints-sentence', $json${"name_ar": "يطبع `I am learning Python.`", "hint_ar": "تأكّد من الأحرف الكبيرة ومن النقطة في آخر الجملة."}$json$::jsonb),
       ('print-several-lines', 'countdown', $json${"name_ar": "يطبع `3` و`2` و`1` و`Go!` في أربعة أسطر", "hint_ar": "كل واحد في سطر خاص به، وبهذا الترتيب."}$json$::jsonb),
-      ('write-comments', 'two-lines', $json${"name_ar": "يطبع سطر البداية وسطر النهاية فقط", "hint_ar": "السطر الأوسط وحده يصير تعليقًا."}$json$::jsonb),
+      ('write-comments', 'two-lines', $json${"name_ar": "يطبع سطر البداية وسطر النهاية فقط", "hint_ar": "السطر الأوسط وحده يجب أن يكون تعليقًا."}$json$::jsonb),
       ('make-a-variable', 'prints-falcon', $json${"name_ar": "يطبع `falcon`"}$json$::jsonb),
       ('make-a-variable', 'animal-holds-falcon', $json${"name_ar": "`animal` فيه `falcon`", "hint_ar": "يجب أن يكون اسم المتغيّر `animal`، بأحرف صغيرة."}$json$::jsonb),
       ('work-with-numbers', 'prints-total', $json${"name_ar": "يطبع عدد الكتب"}$json$::jsonb),
@@ -587,12 +590,12 @@ $md$,
       ('use-f-strings', 'four-pens', $json${"name_ar": "يطبع `You packed 4 pens.`"}$json$::jsonb),
       ('use-f-strings', 'two-books', $json${"name_ar": "يعمل مع كتابين", "hint_ar": "إذا رأيت أقواسًا معقوفة، تأكّد من وجود `f` قبل علامة التنصيص."}$json$::jsonb),
       ('compare-values', 'hot-day', $json${"name_ar": "يطبع `True` عند 38 درجة"}$json$::jsonb),
-      ('compare-values', 'border-day', $json${"name_ar": "درجة 35 تعتبر حارة", "hint_ar": "تأكّد مما يحدث عندما تكون الحرارة 35 بالضبط."}$json$::jsonb),
+      ('compare-values', 'border-day', $json${"name_ar": "35 درجة تعتبر حارة", "hint_ar": "تأكّد مما يحدث عندما تكون الحرارة 35 بالضبط."}$json$::jsonb),
       ('compare-values', 'mild-day', $json${"name_ar": "يطبع `False` عند 22 درجة"}$json$::jsonb),
       ('compare-values', 'stored', $json${"name_ar": "`is_hot` فيه الجواب", "hint_ar": "خزّن المقارنة في متغيّر اسمه `is_hot`."}$json$::jsonb),
-      ('if-and-else', 'high-score', $json${"name_ar": "درجة 72 تنجح"}$json$::jsonb),
-      ('if-and-else', 'border-score', $json${"name_ar": "درجة 50 تنجح", "hint_ar": "تأكّد مما يحدث عندما تكون الدرجة 50 بالضبط."}$json$::jsonb),
-      ('if-and-else', 'low-score', $json${"name_ar": "درجة 31 تطبع `Try again`"}$json$::jsonb),
+      ('if-and-else', 'high-score', $json${"name_ar": "الدرجة 72 ناجحة"}$json$::jsonb),
+      ('if-and-else', 'border-score', $json${"name_ar": "الدرجة 50 ناجحة", "hint_ar": "تأكّد مما يحدث عندما تكون الدرجة 50 بالضبط."}$json$::jsonb),
+      ('if-and-else', 'low-score', $json${"name_ar": "الدرجة 31 تطبع `Try again`"}$json$::jsonb),
       ('more-choices-with-elif', 'hot', $json${"name_ar": "41 تعطي `Hot`", "hint_ar": "اطبع كلمة واحدة فقط."}$json$::jsonb),
       ('more-choices-with-elif', 'hot-border', $json${"name_ar": "35 تعطي `Hot`"}$json$::jsonb),
       ('more-choices-with-elif', 'warm-border', $json${"name_ar": "20 تعطي `Warm`"}$json$::jsonb),

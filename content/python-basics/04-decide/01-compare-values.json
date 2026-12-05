@@ -6,7 +6,7 @@
   "slug": "compare-values",
   "xp": 10,
   "instructions_md": "## True or False\n\nA comparison gives `True` or `False`. These values have the type `bool`.\n\n- `==` is equal to\n- `!=` is not equal to\n- `>` and `<` are greater than and less than\n- `>=` and `<=` also allow equal values\n\n```python\nspeed = 40\nprint(speed > 30)\nprint(speed == 30)\n```\n\n```text\nTrue\nFalse\n```\n\nOne `=` stores a value. Two, `==`, compare values.\n\n## Your task\n\nThe starter asks `Temperature: ` and stores the number in `temperature`. `int()` and `input()` work as in the last chapter. Make a variable `is_hot` that is `True` when `temperature` is `35` or more. Then print `is_hot`.\n",
-  "instructions_md_ar": "## True أو False\n\nالمقارنة تعطي `True` أو `False`. ونوع هاتين القيمتين `bool`.\n\n- `==` يساوي\n- `!=` لا يساوي\n- `>` و`<` أكبر من وأصغر من\n- `>=` و`<=` تقبلان المساواة أيضًا\n\n```python\nspeed = 40\nprint(speed > 30)\nprint(speed == 30)\n```\n\n```text\nTrue\nFalse\n```\n\nعلامة `=` واحدة تخزّن قيمة. وعلامتان، `==`، تقارنان القيم.\n\n## مهمتك\n\nكود البداية يسأل `Temperature: ` ويخزّن الرقم في `temperature`. تعمل `int()` و`input()` كما في الفصل السابق. أنشئ متغيّرًا `is_hot` قيمته `True` عندما تكون `temperature` تساوي `35` أو أكثر. ثم اطبع `is_hot`.\n",
+  "instructions_md_ar": "## True أو False\n\nالمقارنة تعطي `True` أو `False`. ونوع هاتين القيمتين `bool`.\n\n- `==` يساوي\n- `!=` لا يساوي\n- `>` و`<` أكبر من وأصغر من\n- `>=` و`<=` تقبلان المساواة أيضًا\n\n```python\nspeed = 40\nprint(speed > 30)\nprint(speed == 30)\n```\n\n```text\nTrue\nFalse\n```\n\nعلامة `=` واحدة تخزّن قيمة. وعلامتان، `==`، تقارنان القيم.\n\n## مهمتك\n\nكود البداية يسأل `Temperature: ` ويخزّن الرقم في `temperature`. تعمل `int()` و`input()` كما في الفصل السابق. أنشئ متغيّرًا `is_hot` قيمته `True` عندما تكون قيمة `temperature` هي `35` أو أكثر. ثم اطبع `is_hot`.\n",
   "hints": [
     "A comparison can be stored in a variable.",
     "You need the sign that means greater than or equal.",
@@ -48,7 +48,7 @@
       "expected": "Temperature: True",
       "match": "normalized",
       "hint": "Check what happens when the temperature is exactly 35.",
-      "name_ar": "درجة 35 تعتبر حارة",
+      "name_ar": "35 درجة تعتبر حارة",
       "hint_ar": "تأكّد مما يحدث عندما تكون الحرارة 35 بالضبط."
     },
     {

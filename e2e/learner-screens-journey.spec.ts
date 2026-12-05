@@ -5,7 +5,7 @@ import { arT, arWords, t, words } from "./messages";
 import { noAxeViolations, READY_MS, type Target } from "./journeys";
 import { saveScreen } from "./screens";
 import { latestCode, signInWithCode } from "./sign-in-helpers";
-import { ON_SITE_MS, stackCourse } from "./stack-course";
+import { stackCourse } from "./stack-course";
 
 // WP-10.2 (docs/spec/10-redesign-plan.md section 3): every learner screen in
 // both languages at 375, 768 and 1280 px, with axe on each, saved as
@@ -224,7 +224,6 @@ test.describe("a lesson with no Arabic", () => {
       page,
       request,
     }) => {
-      test.setTimeout(2 * ON_SITE_MS + 60_000);
       await english.onSite(request, { arabic: true });
       await page.setViewportSize({ width, height: 900 });
       await page.goto(address("ar", lesson.address));

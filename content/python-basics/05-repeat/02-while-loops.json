@@ -15,7 +15,7 @@
   "hints_ar": [
     "احتفظ برقم يصغر في كل مرة.",
     "كرّر ما دام الرقم أكبر من 0، واطرح 1 داخل الحلقة.",
-    "اقرأ البداية بـ `int()`، وكرّر واطبع، ثم اطبع السطر الأخير بعد الحلقة."
+    "اقرأ رقم البداية بـ `int()`، وكرّر واطبع، ثم اطبع السطر الأخير بعد الحلقة."
   ],
   "starter_code": "# Ask for the start number, then count down.\n",
   "solution_code": "number = int(input(\"Start: \"))\nwhile number > 0:\n    print(number)\n    number = number - 1\nprint(\"Lift off!\")\n",

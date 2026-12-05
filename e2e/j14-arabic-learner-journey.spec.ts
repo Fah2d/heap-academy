@@ -54,9 +54,9 @@ test("[NFR-I18N-03] [NFR-I18N-04] [NFR-A11Y-02] J-14: an Arabic learner switches
   page,
   request,
 }) => {
-  // The journey's own course reaches the cached course list of each
-  // language within a minute of the other.
-  test.setTimeout(2 * ON_SITE_MS + 120_000);
+  // The journey's own course reaches the cached course lists within a
+  // minute: the wait for it is added to the journey's own budget.
+  test.setTimeout(ON_SITE_MS + 120_000);
   await english.onSite(request, { arabic: true });
   await page.setViewportSize({ width: 1280, height: 900 });
 
@@ -89,9 +89,9 @@ test("[NFR-I18N-03] [NFR-I18N-04] [NFR-A11Y-02] J-14: an Arabic learner switches
   await noAxeViolations(page);
 
   // A lesson written in Arabic: its title and its place in the lesson bar.
-  await page.getByRole("link", { name: "سلّم على شخص باسمه" }).click();
+  await page.getByRole("link", { name: "سلّم على الشخص باسمه" }).click();
   await expect(page).toHaveURL(new RegExp(`/ar${TRANSLATED}$`));
-  await expect(lessonBar(page).locator("h1")).toHaveText("سلّم على شخص باسمه");
+  await expect(lessonBar(page).locator("h1")).toHaveText("سلّم على الشخص باسمه");
   const breadcrumb = page.getByRole("navigation", { name: arWords.workspace.breadcrumbLabel });
   await expect(breadcrumb.getByRole("link", { name: "دورة نموذجية" })).toBeVisible();
   await expect(page.getByText(arWords.workspace.untranslated)).toHaveCount(0);
@@ -122,7 +122,7 @@ test("[NFR-I18N-03] [NFR-I18N-04] [NFR-A11Y-02] J-14: an Arabic learner switches
   await expect(
     page.getByRole("heading", { name: arT("workspace.summary", { passed: 2, total: 2 }) }),
   ).toBeVisible();
-  await expect(page.getByText("يحيّي سارة باسمها")).toBeVisible();
+  await expect(page.getByText("يسلّم على سارة باسمها")).toBeVisible();
   await expect(page.getByText("يعمل مع اسم آخر")).toBeVisible();
   await noAxeViolations(page);
 

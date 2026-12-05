@@ -38,7 +38,7 @@
       "expected": "Score: Pass",
       "match": "normalized",
       "hint": "",
-      "name_ar": "درجة 72 تنجح"
+      "name_ar": "الدرجة 72 ناجحة"
     },
     {
       "id": "border-score",
@@ -48,7 +48,7 @@
       "expected": "Score: Pass",
       "match": "normalized",
       "hint": "Check what happens when the score is exactly 50.",
-      "name_ar": "درجة 50 تنجح",
+      "name_ar": "الدرجة 50 ناجحة",
       "hint_ar": "تأكّد مما يحدث عندما تكون الدرجة 50 بالضبط."
     },
     {
@@ -59,7 +59,7 @@
       "expected": "Score: Try again",
       "match": "normalized",
       "hint": "",
-      "name_ar": "درجة 31 تطبع `Try again`"
+      "name_ar": "الدرجة 31 تطبع `Try again`"
     }
   ]
 }

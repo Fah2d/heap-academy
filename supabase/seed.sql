@@ -59,8 +59,8 @@ values (
   '5eed0000-0000-4000-8000-000000000002',
   'say-hello-by-name',
   'Say hello by name',
-  'سلّم على شخص باسمه',
-  $md$## اسأل ثم أجب
+  'سلّم على الشخص باسمه',
+  $md$## اسأل ثم ردّ
 
 تنتظر `input()` حتى يكتب الشخص شيئًا، ثم تعطيك ما كتبه.
 
@@ -101,7 +101,7 @@ $md$,
 $py$,
   $json$[
     {"id": "greets-sara", "name": "Greets Sara by name", "stdin": "Sara",
-     "expected": "What is your name? Hello, Sara!", "name_ar": "يحيّي سارة باسمها"},
+     "expected": "What is your name? Hello, Sara!", "name_ar": "يسلّم على سارة باسمها"},
     {"id": "works-for-omar", "name": "Works for a different name", "stdin": "Omar",
      "expected": "What is your name? Hello, Omar!", "name_ar": "يعمل مع اسم آخر"}
   ]$json$,
@@ -129,7 +129,7 @@ insert into public.lessons (id, course_id, chapter_id, slug, title, position,
   'اطبع رسالة',
   $md$## اعرض نصًا على الشاشة
 
-تعرض `print()` سطرًا من النص. يوضع النص بين علامتي تنصيص. والنص بين علامتي التنصيص تسمّيه Python **نصًا** (string).
+تعرض `print()` سطرًا من الكلام. ضع الكلام بين علامتي تنصيص. والكلام بين علامتي التنصيص تسمّيه Python **نصًا** (string).
 
 ```python
 print("Good morning!")
@@ -324,7 +324,7 @@ insert into public.lessons (id, course_id, chapter_id, slug, title, position,
   'Leave a comment',
   2,
   'اكتب تعليقًا',
-  $md$## ملاحظات للناس
+  $md$## ملاحظات لمن يقرأ الكود
 
 السطر الذي يبدأ بـ `#` اسمه **تعليق**. تتجاهله Python. ويكتب الناس التعليقات ليشرحوا الكود.
 
@@ -398,7 +398,7 @@ $py$,
     "match": "normalized",
     "hint": "Only the middle line should be a comment.",
     "name_ar": "يطبع سطر البداية وسطر النهاية فقط",
-    "hint_ar": "السطر الأوسط وحده يصير تعليقًا."
+    "hint_ar": "السطر الأوسط وحده يجب أن يكون تعليقًا."
   }
 ]$json$,
   $py$print("Open the book.")

@@ -120,7 +120,7 @@ describe("the Python basics course", () => {
     expect(course.outcomes_ar).toHaveLength(course.outcomes.length);
   });
 
-  describe("[NFR-I18N-01] Arabic style (docs/spec/11-arabic-and-catalog-plan.md section 2)", () => {
+  describe("[NFR-I18N-04] Arabic style (docs/spec/11-arabic-and-catalog-plan.md section 2)", () => {
     it("reads the Arabic of every lesson", () => {
       expect(arabicTexts.length).toBeGreaterThan(lessons.length * 5);
     });
