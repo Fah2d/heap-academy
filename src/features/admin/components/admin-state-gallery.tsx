@@ -266,6 +266,7 @@ const refusingCourse: EditorCourse = {
   outcomesAr: null,
   track: "python",
   level: "beginner",
+  announced: false,
   status: "draft",
   loadedAt: "2026-11-21T08:00:00.000000+00:00",
   chapters: [

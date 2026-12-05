@@ -14,6 +14,7 @@ const fields = {
   outcomesAr: ["", "", "", "", ""],
   track: "python" as const,
   level: "beginner" as const,
+  announced: false,
 };
 const sent = {
   title: "Python basics",
@@ -25,6 +26,7 @@ const sent = {
   outcomesAr: null,
   track: "python",
   level: "beginner",
+  announced: false,
 };
 
 describe("checkCourseFields [FR-ADM-03]", () => {
@@ -51,6 +53,7 @@ describe("checkCourseFields [FR-ADM-03]", () => {
         outcomesAr: ["", "", "", "", ""],
         track: "python",
         level: "beginner",
+        announced: false,
       }),
     ).toEqual({
       ok: false,
@@ -120,6 +123,27 @@ describe("checkCourseFields in Arabic [NFR-I18N-04]", () => {
 
   it("refuses an Arabic outcome list longer than the English one", () => {
     expect(courseDetails.safeParse({ ...sent, outcomesAr: ["أ", "ب"] }).success).toBe(false);
+  });
+
+  it("[FR-CAT-01] accepts the Machine Learning and Java tracks", () => {
+    expect(checkCourseFields({ ...fields, track: "machine-learning" })).toMatchObject({
+      ok: true,
+      details: { track: "machine-learning" },
+    });
+    expect(checkCourseFields({ ...fields, track: "java" })).toMatchObject({
+      ok: true,
+      details: { track: "java" },
+    });
+  });
+
+  it("[FR-ADM-03] sends whether the course shows as soon on the catalog, and only as true or false", () => {
+    expect(checkCourseFields({ ...fields, announced: true })).toEqual({
+      ok: true,
+      details: { ...sent, announced: true },
+    });
+    expect(courseDetails.safeParse({ ...sent, announced: "true" }).success).toBe(false);
+    const { announced: _left, ...without } = sent;
+    expect(courseDetails.safeParse(without).success).toBe(false);
   });
 
   it("refuses a track or level the database does not know", () => {

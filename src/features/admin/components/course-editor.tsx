@@ -28,7 +28,7 @@ import {
   editorFrame,
   structure,
 } from "@/messages/admin";
-import { Badge, Breadcrumb, Button, Field, Input, Notice, Select, Tabs } from "@/ui";
+import { Badge, Breadcrumb, Button, Field, Input, Notice, Select, Switch, Tabs } from "@/ui";
 import type { EditorCourse } from "../types";
 import { type ChapterActions, ChapterList } from "./chapter-list";
 import { outcomeLines, type SaveCourse } from "./course-details-form";
@@ -44,7 +44,9 @@ import { settle, structureFailureText } from "./structure-controls";
 // and four tabs. English holds the title, summary and outcomes; Arabic the
 // same in Arabic, each outcome beside its English line; Chapters renames,
 // moves and deletes chapters and moves lessons; Settings holds the address,
-// track and level, the status, and export and import. Save sends every
+// track and level, whether a draft shows as soon on the catalog
+// (docs/spec/11-arabic-and-catalog-plan.md section 5.2), the status, and
+// export and import. Save sends every
 // field of the English, Arabic and Settings tabs at once, over the version
 // the editor loaded (FR-ADM-10). Leaving with unsaved text asks first.
 
@@ -99,6 +101,7 @@ function fieldsOf(course: EditorCourse): CourseFields {
     outcomesAr: arabicLines(course.outcomesAr, MAX_OUTCOMES),
     track: course.track,
     level: course.level,
+    announced: course.announced,
   };
 }
 
@@ -131,7 +134,8 @@ export function CourseEditor({
   const [loadedAt, setLoadedAt] = useState(course.loadedAt);
   const [status, setStatusNow] = useState<ContentStatus>(course.status);
   const [fields, setFields] = useState<CourseFields>(() => fieldsOf(course));
-  const [saved, setSaved] = useState(() => snapshot(fieldsOf(course)));
+  const [savedFields, setSavedFields] = useState<CourseFields>(() => fieldsOf(course));
+  const saved = snapshot(savedFields);
   const [invalid, setInvalid] = useState<Invalid>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
@@ -213,7 +217,7 @@ export function CourseEditor({
       // tidied only if it still holds what was sent, and anything typed
       // since is kept and called unsaved (FR-ADM-10).
       setFields((current) => keepTyped(current, sent, clean));
-      setSaved(snapshot(clean));
+      setSavedFields(clean);
       setSavedNow(true);
       if (outcome.value.updatedAt !== undefined) setLoadedAt(outcome.value.updatedAt);
       reread();
@@ -372,6 +376,13 @@ export function CourseEditor({
             if (level !== undefined) edit({ level });
           }}
         />
+        <Switch
+          label={courseSettings.announceLabel}
+          help={status === "draft" ? courseSettings.announceHelp : courseSettings.announceDraftOnly}
+          isSelected={fields.announced}
+          isDisabled={status !== "draft"}
+          onChange={(announced) => edit({ announced })}
+        />
         <button type="submit" hidden tabIndex={-1} />
       </form>
       <CourseStatusPanel
@@ -382,6 +393,11 @@ export function CourseEditor({
         onChanged={(next, updatedAt) => {
           setStatusNow(next);
           setLoadedAt(updatedAt);
+          // The database stops showing a course as soon once it leaves draft.
+          if (next !== "draft") {
+            setFields((current) => ({ ...current, announced: false }));
+            setSavedFields((current) => ({ ...current, announced: false }));
+          }
           reread();
         }}
       />

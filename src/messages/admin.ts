@@ -624,12 +624,17 @@ export const arabicFields = {
 /** A course's Settings tab (section 5.1). */
 export const courseSettings = {
   trackLabel: "Track",
-  trackHint: "The course card's color and glyph on the catalog.",
-  track: { python: "Python" },
+  trackHint: "The course card's color and mark on the catalog.",
+  track: { python: "Python", "machine-learning": "Machine Learning", java: "Java" },
   levelLabel: "Level",
   levelHint: "Shown on the course card.",
   level: { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" },
   detailsHeading: "Address, track and level",
+  announceLabel: "Show as soon on the catalog",
+  announceHelp:
+    "Everyone sees this course's title and summary on the home page and the course list, with a Soon badge. Its chapters and lessons stay hidden until you publish it.",
+  announceDraftOnly:
+    "Only a draft can show as soon. Publishing or archiving the course turns this off.",
 } as const;
 
 /** A lesson's Settings tab (section 5.1). */
