@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { sql, sqlRows } from "./admin-helpers";
 import { arT, arWords, t, words } from "./messages";
-import { noAxeViolations, READY_MS } from "./journeys";
+import { noAxeViolations, READY_MS, type Target } from "./journeys";
 import { saveScreen } from "./screens";
 import { latestCode, signInWithCode } from "./sign-in-helpers";
+import { ON_SITE_MS, stackCourse } from "./stack-course";
 
 // WP-10.2 (docs/spec/10-redesign-plan.md section 3): every learner screen in
 // both languages at 375, 768 and 1280 px, with axe on each, saved as
@@ -27,7 +28,6 @@ type Locale = (typeof LOCALES)[number];
 
 const COURSE = "/courses/sample-course";
 const TRANSLATED = "/learn/sample-course/say-hello-by-name";
-const UNTRANSLATED = "/learn/sample-course/write-comments";
 const SOLUTION = 'name = input("What is your name? ")\nprint("Hello, " + name + "!")\n';
 // Close to the solution, with the comma left out: both tests fail.
 const NEAR_MISS = 'name = input("What is your name? ")\nprint("Hello " + name + "!")\n';
@@ -173,12 +173,6 @@ for (const locale of LOCALES) {
       await shot(page, "lesson-python-failed", locale, width);
       await page.unroute("**/_runtime/**");
 
-      if (locale === "ar") {
-        await page.goto(address(locale, UNTRANSLATED));
-        await expect(page.getByText(m.workspace.untranslated)).toBeVisible();
-        await shot(page, "lesson-untranslated", locale, width);
-      }
-
       await page.goto(address(locale, "/sign-in"));
       await expect(page.getByRole("heading", { level: 1, name: m.signIn.title })).toBeVisible();
       // The bot check has drawn and answered, so every capture shows it alike.
@@ -203,6 +197,42 @@ for (const locale of LOCALES) {
     });
   }
 }
+
+// Every seeded lesson has its Arabic since WP-11.3, so the lesson with none
+// is in a course this file writes (docs/spec/11-arabic-and-catalog-plan.md
+// section 4).
+test.describe("a lesson with no Arabic", () => {
+  const stamp = String(Date.now());
+  const english = stackCourse(
+    `screens-english-${stamp}`,
+    `Screens English ${stamp}`,
+    [{ slug: "leave-a-comment", title: "Leave a comment" }],
+    "A course with no Arabic, for the lesson screens.",
+  );
+  const [lesson] = english.lessons as [Target];
+
+  test.beforeAll(() => {
+    english.write();
+  });
+
+  test.afterAll(() => {
+    english.remove();
+  });
+
+  for (const width of WIDTHS) {
+    test(`[NFR-A11Y-02] [NFR-I18N-04] the lesson with no Arabic in ar at ${String(width)} px`, async ({
+      page,
+      request,
+    }) => {
+      test.setTimeout(2 * ON_SITE_MS + 60_000);
+      await english.onSite(request, { arabic: true });
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(address("ar", lesson.address));
+      await expect(page.getByText(arWords.workspace.untranslated)).toBeVisible();
+      await shot(page, "lesson-untranslated", "ar", width);
+    });
+  }
+});
 
 test.describe("signed in", () => {
   const email = `screens-${randomUUID().replaceAll("-", "").slice(0, 16)}@example.test`;

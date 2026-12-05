@@ -27,8 +27,12 @@ export type StackCourse = {
   /** One target per lesson, in course order, each with its following lesson. */
   lessons: readonly Target[];
   write: () => void;
-  /** Waits until every lesson address answers 200, as a guest would see it. */
-  onSite: (request: APIRequestContext) => Promise<void>;
+  /**
+   * Waits until every lesson address answers 200, as a guest would see it.
+   * With `arabic`, the /ar addresses too: each language has its own cached
+   * course list, so the Arabic one may lag the English one by a minute.
+   */
+  onSite: (request: APIRequestContext, options?: { arabic?: boolean }) => Promise<void>;
   remove: () => void;
 };
 
@@ -99,16 +103,17 @@ begin
 end;
 $journey$;`);
     },
-    onSite: async (request) => {
+    onSite: async (request, { arabic = false } = {}) => {
+      const addresses = targets.flatMap((target) =>
+        arabic ? [target.address, `/ar${target.address}`] : [target.address],
+      );
       await expect
         .poll(
           () =>
-            Promise.all(
-              targets.map(async (target) => (await request.get(target.address)).status()),
-            ),
-          { timeout: ON_SITE_MS, intervals: [1_000] },
+            Promise.all(addresses.map(async (address) => (await request.get(address)).status())),
+          { timeout: arabic ? 2 * ON_SITE_MS : ON_SITE_MS, intervals: [1_000] },
         )
-        .toEqual(targets.map(() => 200));
+        .toEqual(addresses.map(() => 200));
     },
     remove: () => {
       const id = `(select id from public.courses where slug = '${slug}')`;
