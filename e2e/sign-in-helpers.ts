@@ -52,7 +52,9 @@ export async function requestCode(page: Page, address: string) {
     timeout: 15_000,
   });
   await page.getByRole("button", { name: words.signIn.sendCode }).click();
-  await expect(page.getByText(t("signIn.codeSentTo", { email: address }))).toBeVisible();
+  await expect(
+    page.getByText(t.markup("signIn.codeSentTo", { email: address, address: (chunks) => chunks })),
+  ).toBeVisible();
 }
 
 /**
