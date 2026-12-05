@@ -38,6 +38,13 @@ insert into public.courses (id, slug, title, summary, title_ar, summary_ar) valu
   'دورة نموذجية لقاعدة البيانات المحلية ولبيئة التجربة قبل النشر.'
 );
 
+-- The announced courses Machine Learning and Java come from migration
+-- 20261205100000_announced_courses.sql, which runs before this file and
+-- puts them after every course that existed then: on an empty database, at
+-- the first places. They move after the sample course
+-- (docs/spec/11-arabic-and-catalog-plan.md section 5.2).
+update public.courses set position = position + 1 where announced;
+
 insert into public.chapters (id, course_id, title, position, title_ar) values (
   '5eed0000-0000-4000-8000-000000000002',
   '5eed0000-0000-4000-8000-000000000001',
