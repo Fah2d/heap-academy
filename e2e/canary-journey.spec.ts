@@ -201,20 +201,30 @@ $canary$;`);
   test.beforeAll(async ({ playwright }) => {
     test.setTimeout(ON_SITE_MS + 15_000);
     const { baseURL } = test.info().project.use;
-    const request = await playwright.request.newContext(baseURL === undefined ? {} : { baseURL });
+    // Each address is asked in a context of its own, with no cookie, and a
+    // redirect is not an answer. An /ar answer sets the language cookie
+    // (ADR-0035); a context that kept it sent every later English address to
+    // the Arabic page, so the poll waited for the Arabic list only, and the
+    // guest walk, which forgets the cookie, found the English course missing
+    // while the English list was still the old one (WP-11.1).
+    const status = async (path: string) => {
+      const request = await playwright.request.newContext(baseURL === undefined ? {} : { baseURL });
+      try {
+        return (await request.get(path, { maxRedirects: 0 })).status();
+      } finally {
+        await request.dispose();
+      }
+    };
     await expect
       .poll(
         () =>
           Promise.all(
             // Each language has its own cached list (WP-10.3), so both wait.
-            [SHOWN_COURSE(), SHOWN_LESSON()]
-              .flatMap((path) => [path, `/ar${path}`])
-              .map(async (path) => (await request.get(path)).status()),
+            [SHOWN_COURSE(), SHOWN_LESSON()].flatMap((path) => [path, `/ar${path}`]).map(status),
           ),
         { timeout: ON_SITE_MS, intervals: [1_000] },
       )
       .toEqual([200, 200, 200, 200]);
-    await request.dispose();
   });
 
   test.afterAll(() => {
