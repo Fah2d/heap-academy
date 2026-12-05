@@ -128,7 +128,7 @@ export const courseEditor = {
   },
   /** A draft shown as soon (docs/spec/11-arabic-and-catalog-plan.md section 5.2). */
   statusExplainAnnounced:
-    "Everyone sees its title and summary on the catalog as soon. Only admins can see its chapters and lessons.",
+    "It is marked Soon on the catalog: anyone can read its title, summary and outcomes. Only admins can see its chapters and lessons.",
   statusName: { draft: "a draft", published: "published", archived: "archived" },
   changingStatus: "Changing status",
   statusChanged: (status: string) => `The course is now ${status}.`,
@@ -635,7 +635,7 @@ export const courseSettings = {
   detailsHeading: "Address, track and level",
   announceLabel: "Show as soon on the catalog",
   announceHelp:
-    "Everyone sees this course's title and summary on the home page and the course list, with a Soon badge. Its chapters and lessons stay hidden until you publish it.",
+    "The home page and the course list show its title and summary with a Soon badge. Anyone can also read its outcomes, in English and Arabic, through the site's public data. Its chapters and lessons stay hidden until you publish it.",
   announceDraftOnly:
     "Only a draft can show as soon. Publishing or archiving the course turns this off.",
 } as const;

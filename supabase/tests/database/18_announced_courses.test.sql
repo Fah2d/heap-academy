@@ -6,7 +6,7 @@
 -- inserted the two announced courses.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(36);
 
 -- The migration's two courses, as the reset database has them, before the
 -- fixtures replace every course.
@@ -21,10 +21,12 @@ select is(
    where slug in ('machine-learning', 'java') and title_ar is not null and summary_ar is not null),
   2,
   '[FR-CAT-01] both announced courses have an Arabic title and summary');
+-- On a reset database: after the seed's sample course, which the seed puts
+-- first (journeys running beside this file add courses later, at the end).
 select ok(
-  (select min(position) from public.courses where announced)
-    > (select max(position) from public.courses where not announced),
-  '[FR-CAT-01] the announced courses come after every other course');
+  (select min(position) from public.courses where slug in ('machine-learning', 'java'))
+    > (select position from public.courses where slug = 'sample-course'),
+  '[FR-CAT-01] the announced courses come after the seed''s course');
 
 delete from public.lessons;
 delete from public.chapters;
@@ -41,13 +43,13 @@ insert into public.admins (user_id) values ('00000000-0000-4000-8000-00000000080
 alter table public.courses disable trigger courses_before_write;
 alter table public.lessons disable trigger lessons_before_write;
 alter table public.lesson_solutions disable trigger lesson_solutions_after_write;
-insert into public.courses (id, slug, title, summary, status, track, announced) values
+insert into public.courses (id, slug, title, summary, status, track, announced, outcomes) values
   ('80000000-0000-4000-8000-000000000001', 'published', 'Published', 'Published.', 'published',
-   'python', false),
+   'python', false, '[]'),
   ('80000000-0000-4000-8000-000000000002', 'announced', 'Announced', 'Announced.', 'draft',
-   'java', true),
+   'java', true, '["Write a class"]'),
   ('80000000-0000-4000-8000-000000000003', 'hidden', 'Hidden', 'Hidden.', 'draft',
-   'machine-learning', false);
+   'machine-learning', false, '[]');
 insert into public.chapters (id, course_id, title) values
   ('81000000-0000-4000-8000-000000000001', '80000000-0000-4000-8000-000000000001', 'Published chapter'),
   ('81000000-0000-4000-8000-000000000002', '80000000-0000-4000-8000-000000000002', 'Announced chapter');
@@ -91,6 +93,11 @@ select is(
   (select count(*)::integer from public.courses
    where slug = 'announced' and title = 'Announced' and summary = 'Announced.' and track = 'java'),
   1, '[FR-CAT-01] anonymous reads the announced course''s title, summary and track');
+-- Row level security filters rows, not columns: the whole row of an
+-- announced course is readable, outcomes included. The Settings help tells
+-- the owner so (src/messages/admin.ts, courseSettings.announceHelp).
+select is((select outcomes from public.courses where slug = 'announced'), '["Write a class"]'::jsonb,
+  '[T-21] anonymous reads an announced course''s outcomes too, as the owner is told');
 select throws_ok(
   $$update public.courses set announced = false where slug = 'announced'$$,
   '42501', null, '[FR-ADM-03] anonymous cannot change whether a course is announced');

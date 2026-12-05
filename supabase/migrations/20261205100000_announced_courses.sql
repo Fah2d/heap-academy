@@ -89,7 +89,7 @@ begin
     'Machine Learning',
     $text$تعلّم الآلة$text$,
     'Use Python to teach a program to find patterns in data and make predictions.',
-    $text$استخدم Python لتعلّم البرنامج أن يكتشف الأنماط في البيانات ويتوقع النتائج.$text$,
+    $text$استخدم Python وعلّم البرنامج أن يكتشف الأنماط في البيانات ويتوقع النتائج.$text$,
     'machine-learning',
     'beginner',
     next_position,
