@@ -91,9 +91,46 @@ const nonTextPairs: Array<[string, string]> = [
   ["--editor-bracket-match", "--bg-deep"],
   ["--editor-bracket-match", "--editor-selection"],
   ["--danger", "--bg"],
-  // The track glyph's dot on a card.
+  // Each track's mark on a card: the Python logo's blue, and the two
+  // monoline icons.
   ["--track-python", "--surface"],
+  ["--track-machine-learning", "--surface"],
+  ["--track-java", "--surface"],
 ];
+
+function hex(token: string): [number, number, number] {
+  const value = resolve(token);
+  const match = /^#([0-9a-f]{6})$/i.exec(value);
+  if (match?.[1] === undefined) throw new Error(`${token} is not a six-digit hex color`);
+  const digits = match[1];
+  return [0, 2, 4].map((offset) => Number.parseInt(digits.slice(offset, offset + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+}
+
+/** `color` at `alpha` over `background`, as the card's fade paints it at its strongest. */
+function over(color: string, alpha: number, background: string): string {
+  const top = hex(color);
+  const bottom = hex(background);
+  return `#${top
+    .map((channel, index) =>
+      Math.round(channel * alpha + (bottom[index] ?? 0) * (1 - alpha))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
+function ratio(foreground: string, backgroundHex: string): number {
+  const [lighter, darker] = [luminance(resolve(foreground)), luminance(backgroundHex)].sort(
+    (a, b) => b - a,
+  );
+  return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05);
+}
+
+const strength = (token: string) => Number(resolve(token));
 
 describe("token contrast", () => {
   it.each(textPairs)("[NFR-A11Y-07] text %s on %s meets 4.5 to 1", (foreground, background) => {
@@ -106,6 +143,19 @@ describe("token contrast", () => {
       expect(contrast(foreground, background)).toBeGreaterThanOrEqual(NON_TEXT);
     },
   );
+
+  // A soon card (docs/spec/11-arabic-and-catalog-plan.md section 5.2): the
+  // title in --text, the summary in --text-dim, the "Soon" badge in
+  // --text-muted, over the track's fade at half strength where it is
+  // strongest.
+  it.each(
+    ["--track-python", "--track-machine-learning", "--track-java"].flatMap((track) =>
+      ["--text", "--text-dim", "--text-muted"].map((text): [string, string] => [text, track]),
+    ),
+  )("[NFR-A11Y-07] text %s on a soon card of %s meets 4.5 to 1", (text, track) => {
+    const background = over(track, strength("--card-fade-strength-soon"), "--surface");
+    expect(ratio(text, background)).toBeGreaterThanOrEqual(TEXT);
+  });
 
   it("[NFR-A11Y-07] measures the values DESIGN.md records", () => {
     expect(contrast("--text", "--bg").toFixed(2)).toBe("15.69");

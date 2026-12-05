@@ -2,7 +2,9 @@
  * The course card's track tint (docs/spec/10-redesign-plan.md section 1.1,
  * treatment A): the track's color at 18% at the inline start, gone by 60% of
  * the width, over the card surface. The angle is 90deg, or 270deg under
- * `[dir="rtl"]` (tokens.css), so one rule serves both directions.
+ * `[dir="rtl"]` (tokens.css), so one rule serves both directions. A soon
+ * card's tint is half as strong (docs/spec/11-arabic-and-catalog-plan.md
+ * section 5.2).
  */
 @layer components {
   .card-track {
@@ -18,63 +20,69 @@
   .card-track[data-track="python"] {
     --card-tint: var(--track-python-tint);
   }
+
+  .card-track[data-track="machine-learning"] {
+    --card-tint: var(--track-machine-learning-tint);
+  }
+
+  .card-track[data-track="java"] {
+    --card-tint: var(--track-java-tint);
+  }
+
+  .card-track[data-track="python"][data-soon] {
+    --card-tint: var(--track-python-tint-soon);
+  }
+
+  .card-track[data-track="machine-learning"][data-soon] {
+    --card-tint: var(--track-machine-learning-tint-soon);
+  }
+
+  .card-track[data-track="java"][data-soon] {
+    --card-tint: var(--track-java-tint-soon);
+  }
 }
 
 /*
- * The track glyph's hover (docs/spec/10-redesign-plan.md section 2): on a
- * card under the pointer or holding the focus, the curve draws itself and
- * the brackets sway 3 px in opposite directions, once. At rest the glyph is
- * whole and still. Under reduced motion nothing moves (NFR-A11Y-08).
+ * The Python logo (docs/spec/11-arabic-and-catalog-plan.md section 5.1): its
+ * gradients' colors, and on a card that leads somewhere, under the pointer or
+ * holding the focus, a half turn over 600 ms. The mark is the same shape a
+ * half turn round, so it settles as a whole logo; leaving turns it back. The
+ * drawing never changes. Under reduced motion it does not turn at all
+ * (NFR-A11Y-08).
  */
 @layer components {
-  .track-glyph-curve {
-    stroke-dasharray: var(--glyph-curve-length);
-    stroke-dashoffset: 0;
+  .python-logo-blue-start {
+    stop-color: var(--python-logo-blue-start);
   }
 
-  .card-track:is(:hover, :focus-within) .track-glyph-curve {
-    animation: glyph-draw var(--motion-glyph-draw) var(--ease-out);
+  .python-logo-blue-end {
+    stop-color: var(--python-logo-blue-end);
   }
 
-  .card-track:is(:hover, :focus-within) .track-glyph-bracket-start {
-    animation: glyph-sway-start var(--motion-glyph-sway) ease-in-out;
+  .python-logo-yellow-start {
+    stop-color: var(--python-logo-yellow-start);
   }
 
-  .card-track:is(:hover, :focus-within) .track-glyph-bracket-end {
-    animation: glyph-sway-end var(--motion-glyph-sway) ease-in-out;
+  .python-logo-yellow-end {
+    stop-color: var(--python-logo-yellow-end);
   }
 
-  @keyframes glyph-draw {
-    from {
-      stroke-dashoffset: var(--glyph-curve-length);
-    }
+  .python-logo-turn {
+    transform-box: view-box;
+    /* Halfway between the snakes' eyes, in the logo's 128 units
+       (track-icon.tsx), so a half turn puts each snake where the other was. */
+    transform-origin: 63.923px 63.709px;
+    transition: rotate var(--motion-logo-turn) ease-in-out;
   }
 
-  @keyframes glyph-sway-start {
-    25% {
-      translate: calc(var(--glyph-sway) * -1) 0;
-    }
-
-    75% {
-      translate: var(--glyph-sway) 0;
-    }
-  }
-
-  @keyframes glyph-sway-end {
-    25% {
-      translate: var(--glyph-sway) 0;
-    }
-
-    75% {
-      translate: calc(var(--glyph-sway) * -1) 0;
-    }
+  .card-track[data-interactive]:is(:hover, :focus-within) .python-logo-turn {
+    rotate: 180deg;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .card-track .track-glyph-curve,
-    .card-track .track-glyph-bracket-start,
-    .card-track .track-glyph-bracket-end {
-      animation: none !important;
+    .card-track .python-logo-turn {
+      transition: none !important;
+      rotate: none !important;
     }
   }
 }
