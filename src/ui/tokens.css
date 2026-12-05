@@ -294,6 +294,12 @@
   --spacing-output: 20rem;
   /* The progress bar: 4 px tall. */
   --spacing-bar: 0.25rem;
+  /* The learner's picture: 28 px in the header, 96 px on the profile, and
+     the picture being placed, 192 px (docs/spec/12-profile-picture-plan.md
+     section 4). */
+  --spacing-avatar: 1.75rem;
+  --spacing-avatar-lg: 6rem;
+  --spacing-crop: 12rem;
 
   /* Lesson prose measure, 60 to 75 characters. */
   --container-prose: 68ch;

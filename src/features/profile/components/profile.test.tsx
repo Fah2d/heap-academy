@@ -58,7 +58,12 @@ vi.mock("@/infrastructure/db/session-client", () => ({ createSessionClient: asyn
 vi.mock("@/infrastructure/db/profile-store", () => ({
   supabaseProfileStore: () => ({ read: mocks.read }),
 }));
-vi.mock("../server/actions", () => ({ updateProfile: vi.fn(), deleteAccount: vi.fn() }));
+vi.mock("../server/actions", () => ({
+  updateProfile: vi.fn(),
+  deleteAccount: vi.fn(),
+  updateAvatar: vi.fn(),
+  removeAvatar: vi.fn(),
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -84,6 +89,7 @@ function view(shown: typeof summary, courses: CourseProgressRow[] = []) {
       courses={courses}
       coursePath={(slug) => `/courses/${slug}`}
       updateProfile={vi.fn()}
+      pictureActions={{ updateAvatar: vi.fn(), removeAvatar: vi.fn() }}
       signOut={<button type="submit">out</button>}
     />
   );
@@ -148,7 +154,12 @@ describe("[FR-PRF-01] the profile", () => {
 
   it("fails to the error page when the courses cannot be read", async () => {
     mocks.pageIdentity.mockResolvedValue({ userId: "u1" });
-    mocks.read.mockResolvedValue({ displayName: "Sam", timeZone: "UTC", completions: [] });
+    mocks.read.mockResolvedValue({
+      displayName: "Sam",
+      timeZone: "UTC",
+      avatarPath: null,
+      completions: [],
+    });
     mocks.publishedCourses.mockResolvedValue({ ok: false });
     await expect(ProfilePage()).rejects.toThrow("profile: courses could not be read");
   });
@@ -159,6 +170,7 @@ describe("[FR-PRF-01] the profile", () => {
     mocks.read.mockResolvedValue({
       displayName: "Sam",
       timeZone: "UTC",
+      avatarPath: null,
       completions: [{ lessonId: "l1", xp: 10, completedAt: 0 }],
     });
     mocks.publishedCourses.mockResolvedValue({
@@ -177,7 +189,12 @@ describe("[FR-PRF-01] the profile", () => {
       mocks.deletion.mockReturnValue(available);
       vi.mocked(updateProfile).mockResolvedValue({ ok: true, value: { changed: false } });
       mocks.pageIdentity.mockResolvedValue({ userId: "u1" });
-      mocks.read.mockResolvedValue({ displayName: "Sam", timeZone: "UTC", completions: [] });
+      mocks.read.mockResolvedValue({
+        displayName: "Sam",
+        timeZone: "UTC",
+        avatarPath: null,
+        completions: [],
+      });
       mocks.publishedCourses.mockResolvedValue({ ok: true, value: [] });
       render(await ProfilePage());
       expect(screen.queryByRole("button", { name: words.deleteAccount }) !== null).toBe(available);

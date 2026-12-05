@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SignOutForm } from "@/features/auth";
-import { type GalleryDeletion, ProfileGallery } from "@/features/profile";
+import { type GalleryDeletion, type GalleryPicture, ProfileGallery } from "@/features/profile";
 import { profileGallery } from "@/messages/gallery";
 
 // Development only. The `.dev.tsx` extension is a page extension in
@@ -11,13 +11,26 @@ export const metadata: Metadata = {
 };
 
 const OUTCOMES: readonly GalleryDeletion[] = ["hangs", "succeeds", "fails"];
+const PICTURE_OUTCOMES: readonly GalleryPicture[] = ["hangs", "succeeds", "fails", "rate_limited"];
 
 export default async function ProfileStatesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ state?: string | string[]; deletion?: string | string[] }>;
+  searchParams: Promise<{
+    state?: string | string[];
+    deletion?: string | string[];
+    picture?: string | string[];
+  }>;
 }) {
-  const { state, deletion } = await searchParams;
+  const { state, deletion, picture } = await searchParams;
   const outcome = OUTCOMES.find((value) => value === deletion) ?? "succeeds";
-  return <ProfileGallery empty={state === "empty"} outcome={outcome} signOut={<SignOutForm />} />;
+  const pictureOutcome = PICTURE_OUTCOMES.find((value) => value === picture) ?? "succeeds";
+  return (
+    <ProfileGallery
+      empty={state === "empty"}
+      outcome={outcome}
+      pictureOutcome={pictureOutcome}
+      signOut={<SignOutForm />}
+    />
+  );
 }

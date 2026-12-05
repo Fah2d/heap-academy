@@ -7,7 +7,7 @@ import { pageIdentity } from "@/infrastructure/auth/page-identity";
 import { supabaseProfileStore } from "@/infrastructure/db/profile-store";
 import { createSessionClient } from "@/infrastructure/db/session-client";
 import { localizedPath } from "@/messages/routing";
-import { deleteAccount, updateProfile } from "../server/actions";
+import { deleteAccount, removeAvatar, updateAvatar, updateProfile } from "../server/actions";
 import { accountDeletionAvailable } from "../server/delete-account";
 import { profileSummary, progressByCourse } from "../server/profile";
 import { DeleteAccount } from "./delete-account";
@@ -41,6 +41,7 @@ export async function ProfilePage() {
         courses={progressByCourse(courses.value, summary.completedLessonIds)}
         coursePath={coursePath}
         updateProfile={updateProfile}
+        pictureActions={{ updateAvatar, removeAvatar }}
         signOut={<SignOutForm />}
         deleteAccount={
           accountDeletionAvailable() && (

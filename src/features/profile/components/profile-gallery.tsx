@@ -3,12 +3,19 @@
 import type { ComponentProps, ReactNode } from "react";
 import { profileGallery as words } from "@/messages/gallery";
 import { DeleteAccount, type DeleteAccountActions } from "./delete-account";
+import type { PictureActions } from "./profile-picture";
 import { ProfileView } from "./profile-view";
 
 type Summary = ComponentProps<typeof ProfileView>["summary"];
 
 /** How the sample deletion answers: never, so it stays pending; yes; or no. */
 export type GalleryDeletion = "hangs" | "succeeds" | "fails";
+
+/**
+ * How the sample picture actions answer: never, so a save stays pending; yes;
+ * not now (the database could not be reached); or too many this hour.
+ */
+export type GalleryPicture = "hangs" | "succeeds" | "fails" | "rate_limited";
 
 const FILLED: Summary = {
   displayName: words.sampleName,
@@ -46,19 +53,33 @@ function deletion(outcome: GalleryDeletion): DeleteAccountActions {
   };
 }
 
+function picture(outcome: GalleryPicture): PictureActions {
+  const answer = () => {
+    if (outcome === "hangs") return never<{ ok: true }>();
+    return Promise.resolve(
+      outcome === "succeeds" ? { ok: true as const } : { ok: false as const, error: outcome },
+    );
+  };
+  return { updateAvatar: answer, removeAvatar: answer };
+}
+
 /**
  * The profile with sample numbers and answers that never reach a server
  * (`/dev/profile`): a learner with progress, a new learner, and a deletion
- * that stays pending, succeeds or fails. The name and the deletion dialog
- * are the real components.
+ * that stays pending, succeeds or fails, and picture changes that stay
+ * pending, succeed, fail or are refused. The name, the picture and the
+ * deletion dialog are the real components. The sample learner has no
+ * picture: a picture is a person's own, and none is made up here.
  */
 export function ProfileGallery({
   empty,
   outcome,
+  pictureOutcome,
   signOut,
 }: {
   empty: boolean;
   outcome: GalleryDeletion;
+  pictureOutcome: GalleryPicture;
   signOut: ReactNode;
 }) {
   return (
@@ -79,6 +100,7 @@ export function ProfileGallery({
       }
       coursePath={(slug) => `/courses/${slug}`}
       updateProfile={() => Promise.resolve({ ok: true })}
+      pictureActions={picture(pictureOutcome)}
       signOut={signOut}
       deleteAccount={<DeleteAccount {...deletion(outcome)} />}
     />

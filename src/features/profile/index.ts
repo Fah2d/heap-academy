@@ -2,5 +2,10 @@
 export { ProfilePage } from "./components/profile-page";
 // `GET /api/avatar`: the signed-in learner's own picture (docs/spec/12-profile-picture-plan.md section 4).
 export { handleAvatarRequest } from "./server/avatar-route";
+export { avatarSource } from "./avatar-source";
 // Development only: the profile's states with sample data (/dev/profile).
-export { type GalleryDeletion, ProfileGallery } from "./components/profile-gallery";
+export {
+  type GalleryDeletion,
+  type GalleryPicture,
+  ProfileGallery,
+} from "./components/profile-gallery";

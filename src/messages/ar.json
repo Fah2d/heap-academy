@@ -155,7 +155,28 @@
     "deleteFailed": "لم نستطع حذف حسابك. حاول مرة أخرى.",
     "deleteSignedOut": "انتهى تسجيل دخولك. سجّل الدخول من جديد لتحذف حسابك.",
     "timeZone": "نحسب أيام سلسلتك بتوقيت <name>{zone}</name>.",
-    "emptyTitle": "لم تكمل أي درس بعد"
+    "emptyTitle": "لم تكمل أي درس بعد",
+    "pictureLabel": "صورتك",
+    "changePicture": "تغيير الصورة",
+    "removePicture": "حذف الصورة",
+    "placeLabel": "ضع صورتك في الدائرة",
+    "placeHelp": "اسحب الصورة، أو استخدم مفاتيح الأسهم، لتختار الجزء الذي يظهر في الدائرة.",
+    "savePicture": "حفظ الصورة",
+    "savingPicture": "جاري الحفظ",
+    "successLabel": "تم",
+    "pictureSaved": "حفظنا صورتك.",
+    "pictureTooLarge": "حجم هذا الملف أكبر من 10 MB. اختر صورة أصغر.",
+    "pictureTooDetailed": "هذه الصورة أكبر من أن نحفظها. اختر صورة أخرى.",
+    "pictureNotImage": "لا نستطيع استخدام هذا الملف كصورة. اختر صورة PNG أو JPEG أو WebP.",
+    "pictureFailedKept": "لم نستطع حفظ صورتك. صورتك السابقة باقية. حاول مرة أخرى.",
+    "pictureFailed": "لم نستطع حفظ صورتك. حاول مرة أخرى.",
+    "pictureRateLimited": "غيّرت صورتك مرات كثيرة في هذه الساعة. حاول بعد ساعة.",
+    "pictureSignedOut": "انتهى تسجيل دخولك. سجّل الدخول من جديد لتغيّر صورتك.",
+    "removeTitle": "هل تريد حذف صورتك؟",
+    "removeBody": "سنحذف صورتك، ويظهر أول حرف من اسمك مكانها.",
+    "removingPicture": "جاري الحذف",
+    "pictureRemoved": "حذفنا صورتك.",
+    "removeFailed": "لم نستطع حذف صورتك. حاول مرة أخرى."
   },
   "signIn": {
     "title": "تسجيل الدخول",
@@ -198,7 +219,8 @@
     "signIn": "تسجيل الدخول",
     "signOut": "تسجيل الخروج",
     "signingOut": "جاري تسجيل الخروج",
-    "profile": "الملف الشخصي"
+    "profile": "الملف الشخصي",
+    "profileLink": "{name}، الملف الشخصي"
   },
   "invitation": {
     "label": "احفظ تقدّمك",

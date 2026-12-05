@@ -2,8 +2,10 @@ import type { ComponentProps, ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { localizedPath } from "@/messages/routing";
 import { EmptyState, Link, ProgressBar, textLanguage } from "@/ui";
+import { avatarSource } from "../avatar-source";
 import type { CourseProgressRow, ProfileSummary } from "../server/profile";
 import { DisplayName } from "./display-name";
+import { type PictureActions, ProfilePicture } from "./profile-picture";
 
 /** The profile's content (docs/spec/03-experience.md section 5.5; FR-PRF-01). */
 export function ProfileView({
@@ -11,6 +13,7 @@ export function ProfileView({
   courses,
   coursePath,
   updateProfile,
+  pictureActions,
   signOut,
   deleteAccount,
 }: {
@@ -21,6 +24,7 @@ export function ProfileView({
   /** The delete account control, or nothing when this deployment cannot delete. */
   deleteAccount?: ReactNode;
   updateProfile: ComponentProps<typeof DisplayName>["updateProfile"];
+  pictureActions: PictureActions;
 }) {
   const t = useTranslations("profile");
   const tc = useTranslations("catalog.common");
@@ -35,9 +39,17 @@ export function ProfileView({
     // kind share one structure); the heading, name and numbers are one block.
     <div className="mx-auto flex max-inline-page flex-col gap-7 px-gutter py-7">
       <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-4">
           <h1 className="text-2xl font-semibold text-text">{t("heading")}</h1>
-          <DisplayName name={summary.displayName} updateProfile={updateProfile} />
+          {/* The picture and the name, changed in one place
+              (docs/spec/12-profile-picture-plan.md section 4). */}
+          <ProfilePicture
+            name={summary.displayName}
+            src={avatarSource(summary.avatarPath)}
+            actions={pictureActions}
+          >
+            <DisplayName name={summary.displayName} updateProfile={updateProfile} />
+          </ProfilePicture>
         </div>
         {/* DESIGN.md: XP and streak numerals at --text-2xl, tabular, in one
             panel. Below 768 px two to a row whatever the numbers, so every
