@@ -122,8 +122,10 @@ describe("sign-in view", () => {
     expect(screen.getByRole("textbox", { name: words.emailLabel }).getAttribute("dir")).toBe("ltr");
   });
 
-  // Design review WP-11.2: unisolated, "a-b@example.test" split at its hyphen
-  // and its parts swapped places inside the Arabic sentence.
+  // Design review WP-11.2: an address that starts with a digit, such as
+  // 2024-ada@example.test, takes the Arabic direction at its edge and shows
+  // out of order unless it is isolated. The test environment lays out no
+  // text, so this checks the isolating element.
   it("[NFR-I18N-03] keeps the address left to right inside the Arabic sentence that names it", async () => {
     render(
       <SignInView
@@ -141,15 +143,15 @@ describe("sign-in view", () => {
     );
     await userEvent.type(
       screen.getByRole("textbox", { name: catalogs.ar.signIn.emailLabel }),
-      "screens-code@example.test",
+      "2024-ada@example.test",
     );
     await userEvent.click(screen.getByRole("button", { name: catalogs.ar.signIn.sendCode }));
-    const address = await screen.findByText("screens-code@example.test");
+    const address = await screen.findByText("2024-ada@example.test");
     expect(address.tagName).toBe("BDI");
     expect(address.getAttribute("dir")).toBe("ltr");
     expect(address.parentElement?.textContent).toBe(
       translator("ar").markup("signIn.codeSentTo", {
-        email: "screens-code@example.test",
+        email: "2024-ada@example.test",
         address: (chunks) => chunks,
       }),
     );

@@ -8,8 +8,8 @@ import en from "./en.json";
 // Arabic half of the sign-in email. Text is compared with its diacritics
 // removed, so a shadda or a vowel mark cannot hide a banned word.
 
-/** No Arabic letter just before: the match starts a word. */
-const START = "(?<![\\u0600-\\u06FF])";
+/** No Arabic letter just before (punctuation and tatweel do not count): the match starts a word. */
+const START = "(?<![\\u0621-\\u064A])";
 /** The prefixes a word may carry: and, so, with, the, and their pairs. */
 const PREFIX = "(?:[\\u0648\\u0641\\u0628\\u0644]?\\u0627\\u0644|[\\u0648\\u0641\\u0628\\u0644])?";
 
@@ -46,7 +46,10 @@ const NEVER: readonly Banned[] = [
   },
   {
     label: "\u0646\u0641\u0651\u0630",
-    pattern: new RegExp(`${START}[\\u0648\\u0641]?[\\u064a\\u062a]?\\u0646\\u0641\\u0630`, "u"),
+    pattern: new RegExp(
+      `${START}[\\u0648\\u0641]?\\u0633?[\\u064a\\u062a\\u0646\\u0627]?\\u0646\\u0641\\u0630`,
+      "u",
+    ),
     bad: "\u0646\u0641\u0651\u0630 \u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062C",
     good: "\u0645\u0646\u0641\u0630",
   },
@@ -82,6 +85,12 @@ const NEVER: readonly Banned[] = [
     bad: "\u062F\u0631\u0648\u0633 \u0628\u0627\u064A\u062B\u0648\u0646",
     good: "\u062F\u0631\u0648\u0633 Python",
   },
+  {
+    label: "\u0647\u064A\u0628 (Heap Academy)",
+    pattern: word("\u0647\u064A\u0628"),
+    bad: "\u0647\u064A\u0628 \u0623\u0643\u0627\u062F\u064A\u0645\u064A",
+    good: "\u0634\u064A\u0621 \u0631\u0647\u064A\u0628",
+  },
 ];
 
 /** Section 2.2, the words that mark translated or generated Arabic. "\u0645\u0646 \u062E\u0644\u0627\u0644" is allowed where "\u0628\u0640" does not fit, so it is left to review. */
@@ -106,19 +115,23 @@ const CUT: readonly Banned[] = [
   },
   {
     label: "\u062D\u064A\u062B \u0623\u0646",
-    pattern: word("\u062D\u064A\u062B \u0623\u0646"),
+    pattern: word(
+      "\u062D\u064A\u062B \u0627\u0646(?:\\u0647|\\u0647\\u0627|\\u0647\\u0645|\\u0643|\\u0643\\u0645|\\u0646\\u0627)?(?![\\u0621-\\u064A])",
+    ),
     bad: "\u062D\u064A\u062B \u0623\u0646 \u0627\u0644\u0643\u0648\u062F",
-    good: "\u0645\u0646 \u062D\u064A\u062B \u062A\u0648\u0642\u0641\u062A",
+    good: "\u062A\u0627\u0628\u0639 \u0645\u0646 \u062D\u064A\u062B \u0623\u0646\u0647\u064A\u062A",
   },
   {
     label: "\u0643\u0645\u0627 \u0623\u0646",
-    pattern: word("\u0643\u0645\u0627 \u0623\u0646"),
+    pattern: word(
+      "\u0643\u0645\u0627 \u0627\u0646(?:\\u0647|\\u0647\\u0627|\\u0647\\u0645|\\u0643|\\u0643\\u0645|\\u0646\\u0627)?(?![\\u0621-\\u064A])",
+    ),
     bad: "\u0643\u0645\u0627 \u0623\u0646 \u0627\u0644\u062F\u0631\u0633",
-    good: "\u0643\u0645\u0627 \u062A\u0631\u064A\u062F",
+    good: "\u0643\u0645\u0627 \u0623\u0646\u0634\u0623\u062A\u0647",
   },
   {
     label: "\u0628\u0627\u0644\u0625\u0636\u0627\u0641\u0629 \u0625\u0644\u0649 \u0630\u0644\u0643",
-    pattern: /\u0628\u0627\u0644\u0625\u0636\u0627\u0641\u0629 \u0625\u0644\u0649/u,
+    pattern: /\u0628\u0627\u0644\u0627\u0636\u0627\u0641\u0629 \u0627\u0644\u0649/u,
     bad: "\u0628\u0627\u0644\u0625\u0636\u0627\u0641\u0629 \u0625\u0644\u0649 \u0630\u0644\u0643",
     good: "\u0623\u0636\u0641 \u0633\u0637\u0631\u064B\u0627",
   },
@@ -132,7 +145,7 @@ const CUT: readonly Banned[] = [
     label: "\u0631\u062D\u0644\u062A\u0643",
     pattern: word("\u0631\u062D\u0644\u062A"),
     bad: "\u0631\u062D\u0644\u062A\u0643 \u0645\u0639 Python",
-    good: "\u0645\u0631\u062D\u0644\u0629",
+    good: "\u0645\u0631\u062D\u0644\u062A\u0643",
   },
   {
     label: "\u0627\u0633\u062A\u0643\u0634\u0641",
@@ -176,7 +189,12 @@ const emailArabic = (() => {
 })();
 
 const texts = [...leaves(ar), emailArabic];
-const bare = (text: string) => text.replaceAll(DIACRITICS, "");
+/** Without diacritics and tatweel, and with every alif written plain, as people often type it. */
+const bare = (text: string) =>
+  text
+    .replaceAll(DIACRITICS, "")
+    .replaceAll("\u0640", "")
+    .replaceAll(/[\u0622\u0623\u0625]/gu, "\u0627");
 
 describe("Arabic interface style (docs/spec/11-arabic-and-catalog-plan.md section 2)", () => {
   it("[NFR-I18N-01] reads the Arabic of the catalog and the sign-in email", () => {
@@ -222,8 +240,7 @@ describe("Arabic interface style (docs/spec/11-arabic-and-catalog-plan.md sectio
     expect(leaves(catalog).some((text) => text.includes("}\u00A0XP"))).toBe(true);
   });
 
-  it("[NFR-I18N-01] keeps Python and the product's name in Latin letters", () => {
-    expect(texts.filter((text) => word("\u0647\u064A\u0628").test(bare(text)))).toEqual([]);
+  it("[NFR-I18N-01] writes Python in Latin letters", () => {
     expect(texts.some((text) => text.includes("Python"))).toBe(true);
   });
 });

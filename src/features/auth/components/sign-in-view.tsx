@@ -270,8 +270,8 @@ export function SignInView({
         <h2 id="sign-in-code" className="text-lg font-semibold text-text">
           {t("codeHeading")}
         </h2>
-        {/* The address reads left to right inside an Arabic sentence too, so a
-            hyphen or a dot in it cannot reorder its parts. */}
+        {/* The address reads left to right inside an Arabic sentence too,
+            whatever its first or last character. */}
         <p className="text-base text-text-muted">
           {t.rich("codeSentTo", {
             email: step.email,
