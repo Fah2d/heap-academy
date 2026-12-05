@@ -6,7 +6,7 @@
 -- inserted the two announced courses.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(37);
 
 -- The migration's two courses, as the reset database has them, before the
 -- fixtures replace every course.
@@ -98,6 +98,14 @@ select is(
 -- the owner so (src/messages/admin.ts, courseSettings.announceHelp).
 select is((select outcomes from public.courses where slug = 'announced'), '["Write a class"]'::jsonb,
   '[T-21] anonymous reads an announced course''s outcomes too, as the owner is told');
+-- Exactly these columns, so a column added to courses later is a decision
+-- made here, where the owner's help text is checked against it.
+select is(
+  (select array_agg(key order by key) from public.courses c, jsonb_object_keys(to_jsonb(c)) key
+   where c.slug = 'announced'),
+  array['announced', 'created_at', 'id', 'level', 'outcomes', 'outcomes_ar', 'position', 'slug',
+        'status', 'summary', 'summary_ar', 'title', 'title_ar', 'track', 'updated_at'],
+  '[T-21] anonymous reads exactly these columns of an announced course, and no other');
 select throws_ok(
   $$update public.courses set announced = false where slug = 'announced'$$,
   '42501', null, '[FR-ADM-03] anonymous cannot change whether a course is announced');
