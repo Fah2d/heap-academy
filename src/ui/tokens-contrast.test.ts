@@ -157,6 +157,21 @@ describe("token contrast", () => {
     expect(ratio(text, background)).toBeGreaterThanOrEqual(TEXT);
   });
 
+  // A published card: the title in --text, the summary and the lesson count
+  // in --text-dim, the level badge in --success and the Start link in
+  // --accent, over the track's fade at full strength where it is strongest.
+  it.each(
+    ["--track-python", "--track-machine-learning", "--track-java"].flatMap((track) =>
+      ["--text", "--text-dim", "--success", "--accent"].map((text): [string, string] => [
+        text,
+        track,
+      ]),
+    ),
+  )("[NFR-A11Y-07] text %s on a published card of %s meets 4.5 to 1", (text, track) => {
+    const background = over(track, strength("--card-fade-strength"), "--surface");
+    expect(ratio(text, background)).toBeGreaterThanOrEqual(TEXT);
+  });
+
   it("[NFR-A11Y-07] measures the values DESIGN.md records", () => {
     expect(contrast("--text", "--bg").toFixed(2)).toBe("15.69");
     expect(contrast("--text-faint", "--surface-3").toFixed(2)).toBe("4.64");

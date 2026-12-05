@@ -217,8 +217,8 @@ describe("the home page", () => {
     ).toEqual([
       "Python basics",
       "Loops",
-      `Machine Learning${catalogCommon.soon}`,
-      `Java${catalogCommon.soon}`,
+      `${catalogCommon.soon}Machine Learning`,
+      `${catalogCommon.soon}Java`,
     ]);
     expect(
       within(list)
@@ -384,12 +384,12 @@ describe("the course list", () => {
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(4);
     const headings = within(list).getAllByRole("heading", { level: 2 });
-    // The title and "Soon" are read together, in the heading.
+    // "Soon" and the title are read together, in the heading, "Soon" first.
     expect(headings.map((heading) => heading.textContent)).toEqual([
       "Python basics",
       "Loops",
-      `Machine Learning${catalogCommon.soon}`,
-      `Java${catalogCommon.soon}`,
+      `${catalogCommon.soon}Machine Learning`,
+      `${catalogCommon.soon}Java`,
     ]);
     for (const [index, course] of SOON_COURSES.entries()) {
       const row = rows[index + 2]!;
@@ -430,14 +430,14 @@ describe("the course list", () => {
         {
           ...SOON_COURSES[0]!,
           title: "تعلّم الآلة",
-          summary: "استخدم Python لتعلّم البرنامج أن يكتشف الأنماط في البيانات ويتوقع النتائج.",
+          summary: "استخدم Python وعلّم البرنامج أن يكتشف الأنماط في البيانات ويتوقع النتائج.",
           lang: "ar" as const,
         },
       ],
     };
     renderArabic(await CourseListPage());
     const heading = screen.getByRole("heading", { level: 2, name: /تعلّم الآلة/ });
-    expect(heading.textContent).toBe(`تعلّم الآلة${arabic.common.soon}`);
+    expect(heading.textContent).toBe(`${arabic.common.soon}تعلّم الآلة`);
     expect(arabic.common.soon).toBe("قريبًا");
     // Arabic on an Arabic page: no language mark.
     expect(heading.querySelector("[lang]")).toBeNull();

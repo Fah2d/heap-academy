@@ -45,10 +45,10 @@
 /*
  * The Python logo (docs/spec/11-arabic-and-catalog-plan.md section 5.1): its
  * gradients' colors, and on a card that leads somewhere, under the pointer or
- * holding the focus, a half turn over 600 ms. The mark is the same shape a
- * half turn round, so it settles as a whole logo; leaving turns it back. The
- * drawing never changes. Under reduced motion it does not turn at all
- * (NFR-A11Y-08).
+ * holding the focus, a half turn over 600 ms and back over the next 600 ms,
+ * once. Half way round the snakes have traded places, and their colors with
+ * them, so the logo is never left there: it settles as drawn. The drawing
+ * never changes. Under reduced motion it does not turn at all (NFR-A11Y-08).
  */
 @layer components {
   .python-logo-blue-start {
@@ -72,17 +72,22 @@
     /* Halfway between the snakes' eyes, in the logo's 128 units
        (track-icon.tsx), so a half turn puts each snake where the other was. */
     transform-origin: 63.923px 63.709px;
-    transition: rotate var(--motion-logo-turn) ease-in-out;
   }
 
   .card-track[data-interactive]:is(:hover, :focus-within) .python-logo-turn {
-    rotate: 180deg;
+    animation: python-logo-turn calc(var(--motion-logo-turn) * 2) ease-in-out;
+  }
+
+  /* ease-in-out applies to each half: there and back. */
+  @keyframes python-logo-turn {
+    50% {
+      rotate: 180deg;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .card-track .python-logo-turn {
-      transition: none !important;
-      rotate: none !important;
+      animation: none !important;
     }
   }
 }

@@ -115,7 +115,9 @@ function CourseCard({ course, titleLevel }: { course: PublishedCourseSummary; ti
         </p>
         {/* Above the title's cover, so the action is a link of its own. */}
         <div className="relative z-10 mbs-auto flex w-full flex-col gap-3 pbs-2">
-          <p className="text-xs text-text-faint tabular-nums">
+          {/* --text-dim, not --text-faint: faint text falls under 4.5 to 1 over
+              the track's fade where it is strongest. */}
+          <p className="text-xs text-text-dim tabular-nums">
             {/* The count until the learner has completed a lesson here: "0 of
                 4 completed" says nothing a visitor needs. */}
             {known && standing.completed > 0
@@ -147,7 +149,7 @@ function CourseCard({ course, titleLevel }: { course: PublishedCourseSummary; ti
 
 /**
  * A course the owner announced (section 5.2): the track's mark and half its
- * fade, the title with a "Soon" badge beside it, and the summary. No link,
+ * fade, a "Soon" badge in the level's place, the title, and the summary. No link,
  * no lessons, no progress, nothing to focus, and no change under the
  * pointer. A screen reader hears the title and "Soon" together, in the
  * heading.
@@ -160,11 +162,13 @@ function SoonCard({ course, titleLevel }: { course: PublishedCourseSummary; titl
   return (
     <Card as="li" soon {...(track !== undefined && { track })}>
       <div className="flex h-full flex-col items-start gap-3">
-        <Title className="flex flex-wrap items-center gap-x-3 gap-y-2 text-lg">
+        {/* The badge stands where a published card's level does, and inside
+            the heading, so the heading is read as "Soon, Machine Learning". */}
+        <Title className="flex flex-col items-start gap-3 text-lg">
+          <Badge variant="soon">{t("soon")}</Badge>
           <span className="font-semibold text-text" {...textLanguage(course.lang, locale)}>
             {course.title}
           </span>
-          <Badge variant="soon">{t("soon")}</Badge>
         </Title>
         <p className="me-auto text-md text-text-dim" {...textLanguage(course.lang, locale)}>
           {course.summary}

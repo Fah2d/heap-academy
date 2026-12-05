@@ -97,13 +97,13 @@ function LineIcon({ track }: { track: Exclude<CardTrack, "python"> }) {
     >
       {track === "machine-learning" ? (
         <>
-          <circle data-part="node-in-top" cx="14" cy="18" r="5" />
-          <circle data-part="node-in-bottom" cx="14" cy="38" r="5" />
-          <circle data-part="node-out-top" cx="42" cy="18" r="5" />
-          <circle data-part="node-out-bottom" cx="42" cy="38" r="5" />
+          <circle data-part="node-in" cx="12" cy="28" r="4" />
+          <circle data-part="node-top" cx="28" cy="14" r="4" />
+          <circle data-part="node-bottom" cx="28" cy="42" r="4" />
+          <circle data-part="node-out" cx="44" cy="28" r="4" />
           <path
             data-part="edges"
-            d="M19 18 H37 M19 38 H37 M18.07 20.91 L37.93 35.09 M18.07 35.09 L37.93 20.91"
+            d="M15.01 25.37 L24.99 16.63 M15.01 30.63 L24.99 39.37 M31.01 16.63 L40.99 25.37 M31.01 39.37 L40.99 30.63"
           />
         </>
       ) : (

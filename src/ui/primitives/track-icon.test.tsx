@@ -93,19 +93,20 @@ describe("the Python logo", () => {
     for (const id of ids) expect(id).toMatch(/^[\w-]+$/);
   });
 
-  it("[NFR-A11Y-08] turns half a turn on a linked card's hover or focus over 600 ms, and not under reduced motion", () => {
+  it("[NFR-A11Y-08] turns half a turn on a linked card's hover or focus over 600 ms and back, and not under reduced motion", () => {
     const css = read("src", "ui", "card.css");
+    // 600 ms there and 600 ms back, each eased, so the logo settles as drawn:
+    // held at 180 degrees its snakes would sit in each other's colors.
     expect(css).toMatch(
-      /\.card-track\[data-interactive\]:is\(:hover, :focus-within\) \.python-logo-turn \{\s*rotate: 180deg;/,
+      /\.card-track\[data-interactive\]:is\(:hover, :focus-within\) \.python-logo-turn \{\s*animation: python-logo-turn calc\(var\(--motion-logo-turn\) \* 2\) ease-in-out;/,
     );
-    expect(css).toMatch(/transition: rotate var\(--motion-logo-turn\) ease-in-out;/);
+    expect(css).toMatch(/@keyframes python-logo-turn \{\s*50% \{\s*rotate: 180deg;\s*\}\s*\}/);
     expect(tokens).toMatch(/--motion-logo-turn:\s*600ms;/);
     const reduced = /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n {2}\}/.exec(
       css,
     )?.[1];
     expect(reduced).toContain(".python-logo-turn");
-    expect(reduced).toMatch(/rotate:\s*none !important;/);
-    expect(reduced).toMatch(/transition:\s*none !important;/);
+    expect(reduced).toMatch(/animation:\s*none !important;/);
   });
 });
 

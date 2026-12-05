@@ -8,11 +8,11 @@ import { saveScreen } from "./screens";
 // WP-11.4 (docs/spec/11-arabic-and-catalog-plan.md section 5) against the
 // local stack. The migration announced Machine Learning and Java: the home
 // page and the course list show them after the published courses as soon
-// cards, in English and in Arabic, with the track's icon, the title, "Soon"
+// cards, in English and in Arabic, with the track's icon, "Soon", the title
 // and the summary. Neither the pointer nor the Tab key gets into one; their
 // addresses answer not-found, and so does a published lesson written into
 // one (FR-CAT-01, FR-CAT-04, T-21). A Python card shows the Python logo,
-// which turns half a turn on hover and keeps still under reduced motion
+// which turns half a turn and back on hover and keeps still under reduced motion
 // (NFR-A11Y-08). Axe on every screen (NFR-A11Y-02); the pages at 375, 768
 // and 1280 px. The admin's switch is in J-15.
 
@@ -26,7 +26,7 @@ const SOON = [
     title: "Machine Learning",
     titleAr: "تعلّم الآلة",
     summary: "Use Python to teach a program to find patterns in data and make predictions.",
-    summaryAr: "استخدم Python لتعلّم البرنامج أن يكتشف الأنماط في البيانات ويتوقع النتائج.",
+    summaryAr: "استخدم Python وعلّم البرنامج أن يكتشف الأنماط في البيانات ويتوقع النتائج.",
   },
   {
     slug: "java",
@@ -80,10 +80,10 @@ const soonCards = (page: Page, heading: string, arabic: boolean) =>
       .getByRole("list", { name: heading })
       .locator("li[data-soon]")
       .filter({
-        // The title and "Soon" make the heading's name together.
+        // "Soon" and the title make the heading's name together, "Soon" first.
         has: page.getByRole("heading", {
           name: new RegExp(
-            `^${arabic ? course.titleAr : course.title}\\s*${arabic ? arWords.catalog.common.soon : words.catalog.common.soon}$`,
+            `^${arabic ? arWords.catalog.common.soon : words.catalog.common.soon}\\s*${arabic ? course.titleAr : course.title}$`,
           ),
         }),
       }),
@@ -196,11 +196,27 @@ test("[FR-CAT-01] [FR-CAT-04] [T-21] an announced course has no page, and nothin
   await noAxeViolations(page);
 });
 
-/** The rotation the browser applies to the Python logo on `card` now. */
+/** The Python logo's running turn on `card`: its name, length and halfway point. */
 const logoTurn = (card: Locator) =>
+  card.locator(".python-logo-turn").evaluate((group) =>
+    group.getAnimations().map((animation) => {
+      const keyframes =
+        animation.effect instanceof KeyframeEffect ? animation.effect.getKeyframes() : [];
+      return {
+        name: animation instanceof CSSAnimation ? animation.animationName : "",
+        duration: animation.effect?.getComputedTiming().duration,
+        halfway: keyframes.find((frame) => frame.offset === 0.5)?.["rotate"],
+      };
+    }),
+  );
+
+/** The rotation the browser applies to the Python logo on `card` now. */
+const logoRotate = (card: Locator) =>
   card.locator(".python-logo-turn").evaluate((group) => getComputedStyle(group).rotate);
 
-test("[FR-CAT-01] [NFR-A11Y-08] the Python logo turns half a turn on a card's hover and focus, and back", async ({
+const TURN = [{ name: "python-logo-turn", duration: 1200, halfway: "180deg" }];
+
+test("[FR-CAT-01] [NFR-A11Y-08] the Python logo turns half a turn and back on a card's hover and focus", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -209,16 +225,18 @@ test("[FR-CAT-01] [NFR-A11Y-08] the Python logo turns half a turn on a card's ho
     .getByRole("list", { name: words.catalog.courseList.heading })
     .locator('li[data-track="python"][data-interactive]')
     .first();
-  expect(await logoTurn(card)).toBe("none");
+  expect(await logoTurn(card)).toEqual([]);
   await card.hover();
-  await expect.poll(() => logoTurn(card)).toBe("180deg");
+  // 600 ms to 180 degrees and 600 ms back, so it settles as drawn.
+  await expect.poll(() => logoTurn(card)).toEqual(TURN);
+  await expect.poll(() => logoTurn(card)).toEqual([]);
+  expect(await logoRotate(card)).toBe("none");
   await noAxeViolations(page);
   await saveScreen(page, "python-card-hover", 1280, { workPackage: WORK_PACKAGE, element: card });
   await page.mouse.move(0, 0);
-  await expect.poll(() => logoTurn(card)).toBe("none");
-  // The card's own link holding the focus turns it too.
+  // The card's own link taking the focus turns it too.
   await card.getByRole("link").first().focus();
-  await expect.poll(() => logoTurn(card)).toBe("180deg");
+  await expect.poll(() => logoTurn(card)).toEqual(TURN);
 });
 
 test("[NFR-A11Y-08] under reduced motion the Python logo keeps still on hover", async ({
@@ -236,5 +254,6 @@ test("[NFR-A11Y-08] under reduced motion the Python logo keeps still on hover", 
   await card.hover();
   // The hover has applied: the border lightened (its 120 ms color change).
   await expect.poll(border).not.toBe(resting);
-  expect(await logoTurn(card)).toBe("none");
+  expect(await logoTurn(card)).toEqual([]);
+  expect(await logoRotate(card)).toBe("none");
 });

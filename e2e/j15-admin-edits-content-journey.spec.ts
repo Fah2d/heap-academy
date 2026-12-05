@@ -150,7 +150,7 @@ test("[J-15] [FR-ADM-03] [FR-ADM-04] [FR-ADM-09] [FR-ADM-11] [FR-ADM-12] [FR-ADM
   await shot(page, "admin-course-settings");
   await soonShot(page, "admin-course-show-as-soon");
 
-  // A guest sees its soon card within a minute: the title and Soon, and no
+  // A guest sees its soon card within a minute: Soon and the title, and no
   // link. Its address answers not-found.
   {
     const guestContext = await browser.newContext();
@@ -167,7 +167,7 @@ test("[J-15] [FR-ADM-03] [FR-ADM-04] [FR-ADM-09] [FR-ADM-11] [FR-ADM-12] [FR-ADM
       .toBe(1);
     await expect(card).toHaveAttribute("data-soon", "");
     await expect(card.getByRole("heading", { level: 2 })).toHaveText(
-      `${course}${words.catalog.common.soon}`,
+      `${words.catalog.common.soon}${course}`,
     );
     await expect(card.getByRole("link")).toHaveCount(0);
     expect((await request.get(`/courses/${courseSlug}`)).status()).toBe(404);
