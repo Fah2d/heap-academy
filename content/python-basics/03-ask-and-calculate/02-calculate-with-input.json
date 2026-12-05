@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Calculate with input",
+  "title_ar": "احسب بما يكتبه الشخص",
   "slug": "calculate-with-input",
   "xp": 15,
   "instructions_md": "## Typed text is not a number\n\n`input()` always gives you a string. To calculate with it, change it into a whole number with `int()`.\n\n```python\nage = int(input(\"Age: \"))\nprint(age + 1)\n```\n\nIf the person types `11`, the screen shows:\n\n```text\nAge: 12\n```\n\n## Your task\n\nA box holds 8 dates. Ask `Boxes: ` and print the total number of dates. Print the number only.\n",
+  "instructions_md_ar": "## النص المكتوب ليس رقمًا\n\nتعطيك `input()` نصًا دائمًا. لتحسب به، حوّله إلى عدد صحيح بـ `int()`.\n\n```python\nage = int(input(\"Age: \"))\nprint(age + 1)\n```\n\nإذا كتب الشخص `11`، تعرض الشاشة:\n\n```text\nAge: 12\n```\n\n## مهمتك\n\nفي العلبة الواحدة 8 تمرات. اسأل `Boxes: ` واطبع عدد التمر كله. اطبع الرقم فقط.\n",
   "hints": [
     "The answer must become a number before you multiply.",
     "Wrap `input()` inside `int()`.",
     "Store the number of boxes, then print it multiplied by 8."
+  ],
+  "hints_ar": [
+    "يجب أن يصير الجواب رقمًا قبل الضرب.",
+    "ضع `input()` داخل `int()`.",
+    "خزّن عدد العلب، ثم اطبعه مضروبًا في 8."
   ],
   "starter_code": "# Ask for the number of boxes.\n",
   "solution_code": "boxes = int(input(\"Boxes: \"))\nprint(boxes * 8)\n",
@@ -30,7 +37,8 @@
       "afterCode": "",
       "expected": "Boxes: 24",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "3 علب فيها 24 تمرة"
     },
     {
       "id": "ten-boxes",
@@ -39,7 +47,9 @@
       "afterCode": "",
       "expected": "Boxes: 80",
       "match": "normalized",
-      "hint": "If you see a long row of digits, change the text to a number."
+      "hint": "If you see a long row of digits, change the text to a number.",
+      "name_ar": "10 علب فيها 80 تمرة",
+      "hint_ar": "إذا رأيت أرقامًا كثيرة متلاصقة، حوّل النص إلى رقم."
     }
   ]
 }

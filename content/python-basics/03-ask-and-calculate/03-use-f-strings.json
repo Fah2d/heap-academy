@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Build a sentence with an f-string",
+  "title_ar": "كوّن جملة بـ f-string",
   "slug": "use-f-strings",
   "xp": 15,
   "instructions_md": "## Values inside text\n\nAn **f-string** starts with `f` before the first quote. Python replaces each `{...}` with a value.\n\n```python\nfruit = \"mangoes\"\ncount = 5\nprint(f\"We have {count} {fruit}.\")\n```\n\n```text\nWe have 5 mangoes.\n```\n\n## Your task\n\nAsk `Item: ` and then `How many: `. Print one sentence. For `pens` and `4`, print:\n\n`You packed 4 pens.`\n",
+  "instructions_md_ar": "## قيم داخل النص\n\nالـ **f-string** نص يبدأ بالحرف `f` قبل علامة التنصيص الأولى. وتضع Python قيمة مكان كل `{...}`.\n\n```python\nfruit = \"mangoes\"\ncount = 5\nprint(f\"We have {count} {fruit}.\")\n```\n\n```text\nWe have 5 mangoes.\n```\n\n## مهمتك\n\nاسأل `Item: ` ثم `How many: `. اطبع جملة واحدة. إذا كان الجوابان `pens` و`4`، اطبع:\n\n`You packed 4 pens.`\n",
   "hints": [
     "Ask the two questions in the order given.",
     "Start the string with `f` and put each variable in `{}`.",
     "Store both answers, then print the count first and the item second."
+  ],
+  "hints_ar": [
+    "اسأل السؤالين بالترتيب المذكور.",
+    "ابدأ النص بـ `f` وضع كل متغيّر داخل `{}`.",
+    "خزّن الجوابين، ثم اطبع العدد أولًا والشيء ثانيًا."
   ],
   "starter_code": "# Ask for an item and a number, then print the sentence.\n",
   "solution_code": "item = input(\"Item: \")\ncount = input(\"How many: \")\nprint(f\"You packed {count} {item}.\")\n",
@@ -30,7 +37,8 @@
       "afterCode": "",
       "expected": "Item: How many: You packed 4 pens.",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "يطبع `You packed 4 pens.`"
     },
     {
       "id": "two-books",
@@ -39,7 +47,9 @@
       "afterCode": "",
       "expected": "Item: How many: You packed 2 books.",
       "match": "normalized",
-      "hint": "If you see curly brackets, check for `f` before the quote."
+      "hint": "If you see curly brackets, check for `f` before the quote.",
+      "name_ar": "يعمل مع كتابين",
+      "hint_ar": "إذا رأيت أقواسًا معقوفة، تأكّد من وجود `f` قبل علامة التنصيص."
     }
   ]
 }

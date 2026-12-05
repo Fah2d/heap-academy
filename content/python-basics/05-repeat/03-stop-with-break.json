@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Stop a loop with break",
+  "title_ar": "أوقف الحلقة بـ break",
   "slug": "stop-with-break",
   "xp": 15,
   "instructions_md": "## Stop early\n\n`break` ends a loop at once. `while True:` repeats until a `break` runs.\n\n```python\ntotal = 0\nwhile True:\n    total = total + 4\n    if total >= 10:\n        break\nprint(total)\n```\n\n```text\n12\n```\n\n## Your task\n\nKeep asking `Number: ` and add each answer to a total. When the person types `0`, stop and print `Total: ` followed by the total.\n",
+  "instructions_md_ar": "## توقّف مبكرًا\n\n`break` تنهي الحلقة فورًا. و`while True:` تكرّر حتى تعمل `break`.\n\n```python\ntotal = 0\nwhile True:\n    total = total + 4\n    if total >= 10:\n        break\nprint(total)\n```\n\n```text\n12\n```\n\n## مهمتك\n\nاسأل `Number: ` مرة بعد مرة، وأضف كل جواب إلى المجموع. عندما يكتب الشخص `0`، توقّف واطبع `Total: ` وبعده المجموع.\n",
   "hints": [
     "Start the total at 0 before the loop.",
     "Inside `while True:`, read a number and test for 0.",
     "If the number is 0, `break`. If not, add it. Print the total after the loop."
+  ],
+  "hints_ar": [
+    "ابدأ المجموع من 0 قبل الحلقة.",
+    "داخل `while True:`، اقرأ رقمًا وتحقّق هل هو 0.",
+    "إذا كان الرقم 0، استخدم `break`. وإلا، أضفه. اطبع المجموع بعد الحلقة."
   ],
   "starter_code": "# Add numbers until the person types 0.\n",
   "solution_code": "total = 0\nwhile True:\n    number = int(input(\"Number: \"))\n    if number == 0:\n        break\n    total = total + number\nprint(f\"Total: {total}\")\n",
@@ -26,7 +33,8 @@
       "afterCode": "",
       "expected": "Number: Number: Number: Total: 10",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "يجمع 4 و6"
     },
     {
       "id": "four-numbers",
@@ -35,7 +43,9 @@
       "afterCode": "",
       "expected": "Number: Number: Number: Number: Number: Total: 20",
       "match": "normalized",
-      "hint": "The program must keep asking until it reads 0."
+      "hint": "The program must keep asking until it reads 0.",
+      "name_ar": "يجمع أربعة أرقام",
+      "hint_ar": "يجب أن يستمر البرنامج في السؤال حتى يقرأ 0."
     },
     {
       "id": "zero-first",
@@ -44,7 +54,8 @@
       "afterCode": "",
       "expected": "Number: Total: 0",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "يعطي 0 عندما يكون أول جواب 0"
     }
   ]
 }

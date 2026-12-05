@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Choose with if and else",
+  "title_ar": "اختر بـ if وelse",
   "slug": "if-and-else",
   "xp": 15,
   "instructions_md": "## Two paths\n\n`if` runs its block only when the condition is `True`. `else` runs when it is not. A **block** is the lines moved in by four spaces. End the `if` and `else` lines with `:`.\n\n```python\nbattery = 15\nif battery < 20:\n    print(\"Charge now.\")\nelse:\n    print(\"Battery is fine.\")\n```\n\n```text\nCharge now.\n```\n\n## Your task\n\nAsk `Score: `. If the score is `50` or more, print `Pass`. If not, print `Try again`.\n",
+  "instructions_md_ar": "## طريقان\n\nتشغّل `if` كتلتها فقط عندما يكون الشرط `True`. وتعمل `else` عندما لا يكون كذلك. **الكتلة** هي الأسطر المزاحة إلى الداخل بأربع مسافات. اختم سطري `if` و`else` بـ `:`.\n\n```python\nbattery = 15\nif battery < 20:\n    print(\"Charge now.\")\nelse:\n    print(\"Battery is fine.\")\n```\n\n```text\nCharge now.\n```\n\n## مهمتك\n\nاسأل `Score: `. إذا كانت الدرجة `50` أو أكثر، اطبع `Pass`. وإلا، اطبع `Try again`.\n",
   "hints": [
     "Turn the answer into a number first.",
     "Use `if` with `>=`, then `else`.",
     "Read the score with `int(input(...))`, then print inside each of the two blocks."
+  ],
+  "hints_ar": [
+    "حوّل الجواب إلى رقم أولًا.",
+    "استخدم `if` مع `>=`، ثم `else`.",
+    "اقرأ الدرجة بـ `int(input(...))`، ثم اطبع داخل كل كتلة من الكتلتين."
   ],
   "starter_code": "# Ask for the score, then decide.\n",
   "solution_code": "score = int(input(\"Score: \"))\nif score >= 50:\n    print(\"Pass\")\nelse:\n    print(\"Try again\")\n",
@@ -30,7 +37,8 @@
       "afterCode": "",
       "expected": "Score: Pass",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "درجة 72 تنجح"
     },
     {
       "id": "border-score",
@@ -39,7 +47,9 @@
       "afterCode": "",
       "expected": "Score: Pass",
       "match": "normalized",
-      "hint": "Check what happens when the score is exactly 50."
+      "hint": "Check what happens when the score is exactly 50.",
+      "name_ar": "درجة 50 تنجح",
+      "hint_ar": "تأكّد مما يحدث عندما تكون الدرجة 50 بالضبط."
     },
     {
       "id": "low-score",
@@ -48,7 +58,8 @@
       "afterCode": "",
       "expected": "Score: Try again",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "درجة 31 تطبع `Try again`"
     }
   ]
 }

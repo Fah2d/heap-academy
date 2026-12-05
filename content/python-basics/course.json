@@ -1,7 +1,9 @@
 {
   "title": "Python basics",
+  "title_ar": "أساسيات Python",
   "slug": "python-basics",
   "summary": "Write your first Python programs: text, numbers, choices, loops, lists, and functions.",
+  "summary_ar": "اكتب أول برامجك في Python: نصوص، وأرقام، وقرارات، وحلقات، وقوائم، ودوال.",
   "outcomes": [
     "Print text and numbers",
     "Read what a person types and calculate with it",
@@ -9,10 +11,19 @@
     "Repeat work with loops and lists",
     "Write functions that return values"
   ],
+  "outcomes_ar": [
+    "طباعة النصوص والأرقام",
+    "قراءة ما يكتبه الشخص والحساب به",
+    "الاختيار بين أكثر من تصرّف بالشروط",
+    "تكرار العمل بالحلقات والقوائم",
+    "كتابة دوال ترجع قيمًا"
+  ],
   "chapters": [
     {
       "title": "Say something",
+      "title_ar": "قل شيئًا",
       "summary": "Print text on the screen and leave notes in your code.",
+      "summary_ar": "اطبع نصًا على الشاشة، واترك ملاحظات في الكود.",
       "lessons": [
         "01-say-something/01-print-a-message.json",
         "01-say-something/02-print-several-lines.json",
@@ -21,7 +32,9 @@
     },
     {
       "title": "Remember things",
+      "title_ar": "احفظ القيم",
       "summary": "Store text and numbers in variables.",
+      "summary_ar": "خزّن النصوص والأرقام في متغيّرات.",
       "lessons": [
         "02-remember-things/01-make-a-variable.json",
         "02-remember-things/02-work-with-numbers.json",
@@ -30,7 +43,9 @@
     },
     {
       "title": "Ask and calculate",
+      "title_ar": "اسأل واحسب",
       "summary": "Read what a person types and answer with a result.",
+      "summary_ar": "اقرأ ما يكتبه الشخص، وردّ عليه بنتيجة.",
       "lessons": [
         "03-ask-and-calculate/01-ask-a-question.json",
         "03-ask-and-calculate/02-calculate-with-input.json",
@@ -39,7 +54,9 @@
     },
     {
       "title": "Decide",
+      "title_ar": "قرّر",
       "summary": "Make your program choose what to do.",
+      "summary_ar": "اجعل برنامجك يختار ما يفعله.",
       "lessons": [
         "04-decide/01-compare-values.json",
         "04-decide/02-if-and-else.json",
@@ -48,7 +65,9 @@
     },
     {
       "title": "Repeat",
+      "title_ar": "كرّر",
       "summary": "Run the same lines many times with loops.",
+      "summary_ar": "شغّل الأسطر نفسها مرات كثيرة بالحلقات.",
       "lessons": [
         "05-repeat/01-for-loops.json",
         "05-repeat/02-while-loops.json",
@@ -57,7 +76,9 @@
     },
     {
       "title": "Collect",
+      "title_ar": "اجمع",
       "summary": "Keep many values together in a list.",
+      "summary_ar": "احفظ قيمًا كثيرة معًا في قائمة.",
       "lessons": [
         "06-collect/01-make-a-list.json",
         "06-collect/02-add-to-a-list.json",
@@ -66,7 +87,9 @@
     },
     {
       "title": "Reuse",
+      "title_ar": "أعد استخدام الكود",
       "summary": "Write your own functions and use them again.",
+      "summary_ar": "اكتب دوالك بنفسك، واستخدمها مرة بعد مرة.",
       "lessons": [
         "07-reuse/01-define-a-function.json",
         "07-reuse/02-function-parameters.json",

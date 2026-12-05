@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Return a value",
+  "title_ar": "أرجع قيمة",
   "slug": "return-a-value",
   "xp": 20,
   "instructions_md": "## Give an answer back\n\n`return` sends a value back to the line that called the function. You can store it or print it. `print()` only shows text. It gives nothing back.\n\n```python\ndef double(number):\n    return number * 2\n\nresult = double(6)\nprint(result + 1)\n```\n\n```text\n13\n```\n\n## Your task\n\nDefine `area(width, height)`. It returns the area of a rectangle: the width multiplied by the height. Do not print inside the function.\n",
+  "instructions_md_ar": "## الدالة ترجع جوابًا\n\nترسل `return` قيمة إلى السطر الذي استدعى الدالة. يمكنك أن تخزّنها أو تطبعها. أما `print()` فتعرض النص فقط. ولا ترجع شيئًا.\n\n```python\ndef double(number):\n    return number * 2\n\nresult = double(6)\nprint(result + 1)\n```\n\n```text\n13\n```\n\n## مهمتك\n\nعرّف `area(width, height)`. ترجع مساحة المستطيل: العرض مضروبًا في الطول. لا تطبع داخل الدالة.\n",
   "hints": [
     "The function needs two parameters.",
     "Use `return`, not `print()`.",
     "Write `def area(width, height):` and return the two values multiplied."
+  ],
+  "hints_ar": [
+    "الدالة تحتاج معاملين.",
+    "استخدم `return`، لا `print()`.",
+    "اكتب `def area(width, height):` وأرجع حاصل ضرب القيمتين."
   ],
   "starter_code": "# Define area below.\n",
   "solution_code": "def area(width, height):\n    return width * height\n",
@@ -30,7 +37,8 @@
       "afterCode": "print(area(3, 4))",
       "expected": "12",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "`area(3, 4)` تعطي 12"
     },
     {
       "id": "five-by-five",
@@ -39,7 +47,8 @@
       "afterCode": "print(area(5, 5))",
       "expected": "25",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "`area(5, 5)` تعطي 25"
     },
     {
       "id": "result-is-usable",
@@ -48,7 +57,9 @@
       "afterCode": "print(area(2, 10) + 1)",
       "expected": "21",
       "match": "normalized",
-      "hint": "A function that only prints gives nothing back."
+      "hint": "A function that only prints gives nothing back.",
+      "name_ar": "يمكن استخدام النتيجة في حساب",
+      "hint_ar": "الدالة التي تطبع فقط لا ترجع شيئًا."
     }
   ]
 }

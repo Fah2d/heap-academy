@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Repeat with while",
+  "title_ar": "كرّر بـ while",
   "slug": "while-loops",
   "xp": 15,
   "instructions_md": "## While something is true\n\nA `while` loop repeats as long as its condition is `True`. Change something inside the loop, or it never ends.\n\n```python\nwater = 3\nwhile water > 0:\n    print(f\"Cups left: {water}\")\n    water = water - 1\nprint(\"Empty\")\n```\n\n```text\nCups left: 3\nCups left: 2\nCups left: 1\nEmpty\n```\n\n## Your task\n\nAsk `Start: `. Count down from that number to 1, one number on each line. Then print `Lift off!`.\n",
+  "instructions_md_ar": "## ما دام الشرط صحيحًا\n\nحلقة `while` تكرّر ما دام شرطها `True`. غيّر شيئًا داخل الحلقة، وإلا فلن تنتهي أبدًا.\n\n```python\nwater = 3\nwhile water > 0:\n    print(f\"Cups left: {water}\")\n    water = water - 1\nprint(\"Empty\")\n```\n\n```text\nCups left: 3\nCups left: 2\nCups left: 1\nEmpty\n```\n\n## مهمتك\n\nاسأل `Start: `. عدّ تنازليًا من هذا الرقم إلى 1، كل رقم في سطر. ثم اطبع `Lift off!`.\n",
   "hints": [
     "Keep a number that gets smaller each time.",
     "Loop while the number is greater than 0, and subtract 1 inside the loop.",
     "Read the start with `int()`, loop and print, then print the last line after the loop."
+  ],
+  "hints_ar": [
+    "احتفظ برقم يصغر في كل مرة.",
+    "كرّر ما دام الرقم أكبر من 0، واطرح 1 داخل الحلقة.",
+    "اقرأ البداية بـ `int()`، وكرّر واطبع، ثم اطبع السطر الأخير بعد الحلقة."
   ],
   "starter_code": "# Ask for the start number, then count down.\n",
   "solution_code": "number = int(input(\"Start: \"))\nwhile number > 0:\n    print(number)\n    number = number - 1\nprint(\"Lift off!\")\n",
@@ -30,7 +37,8 @@
       "afterCode": "",
       "expected": "Start: 3\n2\n1\nLift off!",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "يعدّ تنازليًا من 3"
     },
     {
       "id": "from-five",
@@ -39,7 +47,9 @@
       "afterCode": "",
       "expected": "Start: 5\n4\n3\n2\n1\nLift off!",
       "match": "normalized",
-      "hint": "The last number before `Lift off!` is 1."
+      "hint": "The last number before `Lift off!` is 1.",
+      "name_ar": "يعدّ تنازليًا من 5",
+      "hint_ar": "آخر رقم قبل `Lift off!` هو 1."
     }
   ]
 }

@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Say hello by name",
+  "title_ar": "سلّم على الشخص باسمه",
   "slug": "ask-a-question",
   "xp": 10,
   "instructions_md": "## Ask, then answer\n\n`input()` waits for the person to type something, and gives you what they typed. The text inside the brackets is the question.\n\nYou can join strings with `+`.\n\n```python\ncolor = input(\"Favorite color? \")\nprint(\"You chose \" + color + \".\")\n```\n\nIf the person types `green`, the screen shows this. The typed answer is not repeated after the question.\n\n```text\nFavorite color? You chose green.\n```\n\n## Your task\n\nAsk `What is your name? ` and then greet the person. For the name `Sara`, print `Hello, Sara!`.\n",
+  "instructions_md_ar": "## اسأل ثم ردّ\n\nتنتظر `input()` حتى يكتب الشخص شيئًا، ثم تعطيك ما كتبه. والنص داخل القوسين هو السؤال.\n\nتستطيع أن تربط النصوص بـ `+`.\n\n```python\ncolor = input(\"Favorite color? \")\nprint(\"You chose \" + color + \".\")\n```\n\nإذا كتب الشخص `green`، تعرض الشاشة هذا. ولا يتكرر الجواب المكتوب بعد السؤال.\n\n```text\nFavorite color? You chose green.\n```\n\n## مهمتك\n\nاسأل `What is your name? ` ثم سلّم على الشخص. إذا كان الاسم `Sara`، اطبع `Hello, Sara!`.\n",
   "hints": [
     "Store the answer before you greet.",
     "Join three strings: the greeting, the name and `!`.",
     "Put `input(...)` into `name`, then print `\"Hello, \" + name + \"!\"`."
+  ],
+  "hints_ar": [
+    "خزّن الجواب قبل أن تسلّم.",
+    "اربط ثلاثة نصوص: التحية، والاسم، و`!`.",
+    "خزّن `input(...)` في `name`، ثم اطبع `\"Hello, \" + name + \"!\"`."
   ],
   "starter_code": "# Ask for a name, then greet that person.\n",
   "solution_code": "name = input(\"What is your name? \")\nprint(\"Hello, \" + name + \"!\")\n",
@@ -26,7 +33,9 @@
       "afterCode": "",
       "expected": "What is your name? Hello, Sara!",
       "match": "normalized",
-      "hint": "Check the spaces and punctuation in both strings."
+      "hint": "Check the spaces and punctuation in both strings.",
+      "name_ar": "يسلّم على سارة باسمها",
+      "hint_ar": "تأكّد من المسافات وعلامات الترقيم في النصين."
     },
     {
       "id": "greets-omar",
@@ -35,7 +44,9 @@
       "afterCode": "",
       "expected": "What is your name? Hello, Omar!",
       "match": "normalized",
-      "hint": "Use the typed name, not a fixed one."
+      "hint": "Use the typed name, not a fixed one.",
+      "name_ar": "يعمل مع اسم آخر",
+      "hint_ar": "استخدم الاسم المكتوب، لا اسمًا ثابتًا."
     }
   ]
 }

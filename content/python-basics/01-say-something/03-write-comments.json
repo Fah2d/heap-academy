@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Leave a comment",
+  "title_ar": "اكتب تعليقًا",
   "slug": "write-comments",
   "xp": 10,
   "instructions_md": "## Notes for people\n\nA line that starts with `#` is a **comment**. Python skips it. People use comments to explain code.\n\n```python\n# Greet the reader.\nprint(\"Welcome!\")\n# print(\"This line does not run.\")\n```\n\n```text\nWelcome!\n```\n\nTo stop a line of code from running, put `#` in front of it.\n\n## Your task\n\nThe program prints three lines. Change it so that it prints only `Open the book.` and `Close the book.`. Do not delete the middle line. Turn it into a comment.\n",
+  "instructions_md_ar": "## ملاحظات للناس\n\nالسطر الذي يبدأ بـ `#` اسمه **تعليق**. تتجاهله Python. ويكتب الناس التعليقات ليشرحوا الكود.\n\n```python\n# Greet the reader.\nprint(\"Welcome!\")\n# print(\"This line does not run.\")\n```\n\n```text\nWelcome!\n```\n\nحتى لا يعمل سطر من الكود، ضع `#` في أوله.\n\n## مهمتك\n\nالبرنامج يطبع ثلاثة أسطر. غيّره ليطبع `Open the book.` و`Close the book.` فقط. لا تحذف السطر الأوسط. حوّله إلى تعليق.\n",
   "hints": [
     "Find the line that must not run.",
     "A comment starts with one special character.",
     "Put `#` at the start of the second `print()` line."
+  ],
+  "hints_ar": [
+    "ابحث عن السطر الذي يجب ألا يعمل.",
+    "التعليق يبدأ برمز خاص واحد.",
+    "ضع `#` في بداية سطر `print()` الثاني."
   ],
   "starter_code": "print(\"Open the book.\")\nprint(\"Draw on the page.\")\nprint(\"Close the book.\")\n",
   "solution_code": "print(\"Open the book.\")\n# print(\"Draw on the page.\")\nprint(\"Close the book.\")\n",
@@ -26,7 +33,9 @@
       "afterCode": "",
       "expected": "Open the book.\nClose the book.",
       "match": "normalized",
-      "hint": "Only the middle line should be a comment."
+      "hint": "Only the middle line should be a comment.",
+      "name_ar": "يطبع سطر البداية وسطر النهاية فقط",
+      "hint_ar": "السطر الأوسط وحده يصير تعليقًا."
     }
   ]
 }
