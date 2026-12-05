@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as DeleteAccount from "./delete-account";
 import { SIGN_IN_PER_MINUTE } from "@/infrastructure/actions/action-counter";
-import { deleteAccount } from "./actions";
+import { DEFAULT_PER_MINUTE } from "@/infrastructure/actions/action-counter";
+import { deleteAccount, removeAvatar, updateAvatar } from "./actions";
 
 // The action as the server runs it, through the real wrapper (T-01).
 
@@ -10,6 +11,11 @@ const mocks = vi.hoisted(() => ({
   getClaims: vi.fn(),
   deleteUser: vi.fn(),
   count: vi.fn(async (_action: string, _perMinute: number) => "allowed" as const),
+  list: vi.fn(),
+  remove: vi.fn(),
+  countChange: vi.fn(),
+  upload: vi.fn(),
+  setAvatarPath: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/infrastructure/actions/server-action", async () => {
@@ -21,7 +27,19 @@ vi.mock("@/infrastructure/actions/server-action", async () => {
         identify: mocks.identify,
         isAdmin: async () => false,
         count: mocks.count,
-        services: { db: { auth: { getClaims: mocks.getClaims } } },
+        services: {
+          db: { auth: { getClaims: mocks.getClaims } },
+          avatars: {
+            list: mocks.list,
+            remove: mocks.remove,
+            countChange: mocks.countChange,
+            upload: mocks.upload,
+          },
+          profiles: {
+            setAvatarPath: mocks.setAvatarPath,
+            readIdentity: async () => null,
+          },
+        },
       }),
       log: () => {},
       now: () => 0,
@@ -32,8 +50,12 @@ vi.mock("./delete-account", async (original) => {
   const real = await original<typeof DeleteAccount>();
   return {
     ...real,
-    deletionPorts: (claims: () => Promise<unknown>) => ({
+    deletionPorts: (
+      claims: () => Promise<unknown>,
+      removePictures: (userId: string) => Promise<"removed" | "unavailable">,
+    ) => ({
       claims,
+      removePictures,
       deleteUser: mocks.deleteUser,
       notify: async () => "sent" as const,
       log: () => {},
@@ -49,12 +71,23 @@ beforeEach(() => {
     data: { claims: { amr: [{ method: "otp", timestamp: 60 }] } },
   });
   mocks.deleteUser.mockResolvedValue("deleted");
+  mocks.list.mockImplementation(async (userId: string) => [`${userId}/${"a".repeat(32)}.webp`]);
+  mocks.remove.mockResolvedValue("removed");
+  mocks.countChange.mockResolvedValue("allowed");
+  mocks.upload.mockResolvedValue("uploaded");
+  mocks.setAvatarPath.mockResolvedValue("saved");
 });
 
 describe("[FR-PRF-03] [T-01] the deleteAccount action", () => {
   it("deletes the signed-in caller, from the session's own claims", async () => {
     await expect(deleteAccount({ confirmation: "DELETE" })).resolves.toMatchObject({ ok: true });
     expect(mocks.deleteUser.mock.calls).toEqual([["user-1"]]);
+  });
+
+  it("[T-17] deletes the caller's own pictures first, through the caller's session", async () => {
+    await deleteAccount({ confirmation: "DELETE" });
+    expect(mocks.list.mock.calls).toEqual([["user-1"]]);
+    expect(mocks.remove.mock.calls).toEqual([[[`user-1/${"a".repeat(32)}.webp`]]]);
   });
 
   it("[T-14] counts each call against the lower limit of sign-in, not the default", async () => {
@@ -86,5 +119,52 @@ describe("[FR-PRF-03] [T-01] the deleteAccount action", () => {
       error: "sign_in_again",
     });
     expect(mocks.deleteUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("[FR-PRF-02] [T-08] the picture actions", () => {
+  it("refuse a caller who is not signed in, before any work", async () => {
+    mocks.identify.mockResolvedValue(null);
+    await expect(removeAvatar({})).resolves.toEqual({ ok: false, error: "not_signed_in" });
+    await expect(updateAvatar({ picture: "AAAA" })).resolves.toEqual({
+      ok: false,
+      error: "not_signed_in",
+    });
+    expect(mocks.countChange).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it("remove only the caller's own folder", async () => {
+    await expect(removeAvatar({})).resolves.toEqual({ ok: true, value: null });
+    expect(mocks.list.mock.calls).toEqual([["user-1"]]);
+    expect(mocks.setAvatarPath.mock.calls).toEqual([["user-1", null]]);
+  });
+
+  it("refuse a request that names a user or a path", async () => {
+    await expect(removeAvatar({ userId: "user-2" })).resolves.toEqual({
+      ok: false,
+      error: "invalid_input",
+    });
+    await expect(updateAvatar({ picture: "AAAA", path: "user-2/x.webp" })).resolves.toEqual({
+      ok: false,
+      error: "invalid_input",
+    });
+    expect(mocks.upload).not.toHaveBeenCalled();
+  });
+
+  it("refuse FormData, whose size the wrapper cannot measure", async () => {
+    const form = new FormData();
+    form.set("picture", "AAAA");
+    await expect(updateAvatar(form)).resolves.toEqual({ ok: false, error: "invalid_input" });
+  });
+
+  it("[T-14] are counted per address and minute at the default, and per user and hour", async () => {
+    await removeAvatar({});
+    await updateAvatar({ picture: "AAAA" });
+    expect(mocks.count.mock.calls).toEqual([
+      ["remove-avatar", DEFAULT_PER_MINUTE],
+      ["update-avatar", DEFAULT_PER_MINUTE],
+    ]);
+    expect(mocks.countChange).toHaveBeenCalledTimes(2);
   });
 });

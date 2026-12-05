@@ -8,6 +8,7 @@ import {
 } from "@/infrastructure/auth/sign-in-provider";
 import { type SecondStepProvider, supabaseSecondStep } from "@/infrastructure/auth/second-step";
 import { verifiedIdentity } from "@/infrastructure/auth/verified-identity";
+import { type AvatarStore, supabaseAvatarStore } from "@/infrastructure/db/avatar-store";
 import {
   type CompletionStore,
   supabaseCompletionStore,
@@ -34,6 +35,8 @@ export type ActionServices = {
   completions: CompletionStore;
   /** The learner's own profile (FR-PRF-02). */
   profiles: ProfileStore;
+  /** The learner's own pictures in the `avatars` bucket (FR-PRF-02). */
+  avatars: AvatarStore;
   signIn: SignInProvider;
   /** The admin's second sign-in step (FR-ADM-02). */
   secondStep: SecondStepProvider;
@@ -60,6 +63,7 @@ export const defineAction = createActionFactory<ActionServices>({
         db,
         completions: supabaseCompletionStore(db),
         profiles: supabaseProfileStore(db),
+        avatars: supabaseAvatarStore(db),
         signIn: supabaseSignInProvider(db.auth),
         secondStep: supabaseSecondStep(db.auth.mfa),
       },

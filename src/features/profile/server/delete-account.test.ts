@@ -20,6 +20,7 @@ const defaults = () => ({
   claims: vi.fn<DeletionPorts["claims"]>(async () => ({
     amr: [{ method: "otp", timestamp: NOW / 1000 - 10 }],
   })),
+  removePictures: vi.fn<DeletionPorts["removePictures"]>(async () => "removed"),
   deleteUser: vi.fn<DeletionPorts["deleteUser"]>(async () => "deleted"),
   notify: vi.fn<DeletionPorts["notify"]>(async () => "sent"),
   log: vi.fn<DeletionPorts["log"]>(),
@@ -41,8 +42,40 @@ describe("[FR-PRF-03] [J-10] deleting an account", () => {
       value: null,
     });
     expect(used.deleteUser.mock.calls).toEqual([["user-1"]]);
+    expect(used.removePictures.mock.calls).toEqual([["user-1"]]);
     expect(used.notify.mock.calls).toEqual([["user-1"]]);
     expect(used.log).not.toHaveBeenCalled();
+  });
+
+  it("[T-17] deletes the caller's pictures before the account, while the session can", async () => {
+    const order: string[] = [];
+    const used = ports({
+      removePictures: vi.fn<DeletionPorts["removePictures"]>(async () => {
+        order.push("pictures");
+        return "removed";
+      }),
+      deleteUser: vi.fn<DeletionPorts["deleteUser"]>(async () => {
+        order.push("account");
+        return "deleted";
+      }),
+    });
+    await deleteAccount("user-1", requestId, used);
+    expect(order).toEqual(["pictures", "account"]);
+  });
+
+  it("[T-17] deletes nothing when the pictures cannot be deleted, so no file outlives the account", async () => {
+    const used = ports({
+      removePictures: vi.fn<DeletionPorts["removePictures"]>(async () => "unavailable"),
+    });
+    await expect(deleteAccount("user-1", requestId, used)).resolves.toEqual({
+      ok: false,
+      error: "unavailable",
+    });
+    expect(used.deleteUser).not.toHaveBeenCalled();
+    expect(used.notify).not.toHaveBeenCalled();
+    expect(used.log).toHaveBeenCalledWith(
+      expect.objectContaining({ requestId, outcome: "error:deletion-pictures" }),
+    );
   });
 
   it("[T-01] deletes nothing for an old session", async () => {
@@ -56,6 +89,7 @@ describe("[FR-PRF-03] [J-10] deleting an account", () => {
       error: "sign_in_again",
     });
     expect(used.deleteUser).not.toHaveBeenCalled();
+    expect(used.removePictures).not.toHaveBeenCalled();
     expect(used.notify).not.toHaveBeenCalled();
   });
 
@@ -123,8 +157,9 @@ describe("[FR-PRF-03] the real ports and the privileged client", () => {
     vi.stubEnv("DELETION_NOTICE_TO", secretKey && "owner@example.com");
   }
   const claims = async () => null;
+  const pictures = async () => "removed" as const;
   const remove = () => {
-    const real = deletionPorts(claims);
+    const real = deletionPorts(claims, pictures);
     if (real === null) throw new Error("not configured");
     return real.deleteUser("user-1");
   };
@@ -132,7 +167,7 @@ describe("[FR-PRF-03] the real ports and the privileged client", () => {
   it("are absent without the deletion variables", () => {
     configure("");
     expect(accountDeletionAvailable()).toBe(false);
-    expect(deletionPorts(claims)).toBeNull();
+    expect(deletionPorts(claims, pictures)).toBeNull();
     expect(mocks.createClient).not.toHaveBeenCalled();
   });
 

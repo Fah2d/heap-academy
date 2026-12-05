@@ -24,6 +24,8 @@ export type DeleteAccountFailure = "sign_in_again" | "unavailable";
 export type DeletionPorts = {
   /** The verified claims of the caller's session, or undefined when they cannot be read. */
   claims: () => Promise<unknown>;
+  /** Deletes every picture in the user's folder, with the caller's own session. */
+  removePictures: (userId: string) => Promise<"removed" | "unavailable">;
   deleteUser: (userId: string) => Promise<"deleted" | "unavailable">;
   notify: (userId: string) => Promise<"sent" | "failed">;
   log: Logger;
@@ -49,6 +51,14 @@ export async function deleteAccount(
       durationMs: 0,
     });
   };
+  // The pictures go first, while the session that may delete them still
+  // exists; the auth user's deletion cascades to every table but not to
+  // Storage (docs/spec/12-profile-picture-plan.md section 3, T-17). If they
+  // cannot be deleted, nothing is, and the learner can try again.
+  if ((await ports.removePictures(userId)) === "unavailable") {
+    record("error:deletion-pictures");
+    return { ok: false, error: "unavailable" };
+  }
   if ((await ports.deleteUser(userId)) === "unavailable") {
     // The service may have deleted the account and lost the answer, so this
     // line is checked by hand before any restore.
@@ -69,11 +79,15 @@ export function accountDeletionAvailable(): boolean {
 }
 
 /** The real ports, over the caller's session claims and the privileged client. */
-export function deletionPorts(claims: DeletionPorts["claims"]): DeletionPorts | null {
+export function deletionPorts(
+  claims: DeletionPorts["claims"],
+  removePictures: DeletionPorts["removePictures"],
+): DeletionPorts | null {
   const environment = deletionEnvironment(process.env);
   if (environment === null) return null;
   return {
     claims,
+    removePictures,
     deleteUser: (userId) => deleteAuthUser(environment.supabaseUrl, environment.secretKey, userId),
     notify: (userId) => sendDeletionNotice(environment, userId),
     log,

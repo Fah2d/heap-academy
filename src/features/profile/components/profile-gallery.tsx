@@ -13,6 +13,7 @@ export type GalleryDeletion = "hangs" | "succeeds" | "fails";
 const FILLED: Summary = {
   displayName: words.sampleName,
   timeZone: "UTC",
+  avatarPath: null,
   xp: 30,
   lessons: 3,
   completedLessonIds: [],

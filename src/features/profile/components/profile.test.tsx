@@ -69,6 +69,7 @@ afterEach(cleanup);
 const summary = {
   displayName: "Sam",
   timeZone: "UTC",
+  avatarPath: null,
   xp: 35,
   lessons: 2,
   completedLessonIds: ["l1", "l2"],

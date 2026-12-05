@@ -8,7 +8,14 @@ const at = (text: string) => Date.parse(text);
 
 function store(overrides: Partial<ProfileStore>): ProfileStore {
   const changed = async () => "changed" as const;
-  return { read: async () => null, setTimeZone: changed, setDisplayName: changed, ...overrides };
+  return {
+    read: async () => null,
+    setTimeZone: changed,
+    setDisplayName: changed,
+    readIdentity: async () => null,
+    setAvatarPath: async () => "saved",
+    ...overrides,
+  };
 }
 
 const record = (timeZone: string, times: string[]) =>
@@ -16,6 +23,7 @@ const record = (timeZone: string, times: string[]) =>
     read: async () => ({
       displayName: "Sam",
       timeZone,
+      avatarPath: null,
       completions: times.map((time, index) => ({
         lessonId: `l${String(index + 1)}`,
         xp: 10,
@@ -32,6 +40,7 @@ describe("[FR-PRF-01] [FR-PRG-04] [FR-PRG-05] the profile summary", () => {
     expect(await profileSummary("u1", record("UTC", times), now)).toEqual({
       displayName: "Sam",
       timeZone: "UTC",
+      avatarPath: null,
       xp: 20,
       lessons: 2,
       completedLessonIds: ["l1", "l2"],
