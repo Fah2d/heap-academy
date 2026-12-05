@@ -34,6 +34,7 @@ export type StackCourse = {
    * with no cookie, and a redirect is not an answer, as
    * e2e/canary-journey.spec.ts asks (WP-11.1): an /ar answer sets the
    * language cookie, which would send the English addresses to Arabic pages.
+   * So with `arabic`, `request` is not used.
    */
   onSite: (request: APIRequestContext, options?: { arabic?: boolean }) => Promise<void>;
   remove: () => void;

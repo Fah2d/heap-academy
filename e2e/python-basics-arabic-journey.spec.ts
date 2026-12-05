@@ -167,9 +167,12 @@ test("[NFR-I18N-04] every Python basics lesson under /ar is in Arabic, and so is
     await expect(
       page.getByRole("heading", { name: arT("workspace.summary", { passed: total, total }) }),
     ).toBeVisible();
-    for (const test of lesson.tests) {
-      await expect(page.getByText(String(test["name_ar"]).replaceAll("`", ""))).toBeVisible();
+    for (const testCase of lesson.tests) {
+      await expect(page.getByText(String(testCase["name_ar"]).replaceAll("`", ""))).toBeVisible();
     }
+    // The code at the start of an Arabic test name stays left to right.
+    const code = page.locator("[data-test-status] code", { hasText: "area(3, 4)" });
+    expect(await code.evaluate((element) => getComputedStyle(element).direction)).toBe("ltr");
     await noAxeViolations(page);
     await saveScreen(page, "lesson-return-a-value-checked-ar", width, {
       workPackage: WORK_PACKAGE,
