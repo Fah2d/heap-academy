@@ -294,6 +294,7 @@ test("[J-15] [FR-ADM-03] [FR-ADM-04] [FR-ADM-09] [FR-ADM-11] [FR-ADM-12] [FR-ADM
   await expect(announce).not.toBeChecked();
   await expect(announce).toBeDisabled();
   await expect(page.getByText(courseSettings.announceDraftOnly)).toBeVisible();
+  await soonShot(page, "admin-course-show-as-soon-disabled");
 
   // A guest sees the lesson within a minute, in English and in Arabic.
   const guestContext = await browser.newContext();

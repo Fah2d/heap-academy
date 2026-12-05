@@ -635,7 +635,7 @@ export const courseSettings = {
   detailsHeading: "Address, track and level",
   announceLabel: "Show as soon on the catalog",
   announceHelp:
-    "The home page and the course list show its title and summary with a Soon badge. Anyone can also read its outcomes, in English and Arabic, and when it was created and last changed, through the site's public data. Its chapters and lessons stay hidden until you publish it.",
+    "The home page and the course list show its title and summary with a Soon badge. Anyone can also read, through the site's public data, its outcomes in English and Arabic and when it was created and last changed. Its chapters and lessons stay hidden until you publish it.",
   announceDraftOnly:
     "Only a draft can be marked Soon on the catalog. Publishing or archiving the course turns this off.",
 } as const;

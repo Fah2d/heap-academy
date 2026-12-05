@@ -164,8 +164,8 @@ function SoonCard({ course, titleLevel }: { course: PublishedCourseSummary; titl
   return (
     <Card as="li" soon {...(track !== undefined && { track })}>
       <div className="flex h-full flex-col items-start gap-3">
-        {/* The badge stands where a published card's level does, and inside
-            the heading, so the heading is read as "Soon, Machine Learning". */}
+        {/* The badge stands where a published card's level does, inside the
+            heading. */}
         <Title className="flex flex-col items-start gap-3 text-lg">
           <Badge variant="soon">{t("soon")}</Badge>
           {/* Heard between the badge and the title, so the heading is read
