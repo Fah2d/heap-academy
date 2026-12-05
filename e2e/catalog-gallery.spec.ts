@@ -66,6 +66,24 @@ const STATES: { state: string; tags: string; check: (page: Page) => Promise<void
     },
   },
   {
+    state: "list-soon-only",
+    tags: "[FR-CAT-01] [FR-CAT-04]",
+    check: async (page) => {
+      await expect(page.getByText(words.catalog.courseList.onlySoon)).toBeVisible();
+      await expect(page.getByText(words.catalog.courseList.empty)).toHaveCount(0);
+      const cards = page
+        .getByRole("list", { name: words.catalog.courseList.heading })
+        .getByRole("listitem");
+      await expect(cards).toHaveCount(2);
+      for (const title of [catalogGallery.soonCourse, catalogGallery.laterCourse]) {
+        await expect(
+          cards.filter({ hasText: title }).getByText(words.catalog.common.soon, { exact: true }),
+        ).toBeVisible();
+      }
+      await expect(page.getByRole("main").getByRole("link")).toHaveCount(0);
+    },
+  },
+  {
     state: "course",
     tags: "[FR-CRS-01]",
     check: async (page) => {
@@ -116,7 +134,10 @@ for (const { state, tags, check } of STATES) {
         if (state.startsWith("home")) {
           await expect(page.locator("[data-home-editor] .cm-editor")).toBeVisible();
         }
-        await saveScreen(page, `catalog-${state}`, width, { workPackage: "WP-5.1" });
+        await saveScreen(page, `catalog-${state}`, width, {
+          // The soon-only state came with the soon cards (WP-11.4).
+          workPackage: state === "list-soon-only" ? "WP-11.4" : "WP-5.1",
+        });
       }
     });
   }

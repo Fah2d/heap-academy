@@ -39,6 +39,17 @@
   --danger: #e07a5f;
   --warn: #d9b36b;
   --track-python: #3776ab;
+  /* The two tracks of the soon cards (docs/spec/11-arabic-and-catalog-plan.md
+     section 5.2): as dark as --track-python, so every text on a card keeps
+     4.5 to 1 over the fade, and the icon 3 to 1 on the card. */
+  --track-machine-learning: #7c5fc4;
+  --track-java: #b8652c;
+  /* The Python logo's two gradients, exactly as brand/python-logo.svg has
+     them (track-icon.test.tsx compares them). Only the logo uses them. */
+  --python-logo-blue-start: #5a9fd4;
+  --python-logo-blue-end: #306998;
+  --python-logo-yellow-start: #ffd43b;
+  --python-logo-yellow-end: #ffe873;
   --backdrop: rgb(0 0 0 / 0.6);
 
   /* Arabic type: body line height 1.7, display 48 px at 1.3 with no
@@ -81,10 +92,21 @@
      (section 1.1). The angle follows the reading direction (below). */
   --card-fade-angle: 90deg;
   --card-fade-strength: 0.18;
+  /* A soon card's fade is half as strong (section 5.2). */
+  --card-fade-strength-soon: 0.09;
   --card-fade-end: 60%;
   /* Each track's tint at the fade's start, for card.css. Here because a
      color function is a raw color anywhere outside this file. */
   --track-python-tint: rgb(from var(--track-python) r g b / var(--card-fade-strength));
+  --track-machine-learning-tint: rgb(
+    from var(--track-machine-learning) r g b / var(--card-fade-strength)
+  );
+  --track-java-tint: rgb(from var(--track-java) r g b / var(--card-fade-strength));
+  --track-python-tint-soon: rgb(from var(--track-python) r g b / var(--card-fade-strength-soon));
+  --track-machine-learning-tint-soon: rgb(
+    from var(--track-machine-learning) r g b / var(--card-fade-strength-soon)
+  );
+  --track-java-tint-soon: rgb(from var(--track-java) r g b / var(--card-fade-strength-soon));
 
   /* The bot challenge's widget is 65 px tall, or 140 px when compact in a
      column under 300 px; its space is kept so nothing moves when it appears.
@@ -189,6 +211,8 @@
   --color-danger: var(--danger);
   --color-warn: var(--warn);
   --color-track-python: var(--track-python);
+  --color-track-machine-learning: var(--track-machine-learning);
+  --color-track-java: var(--track-java);
   --color-code-ident: var(--code-ident);
   --color-backdrop: var(--backdrop);
 
@@ -263,7 +287,8 @@
   --spacing-gutter: var(--spacing-4);
   --spacing-icon: 1rem;
   --spacing-icon-lg: 1.25rem;
-  /* The track glyph on a course card: its 56-unit drawing at 40 px. */
+  /* The track's mark on a course card at 40 px: the Python logo, or a
+     56-unit track icon. */
   --spacing-glyph: 2.5rem;
   /* The tallest a box of program output grows before it scrolls. */
   --spacing-output: 20rem;
@@ -299,15 +324,13 @@
   --motion-fast: 120ms;
   --motion-base: 160ms;
   --motion-bar: 500ms;
-  /* The moments of section 2: the glyph on a card's hover, check results
+  /* The moments of section 2: the Python logo's half turn on a card's hover
+     (docs/spec/11-arabic-and-catalog-plan.md section 5.1), check results
      one row at a time, the completion card, and the hero's typing. */
-  --motion-glyph-draw: 900ms;
-  --motion-glyph-sway: 1.6s;
+  --motion-logo-turn: 600ms;
   --motion-rise: 250ms;
   --motion-row: 380ms;
   --motion-caret: 1s;
-  --glyph-curve-length: 140;
-  --glyph-sway: 3px;
   --rise-distance: 6px;
   --rise-distance-card: 8px;
   --ease-out: cubic-bezier(0, 0, 0.2, 1);

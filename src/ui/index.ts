@@ -10,7 +10,7 @@ export {
   type ButtonVariant,
 } from "./primitives/button";
 export { Card, type CardProps, type CardTrack } from "./primitives/card";
-export { TrackGlyph } from "./primitives/track-glyph";
+export { TrackIcon } from "./primitives/track-icon";
 export {
   CodeBlock,
   type CodeBlockProps,
@@ -28,6 +28,7 @@ export { textLanguage } from "./primitives/text-language";
 export { PageHeader, type PageHeaderProps } from "./primitives/page-header";
 export { Pill, type PillProps } from "./primitives/pill";
 export { ProgressBar, type ProgressBarProps } from "./primitives/progress-bar";
+export { Switch, type SwitchProps } from "./primitives/switch";
 export { Select, type SelectChoice, type SelectProps } from "./primitives/select";
 export { Textarea, type TextareaProps } from "./primitives/textarea";
 export { Dialog, DialogActions, type DialogProps } from "./primitives/dialog";

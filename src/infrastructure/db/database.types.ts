@@ -98,6 +98,7 @@ export type Database = {
       };
       courses: {
         Row: {
+          announced: boolean;
           created_at: string;
           id: string;
           level: string;
@@ -115,6 +116,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          announced?: boolean;
           created_at?: string;
           id?: string;
           level?: string;
@@ -131,6 +133,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          announced?: boolean;
           created_at?: string;
           id?: string;
           level?: string;

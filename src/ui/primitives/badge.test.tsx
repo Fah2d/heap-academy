@@ -14,6 +14,13 @@ describe("Badge", () => {
     );
   });
 
+  it("[FR-CAT-01] shows a soon course in the muted text color, apart from a level", () => {
+    render(<Badge variant="soon">Soon</Badge>);
+    const classes = screen.getByText("Soon").className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["border-border-hover", "text-text-muted"]));
+    expect(classes).not.toContain("text-success");
+  });
+
   it.each([
     ["published", "Published", "text-success"],
     ["draft", "Draft", "text-warn"],
