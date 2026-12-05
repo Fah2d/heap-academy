@@ -87,6 +87,9 @@ const codeSpans = (text: string) => (text.replaceAll(FENCED, "").match(SPAN) ?? 
 /** The words of a text, without its code: code, program output and expected output are never translated. */
 const prose = (text: string) => text.replaceAll(FENCED, " ").replaceAll(SPAN, " ");
 
+const seed = readFileSync(join(import.meta.dirname, "..", "supabase", "seed.sql"), "utf8");
+const SEEDED = ["print-a-message", "print-several-lines", "write-comments"] as const;
+
 /** Every Arabic text of the course, without its code. */
 const arabicTexts = [
   course.title_ar,
@@ -141,6 +144,26 @@ describe("the Python basics course", () => {
       expect(arabicTexts.filter((text) => /[\u0660-\u0669\u06F0-\u06F9]/u.test(text))).toEqual([]);
     });
   });
+
+  // The local seed's sample course has the first three lessons
+  // (supabase/seed.sql), so e2e sees the same Arabic as the files.
+  it.each(SEEDED.map((slug) => [slug] as const))(
+    "[NFR-I18N-04] the local seed has the Arabic of %s as the files have it",
+    (slug) => {
+      const lesson = lessons.find((candidate) => candidate.slug === slug);
+      expect(lesson).toBeDefined();
+      if (lesson === undefined) return;
+      expect(seed).toContain(`'${lesson.title_ar ?? ""}'`);
+      expect(seed).toContain(`$md$${lesson.instructions_md_ar ?? ""}$md$`);
+      expect(seed).toContain(`$json$${JSON.stringify(lesson.hints_ar, null, 2)}$json$`);
+      for (const test of lesson.testCases) {
+        expect(seed).toContain(`"name_ar": ${JSON.stringify(test.name_ar)}`);
+        if (test.hint_ar !== undefined) {
+          expect(seed).toContain(`"hint_ar": ${JSON.stringify(test.hint_ar)}`);
+        }
+      }
+    },
+  );
 
   describe.each(lessons.map((lesson) => [lesson.path, lesson] as const))("%s", (_path, lesson) => {
     it("[FR-ADM-12] is a version 2 lesson file", () => {
