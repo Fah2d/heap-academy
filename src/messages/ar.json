@@ -30,8 +30,11 @@
         "advanced": "متقدم"
       },
       "track": {
-        "python": "Python"
+        "python": "Python",
+        "machine-learning": "تعلّم الآلة",
+        "java": "Java"
       },
+      "soon": "قريبًا",
       "fraction": "{completed, number, latn}/{total, number, latn}",
       "courseProgressLabel": "الدروس المكتملة في هذه الدورة"
     },

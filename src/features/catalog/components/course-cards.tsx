@@ -9,7 +9,7 @@ import { localizedPath } from "@/messages/routing";
 import { Badge, Card, type CardTrack, Link, Pill, ProgressBar, textLanguage } from "@/ui";
 import { coursePath, lessonPath } from "../paths";
 
-const CARD_TRACKS: readonly CardTrack[] = ["python"];
+const CARD_TRACKS: readonly CardTrack[] = ["python", "machine-learning", "java"];
 const LEVELS = ["beginner", "intermediate", "advanced"] as const;
 type Level = (typeof LEVELS)[number];
 
@@ -29,23 +29,30 @@ export type CourseCardsProps = {
 
 /**
  * The published courses as cards in a grid (docs/spec/10-redesign-plan.md
- * section 3; FR-LND-02, FR-CAT-01, FR-CAT-02): the track's fade and glyph,
+ * section 3; FR-LND-02, FR-CAT-01, FR-CAT-02): the track's fade and mark,
  * the level, the title leading into the course, the summary, the real count
  * of published lessons, the learner's progress once the device has answered,
- * and one action that begins, continues or reviews the course. The home page
- * and the course list share it. With no course, one sentence says so
- * (FR-CAT-04); there is never a placeholder card.
+ * and one action that begins, continues or reviews the course. Then the
+ * courses the owner announced, as soon cards
+ * (docs/spec/11-arabic-and-catalog-plan.md section 5.2). The home page and
+ * the course list share it. With no published course, one sentence says so
+ * (FR-CAT-04).
  */
 export function CourseCards({ courses, labelledBy, titleLevel, filter = false }: CourseCardsProps) {
   const t = useTranslations("catalog");
-  const tracks = [...new Set(courses.map((course) => course.track))];
+  // A track has a filter only when it has a published course (section 5.2).
+  const tracks = [...new Set(courses.filter((c) => !c.soon).map((course) => course.track))];
   const [shown, setShown] = useState<string | undefined>(undefined);
+  const published = courses.some((course) => !course.soon);
   if (courses.length === 0) {
     return <p className="max-inline-prose text-base text-text-muted">{t("courseList.empty")}</p>;
   }
   const visible = shown === undefined ? courses : courses.filter((c) => c.track === shown);
   return (
     <>
+      {!published && (
+        <p className="max-inline-prose text-base text-text-muted">{t("courseList.empty")}</p>
+      )}
       {/* One track needs no filter (section 3): the pills appear with a second. */}
       {filter && tracks.length > 1 && (
         <div role="group" aria-label={t("courseList.filterLabel")} className="flex flex-wrap gap-2">
@@ -71,9 +78,13 @@ export function CourseCards({ courses, labelledBy, titleLevel, filter = false }:
         </div>
       )}
       <ul aria-labelledby={labelledBy} className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {visible.map((course) => (
-          <CourseCard key={course.slug} course={course} titleLevel={titleLevel} />
-        ))}
+        {visible.map((course) =>
+          course.soon ? (
+            <SoonCard key={course.slug} course={course} titleLevel={titleLevel} />
+          ) : (
+            <CourseCard key={course.slug} course={course} titleLevel={titleLevel} />
+          ),
+        )}
       </ul>
     </>
   );
@@ -129,6 +140,35 @@ function CourseCard({ course, titleLevel }: { course: PublishedCourseSummary; ti
             </Link>
           )}
         </div>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * A course the owner announced (section 5.2): the track's mark and half its
+ * fade, the title with a "Soon" badge beside it, and the summary. No link,
+ * no lessons, no progress, nothing to focus, and no change under the
+ * pointer. A screen reader hears the title and "Soon" together, in the
+ * heading.
+ */
+function SoonCard({ course, titleLevel }: { course: PublishedCourseSummary; titleLevel: 2 | 3 }) {
+  const t = useTranslations("catalog.common");
+  const locale = useLocale();
+  const track = cardTrack(course.track);
+  const Title = titleLevel === 2 ? "h2" : "h3";
+  return (
+    <Card as="li" soon {...(track !== undefined && { track })}>
+      <div className="flex h-full flex-col items-start gap-3">
+        <Title className="flex flex-wrap items-center gap-x-3 gap-y-2 text-lg">
+          <span className="font-semibold text-text" {...textLanguage(course.lang, locale)}>
+            {course.title}
+          </span>
+          <Badge variant="soon">{t("soon")}</Badge>
+        </Title>
+        <p className="me-auto text-md text-text-dim" {...textLanguage(course.lang, locale)}>
+          {course.summary}
+        </p>
       </div>
     </Card>
   );

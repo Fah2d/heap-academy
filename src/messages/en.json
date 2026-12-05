@@ -30,8 +30,11 @@
         "advanced": "Advanced"
       },
       "track": {
-        "python": "Python"
+        "python": "Python",
+        "machine-learning": "Machine Learning",
+        "java": "Java"
       },
+      "soon": "Soon",
       "fraction": "{completed, number}/{total, number}",
       "courseProgressLabel": "Lessons completed in this course"
     },

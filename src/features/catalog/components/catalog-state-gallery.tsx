@@ -29,6 +29,7 @@ const ROWS: PublishedCourseSummary[] = [
     lang: "en",
     track: "python",
     level: "beginner",
+    soon: false,
     lessonCount: 3,
     lessons: [
       { id: HELLO, slug: "hello" },
@@ -43,6 +44,7 @@ const ROWS: PublishedCourseSummary[] = [
     lang: "en",
     track: "python",
     level: "beginner",
+    soon: false,
     lessonCount: 1,
     lessons: [{ id: FILES, slug: "read-lines" }],
   },

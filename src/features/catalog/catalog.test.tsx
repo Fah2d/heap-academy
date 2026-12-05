@@ -94,6 +94,7 @@ const TWO_COURSES = [
     lang: "en" as const,
     track: "python",
     level: "beginner",
+    soon: false,
     lessonCount: 12,
     lessons: BASICS_LESSONS,
   },
@@ -104,8 +105,35 @@ const TWO_COURSES = [
     lang: "en" as const,
     track: "python",
     level: "beginner",
+    soon: false,
     lessonCount: 1,
     lessons: [{ id: id(100), slug: "for" }],
+  },
+];
+
+/** The two announced courses, as the content query gives them in English. */
+const SOON_COURSES = [
+  {
+    slug: "machine-learning",
+    title: "Machine Learning",
+    summary: "Use Python to teach a program to find patterns in data and make predictions.",
+    lang: "en" as const,
+    track: "machine-learning",
+    level: "beginner",
+    soon: true,
+    lessonCount: 0,
+    lessons: [],
+  },
+  {
+    slug: "java",
+    title: "Java",
+    summary: "Write your first Java programs: variables, choices, loops, and methods.",
+    lang: "en" as const,
+    track: "java",
+    level: "beginner",
+    soon: true,
+    lessonCount: 0,
+    lessons: [],
   },
 ];
 
@@ -176,6 +204,30 @@ describe("the home page", () => {
     expect(within(rows[0]!).getByText("12 lessons")).toBeTruthy();
     expect(within(rows[1]!).getByText("1 lesson")).toBeTruthy();
     expect(within(rows[1]!).getByText("Repeat work with for and while.")).toBeTruthy();
+  });
+
+  it("[FR-LND-02] [FR-CAT-01] lists the soon courses after the published ones, and begins at the first published course", async () => {
+    state.courses = { ok: true, value: [...TWO_COURSES, ...SOON_COURSES] };
+    render(await HomePage());
+    const list = screen.getByRole("list", { name: home.coursesHeading });
+    expect(
+      within(list)
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      "Python basics",
+      "Loops",
+      `Machine Learning${catalogCommon.soon}`,
+      `Java${catalogCommon.soon}`,
+    ]);
+    expect(
+      within(list)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).not.toEqual(expect.arrayContaining([expect.stringMatching(/java|machine-learning/)]));
+    expect(
+      screen.getByRole("link", { name: catalogCommon.action.begin }).getAttribute("href"),
+    ).toBe("/learn/python-basics/lesson-1");
   });
 
   it("[FR-LND-02] explains how a lesson works in its three steps, in order", async () => {
@@ -321,6 +373,74 @@ describe("the course list", () => {
       "/ar/courses/loops",
       "/ar/learn/loops/for",
     ]);
+  });
+
+  it("[FR-CAT-01] shows announced courses after the published ones as soon cards: mark, title, Soon and summary, and nothing to open", async () => {
+    state.courses = { ok: true, value: [...TWO_COURSES, ...SOON_COURSES] };
+    // A device with completions changes nothing on a soon card.
+    state.completed = new Set([id(1)]);
+    render(await CourseListPage());
+    const list = screen.getByRole("list", { name: courseList.heading });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(4);
+    const headings = within(list).getAllByRole("heading", { level: 2 });
+    // The title and "Soon" are read together, in the heading.
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      "Python basics",
+      "Loops",
+      `Machine Learning${catalogCommon.soon}`,
+      `Java${catalogCommon.soon}`,
+    ]);
+    for (const [index, course] of SOON_COURSES.entries()) {
+      const row = rows[index + 2]!;
+      expect(row.dataset["track"]).toBe(course.track);
+      expect(row.hasAttribute("data-soon")).toBe(true);
+      expect(row.hasAttribute("data-interactive")).toBe(false);
+      expect(row.className).not.toContain("hover:");
+      expect(row.querySelector(`svg[data-track-icon="${course.track}"]`)).not.toBeNull();
+      expect(within(row).getByText(course.summary)).toBeTruthy();
+      expect(within(row).queryAllByRole("link")).toEqual([]);
+      expect(row.querySelector("a, button, [href], [tabindex]")).toBeNull();
+      expect(within(row).queryByRole("progressbar")).toBeNull();
+      expect(within(row).queryByText(catalogCommon.level.beginner)).toBeNull();
+      expect(row.textContent).not.toMatch(/\d/);
+    }
+  });
+
+  it("[FR-CAT-01] offers a track filter only for tracks with a published course", async () => {
+    state.courses = { ok: true, value: [...TWO_COURSES, ...SOON_COURSES] };
+    render(await CourseListPage());
+    expect(screen.queryByRole("group", { name: courseList.filterLabel })).toBeNull();
+  });
+
+  it("[FR-CAT-04] says honestly that no course is published when only soon courses exist, and still shows them", async () => {
+    state.courses = { ok: true, value: SOON_COURSES };
+    render(await CourseListPage());
+    expect(screen.getByText(courseList.empty)).toBeTruthy();
+    expect(
+      within(screen.getByRole("list", { name: courseList.heading })).getAllByRole("listitem"),
+    ).toHaveLength(2);
+    expect(screen.queryByRole("link", { name: /Machine Learning|Java/ })).toBeNull();
+  });
+
+  it("[FR-CAT-01] [NFR-I18N-04] shows a soon card in Arabic with the Arabic Soon", async () => {
+    state.courses = {
+      ok: true,
+      value: [
+        {
+          ...SOON_COURSES[0]!,
+          title: "تعلّم الآلة",
+          summary: "استخدم Python لتعلّم البرنامج أن يكتشف الأنماط في البيانات ويتوقع النتائج.",
+          lang: "ar" as const,
+        },
+      ],
+    };
+    renderArabic(await CourseListPage());
+    const heading = screen.getByRole("heading", { level: 2, name: /تعلّم الآلة/ });
+    expect(heading.textContent).toBe(`تعلّم الآلة${arabic.common.soon}`);
+    expect(arabic.common.soon).toBe("قريبًا");
+    // Arabic on an Arabic page: no language mark.
+    expect(heading.querySelector("[lang]")).toBeNull();
   });
 
   it("[FR-CAT-01] shows each course's level, track tint and glyph", async () => {
