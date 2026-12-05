@@ -437,7 +437,7 @@ describe("legal pages in Arabic", () => {
     navigation.pathname = "/ar/privacy";
     const { container } = renderArabic(<LegalPage content={privacy} />);
     const line = container.querySelector("time")?.closest("p");
-    expect(line?.textContent).toBe("Last updated 26 November 2026");
+    expect(line?.textContent).toBe("Last updated 5 December 2026");
     expect(line?.closest("[lang]")?.getAttribute("lang")).toBe("en");
   });
 
