@@ -18,8 +18,11 @@ export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export const MAX_OUTCOMES = 5;
 
-/** The tracks and levels a course may have (migration 20261204010000_arabic_content.sql). */
-export const TRACKS = ["python"] as const;
+/**
+ * The tracks and levels a course may have (migrations
+ * 20261204010000_arabic_content.sql and 20261205100000_announced_courses.sql).
+ */
+export const TRACKS = ["python", "machine-learning", "java"] as const;
 export const LEVELS = ["beginner", "intermediate", "advanced"] as const;
 export type Track = (typeof TRACKS)[number];
 export type Level = (typeof LEVELS)[number];
@@ -51,6 +54,12 @@ export const courseDetails = z
     outcomesAr: translatedOutcomes,
     track: z.enum(TRACKS),
     level: z.enum(LEVELS),
+    /**
+     * Shown on the catalog as a "Soon" card while it is a draft
+     * (docs/spec/11-arabic-and-catalog-plan.md section 5.2). The database
+     * refuses it on a course that is not a draft.
+     */
+    announced: z.boolean(),
   })
   // An Arabic outcome stands beside an English one, never past the last.
   .refine((details) => (details.outcomesAr?.length ?? 0) <= details.outcomes.length, {
@@ -73,6 +82,7 @@ export type CourseFields = {
   outcomesAr: readonly string[];
   track: Track;
   level: Level;
+  announced: boolean;
 };
 
 export type CourseField =
@@ -121,6 +131,7 @@ export function checkCourseFields(fields: CourseFields): CheckedDetails {
     outcomesAr: alignedLines(fields.outcomes, fields.outcomesAr),
     track: fields.track,
     level: fields.level,
+    announced: fields.announced,
   });
   // Only a sixth outcome line is left to refuse; the editor shows five.
   return parsed.success

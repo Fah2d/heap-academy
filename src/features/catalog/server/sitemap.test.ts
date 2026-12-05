@@ -16,12 +16,19 @@ beforeEach(() => {
 });
 
 describe("the sitemap [FR-SEO-01]", () => {
-  it("lists the home page, the course list, and each published course", async () => {
+  it("[FR-CAT-01] lists the home page, the course list, and each published course, never an announced one", async () => {
     state.courses = {
       ok: true,
       value: [
-        { slug: "python-basics", title: "Python basics", summary: "S", lessonCount: 3 },
-        { slug: "loops", title: "Loops", summary: "S", lessonCount: 1 },
+        {
+          slug: "python-basics",
+          title: "Python basics",
+          summary: "S",
+          lessonCount: 3,
+          soon: false,
+        },
+        { slug: "loops", title: "Loops", summary: "S", lessonCount: 1, soon: false },
+        { slug: "java", title: "Java", summary: "S", lessonCount: 0, soon: true },
       ],
     };
     expect(await catalogSitemap()).toEqual([

@@ -52,7 +52,7 @@ export const privacy: LegalDocument = {
   title: "Privacy policy",
   description:
     "What Heap Academy keeps about you, why, where, and for how long, and how to delete it.",
-  updated: { label: "Last updated", iso: "2026-11-26", text: "26 November 2026" },
+  updated: { label: "Last updated", iso: "2026-12-05", text: "5 December 2026" },
   intro:
     'This page lists what Heap Academy keeps about you, why we keep it, who holds it, and for how long. In this policy, "we" means Heap Academy.',
   sections: [
@@ -101,6 +101,7 @@ export const privacy: LegalDocument = {
           "Our hosting provider counts page views without cookies. With each view it records the page, the site that sent you, the place you are in (such as your city), and your type of device, system, and browser. It holds no email address, name, code, or text that you typed. It can tell one visitor from another for one day only. The provider decides how long it keeps the count.",
           "Our hosting provider keeps server logs and error reports, so that we can find and fix problems. A log entry can include your network address and the page you asked for. The provider decides how long it keeps them.",
           "To stop abuse, our hosting provider and our database count the requests that come from each network address.",
+          "When you open the site in a language other than the one your browser asks for, or switch languages, your browser stores a cookie with that language (English or Arabic) so the site opens in it next time. It holds nothing else and lasts one year.",
         ),
       ],
     },

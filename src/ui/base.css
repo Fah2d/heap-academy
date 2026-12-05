@@ -117,6 +117,12 @@
     outline-offset: var(--focus-ring-offset);
   }
 
+  /* A switch's input is hidden (React Aria), so its track wears the ring. */
+  [data-focus-visible] > .switch-track {
+    outline: var(--focus-ring-width) solid var(--focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+
   /* Code reads left to right in every interface direction (NFR-I18N-03). */
   code,
   kbd,

@@ -10,6 +10,14 @@ import { RESEND_SECONDS, type SignInActions, SignInView } from "./sign-in-view";
 const words = catalogs.en.signIn;
 const t = translator();
 
+/** The sentence naming the address, as the learner reads it. */
+const codeSentTo = (email: string) =>
+  t.markup("signIn.codeSentTo", { email, address: (chunks) => chunks });
+
+/** The text of the line that holds the address, read whole: the address sits in its own element. */
+const codeSentLine = async (email: string) =>
+  (await screen.findByText(email)).parentElement?.textContent;
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -114,6 +122,41 @@ describe("sign-in view", () => {
     expect(screen.getByRole("textbox", { name: words.emailLabel }).getAttribute("dir")).toBe("ltr");
   });
 
+  // Design review WP-11.2: an address that starts with a digit, such as
+  // 2024-ada@example.test, takes the Arabic direction at its edge and shows
+  // out of order unless it is isolated. The test environment lays out no
+  // text, so this checks the isolating element.
+  it("[NFR-I18N-03] keeps the address left to right inside the Arabic sentence that names it", async () => {
+    render(
+      <SignInView
+        returnTo="/courses/python"
+        inAppBrowser={false}
+        googleFailed={false}
+        challengeSiteKey="1x00000000000000000000AA"
+        actions={actions()}
+        navigate={vi.fn()}
+        Challenge={PassingChallenge}
+      />,
+      {
+        wrapper: ({ children }) => <MessagesProvider locale="ar">{children}</MessagesProvider>,
+      },
+    );
+    await userEvent.type(
+      screen.getByRole("textbox", { name: catalogs.ar.signIn.emailLabel }),
+      "2024-ada@example.test",
+    );
+    await userEvent.click(screen.getByRole("button", { name: catalogs.ar.signIn.sendCode }));
+    const address = await screen.findByText("2024-ada@example.test");
+    expect(address.tagName).toBe("BDI");
+    expect(address.getAttribute("dir")).toBe("ltr");
+    expect(address.parentElement?.textContent).toBe(
+      translator("ar").markup("signIn.codeSentTo", {
+        email: "2024-ada@example.test",
+        address: (chunks) => chunks,
+      }),
+    );
+  });
+
   it("[FR-AUTH-03] in an in-app browser, leads with the email code, says why, and can still show Google", async () => {
     view({ inAppBrowser: true });
     expect(screen.getByText(words.inAppBrowser)).toBeTruthy();
@@ -165,9 +208,7 @@ describe("sign-in view", () => {
       email: "ada@example.test",
       challengeToken: expect.stringMatching(/^token-0-/),
     });
-    expect(
-      await screen.findByText(t("signIn.codeSentTo", { email: "ada@example.test" })),
-    ).toBeTruthy();
+    expect(await codeSentLine("ada@example.test")).toBe(codeSentTo("ada@example.test"));
     const field = screen.getByRole("textbox", { name: words.codeLabel });
     expect(document.activeElement).toBe(field);
     expect(field.getAttribute("autocomplete")).toBe("one-time-code");
@@ -342,9 +383,7 @@ describe("sign-in view", () => {
     await act(async () => {
       answer({ ok: true, value: null });
     });
-    expect(
-      await screen.findByText(t("signIn.codeSentTo", { email: "ada@example.test" })),
-    ).toBeTruthy();
+    expect(await codeSentLine("ada@example.test")).toBe(codeSentTo("ada@example.test"));
   });
 
   it("[FR-AUTH-02] says it is checking the code, and holds the button, until the server answers", async () => {

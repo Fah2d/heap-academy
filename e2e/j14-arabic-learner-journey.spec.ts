@@ -1,18 +1,36 @@
 import { expect, test, type Page } from "@playwright/test";
 import { arT, arWords, words } from "./messages";
-import { noAxeViolations, READY_MS } from "./journeys";
+import { noAxeViolations, READY_MS, type Target } from "./journeys";
+import { ON_SITE_MS, stackCourse } from "./stack-course";
 
 // J-14 "Arabic learner" (docs/spec/10-redesign-plan.md section 5, WP-10.2):
 // the learner opens /ar, switches language both ways on the same page, opens
 // a lesson written in Arabic, runs it and checks it, reads the Arabic test
 // names, then opens a lesson with no Arabic and sees the notice. Axe on each
 // screen in Arabic. Runs in the `stack` project, with the seed's sample
-// course, on the production build.
+// course, on the production build. Every seeded lesson has its Arabic since
+// WP-11.3, so the lesson with none is in a course the journey writes
+// (docs/spec/11-arabic-and-catalog-plan.md section 4).
 test.describe.configure({ timeout: 120_000 });
 
 const COURSE = "/courses/sample-course";
 const TRANSLATED = "/learn/sample-course/say-hello-by-name";
-const UNTRANSLATED = "/learn/sample-course/write-comments";
+const stamp = String(Date.now());
+const english = stackCourse(
+  `j14-english-${stamp}`,
+  `J-14 English ${stamp}`,
+  [{ slug: "leave-a-comment", title: "Leave a comment" }],
+  "A course with no Arabic, for J-14.",
+);
+const [untranslated] = english.lessons as [Target];
+
+test.beforeAll(() => {
+  english.write();
+});
+
+test.afterAll(() => {
+  english.remove();
+});
 const SOLUTION = 'name = input("What is your name? ")\nprint("Hello, " + name + "!")\n';
 
 const python = (page: Page) => page.locator("[data-python]");
@@ -34,7 +52,12 @@ async function chosenLocale(page: Page): Promise<string | undefined> {
 
 test("[NFR-I18N-03] [NFR-I18N-04] [NFR-A11Y-02] J-14: an Arabic learner switches language, runs and checks a lesson in Arabic, and is told when a lesson has no Arabic", async ({
   page,
+  request,
 }) => {
+  // The journey's own course reaches the cached course lists within a
+  // minute: the wait for it is added to the journey's own budget.
+  test.setTimeout(ON_SITE_MS + 120_000);
+  await english.onSite(request, { arabic: true });
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // The home page in Arabic.
@@ -66,9 +89,9 @@ test("[NFR-I18N-03] [NFR-I18N-04] [NFR-A11Y-02] J-14: an Arabic learner switches
   await noAxeViolations(page);
 
   // A lesson written in Arabic: its title and its place in the lesson bar.
-  await page.getByRole("link", { name: "حيِّ شخصًا باسمه" }).click();
+  await page.getByRole("link", { name: "سلّم على الشخص باسمه" }).click();
   await expect(page).toHaveURL(new RegExp(`/ar${TRANSLATED}$`));
-  await expect(lessonBar(page).locator("h1")).toHaveText("حيِّ شخصًا باسمه");
+  await expect(lessonBar(page).locator("h1")).toHaveText("سلّم على الشخص باسمه");
   const breadcrumb = page.getByRole("navigation", { name: arWords.workspace.breadcrumbLabel });
   await expect(breadcrumb.getByRole("link", { name: "دورة نموذجية" })).toBeVisible();
   await expect(page.getByText(arWords.workspace.untranslated)).toHaveCount(0);
@@ -99,16 +122,16 @@ test("[NFR-I18N-03] [NFR-I18N-04] [NFR-A11Y-02] J-14: an Arabic learner switches
   await expect(
     page.getByRole("heading", { name: arT("workspace.summary", { passed: 2, total: 2 }) }),
   ).toBeVisible();
-  await expect(page.getByText("يحيّي سارة باسمها")).toBeVisible();
+  await expect(page.getByText("يسلّم على سارة باسمها")).toBeVisible();
   await expect(page.getByText("يعمل مع اسم آخر")).toBeVisible();
   await noAxeViolations(page);
 
   // A lesson with no Arabic: English, in its own block, under the notice.
-  await page.goto(`/ar${UNTRANSLATED}`);
+  await page.goto(`/ar${untranslated.address}`);
   await expectDocument(page, "ar");
   await expect(page.getByText(arWords.workspace.untranslated)).toBeVisible();
   const title = lessonBar(page).locator("h1 > span");
-  await expect(title).toHaveText("Leave a comment");
+  await expect(title).toHaveText(untranslated.title);
   await expect(title).toHaveAttribute("lang", "en");
   // The English title starts where the Arabic breadcrumb starts, on the right.
   const right = (locator: typeof title) =>

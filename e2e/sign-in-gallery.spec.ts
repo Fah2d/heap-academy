@@ -87,7 +87,12 @@ for (const width of WIDTHS) {
     const step = page.getByRole("region", { name: words.signIn.codeHeading });
     await expect(step.getByRole("textbox", { name: words.signIn.codeLabel })).toBeFocused();
     await expect(
-      step.getByText(t("signIn.codeSentTo", { email: signInGallery.sampleEmail })),
+      step.getByText(
+        t.markup("signIn.codeSentTo", {
+          email: signInGallery.sampleEmail,
+          address: (chunks) => chunks,
+        }),
+      ),
     ).toBeVisible();
     await noSidewaysScroll(page);
     await noAxeViolations(page);

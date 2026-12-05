@@ -24,6 +24,7 @@ import {
   writeLesson,
 } from "./admin-content";
 import { noAxeViolations } from "./journeys";
+import { words } from "./messages";
 import { saveScreen } from "./screens";
 
 // J-15 "Admin edits content" against the local stack
@@ -33,7 +34,9 @@ import { saveScreen } from "./screens";
 // lessons by dragging and by the keyboard, writes one lesson in Arabic,
 // publishes each with one click, sees the lesson on the public site in English
 // and in Arabic, archives one and restores it, duplicates one twice, exports
-// the course, and reads the Learners page. axe runs on every screen, and each
+// the course, and reads the Learners page. While the course is a draft, the
+// admin shows it as soon on the catalog, and a guest sees its card with no
+// way in; publishing turns that off (WP-11.4). axe runs on every screen, and each
 // is saved at 1280 px. Validation runs in the learners' Python, so the first
 // one waits for it to load.
 
@@ -41,6 +44,9 @@ const PYTHON_READY_MS = 60_000;
 /** FR-ADM-11: a published change is on the site within one minute. */
 const ON_SITE_MS = 60_000;
 const shot = (page: Page, name: string) => saveScreen(page, name, 1280, { workPackage: "WP-10.4" });
+/** The screens of the "Show as soon" switch (docs/spec/11-arabic-and-catalog-plan.md section 5.2). */
+const soonShot = (page: Page, name: string) =>
+  saveScreen(page, name, 1280, { workPackage: "WP-11.4" });
 
 /** The lessons of the open course in the tree, in their order. */
 const lessonOrder = (page: Page) =>
@@ -132,10 +138,41 @@ test("[J-15] [FR-ADM-03] [FR-ADM-04] [FR-ADM-09] [FR-ADM-11] [FR-ADM-12] [FR-ADM
   await shot(page, "admin-course-arabic");
   await openTab(page, editorFrame.settings);
   await page.getByLabel(courseSettings.levelLabel, { exact: true }).selectOption("beginner");
+  // The draft shows as soon on the catalog.
+  const announce = page.getByRole("switch", { name: courseSettings.announceLabel });
+  await expect(announce).not.toBeChecked();
+  await expect(announce).toBeEnabled();
+  await page.getByText(courseSettings.announceLabel, { exact: true }).click();
+  await expect(announce).toBeChecked();
   await page.getByRole("button", { name: courseEditor.save }).click();
   await expect(page.getByRole("status").filter({ hasText: courseEditor.saved })).toBeVisible();
   await noAxeViolations(page);
   await shot(page, "admin-course-settings");
+  await soonShot(page, "admin-course-show-as-soon");
+
+  // A guest sees its soon card within a minute: Soon and the title, and no
+  // link. Its address answers not-found.
+  {
+    const guestContext = await browser.newContext();
+    const guest = await guestContext.newPage();
+    const card = guest.getByRole("listitem").filter({ hasText: course });
+    await expect
+      .poll(
+        async () => {
+          await guest.goto("/courses");
+          return card.count();
+        },
+        { timeout: ON_SITE_MS },
+      )
+      .toBe(1);
+    await expect(card).toHaveAttribute("data-soon", "");
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText(
+      `${words.catalog.common.soon}${words.catalog.common.soonSeparator}${course}`,
+    );
+    await expect(card.getByRole("link")).toHaveCount(0);
+    expect((await request.get(`/courses/${courseSlug}`)).status()).toBe(404);
+    await guestContext.close();
+  }
 
   // A chapter, then two lessons, each written so that it passes validation.
   await addChapter(page, course, "Basics");
@@ -253,6 +290,11 @@ test("[J-15] [FR-ADM-03] [FR-ADM-04] [FR-ADM-09] [FR-ADM-11] [FR-ADM-12] [FR-ADM
     page.getByText(courseEditor.statusNow(courseEditor.statusName.published)),
   ).toBeVisible();
   const publishedAt = Date.now();
+  // Published, it is no longer soon, and only a draft can be.
+  await expect(announce).not.toBeChecked();
+  await expect(announce).toBeDisabled();
+  await expect(page.getByText(courseSettings.announceDraftOnly)).toBeVisible();
+  await soonShot(page, "admin-course-show-as-soon-disabled");
 
   // A guest sees the lesson within a minute, in English and in Arabic.
   const guestContext = await browser.newContext();

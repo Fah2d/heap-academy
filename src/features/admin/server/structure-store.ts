@@ -47,6 +47,11 @@ export function structureFailure(
     return "no_published_lesson";
   }
   if (error.code === "P0001" && error.message === "order_out_of_date") return "cannot_move";
+  // Only a draft can show as soon (20261205100000_announced_courses.sql): the
+  // course left draft since the editor loaded it.
+  if (error.code === "23514" && error.message?.includes("courses_announced_draft_only") === true) {
+    return "status_not_allowed";
+  }
   return "unavailable";
 }
 
@@ -62,6 +67,7 @@ const toDb = (details: CourseDetails) => ({
   outcomes_ar: details.outcomesAr,
   track: details.track,
   level: details.level,
+  announced: details.announced,
 });
 
 export async function createCourse(

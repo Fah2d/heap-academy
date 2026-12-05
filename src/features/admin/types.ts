@@ -67,6 +67,8 @@ export type EditorCourse = {
   outcomesAr: string[] | null;
   track: Track;
   level: Level;
+  /** Shown on the catalog as a "Soon" card; only ever true for a draft. */
+  announced: boolean;
   status: CourseStatus;
   /** The row's version: a save names it, and is refused if the row is newer (FR-ADM-10). */
   loadedAt: string;

@@ -15,15 +15,16 @@ import { ON_SITE_MS, stackCourse } from "./stack-course";
 // block, under one line that says so. Code and expected output are never
 // translated. The same lessons on the English addresses are English, with no
 // notice. Axe on each screen; screens at 375, 768 and 1280 px. Runs in the
-// `stack` project.
+// `stack` project. Every seeded lesson has its Arabic since WP-11.3, so the
+// lessons with none, or with a hint that has none, are the journey's own
+// course (docs/spec/11-arabic-and-catalog-plan.md section 4).
 test.describe.configure({ timeout: 120_000 });
 
 const WORK_PACKAGE = "WP-10.3";
 const COURSE = "/courses/sample-course";
 const TRANSLATED = "/learn/sample-course/say-hello-by-name";
 const PRINT_A_MESSAGE = "/learn/sample-course/print-a-message";
-const SEVERAL_LINES = "/learn/sample-course/print-several-lines";
-const UNTRANSLATED = "/learn/sample-course/write-comments";
+const SEED_ENGLISH = "/learn/sample-course/write-comments";
 const SOLUTION = 'name = input("What is your name? ")\nprint("Hello, " + name + "!")\n';
 // The seed's wrong answer for "Print a message": the full stop is missing.
 const NO_FULL_STOP = 'print("I am learning Python")\n';
@@ -31,6 +32,9 @@ const NO_FULL_STOP = 'print("I am learning Python")\n';
 const python = (page: Page) => page.locator("[data-python]");
 const editor = (page: Page) => page.locator(".cm-content");
 const lessonBarTitle = (page: Page) => page.locator("[data-lesson-bar] h1 > span");
+// The journey course's second lesson: Arabic title, instructions and first hint.
+const PARTLY_TITLE_AR = "سلّم مرة أخرى";
+const PARTLY_HINT_AR = "احفظ الاسم في متغيّر.";
 
 async function check(page: Page, phone: boolean, code: string, viewCode: string, label: string) {
   if (phone) await page.getByRole("tab", { name: viewCode }).click();
@@ -51,9 +55,9 @@ for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/ar${TRANSLATED}`);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(lessonBarTitle(page)).toHaveText("حيِّ شخصًا باسمه");
+    await expect(lessonBarTitle(page)).toHaveText("سلّم على الشخص باسمه");
     await expect(lessonBarTitle(page)).not.toHaveAttribute("lang", /.+/);
-    await expect(page.getByRole("heading", { name: "اسأل ثم أجب" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "اسأل ثم ردّ" })).toBeVisible();
     await expect(page.getByText(arWords.workspace.untranslated)).toHaveCount(0);
     // Code in Arabic instructions stays code, left to right.
     const sample = page.locator("pre", { hasText: 'name = input("What is your name? ")' });
@@ -67,7 +71,7 @@ for (const width of [375, 768, 1280]) {
       name: arT("workspace.summary", { passed: 2, total: 2 }),
     });
     await expect(summary).toBeVisible();
-    await expect(page.getByText("يحيّي سارة باسمها")).toBeVisible();
+    await expect(page.getByText("يسلّم على سارة باسمها")).toBeVisible();
     await expect(page.getByText("يعمل مع اسم آخر")).toBeVisible();
     await noAxeViolations(page);
     // The summary and the completion line, as the check leaves the screen.
@@ -89,7 +93,7 @@ for (const width of [375, 768, 1280]) {
     await expect(
       page.getByRole("heading", { name: arT("workspace.summary", { passed: 0, total: 1 }) }),
     ).toBeVisible();
-    const hint = page.getByText("تحقّق من الأحرف الكبيرة ومن النقطة في آخر الجملة.");
+    const hint = page.getByText("تأكّد من الأحرف الكبيرة ومن النقطة في آخر الجملة.");
     await expect(hint).toBeVisible();
     await expect(hint).not.toHaveAttribute("lang", /.+/);
     // The name's backticked sentence is code, isolated left to right.
@@ -103,44 +107,6 @@ for (const width of [375, 768, 1280]) {
     await saveScreen(page, "lesson-failed-name-ar", width, { workPackage: WORK_PACKAGE });
     await hint.scrollIntoViewIfNeeded();
     await saveScreen(page, "lesson-failed-hint-ar", width, { workPackage: WORK_PACKAGE });
-  });
-
-  test(`[NFR-I18N-04] at ${String(width)} px hints on /ar are Arabic where written and English, marked as English, where not`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto(`/ar${SEVERAL_LINES}`);
-    await page.getByRole("button", { name: arWords.workspace.showHint }).click();
-    await page.getByRole("button", { name: arWords.workspace.showNextHint }).click();
-    await page.getByRole("button", { name: arWords.workspace.showNextHint }).click();
-    const arabic = page.getByText("احسب عدد الأسطر التي يجب أن تظهر على الشاشة.");
-    await expect(arabic).toBeVisible();
-    await expect(arabic).not.toHaveAttribute("lang", /.+/);
-    const english = page.getByText("Write four calls to", { exact: false });
-    await expect(english).toHaveAttribute("lang", "en");
-    await expect(english).toHaveAttribute("dir", "ltr");
-    await noAxeViolations(page);
-    await english.scrollIntoViewIfNeeded();
-    await saveScreen(page, "lesson-hints-ar", width, { workPackage: WORK_PACKAGE });
-  });
-
-  test(`[NFR-I18N-04] [NFR-I18N-03] at ${String(width)} px a lesson with no Arabic is shown in English on /ar, under a notice`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto(`/ar${UNTRANSLATED}`);
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.getByText(arWords.workspace.untranslated)).toBeVisible();
-    await expect(lessonBarTitle(page)).toHaveText("Leave a comment");
-    await expect(lessonBarTitle(page)).toHaveAttribute("lang", "en");
-    await expect(lessonBarTitle(page)).toHaveAttribute("dir", "ltr");
-    // The English instructions sit in one block marked as English, left to right.
-    const block = page.locator('[lang="en"][dir="ltr"]', {
-      has: page.getByRole("heading", { name: "Notes for people" }),
-    });
-    await expect(block).toBeVisible();
-    await noAxeViolations(page);
-    await saveScreen(page, "lesson-untranslated-ar", width, { workPackage: WORK_PACKAGE });
   });
 
   test(`[NFR-I18N-04] [NFR-I18N-03] at ${String(width)} px the course list and the course page on /ar are in Arabic, with the English lesson marked as English`, async ({
@@ -162,10 +128,10 @@ for (const width of [375, 768, 1280]) {
     await page.goto(`/ar${COURSE}`);
     await expect(page.getByRole("heading", { level: 1, name: "دورة نموذجية" })).toBeVisible();
     await expect(page.getByText("اطبع نصًا", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "حيِّ شخصًا باسمه" })).toBeVisible();
-    const english = page.getByText("Leave a comment", { exact: true });
-    await expect(english).toHaveAttribute("lang", "en");
-    await expect(english).toHaveAttribute("dir", "ltr");
+    await expect(page.getByRole("link", { name: "سلّم على الشخص باسمه" })).toBeVisible();
+    // Every seeded lesson is in Arabic: no lesson title is marked English.
+    await expect(page.getByRole("link", { name: "اكتب تعليقًا" })).toBeVisible();
+    await expect(page.locator('main [lang="en"]')).toHaveCount(0);
     await noAxeViolations(page);
     await saveScreen(page, "course-ar", width, { workPackage: WORK_PACKAGE });
   });
@@ -173,13 +139,18 @@ for (const width of [375, 768, 1280]) {
 
 test.describe("a course with no Arabic", () => {
   const stamp = String(Date.now());
+  // The course and its first lesson have no Arabic. The second lesson has
+  // its Arabic title and instructions, and Arabic for its first hint only.
   const english = stackCourse(
     `english-only-${stamp}`,
     `English only ${stamp}`,
-    [{ slug: "only", title: "Say hello" }],
+    [
+      { slug: "only", title: "Say hello" },
+      { slug: "partly", title: "Greet again" },
+    ],
     "A course written in English only, shown on Arabic pages as it is.",
   );
-  const [lesson] = english.lessons as [Target];
+  const [lesson, partly] = english.lessons as [Target, Target];
 
   test.beforeAll(() => {
     english.write();
@@ -189,8 +160,63 @@ test.describe("a course with no Arabic", () => {
       set outcomes = '["Print a line of text", "Read a name and greet it"]'
       where slug = '${english.slug}';
     update public.chapters set summary = 'Text in and text out.'
-      where course_id = (select id from public.courses where slug = '${english.slug}');`);
+      where course_id = (select id from public.courses where slug = '${english.slug}');
+    update public.lessons set
+      hints = '["Keep the name in a variable.", "Join the greeting, the name and the exclamation mark."]',
+      title_ar = '${PARTLY_TITLE_AR}',
+      instructions_md_ar = $md$## اسأل ثم ردّ
+
+اسأل عن الاسم، ثم اطبع تحية تستخدمه.
+$md$,
+      hints_ar = '["${PARTLY_HINT_AR}", ""]'
+      where slug = 'partly'
+        and course_id = (select id from public.courses where slug = '${english.slug}');`);
   });
+
+  for (const width of [375, 768, 1280]) {
+    test(`[NFR-I18N-04] [NFR-I18N-03] at ${String(width)} px a lesson with no Arabic is shown in English on /ar, under a notice`, async ({
+      page,
+      request,
+    }) => {
+      await english.onSite(request, { arabic: true });
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/ar${lesson.address}`);
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      await expect(page.getByText(arWords.workspace.untranslated)).toBeVisible();
+      await expect(lessonBarTitle(page)).toHaveText(lesson.title);
+      await expect(lessonBarTitle(page)).toHaveAttribute("lang", "en");
+      await expect(lessonBarTitle(page)).toHaveAttribute("dir", "ltr");
+      // The English instructions sit in one block marked as English, left to right.
+      const block = page.locator('[lang="en"][dir="ltr"]', {
+        has: page.getByRole("heading", { name: "Ask, then answer" }),
+      });
+      await expect(block).toBeVisible();
+      await noAxeViolations(page);
+      await saveScreen(page, "lesson-untranslated-ar", width, { workPackage: WORK_PACKAGE });
+    });
+
+    test(`[NFR-I18N-04] at ${String(width)} px hints on /ar are Arabic where written and English, marked as English, where not`, async ({
+      page,
+      request,
+    }) => {
+      await english.onSite(request, { arabic: true });
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/ar${partly.address}`);
+      await expect(lessonBarTitle(page)).toHaveText(PARTLY_TITLE_AR);
+      await expect(page.getByText(arWords.workspace.untranslated)).toHaveCount(0);
+      await page.getByRole("button", { name: arWords.workspace.showHint }).click();
+      await page.getByRole("button", { name: arWords.workspace.showNextHint }).click();
+      const arabic = page.getByText(PARTLY_HINT_AR);
+      await expect(arabic).toBeVisible();
+      await expect(arabic).not.toHaveAttribute("lang", /.+/);
+      const englishHint = page.getByText("Join the greeting, the name", { exact: false });
+      await expect(englishHint).toHaveAttribute("lang", "en");
+      await expect(englishHint).toHaveAttribute("dir", "ltr");
+      await noAxeViolations(page);
+      await englishHint.scrollIntoViewIfNeeded();
+      await saveScreen(page, "lesson-hints-ar", width, { workPackage: WORK_PACKAGE });
+    });
+  }
 
   test.afterAll(() => {
     english.remove();
@@ -226,10 +252,11 @@ test.describe("a course with no Arabic", () => {
       await expect(summary).toHaveAttribute("lang", "en");
       await expect(summary).toHaveAttribute("dir", "ltr");
       // The English summary's box starts where the card's text starts, on
-      // the left, not after the free space of a right-to-left row. Since
-      // WP-10.2 the track glyph sits at the card's inline end, the left on an
-      // Arabic page, so the text starts just past the glyph.
-      const glyphBox = await card.locator(".track-glyph").boundingBox();
+      // the left, not after the free space of a right-to-left row. The
+      // track's mark (the Python logo since WP-11.4) sits at the card's
+      // inline end, the left on an Arabic page, so the text starts just past
+      // it.
+      const glyphBox = await card.locator("[data-track-icon]").boundingBox();
       const summaryBox = await summary.boundingBox();
       const titleBox = await card
         .getByRole("link", { name: english.title, exact: true })
@@ -268,7 +295,11 @@ test.describe("a course with no Arabic", () => {
         (await chapterTitle.boundingBox())?.x ?? Number.NaN,
         0,
       );
-      await expect(page.getByRole("link", { name: lesson.title })).toBeVisible();
+      const englishLesson = page.getByRole("link", { name: lesson.title });
+      await expect(englishLesson).toBeVisible();
+      // An English lesson title on an Arabic page is marked as English.
+      await expect(page.getByText(lesson.title, { exact: true })).toHaveAttribute("lang", "en");
+      await expect(page.getByRole("link", { name: PARTLY_TITLE_AR })).toBeVisible();
       await noAxeViolations(page);
       await saveScreen(page, "course-ar-english", width, { workPackage: WORK_PACKAGE });
     });
@@ -288,9 +319,10 @@ test("[NFR-I18N-04] the English addresses show the English texts and no notice",
     page.getByRole("heading", { name: t("workspace.summary", { passed: 2, total: 2 }) }),
   ).toBeVisible();
   await expect(page.getByText("Greets Sara by name")).toBeVisible();
-  await expect(page.getByText("يحيّي سارة باسمها")).toHaveCount(0);
+  await expect(page.getByText("يسلّم على سارة باسمها")).toHaveCount(0);
 
-  await page.goto(UNTRANSLATED);
+  await page.goto(SEED_ENGLISH);
+  await expect(lessonBarTitle(page)).toHaveText("Leave a comment");
   await expect(page.getByText(words.workspace.untranslated)).toHaveCount(0);
 });
 

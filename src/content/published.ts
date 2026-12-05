@@ -54,6 +54,8 @@ const courseRow = z.object({
   summary_ar: arabicText,
   track: z.string(),
   level: z.string(),
+  status: z.enum(["published", "draft"]),
+  announced: z.boolean(),
   chapters: z.array(
     z.object({
       position: z.number().int(),
@@ -70,6 +72,12 @@ export type PublishedCourseSummary = {
   lang: ContentLocale;
   track: string;
   level: string;
+  /**
+   * A draft the owner announced: shown as a "Soon" card with no link, no
+   * lessons and no progress (docs/spec/11-arabic-and-catalog-plan.md section
+   * 5.2). Nothing inside it is readable.
+   */
+  soon: boolean;
   lessonCount: number;
   /** Every published lesson in course order, for the learner's progress (FR-CAT-02). */
   lessons: { id: string; slug: string }[];
@@ -182,9 +190,14 @@ const byPosition = (a: { position: number }, b: { position: number }) => a.posit
 
 /**
  * Every published course in the owner's order, with its published lesson
- * count. A course with no published lesson is left out (FR-CAT-04): the
- * publish guard refuses to publish one, but its lessons can be unpublished
- * after it.
+ * count, then every announced course in the owner's order, marked `soon`
+ * (docs/spec/11-arabic-and-catalog-plan.md section 5.2). A published course
+ * with no published lesson is left out (FR-CAT-04): the publish guard
+ * refuses to publish one, but its lessons can be unpublished after it.
+ *
+ * Row level security returns only published and announced courses; the
+ * filter says so again, so a policy that let more through would not put a
+ * draft on the catalog.
  */
 export async function readPublishedCourses(
   db: PublicClient,
@@ -193,35 +206,41 @@ export async function readPublishedCourses(
   const { data, error } = await db
     .from("courses")
     .select(
-      "slug, title, title_ar, summary, summary_ar, track, level, chapters(position, lessons(id, slug, position))",
+      "slug, title, title_ar, summary, summary_ar, track, level, status, announced, chapters(position, lessons(id, slug, position))",
     )
+    .or("status.eq.published,and(status.eq.draft,announced.is.true)")
     .order("position")
     .order("title");
   if (error !== null) throw new Error(`published courses: ${error.code}`);
-  return z
-    .array(courseRow)
-    .parse(data)
-    .map((row) => ({
-      row,
-      lessons: [...row.chapters]
-        .sort(byPosition)
-        .flatMap((chapter) => [...chapter.lessons].sort(byPosition))
-        .map(({ id, slug }) => ({ id, slug })),
-    }))
-    .filter(({ lessons }) => lessons.length > 0)
-    .map(({ row, lessons }) => {
-      const lang = courseLanguage(locale, row);
-      return {
-        slug: row.slug,
-        title: lang === "ar" ? (row.title_ar ?? row.title) : row.title,
-        summary: lang === "ar" ? (row.summary_ar ?? row.summary) : row.summary,
-        lang,
-        track: row.track,
-        level: row.level,
-        lessonCount: lessons.length,
-        lessons,
-      };
-    });
+  const rows = z.array(courseRow).parse(data);
+  const summary = (row: (typeof rows)[number], soon: boolean): PublishedCourseSummary => {
+    const lessons = soon
+      ? []
+      : [...row.chapters]
+          .sort(byPosition)
+          .flatMap((chapter) => [...chapter.lessons].sort(byPosition))
+          .map(({ id, slug }) => ({ id, slug }));
+    const lang = courseLanguage(locale, row);
+    return {
+      slug: row.slug,
+      title: lang === "ar" ? (row.title_ar ?? row.title) : row.title,
+      summary: lang === "ar" ? (row.summary_ar ?? row.summary) : row.summary,
+      lang,
+      track: row.track,
+      level: row.level,
+      soon,
+      lessonCount: lessons.length,
+      lessons,
+    };
+  };
+  const published = rows
+    .filter((row) => row.status === "published")
+    .map((row) => summary(row, false))
+    .filter((course) => course.lessonCount > 0);
+  const announced = rows
+    .filter((row) => row.status === "draft" && row.announced)
+    .map((row) => summary(row, true));
+  return [...published, ...announced];
 }
 
 /**
@@ -240,6 +259,8 @@ export async function readPublishedCourse(
       "slug, title, title_ar, summary, summary_ar, outcomes, outcomes_ar, track, level, chapters(id, title, title_ar, summary, summary_ar, position, lessons(id, slug, title, title_ar, instructions_md_ar, xp, position))",
     )
     .eq("slug", slug)
+    // An announced course's row is readable, and it has no page.
+    .eq("status", "published")
     .maybeSingle();
   if (error !== null) throw new Error(`published course: ${error.code}`);
   if (data === null) return null;
@@ -294,6 +315,7 @@ export async function readPublishedLesson(
     )
     .eq("slug", lessonSlug)
     .eq("courses.slug", courseSlug)
+    .eq("courses.status", "published")
     .maybeSingle();
   if (error !== null) throw new Error(`published lesson: ${error.code}`);
   if (data === null) return null;
@@ -371,8 +393,9 @@ function localeReaders<Args extends unknown[], Value>(
 // cached by an earlier build is never read as the new shape. Version 2: lesson
 // IDs on a course summary, and each lesson's ID and XP on a course (WP-5.4).
 // Version 3: texts resolved by language, with their language, and a course's
-// track and level (WP-10.3).
-const cachedCourses = localeReaders("published-courses-3", readPublishedCourses);
+// track and level (WP-10.3). Version 4 of the course list: announced courses,
+// with `soon` (WP-11.4).
+const cachedCourses = localeReaders("published-courses-4", readPublishedCourses);
 
 const cachedCourse = localeReaders("published-course-3", readPublishedCourse);
 
@@ -414,9 +437,9 @@ export function publishedCourses(
 
 /**
  * One published course by its address. An address that no course can have
- * is answered at once, and a well-formed one that is not in the cached course
- * list is answered from that list, so a made-up address costs no course
- * query and no cache entry (T-14, T-25).
+ * is answered at once, and a well-formed one that is not a published course
+ * in the cached course list, such as an announced course's, is answered from
+ * that list, so it costs no course query and no cache entry (T-14, T-25).
  */
 export async function publishedCourse(
   slug: string,
@@ -425,7 +448,9 @@ export async function publishedCourse(
   if (!isSlug(slug)) return { ok: true, value: null };
   const listed = await publishedCourses(locale);
   if (!listed.ok) return listed;
-  if (!listed.value.some((course) => course.slug === slug)) return { ok: true, value: null };
+  if (!listed.value.some((course) => course.slug === slug && !course.soon)) {
+    return { ok: true, value: null };
+  }
   return settle("published-course", () => cachedCourse[locale](slug));
 }
 

@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Add more choices with elif",
+  "title_ar": "أضف اختيارات أكثر بـ elif",
   "slug": "more-choices-with-elif",
   "xp": 15,
   "instructions_md": "## Several paths\n\n`elif` means \"else if\". Python checks the conditions from top to bottom and runs the first block that is `True`.\n\n```python\nhour = 14\nif hour < 12:\n    print(\"Morning\")\nelif hour < 18:\n    print(\"Afternoon\")\nelse:\n    print(\"Evening\")\n```\n\n```text\nAfternoon\n```\n\n## Your task\n\nAsk `Temperature: ` and print one word:\n\n- `Hot` for 35 or more\n- `Warm` for 20 to 34\n- `Cool` for less than 20\n",
+  "instructions_md_ar": "## أكثر من طريق\n\n`elif` تعني «else if»، أي: وإلا إذا. تتحقّق Python من الشروط من الأعلى إلى الأسفل، وتشغّل أول كتلة شرطها `True`.\n\n```python\nhour = 14\nif hour < 12:\n    print(\"Morning\")\nelif hour < 18:\n    print(\"Afternoon\")\nelse:\n    print(\"Evening\")\n```\n\n```text\nAfternoon\n```\n\n## مهمتك\n\nاسأل `Temperature: ` واطبع كلمة واحدة:\n\n- `Hot` من 35 فما فوق\n- `Warm` من 20 إلى 34\n- `Cool` أقل من 20\n",
   "hints": [
     "There are three outcomes, so you need three blocks.",
     "Check the highest range first.",
     "Use `if` for 35 and up, `elif` for 20 and up, and `else` for the rest."
+  ],
+  "hints_ar": [
+    "النتائج ثلاث، فتحتاج ثلاث كتل.",
+    "تحقّق من المدى الأعلى أولًا.",
+    "استخدم `if` من 35 فما فوق، و`elif` من 20 فما فوق، و`else` للباقي."
   ],
   "starter_code": "# Ask for the temperature, then print one word.\n",
   "solution_code": "temperature = int(input(\"Temperature: \"))\nif temperature >= 35:\n    print(\"Hot\")\nelif temperature >= 20:\n    print(\"Warm\")\nelse:\n    print(\"Cool\")\n",
@@ -30,7 +37,9 @@
       "afterCode": "",
       "expected": "Temperature: Hot",
       "match": "normalized",
-      "hint": "Print one word only."
+      "hint": "Print one word only.",
+      "name_ar": "41 تعطي `Hot`",
+      "hint_ar": "اطبع كلمة واحدة فقط."
     },
     {
       "id": "hot-border",
@@ -39,7 +48,8 @@
       "afterCode": "",
       "expected": "Temperature: Hot",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "35 تعطي `Hot`"
     },
     {
       "id": "warm-border",
@@ -48,7 +58,8 @@
       "afterCode": "",
       "expected": "Temperature: Warm",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "20 تعطي `Warm`"
     },
     {
       "id": "cool",
@@ -57,7 +68,8 @@
       "afterCode": "",
       "expected": "Temperature: Cool",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "12 تعطي `Cool`"
     }
   ]
 }
