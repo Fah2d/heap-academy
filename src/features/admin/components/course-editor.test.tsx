@@ -258,6 +258,9 @@ describe("CourseEditor [FR-ADM-03]", () => {
       }),
     );
     await waitFor(() => expect(screen.getByText(editorFrame.allSaved)).toBeTruthy());
+    // Saved, the status says the draft is partly public.
+    expect(screen.getByText(words.statusExplainAnnounced, { exact: false })).toBeTruthy();
+    expect(screen.queryByText(words.statusExplain.draft, { exact: false })).toBeNull();
   });
 
   it.each(["published", "archived"] as const)(

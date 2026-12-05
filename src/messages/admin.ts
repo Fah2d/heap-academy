@@ -126,6 +126,9 @@ export const courseEditor = {
     published: "Everyone can see it on the site.",
     archived: "It is gone from the site. Learners keep their completions.",
   },
+  /** A draft shown as soon (docs/spec/11-arabic-and-catalog-plan.md section 5.2). */
+  statusExplainAnnounced:
+    "Everyone sees its title and summary on the catalog as soon. Only admins can see its chapters and lessons.",
   statusName: { draft: "a draft", published: "published", archived: "archived" },
   changingStatus: "Changing status",
   statusChanged: (status: string) => `The course is now ${status}.`,

@@ -252,10 +252,11 @@ $md$,
       await expect(summary).toHaveAttribute("lang", "en");
       await expect(summary).toHaveAttribute("dir", "ltr");
       // The English summary's box starts where the card's text starts, on
-      // the left, not after the free space of a right-to-left row. Since
-      // WP-10.2 the track glyph sits at the card's inline end, the left on an
-      // Arabic page, so the text starts just past the glyph.
-      const glyphBox = await card.locator(".track-glyph").boundingBox();
+      // the left, not after the free space of a right-to-left row. The
+      // track's mark (the Python logo since WP-11.4) sits at the card's
+      // inline end, the left on an Arabic page, so the text starts just past
+      // it.
+      const glyphBox = await card.locator("[data-track-icon]").boundingBox();
       const summaryBox = await summary.boundingBox();
       const titleBox = await card
         .getByRole("link", { name: english.title, exact: true })

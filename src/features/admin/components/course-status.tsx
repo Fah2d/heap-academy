@@ -23,6 +23,8 @@ export type CourseStatusPanelProps = {
   loadedAt: string;
   setStatus: SetCourseStatus;
   onChanged: (status: ContentStatus, updatedAt: string) => void;
+  /** The saved course shows as soon on the catalog, so a draft is partly public. */
+  announced?: boolean;
 };
 
 /** The question a move asks: leaving the site, archiving, or restoring. Publish asks none. */
@@ -38,6 +40,7 @@ export function CourseStatusPanel({
   loadedAt,
   setStatus,
   onChanged,
+  announced = false,
 }: CourseStatusPanelProps) {
   const [failure, setFailure] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
@@ -77,7 +80,10 @@ export function CourseStatusPanel({
         {words.statusHeading}
       </h2>
       <p ref={statusLine} tabIndex={-1} className="text-base text-text">
-        {words.statusNow(words.statusName[status])} {words.statusExplain[status]}
+        {words.statusNow(words.statusName[status])}{" "}
+        {status === "draft" && announced
+          ? words.statusExplainAnnounced
+          : words.statusExplain[status]}
       </p>
       {failure !== null && (
         <div className="flex flex-col gap-3">

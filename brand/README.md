@@ -7,7 +7,7 @@ The owner approved these marks (`docs/spec/10-redesign-plan.md` section 0, `docs
 | File | What it is |
 |---|---|
 | `python-logo.svg` | The Python logo, the two snakes with no wordmark, on Python course cards. See "The Python logo" below. |
-| `track-machine-learning.svg` | The Machine Learning track's icon: three nodes joined in a small graph. Monoline, 2-unit stroke on the 56-unit grid, in `--track-machine-learning`. |
+| `track-machine-learning.svg` | The Machine Learning track's icon: a small node graph, two nodes on each side, each joined to both across. Monoline, 2-unit stroke on the 56-unit grid, in `--track-machine-learning`. |
 | `track-java.svg` | The Java track's icon: a cup with steam on a saucer. Monoline, 2-unit stroke on the 56-unit grid, in `--track-java`. It is not the Java or Oracle logo, and none is used. |
 
 The other approved mark, the amber square beside the wordmark, is a CSS square in `src/features/shell/components/site-shell.tsx` and has no file.

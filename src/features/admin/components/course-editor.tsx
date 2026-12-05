@@ -390,6 +390,7 @@ export function CourseEditor({
         status={status}
         loadedAt={loadedAt}
         setStatus={setStatus}
+        announced={savedFields.announced}
         onChanged={(next, updatedAt) => {
           setStatusNow(next);
           setLoadedAt(updatedAt);
