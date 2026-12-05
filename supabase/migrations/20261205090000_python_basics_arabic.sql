@@ -44,7 +44,7 @@ begin
       title_ar = $ar$أساسيات Python$ar$,
       summary_ar = $ar$اكتب أول برامجك في Python: نصوص، وأرقام، وقرارات، وحلقات، وقوائم، ودوال.$ar$,
       outcomes_ar = case when jsonb_array_length(outcomes) = 5
-        then $json$["طباعة النصوص والأرقام", "قراءة ما يكتبه الشخص والحساب به", "الاختيار بين أكثر من تصرّف بالشروط", "تكرار العمل بالحلقات والقوائم", "كتابة دوال ترجع قيمًا"]$json$::jsonb
+        then $json$["طباعة النصوص والأرقام", "قراءة ما يكتبه الشخص واستخدامه في الحساب", "جعل البرنامج يختار ما يفعله بالشروط", "تكرار العمل بالحلقات والقوائم", "كتابة دوال ترجع قيمًا"]$json$::jsonb
         else outcomes_ar end
     where id = course;
     get diagnostics courses_updated = row_count;
@@ -58,7 +58,7 @@ begin
       (2, $ar$اسأل واحسب$ar$, $ar$اقرأ ما يكتبه الشخص، وردّ عليه بنتيجة.$ar$),
       (3, $ar$قرّر$ar$, $ar$اجعل برنامجك يختار ما يفعله.$ar$),
       (4, $ar$كرّر$ar$, $ar$شغّل الأسطر نفسها مرات كثيرة بالحلقات.$ar$),
-      (5, $ar$اجمع$ar$, $ar$احفظ قيمًا كثيرة معًا في قائمة.$ar$),
+      (5, $ar$اجمع القيم في قائمة$ar$, $ar$احفظ قيمًا كثيرة معًا في قائمة.$ar$),
       (6, $ar$أعد استخدام الكود$ar$, $ar$اكتب دوالك بنفسك، واستخدمها مرة بعد مرة.$ar$)
     ) as arabic (place, title_ar, summary_ar),
     (
@@ -490,7 +490,7 @@ print(total)
 
 ## مهمتك
 
-في كود البداية قائمة اسمها `steps`. اطبع كل رقم في القائمة في سطر. ثم اطبع `Total: ` وبعده المجموع.
+في كود البداية قائمة اسمها `steps`. اطبع كل رقم من القائمة في سطر. ثم اطبع `Total: ` وبعده المجموع.
 $md$,
         $json$["ابدأ المجموع من 0 قبل الحلقة.", "داخل الحلقة، اطبع القيمة وأضفها إلى المجموع.", "مرّ على `steps` بحلقة، ثم اطبع المجموع مرة واحدة بعد الحلقة."]$json$::jsonb),
       ('define-a-function', $ar$عرّف دالة$ar$,
@@ -544,7 +544,7 @@ $md$,
       ('return-a-value', $ar$أرجع قيمة$ar$,
         $md$## الدالة ترجع جوابًا
 
-ترسل `return` قيمة إلى السطر الذي استدعى الدالة. يمكنك أن تخزّنها أو تطبعها. أما `print()` فتعرض النص فقط. ولا ترجع شيئًا.
+ترسل `return` قيمة إلى السطر الذي استدعى الدالة. يمكنك أن تخزّنها أو تطبعها. أما `print()` فتعرض النص فقط، ولا ترجع شيئًا.
 
 ```python
 def double(number):
@@ -595,7 +595,7 @@ $md$,
       ('compare-values', 'stored', $json${"name_ar": "`is_hot` فيه الجواب", "hint_ar": "خزّن المقارنة في متغيّر اسمه `is_hot`."}$json$::jsonb),
       ('if-and-else', 'high-score', $json${"name_ar": "الدرجة 72 ناجحة"}$json$::jsonb),
       ('if-and-else', 'border-score', $json${"name_ar": "الدرجة 50 ناجحة", "hint_ar": "تأكّد مما يحدث عندما تكون الدرجة 50 بالضبط."}$json$::jsonb),
-      ('if-and-else', 'low-score', $json${"name_ar": "الدرجة 31 تطبع `Try again`"}$json$::jsonb),
+      ('if-and-else', 'low-score', $json${"name_ar": "الدرجة 31 تعطي `Try again`"}$json$::jsonb),
       ('more-choices-with-elif', 'hot', $json${"name_ar": "41 تعطي `Hot`", "hint_ar": "اطبع كلمة واحدة فقط."}$json$::jsonb),
       ('more-choices-with-elif', 'hot-border', $json${"name_ar": "35 تعطي `Hot`"}$json$::jsonb),
       ('more-choices-with-elif', 'warm-border', $json${"name_ar": "20 تعطي `Warm`"}$json$::jsonb),
@@ -610,7 +610,7 @@ $md$,
       ('make-a-list', 'list-contents', $json${"name_ar": "`fruits` فيها الفواكه الثلاث بالترتيب", "hint_ar": "تأكّد من الترتيب والتهجئة."}$json$::jsonb),
       ('add-to-a-list', 'adds-ruler', $json${"name_ar": "يضيف `ruler` ويعدّ 3"}$json$::jsonb),
       ('add-to-a-list', 'adds-apple', $json${"name_ar": "يعمل مع شيء آخر", "hint_ar": "أضف ما كتبه الشخص."}$json$::jsonb),
-      ('loop-over-a-list', 'steps-and-total', $json${"name_ar": "يطبع كل عدد ثم `Total: 1000`", "hint_ar": "سطر المجموع يظهر مرة واحدة، في الآخر."}$json$::jsonb),
+      ('loop-over-a-list', 'steps-and-total', $json${"name_ar": "يطبع كل رقم ثم `Total: 1000`", "hint_ar": "سطر المجموع يظهر مرة واحدة، في الآخر."}$json$::jsonb),
       ('define-a-function', 'two-welcomes', $json${"name_ar": "يطبع `Welcome to class.` مرتين"}$json$::jsonb),
       ('define-a-function', 'function-exists', $json${"name_ar": "`welcome()` تطبع السطر عند استدعائها", "hint_ar": "يجب أن يكون اسم الدالة `welcome`."}$json$::jsonb),
       ('function-parameters', 'invite-lina', $json${"name_ar": "`invite(\"Lina\", \"Sunday\")` تطبع السطر"}$json$::jsonb),
