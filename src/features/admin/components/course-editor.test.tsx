@@ -45,6 +45,7 @@ const course: EditorCourse = {
   outcomesAr: null,
   track: "python",
   level: "beginner",
+  announced: false,
   status: "draft",
   loadedAt: LOADED,
   chapters: [
@@ -146,6 +147,7 @@ describe("CourseEditor [FR-ADM-03]", () => {
         outcomesAr: ["اطبع سطرًا"],
         track: "python",
         level: "intermediate",
+        announced: false,
       },
     });
     await waitFor(() => expect(screen.getByText(editorFrame.allSaved)).toBeTruthy());
@@ -232,6 +234,62 @@ describe("CourseEditor [FR-ADM-03]", () => {
     await userEvent.type(field(words.titleLabel), "!");
     await save();
     expect(all.saveCourse).toHaveBeenCalledWith(expect.objectContaining({ loadedAt: LOADED }));
+  });
+
+  it("[FR-ADM-03] shows a draft as soon on the catalog with the Settings switch, saved with the rest", async () => {
+    const all = setup();
+    await openTab(editorFrame.settings);
+    const announce = screen.getByRole("switch", { name: courseSettings.announceLabel });
+    expect((announce as HTMLInputElement).checked).toBe(false);
+    expect(announce.getAttribute("aria-describedby")).toBe(
+      screen.getByText(courseSettings.announceHelp).id,
+    );
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: courseSettings.trackLabel }),
+      "java",
+    );
+    await userEvent.click(screen.getByText(courseSettings.announceLabel));
+    expect((announce as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText(editorFrame.unsaved)).toBeTruthy();
+    await save();
+    expect(all.saveCourse).toHaveBeenCalledWith(
+      expect.objectContaining({
+        details: expect.objectContaining({ track: "java", announced: true }),
+      }),
+    );
+    await waitFor(() => expect(screen.getByText(editorFrame.allSaved)).toBeTruthy());
+    // Saved, the status says the draft is partly public.
+    expect(screen.getByText(words.statusExplainAnnounced, { exact: false })).toBeTruthy();
+    expect(screen.queryByText(words.statusExplain.draft, { exact: false })).toBeNull();
+  });
+
+  it.each(["published", "archived"] as const)(
+    "[FR-ADM-03] offers the soon switch only on a draft: a %s course has it off and disabled, and says why",
+    async (status) => {
+      setup({ course: { ...course, status } });
+      await openTab(editorFrame.settings);
+      const announce = screen.getByRole("switch", { name: courseSettings.announceLabel });
+      expect((announce as HTMLInputElement).disabled).toBe(true);
+      expect((announce as HTMLInputElement).checked).toBe(false);
+      expect(announce.getAttribute("aria-describedby")).toBe(
+        screen.getByText(courseSettings.announceDraftOnly).id,
+      );
+    },
+  );
+
+  it("[FR-ADM-03] turns the soon switch off when the course is published, and stays saved", async () => {
+    setup({ course: { ...course, announced: true } });
+    await openTab(editorFrame.settings);
+    const announce = screen.getByRole("switch", { name: courseSettings.announceLabel });
+    expect((announce as HTMLInputElement).checked).toBe(true);
+    const status = screen.getByRole("group", { name: words.statusHeading });
+    await userEvent.click(
+      within(status).getByRole("button", { name: words.statusAction.published }),
+    );
+    await waitFor(() => expect((announce as HTMLInputElement).disabled).toBe(true));
+    expect((announce as HTMLInputElement).checked).toBe(false);
+    // The database cleared it too, so nothing is left to save.
+    expect(screen.getByText(editorFrame.allSaved)).toBeTruthy();
   });
 
   it("holds the chapters, the status and export and import on their tabs", async () => {

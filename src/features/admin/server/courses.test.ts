@@ -69,6 +69,7 @@ const row = {
   outcomes_ar: null,
   track: "python",
   level: "beginner",
+  announced: false,
   status: "published",
   updated_at: "2026-11-27T08:00:00+00:00",
   chapters: [
@@ -122,6 +123,14 @@ describe("editorCourse [FR-ADM-13]", () => {
       level: "advanced",
       chapters: [{ titleAr: "الخطوات الأولى", summaryAr: null }],
     });
+  });
+
+  it("[FR-ADM-03] carries whether the course shows as soon, and a Java or Machine Learning track", () => {
+    for (const track of ["java", "machine-learning"]) {
+      const result = editorCourse({ ...row, status: "draft", track, announced: true }, []);
+      expect(result.ok && result.course).toMatchObject({ track, announced: true });
+    }
+    expect(editorCourse({ ...row, announced: null }, [])).toEqual({ ok: false });
   });
 
   it("[NFR-I18N-04] fails the read for a track or level it does not know", () => {

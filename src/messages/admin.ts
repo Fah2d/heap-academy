@@ -126,6 +126,9 @@ export const courseEditor = {
     published: "Everyone can see it on the site.",
     archived: "It is gone from the site. Learners keep their completions.",
   },
+  /** A draft shown as soon (docs/spec/11-arabic-and-catalog-plan.md section 5.2). */
+  statusExplainAnnounced:
+    "It is marked Soon on the catalog: anyone can read its title, summary and outcomes. Only admins can see its chapters and lessons.",
   statusName: { draft: "a draft", published: "published", archived: "archived" },
   changingStatus: "Changing status",
   statusChanged: (status: string) => `The course is now ${status}.`,
@@ -624,12 +627,17 @@ export const arabicFields = {
 /** A course's Settings tab (section 5.1). */
 export const courseSettings = {
   trackLabel: "Track",
-  trackHint: "The course card's color and glyph on the catalog.",
-  track: { python: "Python" },
+  trackHint: "The course card's color and mark on the catalog.",
+  track: { python: "Python", "machine-learning": "Machine Learning", java: "Java" },
   levelLabel: "Level",
   levelHint: "Shown on the course card.",
   level: { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" },
   detailsHeading: "Address, track and level",
+  announceLabel: "Show as soon on the catalog",
+  announceHelp:
+    "The home page and the course list show its title and summary with a Soon badge. Anyone can also read, through the site's public data, its outcomes in English and Arabic and when it was created and last changed. Its chapters and lessons stay hidden until you publish it.",
+  announceDraftOnly:
+    "Only a draft can be marked Soon on the catalog. Publishing or archiving the course turns this off.",
 } as const;
 
 /** A lesson's Settings tab (section 5.1). */

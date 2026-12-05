@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Define a function",
+  "title_ar": "عرّف دالة",
   "slug": "define-a-function",
   "xp": 15,
   "instructions_md": "## Name a block of code\n\nA **function** is a block of code with a name. `def` creates it. The block runs only when you **call** the function by its name with `()`.\n\n```python\ndef cheer():\n    print(\"Well done!\")\n\ncheer()\ncheer()\n```\n\n```text\nWell done!\nWell done!\n```\n\n## Your task\n\nDefine a function called `welcome` that prints `Welcome to class.`. Then call it two times.\n",
+  "instructions_md_ar": "## سمّ كتلة من الكود\n\n**الدالة** كتلة من الكود لها اسم. تنشئها بـ `def`. ولا تعمل الكتلة إلا عندما **تستدعي** الدالة باسمها مع `()`.\n\n```python\ndef cheer():\n    print(\"Well done!\")\n\ncheer()\ncheer()\n```\n\n```text\nWell done!\nWell done!\n```\n\n## مهمتك\n\nعرّف دالة اسمها `welcome` تطبع `Welcome to class.`. ثم استدعها مرتين.\n",
   "hints": [
     "Write the function first, then call it below.",
     "Start with `def welcome():` and move the next line in by four spaces.",
     "After the function, write `welcome()` on two lines with no spaces before them."
+  ],
+  "hints_ar": [
+    "اكتب الدالة أولًا، ثم استدعها تحتها.",
+    "ابدأ بـ `def welcome():` وأزح السطر التالي إلى الداخل بأربع مسافات.",
+    "بعد الدالة، اكتب `welcome()` في سطرين بدون مسافات قبلهما."
   ],
   "starter_code": "# Define welcome, then call it two times.\n",
   "solution_code": "def welcome():\n    print(\"Welcome to class.\")\n\n\nwelcome()\nwelcome()\n",
@@ -30,7 +37,8 @@
       "afterCode": "",
       "expected": "Welcome to class.\nWelcome to class.",
       "match": "normalized",
-      "hint": ""
+      "hint": "",
+      "name_ar": "يطبع `Welcome to class.` مرتين"
     },
     {
       "id": "function-exists",
@@ -39,7 +47,9 @@
       "afterCode": "welcome()",
       "expected": "Welcome to class.\nWelcome to class.\nWelcome to class.",
       "match": "normalized",
-      "hint": "The function must be named `welcome`."
+      "hint": "The function must be named `welcome`.",
+      "name_ar": "`welcome()` تطبع السطر عند استدعائها",
+      "hint_ar": "يجب أن يكون اسم الدالة `welcome`."
     }
   ]
 }

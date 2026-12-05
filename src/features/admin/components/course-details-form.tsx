@@ -17,8 +17,9 @@ import { settle, structureFailureText } from "./structure-controls";
 
 // A new course (docs/spec/03-experience.md section 7.3, FR-ADM-03): title,
 // address, summary and up to five outcomes in English. The Arabic text, the
-// track and the level are set in the course editor, which opens next; a new
-// course starts as a Python course for beginners with no Arabic. While there
+// track, the level and whether it shows as soon are set in the course editor,
+// which opens next; a new course starts as a Python course for beginners with
+// no Arabic, not shown on the catalog. While there
 // are unsaved changes, leaving asks first.
 
 export type SaveCourseInput =
@@ -51,6 +52,7 @@ const EMPTY: CourseFields = {
   outcomesAr: outcomeLines([]),
   track: "python",
   level: "beginner",
+  announced: false,
 };
 
 const typedAnything = (fields: CourseFields) =>

@@ -9,7 +9,8 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 2
 ## 1. Identity
 
 - The wordmark is the words "Heap Academy" set as live text in IBM Plex Sans 600.
-- The owner approved two marks on 2026-12-04 (`CLAUDE.md` rule 6). One is the amber square mark beside the wordmark. The other is the track glyph: two square brackets with a curve between them, geometry in section 7. WP-10.2 stores the glyph as `brand/track-glyph.svg`, and the interface imports it from there. No other mark, icon set, mascot, or illustration is made.
+- The owner approved two marks on 2026-12-04 (`CLAUDE.md` rule 6). One is the amber square mark beside the wordmark. The other was the track glyph, which WP-11.4 replaced.
+- On 2026-12-05 the owner approved the track marks of `docs/spec/11-arabic-and-catalog-plan.md` section 5: the official Python logo (the two snakes, no wordmark, unaltered but for the source file's grey shadow ellipse, which is not drawn on the dark card) on Python course cards, and two monoline track icons, a small node graph for Machine Learning and a cup for Java. The Machine Learning icon was redrawn after that approval (a diamond graph with no crossing lines) and waits for the owner's look. They are in `brand/` with their sources (`brand/README.md`); the interface draws them inline (`src/ui/primitives/track-icon.tsx`) and a test compares them with the files. No Java or Oracle logo, and no other mark, icon set, mascot, or illustration is made.
 - No illustrations anywhere: no empty-state art, no completion art, no not-found art.
 - Favicon and app icon: none. The owner may supply one later.
 
@@ -61,7 +62,9 @@ Professional and simple. A tool that respects the learner's time. Hierarchy come
 | `--success-border` | `#2B4A3A` | The level badge's border |
 | `--danger` | `#E07A5F` | A failed test, errors, an invalid field's border |
 | `--warn` | `#D9B36B` | The draft dot, the admin badge |
-| `--track-python` | `#3776AB` | The Python card tint and the glyph's dot |
+| `--track-python` | `#3776AB` | The Python card tint |
+| `--track-machine-learning` | `#7C5FC4` | The Machine Learning card tint and its icon |
+| `--track-java` | `#B8652C` | The Java card tint and its icon |
 | `--backdrop` | `rgb(0 0 0 / 0.6)` | Behind a dialog |
 
 Amber is the single accent. It marks action, focus, progress, and the current item, and it is never decoration.
@@ -110,7 +113,11 @@ Boundaries, against the 3 to 1 rule:
 | Progress fill `--accent` | track `--surface-3` | 7.27 |
 | Bracket match `--editor-bracket-match` | `--bg-deep`, `--editor-selection` | 10.52, 7.68 |
 | Invalid field `--danger` | `--bg` | 6.41 |
-| Glyph dot `--track-python` | `--surface` | 3.75 |
+| Track color `--track-python` | `--surface` | 3.75 |
+| Machine Learning icon `--track-machine-learning` | `--surface` | 3.70 |
+| Java icon `--track-java` | `--surface` | 4.26 |
+
+A soon card's fade is half the usual strength (`--card-fade-strength-soon`, 0.09). Where it is strongest, its title (`--text`), summary (`--text-dim`) and "Soon" badge (`--text-muted`) keep 4.5 to 1 on every track; `src/ui/tokens-contrast.test.ts` measures them. On a published card, at the fade's full strength, the title (`--text`), summary and lesson count (`--text-dim`), level badge (`--success`) and Start link (`--accent`) keep 4.5 to 1 on every track, measured by the same test. The lesson count is in `--text-dim`, not `--text-faint`: faint text measures 4.36 to 4.42 to 1 over the fade.
 
 A secondary button's `--border-control` border (1.54 on `--bg`) is not its only cue: its words name it as a button. A disabled control is exempt from contrast rules and keeps a 1 px `--border` outline so its shape shows.
 
@@ -123,7 +130,7 @@ The editor sits on `--bg-deep`. Comments are not italic, because Plex Mono itali
 | `--code-text` | `#E8EAEE` | 16.15 | 15.05 | 11.79 | Operators, punctuation |
 | `--code-keyword` | `#C98AE0` | 7.59 | 7.08 | 5.54 | `def`, `if`, `for`, `return`, `import` |
 | `--code-string` | `#D9B36B` | 9.83 | 9.16 | 7.17 | Strings |
-| `--code-ident` | `#8A93A3` | 6.28 | 5.86 | 4.59 | Names; the glyph's brackets |
+| `--code-ident` | `#8A93A3` | 6.28 | 5.86 | 4.59 | Names |
 | `--code-number` | `#7CC8A1` | 9.85 | 9.18 | 7.19 | Numbers, `True`, `False`, `None` |
 | `--code-function` | `#E8EAEE` | 16.15 | 15.05 | 11.79 | Function names |
 | `--code-builtin` | `#E0A526` | 8.88 | 8.27 | 6.48 | Built-ins such as `print`, `input`, `len` |
@@ -147,7 +154,8 @@ Hover is one step above the surface a control sits on.
 | Pill (filter) | Transparent, `--border-strong`, `--text-muted`, fully round | Border `--border-hover`, text `--text` | | Text `--text-faint` | Selected: `--surface-3` fill, `--border-field`, text `--text` |
 | Tabs | Text `--text-muted` | Text `--text` | | | Selected: text `--text`, 600, 2 px `--accent` bar on the block-end edge |
 | Progress bar | Track `--surface-3`, fill `--accent`, 4 px tall | | | | Width eases over 500 ms; always with a text value |
-| Badge | 1 px border, 4 px radius, 12 px text | | | | Level: `--success-border` and `--success`. Status: a dot and a word. |
+| Badge | 1 px border, 4 px radius, 12 px text | | | | Level: `--success-border` and `--success`. Status: a dot and a word. Soon: `--border-hover` and `--text-muted`, in the level's place on a soon card. |
+| Switch | Track `--surface-3`, 1 px `--border-field`, thumb `--text-muted`, 44 px tall with its label | Border `--text-dim` | | `--bg` track, `--border`, thumb `--text-ghost`, label `--text-faint` | On: `--accent` track, `--accent-fg` thumb at the inline end. Focus ring on the track. |
 | Notice | `--surface`, 1 px `--border-strong`, `--text-muted` text | | | | No icon. The kind is a word in `--text`, or `--danger` / `--success`. |
 | Confirm dialog | `--surface-2`, 1 px `--border-strong`, 8 px radius, `--backdrop` behind | | | | An `alertdialog` |
 | Test case state | Pass: `--success`, check icon, "Passed". Fail: `--danger`, error icon, "Failed". | | | | Not run: `--text-muted`, dash icon, "Not run" |
@@ -196,7 +204,8 @@ MOTION 2: state changes, plus the few moments below. WP-10.2 builds the moments;
 
 - State changes: 120 to 160 ms, ease-out (`--motion-fast`, `--motion-base`). A pressed button moves 1 px down.
 - Home hero: the starter program is typed into the real editor at about 45 ms per character, once per page load. Then it runs for real, with no canned output. Any focus, click, or key stops the typing and leaves the whole program editable.
-- Course card hover: the border turns `--border-hover`. The glyph's curve draws itself over 0.9 s, and its brackets sway 3 px in opposite directions over 1.6 s. Glyph: 56 by 56 viewBox, stroke 2.5, round caps. Left bracket `M16 10 H10 V46 H16`, right bracket `M40 10 H46 V46 H40`, both `--code-ident`. Curve `M14 36 C20 36 20 20 28 20 S36 36 42 36`, with a dot of radius 1.6 at (42, 36), both in the track's color.
+- Course card hover or keyboard focus: the border turns `--border-hover`, and the Python logo turns 180 degrees over 600 ms, ease-in-out (`--motion-logo-turn`), about the point halfway between the snakes' eyes, then turns back over the next 600 ms, once. A turn that has started runs to its end even if the pointer or focus leaves, so the logo never snaps back. Half way round the snakes have traded places and colors, so the logo never rests there: it always settles as drawn. The drawing never changes. The logo is 40 px. Track icons: 56 by 56 viewBox, 2-unit stroke, round caps and joins, in the track's color, still.
+- A soon card (an announced course) has no hover, no focus, and no motion.
 - Check results: rows appear one every 380 ms with a 6 px rise and fade. The progress bar's width eases over 500 ms. The summary line appears after the last row.
 - Lesson complete: the completion card rises 8 px and fades in over 250 ms.
 - Caret: a 1 s blink, on the hero only.
@@ -218,11 +227,11 @@ IBM Plex and Carbon icons sit close to IBM's Carbon design system. The amber acc
 
 Everything in `docs/spec/03-experience.md` section 10.9, plus:
 
-- No illustration, mascot, or generated imagery. No mark beyond the two in section 1.
+- No illustration, mascot, or generated imagery. No mark beyond those section 1 names.
 - No emoji in the interface.
 - No shadows, no gradients except the card fade, no `backdrop-filter`.
 - No second accent color, and no amber used as decoration.
-- No "Coming soon" or "Next course" cards. The catalog shows published courses only.
+- No "Coming soon" or "Next course" cards, except a course the owner announces from the dashboard: it shows after the published courses as a soon card, with its title, summary and a "Soon" badge, and leads nowhere (`docs/spec/11-arabic-and-catalog-plan.md` section 5.2). Nothing else is a placeholder.
 
 ## 11. Signature
 

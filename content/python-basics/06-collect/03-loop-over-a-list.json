@@ -1,14 +1,21 @@
 {
   "format": "heap-academy.lesson",
-  "version": 1,
+  "version": 2,
   "title": "Loop over a list",
+  "title_ar": "مرّ على القائمة بحلقة",
   "slug": "loop-over-a-list",
   "xp": 15,
   "instructions_md": "## Visit every value\n\nA `for` loop can take each value of a list in turn. You can build a total as you go.\n\n```python\nprices = [3, 5, 2]\ntotal = 0\nfor price in prices:\n    total = total + price\nprint(total)\n```\n\n```text\n10\n```\n\n## Your task\n\nThe starter has a list called `steps`. Print each number of steps on its own line. Then print `Total: ` followed by the sum.\n",
+  "instructions_md_ar": "## كل قيمة بدورها\n\nتأخذ حلقة `for` قيم القائمة واحدة بعد واحدة. ويمكنك أن تحسب المجموع وأنت تمرّ عليها.\n\n```python\nprices = [3, 5, 2]\ntotal = 0\nfor price in prices:\n    total = total + price\nprint(total)\n```\n\n```text\n10\n```\n\n## مهمتك\n\nفي كود البداية قائمة اسمها `steps`. اطبع كل رقم من القائمة في سطر. ثم اطبع `Total: ` وبعده المجموع.\n",
   "hints": [
     "Start a total at 0 before the loop.",
     "Inside the loop, print the value and add it to the total.",
     "Loop over `steps`, then print the total once, after the loop."
+  ],
+  "hints_ar": [
+    "ابدأ المجموع من 0 قبل الحلقة.",
+    "داخل الحلقة، اطبع القيمة وأضفها إلى المجموع.",
+    "مرّ على `steps` بحلقة، ثم اطبع المجموع مرة واحدة بعد الحلقة."
   ],
   "starter_code": "steps = [400, 250, 350]\n# Print each number, then the total.\n",
   "solution_code": "steps = [400, 250, 350]\ntotal = 0\nfor count in steps:\n    print(count)\n    total = total + count\nprint(f\"Total: {total}\")\n",
@@ -30,7 +37,9 @@
       "afterCode": "",
       "expected": "400\n250\n350\nTotal: 1000",
       "match": "normalized",
-      "hint": "The total line appears once, at the end."
+      "hint": "The total line appears once, at the end.",
+      "name_ar": "يطبع كل رقم ثم `Total: 1000`",
+      "hint_ar": "سطر المجموع يظهر مرة واحدة، في الآخر."
     }
   ]
 }

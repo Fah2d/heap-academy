@@ -42,7 +42,14 @@ const content = await import("./index");
 const { cachedReader } = await import("./published");
 
 /** A course's fields beside its texts, with no Arabic written. */
-const ENGLISH_COURSE = { title_ar: null, summary_ar: null, track: "python", level: "beginner" };
+const ENGLISH_COURSE = {
+  title_ar: null,
+  summary_ar: null,
+  track: "python",
+  level: "beginner",
+  status: "published",
+  announced: false,
+};
 
 const course = {
   slug: "one",
@@ -224,8 +231,8 @@ describe("published content with a warm cache [FR-ADM-11]", () => {
     for (const keyPart of [
       "published-course-3-en",
       "published-course-3-ar",
-      "published-courses-3-en",
-      "published-courses-3-ar",
+      "published-courses-4-en",
+      "published-courses-4-ar",
       "published-lesson-3-en",
       "published-lesson-3-ar",
     ]) {

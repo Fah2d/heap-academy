@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" width="56" height="56" fill="none" stroke="#7C5FC4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <circle data-part="node-in" cx="12" cy="28" r="4"/>
+  <circle data-part="node-top" cx="28" cy="14" r="4"/>
+  <circle data-part="node-bottom" cx="28" cy="42" r="4"/>
+  <circle data-part="node-out" cx="44" cy="28" r="4"/>
+  <path data-part="edges" d="M15.01 25.37 L24.99 16.63 M15.01 30.63 L24.99 39.37 M31.01 16.63 L40.99 25.37 M31.01 39.37 L40.99 30.63"/>
+</svg>

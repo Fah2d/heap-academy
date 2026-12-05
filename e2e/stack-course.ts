@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext } from "@playwright/test";
+import { expect, request as apiRequest, test, type APIRequestContext } from "@playwright/test";
 import { EXAMPLE_LESSON } from "../src/grader/example-lesson";
 import { sql } from "./admin-helpers";
 import type { Target } from "./journeys";
@@ -27,8 +27,16 @@ export type StackCourse = {
   /** One target per lesson, in course order, each with its following lesson. */
   lessons: readonly Target[];
   write: () => void;
-  /** Waits until every lesson address answers 200, as a guest would see it. */
-  onSite: (request: APIRequestContext) => Promise<void>;
+  /**
+   * Waits until every lesson address answers 200, as a guest would see it.
+   * With `arabic`, the /ar addresses too, since each language has its own
+   * cached course list; then each address is asked in a context of its own,
+   * with no cookie, and a redirect is not an answer, as
+   * e2e/canary-journey.spec.ts asks (WP-11.1): an /ar answer sets the
+   * language cookie, which would send the English addresses to Arabic pages.
+   * So with `arabic`, `request` is not used.
+   */
+  onSite: (request: APIRequestContext, options?: { arabic?: boolean }) => Promise<void>;
   remove: () => void;
 };
 
@@ -99,16 +107,30 @@ begin
 end;
 $journey$;`);
     },
-    onSite: async (request) => {
+    onSite: async (request, { arabic = false } = {}) => {
+      const { baseURL } = test.info().project.use;
+      const alone = async (path: string) => {
+        const context = await apiRequest.newContext(baseURL === undefined ? {} : { baseURL });
+        try {
+          return (await context.get(path, { maxRedirects: 0 })).status();
+        } finally {
+          await context.dispose();
+        }
+      };
+      const addresses = targets.flatMap((target) =>
+        arabic ? [target.address, `/ar${target.address}`] : [target.address],
+      );
       await expect
         .poll(
           () =>
             Promise.all(
-              targets.map(async (target) => (await request.get(target.address)).status()),
+              addresses.map(async (address) =>
+                arabic ? alone(address) : (await request.get(address)).status(),
+              ),
             ),
           { timeout: ON_SITE_MS, intervals: [1_000] },
         )
-        .toEqual(targets.map(() => 200));
+        .toEqual(addresses.map(() => 200));
     },
     remove: () => {
       const id = `(select id from public.courses where slug = '${slug}')`;

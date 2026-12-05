@@ -38,6 +38,7 @@ const created = {
   outcomesAr: null,
   track: "python",
   level: "beginner",
+  announced: false,
 };
 
 describe("CourseDetailsForm and NewCourseForm [FR-ADM-03, FR-ADM-10]", () => {

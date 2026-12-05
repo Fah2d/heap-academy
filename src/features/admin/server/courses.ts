@@ -64,6 +64,7 @@ const editorRow = z.object({
   outcomes_ar: z.array(z.string()).nullable(),
   track: z.enum(TRACKS),
   level: z.enum(LEVELS),
+  announced: z.boolean(),
   status,
   updated_at: z.string(),
   chapters: z.array(
@@ -114,6 +115,7 @@ export function editorCourse(row: unknown, counts: unknown): EditorCourseResult 
       outcomesAr: course.outcomes_ar,
       track: course.track,
       level: course.level,
+      announced: course.announced,
       status: course.status,
       loadedAt: course.updated_at,
       chapters: [...course.chapters].sort(byPosition).map((chapter) => ({
@@ -140,7 +142,7 @@ export async function courseForEditor(db: SessionClient, id: string): Promise<Ed
     db
       .from("courses")
       .select(
-        "id, slug, title, summary, outcomes, title_ar, summary_ar, outcomes_ar, track, level, status, updated_at, chapters(id, title, summary, title_ar, summary_ar, position, updated_at, lessons(id, title, status, position))",
+        "id, slug, title, summary, outcomes, title_ar, summary_ar, outcomes_ar, track, level, announced, status, updated_at, chapters(id, title, summary, title_ar, summary_ar, position, updated_at, lessons(id, title, status, position))",
       )
       .eq("id", id)
       .maybeSingle(),

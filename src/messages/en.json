@@ -30,8 +30,12 @@
         "advanced": "Advanced"
       },
       "track": {
-        "python": "Python"
+        "python": "Python",
+        "machine-learning": "Machine Learning",
+        "java": "Java"
       },
+      "soon": "Soon",
+      "soonSeparator": ", ",
       "fraction": "{completed, number}/{total, number}",
       "courseProgressLabel": "Lessons completed in this course"
     },
@@ -75,7 +79,8 @@
       "description": "Every Python course on Heap Academy, with the number of lessons in each.",
       "heading": "Courses",
       "empty": "There are no courses yet. The first course appears here as soon as it is published.",
-      "lede": "Each course is a series of short lessons. You can start any of them without an account.",
+      "onlySoon": "No course is open yet. These courses are coming.",
+      "lede": "Each course is a series of short lessons. No account is needed to start.",
       "filterLabel": "Show courses by track",
       "filterAll": "All",
       "continueHeading": "Continue where you left off",
