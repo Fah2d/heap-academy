@@ -268,6 +268,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          avatar_path: string | null;
           created_at: string;
           display_name: string;
           time_zone: string;
@@ -276,6 +277,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          avatar_path?: string | null;
           created_at?: string;
           display_name: string;
           time_zone?: string;
@@ -283,6 +285,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          avatar_path?: string | null;
           created_at?: string;
           display_name?: string;
           time_zone?: string;
@@ -300,6 +303,7 @@ export type Database = {
         Args: { action_name: string; client_address: string; max_hits: number; signature: string };
         Returns: boolean;
       };
+      count_avatar_change: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_on_admin_list: { Args: Record<PropertyKey, never>; Returns: boolean };
       lesson_completion_counts: {
