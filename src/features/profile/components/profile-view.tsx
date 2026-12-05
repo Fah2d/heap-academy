@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { localizedPath } from "@/messages/routing";
 import { EmptyState, Link, ProgressBar, textLanguage } from "@/ui";
-import { avatarSource } from "../avatar-source";
+import { avatarSource } from "@/domain/avatar";
 import type { CourseProgressRow, ProfileSummary } from "../server/profile";
 import { DisplayName } from "./display-name";
 import { type PictureActions, ProfilePicture } from "./profile-picture";

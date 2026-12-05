@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avatarSource } from "./avatar-source";
+import { avatarSource } from "./avatar";
 
 describe("[FR-PRF-02] the picture's address", () => {
   it("is the route with the object's name, so a new picture is a new address", () => {

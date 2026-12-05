@@ -11,8 +11,15 @@ const account = catalogs.en.account;
 
 // `viewer` is a server module; its guard throws outside a server build.
 vi.mock("server-only", () => ({}));
-const { pageIdentity } = vi.hoisted(() => ({ pageIdentity: vi.fn() }));
+const { pageIdentity, readIdentity } = vi.hoisted(() => ({
+  pageIdentity: vi.fn(),
+  readIdentity: vi.fn(),
+}));
 vi.mock("@/infrastructure/auth/page-identity", () => ({ pageIdentity }));
+vi.mock("@/infrastructure/db/session-client", () => ({ createSessionClient: async () => ({}) }));
+vi.mock("@/infrastructure/db/profile-store", () => ({
+  supabaseProfileStore: () => ({ readIdentity }),
+}));
 vi.mock("../server/actions", () => ({ signOut: vi.fn() }));
 vi.mock("@/features/progress", () => ({
   SignedInProgressSync: () => <span data-testid="sync" />,
@@ -35,6 +42,9 @@ afterEach(() => {
   navigation.pathname = "/";
 });
 
+/** The learner's name in the link: the last isolated text, after the picture's initial. */
+const nameIn = (element: Element | null) => [...(element?.querySelectorAll("bdi") ?? [])].at(-1);
+
 /** The control as a page draws it: inside the messages its client parts read. */
 function render(ui: ReactElement) {
   return renderInPage(ui, { wrapper: MessagesProvider });
@@ -49,6 +59,7 @@ describe("[FR-PRG-02] the progress sync runs for a signed-in learner only", () =
 
   it("is rendered beside Sign out for a signed-in learner", async () => {
     pageIdentity.mockResolvedValue({ userId: "u" });
+    readIdentity.mockResolvedValue(null);
     render(await AccountControl());
     expect(screen.getByTestId("sync")).toBeTruthy();
     expect(screen.getByRole("button", { name: account.signOut })).toBeTruthy();
@@ -68,11 +79,71 @@ describe("Profile in the header on an Arabic page", () => {
     navigation.pathname = "/ar/profile";
     renderInPage(
       <MessagesProvider locale="ar">
-        <ProfileNavLink />
+        <ProfileNavLink profile={null} />
       </MessagesProvider>,
     );
     const link = screen.getByRole("link", { name: catalogs.ar.account.profile });
     expect(link.getAttribute("href")).toBe("/ar/profile");
     expect(link.getAttribute("aria-current")).toBe("page");
+  });
+});
+
+describe("[FR-PRF-02] the learner's picture and name in the header", () => {
+  const PICTURE = `00000000-0000-4000-8000-000000000001/${"a".repeat(32)}.webp`;
+
+  it("reads the caller's own name and picture, and links them to the profile", async () => {
+    pageIdentity.mockResolvedValue({ userId: "u1" });
+    readIdentity.mockResolvedValue({ displayName: "Sam", avatarPath: PICTURE });
+    render(await AccountControl());
+    expect(readIdentity).toHaveBeenCalledWith("u1");
+    const link = screen.getByRole("link", { name: "Sam, Profile" });
+    expect(link.getAttribute("href")).toBe("/profile");
+    const picture = link.querySelector("img");
+    expect(picture?.getAttribute("alt")).toBe("");
+    expect(picture?.getAttribute("src")).toContain(`/api/avatar?v=${"a".repeat(32)}`);
+    expect(nameIn(link)?.textContent).toBe("Sam");
+  });
+
+  it("shows the initial when the learner has no picture", async () => {
+    pageIdentity.mockResolvedValue({ userId: "u1" });
+    readIdentity.mockResolvedValue({ displayName: "سامي", avatarPath: null });
+    render(await AccountControl());
+    const link = screen.getByRole("link", { name: "سامي, Profile" });
+    expect(link.querySelector("img")).toBeNull();
+    expect(link.querySelector("[aria-hidden='true']")?.textContent).toBe("س");
+  });
+
+  it("[NFR-A11Y-05] hides the name under 640 px and keeps it in the link's name", () => {
+    renderInPage(
+      <MessagesProvider>
+        <ProfileNavLink profile={{ name: "Sam", picture: undefined }} />
+      </MessagesProvider>,
+    );
+    const name = nameIn(screen.getByRole("link", { name: "Sam, Profile" }));
+    expect(name?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["max-sm:sr-only", "truncate", "max-inline-header-name"]),
+    );
+  });
+
+  it("[NFR-I18N-03] names the link in Arabic under /ar", () => {
+    navigation.pathname = "/ar/profile";
+    renderInPage(
+      <MessagesProvider locale="ar">
+        <ProfileNavLink profile={{ name: "نورة", picture: undefined }} />
+      </MessagesProvider>,
+    );
+    const link = screen.getByRole("link", { name: "نورة، الملف الشخصي" });
+    expect(link.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("[T-07] draws a name holding markup as text", () => {
+    const payload = '<img src=x onerror="alert(1)">';
+    const { container } = renderInPage(
+      <MessagesProvider>
+        <ProfileNavLink profile={{ name: payload, picture: undefined }} />
+      </MessagesProvider>,
+    );
+    expect(nameIn(container)?.textContent).toBe(payload);
+    expect(container.querySelector("img")).toBeNull();
   });
 });

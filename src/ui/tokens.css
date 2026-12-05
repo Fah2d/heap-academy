@@ -315,6 +315,9 @@
   --container-tree-min: 18.75rem;
   --container-tree: 21.25rem;
   --container-dialog: 32rem;
+  /* The learner's name beside their picture in the header, cut with an
+     ellipsis past 160 px so the header keeps one line. */
+  --container-header-name: 10rem;
   /* Cloudflare's flexible bot challenge is never narrower than 300 CSS px. */
   --container-challenge: 300px;
 
