@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import ar from "./ar.json";
+import en from "./en.json";
 
 // The Arabic style rules of docs/spec/11-arabic-and-catalog-plan.md section 2,
 // held for every Arabic string the interface ships: the catalog and the
@@ -206,6 +207,19 @@ describe("Arabic interface style (docs/spec/11-arabic-and-catalog-plan.md sectio
       [...text.matchAll(DIACRITICS)].some(([mark]) => mark !== SHADDA && mark !== FATHATAN),
     );
     expect(marked).toEqual([]);
+  });
+
+  // Commit 001e70da: a number stays on the same line as its XP. The WP-11.2
+  // rewrite lost the no-break space in Arabic once; the design review caught it.
+  it.each([
+    ["en", en],
+    ["ar", ar],
+  ] as const)("[NFR-I18N-01] keeps every number on the line of its XP in %s", (_, catalog) => {
+    const loose = leaves(catalog).filter((text) =>
+      [...text.matchAll(/\}(\s)XP/gu)].some(([, space]) => space !== "\u00A0"),
+    );
+    expect(loose).toEqual([]);
+    expect(leaves(catalog).some((text) => text.includes("}\u00A0XP"))).toBe(true);
   });
 
   it("[NFR-I18N-01] keeps Python and the product's name in Latin letters", () => {
