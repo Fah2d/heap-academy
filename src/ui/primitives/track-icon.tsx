@@ -1,4 +1,6 @@
-import { useId } from "react";
+"use client";
+
+import { useEffect, useId, useRef } from "react";
 
 /** The tracks a course can belong to; each has its color in tokens.css. */
 export type CardTrack = "python" | "machine-learning" | "java";
@@ -20,16 +22,96 @@ const GRADIENT_PLACEMENT = "matrix(.563 0 0 -.568 -29.215 707.817)";
 const BLUE_LINE = { x1: "70.252", y1: "1237.476", x2: "170.659", y2: "1151.089" };
 const YELLOW_LINE = { x1: "209.474", y1: "1098.811", x2: "173.62", y2: "1149.537" };
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+/** Whether the visitor asked for less motion; a browser that cannot say has not. */
+const reducedMotion = () =>
+  typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION).matches;
+
+/**
+ * Starts the logo's turn when the pointer enters its linked card or keyboard
+ * focus moves into it, and lets a started turn run to its end: a turn stopped
+ * when the pointer leaves would snap the logo back upright in one frame.
+ * Under reduced motion nothing starts. The turn itself is card.css's.
+ *
+ * Nothing starts on focus that a click gives (the hover already turned it),
+ * on focus moving between the card's own links, or on focus coming back to
+ * the same link when the visitor returns to the window. Once the listeners
+ * are in place the group carries `data-turn-armed`, so a journey hovers only
+ * after the page can answer; a pointer already on a card while the page
+ * loads turns nothing until it enters again.
+ */
+function useLogoTurn() {
+  const turn = useRef<SVGGElement>(null);
+  useEffect(() => {
+    const group = turn.current;
+    const card = group?.closest<HTMLElement>("[data-interactive]");
+    if (group == null || card == null) return;
+    let leftWith: Element | null = null;
+    const begin = () => {
+      if (group.hasAttribute("data-turning") || reducedMotion()) return;
+      group.setAttribute("data-turning", "");
+    };
+    const onFocus = (event: FocusEvent) => {
+      const target = event.target;
+      const returning = target === leftWith;
+      leftWith = null;
+      if (returning || !(target instanceof Element) || !target.matches(":focus-visible")) return;
+      if (card.contains(event.relatedTarget as Node | null)) return;
+      begin();
+    };
+    const onWindowBlur = () => {
+      leftWith = document.activeElement;
+    };
+    // The focus that comes back with the window arrives in the same task as
+    // the window's own focus event; after it, nothing is coming back.
+    let settle: number | undefined;
+    const onWindowFocus = () => {
+      settle = window.setTimeout(() => {
+        leftWith = null;
+      }, 0);
+    };
+    const end = () => {
+      group.removeAttribute("data-turning");
+    };
+    // Turning reduced motion on mid-turn removes the animation, and some
+    // browsers send no animationcancel for that, so the change itself ends it.
+    const motion =
+      typeof window.matchMedia === "function" ? window.matchMedia(REDUCED_MOTION) : null;
+    card.addEventListener("pointerenter", begin);
+    card.addEventListener("focusin", onFocus);
+    window.addEventListener("blur", onWindowBlur);
+    window.addEventListener("focus", onWindowFocus);
+    group.addEventListener("animationend", end);
+    group.addEventListener("animationcancel", end);
+    motion?.addEventListener("change", end);
+    group.setAttribute("data-turn-armed", "");
+    return () => {
+      card.removeEventListener("pointerenter", begin);
+      card.removeEventListener("focusin", onFocus);
+      window.removeEventListener("blur", onWindowBlur);
+      window.removeEventListener("focus", onWindowFocus);
+      window.clearTimeout(settle);
+      group.removeEventListener("animationend", end);
+      group.removeEventListener("animationcancel", end);
+      motion?.removeEventListener("change", end);
+      group.removeAttribute("data-turn-armed");
+    };
+  }, []);
+  return turn;
+}
+
 /**
  * The Python logo: decoration beside the course title, so it is hidden from
- * screen readers. On a card's hover or focus it turns half a turn (card.css);
- * under reduced motion it keeps still.
+ * screen readers. When the pointer or focus enters a linked card it turns
+ * half a turn and back, once (card.css); under reduced motion it keeps still.
  */
 function PythonLogo() {
   // Two logos on one page each need their own gradient names.
   const id = useId().replace(/[^\w-]/g, "");
   const blue = `python-logo-blue-${id}`;
   const yellow = `python-logo-yellow-${id}`;
+  const turn = useLogoTurn();
   return (
     <svg
       viewBox="0 0 128 128"
@@ -58,7 +140,7 @@ function PythonLogo() {
           <stop offset="1" className="python-logo-yellow-end" />
         </linearGradient>
       </defs>
-      <g className="python-logo-turn">
+      <g ref={turn} className="python-logo-turn">
         <path
           data-part="snake-blue"
           fill={`url(#${blue})`}

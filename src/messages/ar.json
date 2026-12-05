@@ -35,6 +35,7 @@
         "java": "Java"
       },
       "soon": "قريبًا",
+      "soonSeparator": "، ",
       "fraction": "{completed, number, latn}/{total, number, latn}",
       "courseProgressLabel": "الدروس المكتملة في هذه الدورة"
     },
@@ -78,6 +79,7 @@
       "description": "كل دورات Python في Heap Academy، مع عدد الدروس في كل دورة.",
       "heading": "الدورات",
       "empty": "لا توجد دورات بعد. ستظهر أول دورة هنا عند نشرها.",
+      "onlySoon": "لا توجد دورة متاحة بعد. هذه الدورات قادمة.",
       "lede": "كل دورة مجموعة من الدروس القصيرة. يمكنك أن تبدأ أي دورة بدون حساب.",
       "filterLabel": "اعرض الدورات حسب المسار",
       "filterAll": "الكل",

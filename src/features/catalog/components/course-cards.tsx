@@ -50,8 +50,10 @@ export function CourseCards({ courses, labelledBy, titleLevel, filter = false }:
   const visible = shown === undefined ? courses : courses.filter((c) => c.track === shown);
   return (
     <>
+      {/* Only announced courses: none can be opened yet, and the cards say
+          what is coming. */}
       {!published && (
-        <p className="max-inline-prose text-base text-text-muted">{t("courseList.empty")}</p>
+        <p className="max-inline-prose text-base text-text-muted">{t("courseList.onlySoon")}</p>
       )}
       {/* One track needs no filter (section 3): the pills appear with a second. */}
       {filter && tracks.length > 1 && (
@@ -151,7 +153,7 @@ function CourseCard({ course, titleLevel }: { course: PublishedCourseSummary; ti
  * A course the owner announced (section 5.2): the track's mark and half its
  * fade, a "Soon" badge in the level's place, the title, and the summary. No link,
  * no lessons, no progress, nothing to focus, and no change under the
- * pointer. A screen reader hears the title and "Soon" together, in the
+ * pointer. A screen reader hears "Soon" and the title together, in the
  * heading.
  */
 function SoonCard({ course, titleLevel }: { course: PublishedCourseSummary; titleLevel: 2 | 3 }) {
@@ -166,6 +168,9 @@ function SoonCard({ course, titleLevel }: { course: PublishedCourseSummary; titl
             the heading, so the heading is read as "Soon, Machine Learning". */}
         <Title className="flex flex-col items-start gap-3 text-lg">
           <Badge variant="soon">{t("soon")}</Badge>
+          {/* Heard between the badge and the title, so the heading is read
+              as "Soon, Machine Learning" and not as one run-on word. */}
+          <span className="sr-only">{t("soonSeparator")}</span>
           <span className="font-semibold text-text" {...textLanguage(course.lang, locale)}>
             {course.title}
           </span>

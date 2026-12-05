@@ -2,11 +2,14 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { TrackIcon } from "@/ui";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Card, TrackIcon } from "@/ui";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 // The marks the owner approved (docs/spec/11-arabic-and-catalog-plan.md
 // section 5) live in /brand; the interface draws them inline. These tests
@@ -93,12 +96,12 @@ describe("the Python logo", () => {
     for (const id of ids) expect(id).toMatch(/^[\w-]+$/);
   });
 
-  it("[NFR-A11Y-08] turns half a turn on a linked card's hover or focus over 600 ms and back, and not under reduced motion", () => {
+  it("[NFR-A11Y-08] turns half a turn and back over 600 ms each way while turning, and not under reduced motion", () => {
     const css = read("src", "ui", "card.css");
     // 600 ms there and 600 ms back, each eased, so the logo settles as drawn:
     // held at 180 degrees its snakes would sit in each other's colors.
     expect(css).toMatch(
-      /\.card-track\[data-interactive\]:is\(:hover, :focus-within\) \.python-logo-turn \{\s*animation: python-logo-turn calc\(var\(--motion-logo-turn\) \* 2\) ease-in-out;/,
+      /\.card-track\[data-interactive\] \.python-logo-turn\[data-turning\] \{\s*animation: python-logo-turn calc\(var\(--motion-logo-turn\) \* 2\) ease-in-out;/,
     );
     expect(css).toMatch(/@keyframes python-logo-turn \{\s*50% \{\s*rotate: 180deg;\s*\}\s*\}/);
     expect(tokens).toMatch(/--motion-logo-turn:\s*600ms;/);
@@ -107,6 +110,121 @@ describe("the Python logo", () => {
     )?.[1];
     expect(reduced).toContain(".python-logo-turn");
     expect(reduced).toMatch(/animation:\s*none !important;/);
+  });
+});
+
+describe("the Python logo's turn on a linked card", () => {
+  const card = () => {
+    const { container, unmount } = render(
+      <Card as="li" interactive track="python">
+        <a href="/courses/a">A</a>
+        <a href="/learn/a/b">B</a>
+      </Card>,
+    );
+    const item = container.querySelector("li");
+    const group = container.querySelector(".python-logo-turn");
+    if (item === null || group === null) throw new Error("no card or logo");
+    return { item, group, links: [...item.querySelectorAll("a")], unmount };
+  };
+  const reducedMotion = (matches: boolean) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  };
+
+  it("[NFR-A11Y-08] starts when the pointer enters, and runs to its end after the pointer leaves", () => {
+    reducedMotion(false);
+    const { item, group } = card();
+    fireEvent.pointerEnter(item);
+    expect(group.hasAttribute("data-turning")).toBe(true);
+    // Leaving does not stop it: only the end of the turn does.
+    fireEvent.pointerLeave(item);
+    expect(group.hasAttribute("data-turning")).toBe(true);
+    fireEvent.animationEnd(group);
+    expect(group.hasAttribute("data-turning")).toBe(false);
+  });
+
+  it("[NFR-A11Y-08] starts when focus moves into the card, not when it moves between the card's links", () => {
+    reducedMotion(false);
+    const { group, links } = card();
+    const [first, second] = links;
+    if (first === undefined || second === undefined) throw new Error("two links");
+    first.focus();
+    expect(group.hasAttribute("data-turning")).toBe(true);
+    fireEvent.animationEnd(group);
+    // Tab to the card's second link: the focus comes from inside the card.
+    second.focus();
+    expect(group.hasAttribute("data-turning")).toBe(false);
+  });
+
+  it("[NFR-A11Y-08] marks the logo once it can turn, so a journey hovers only then", () => {
+    const { group } = card();
+    expect(group.hasAttribute("data-turn-armed")).toBe(true);
+  });
+
+  it("[NFR-A11Y-08] does not start again as the pointer moves over the card's text after a turn", () => {
+    reducedMotion(false);
+    const { item, group, links } = card();
+    fireEvent.pointerEnter(item);
+    fireEvent.animationEnd(group);
+    // pointerover bubbles from every child; only entering the card counts.
+    fireEvent.pointerOver(links[0]!);
+    fireEvent.mouseOver(links[0]!);
+    expect(group.hasAttribute("data-turning")).toBe(false);
+  });
+
+  it("[NFR-A11Y-08] ends when the browser cancels the turn", () => {
+    reducedMotion(false);
+    const { item, group } = card();
+    fireEvent.pointerEnter(item);
+    fireEvent(group, new Event("animationcancel"));
+    expect(group.hasAttribute("data-turning")).toBe(false);
+  });
+
+  it("[NFR-A11Y-08] does not start when focus comes back to the same link with the window", () => {
+    reducedMotion(false);
+    const { group, links } = card();
+    const [first] = links;
+    if (first === undefined) throw new Error("a link");
+    first.focus();
+    expect(group.hasAttribute("data-turning")).toBe(true);
+    fireEvent.animationEnd(group);
+    fireEvent.blur(window);
+    fireEvent.focusIn(first);
+    expect(group.hasAttribute("data-turning")).toBe(false);
+  });
+
+  it("[NFR-A11Y-08] stops listening once the card is gone", () => {
+    reducedMotion(false);
+    const { item, group, unmount } = card();
+    unmount();
+    expect(group.hasAttribute("data-turn-armed")).toBe(false);
+    fireEvent.pointerEnter(item);
+    fireEvent.focusIn(item);
+    expect(group.hasAttribute("data-turning")).toBe(false);
+  });
+
+  it("[NFR-A11Y-08] does not start under reduced motion", () => {
+    reducedMotion(true);
+    const { item, group } = card();
+    fireEvent.pointerEnter(item);
+    expect(group.hasAttribute("data-turning")).toBe(false);
+  });
+
+  it("[NFR-A11Y-08] does not turn on a card that leads nowhere", () => {
+    reducedMotion(false);
+    const { container } = render(
+      <Card as="li" soon track="python">
+        <p>A</p>
+      </Card>,
+    );
+    const item = container.querySelector("li");
+    if (item === null) throw new Error("no card");
+    fireEvent.pointerEnter(item);
+    expect(container.querySelector("[data-turning]")).toBeNull();
   });
 });
 

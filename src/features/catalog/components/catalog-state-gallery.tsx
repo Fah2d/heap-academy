@@ -50,6 +50,33 @@ const ROWS: PublishedCourseSummary[] = [
   },
 ];
 
+// Announced courses and no published one (docs/spec/11-arabic-and-catalog-plan.md
+// section 5.2): the list says no course is open yet, above the soon cards.
+const SOON_ONLY: PublishedCourseSummary[] = [
+  {
+    slug: "machine-learning",
+    title: m.soonCourse,
+    summary: m.soonSummary,
+    lang: "en",
+    track: "machine-learning",
+    level: "beginner",
+    soon: true,
+    lessonCount: 0,
+    lessons: [],
+  },
+  {
+    slug: "java",
+    title: m.laterCourse,
+    summary: m.laterSummary,
+    lang: "en",
+    track: "java",
+    level: "beginner",
+    soon: true,
+    lessonCount: 0,
+    lessons: [],
+  },
+];
+
 const COURSE: PublishedCourse = {
   slug: "python-basics",
   title: m.sampleCourse,
@@ -89,6 +116,11 @@ const STATES: { state: string; label: string; view: () => ReactNode }[] = [
   },
   { state: "list-empty", label: m.listEmpty, view: () => <CourseListView courses={[]} /> },
   { state: "list-rows", label: m.listRows, view: () => <CourseListView courses={ROWS} /> },
+  {
+    state: "list-soon-only",
+    label: m.listSoonOnly,
+    view: () => <CourseListView courses={SOON_ONLY} />,
+  },
   { state: "course", label: m.courseNoOutcomes, view: () => <CourseView course={COURSE} /> },
 ];
 

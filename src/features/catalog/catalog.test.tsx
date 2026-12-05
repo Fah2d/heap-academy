@@ -192,6 +192,16 @@ describe("the home page", () => {
     expect(headings.map((h) => h.textContent)).toEqual([home.heading]);
   });
 
+  it("[FR-LND-02] [FR-CAT-04] says that no course is open yet when only soon courses exist, above their cards", async () => {
+    state.courses = { ok: true, value: SOON_COURSES };
+    render(await HomePage());
+    expect(screen.getByText(courseList.onlySoon)).toBeTruthy();
+    expect(screen.queryByText(courseList.empty)).toBeNull();
+    expect(
+      within(screen.getByRole("list", { name: home.coursesHeading })).getAllByRole("listitem"),
+    ).toHaveLength(2);
+  });
+
   it("[FR-LND-02] lists the published courses with their real lesson counts, each linking into the course", async () => {
     state.courses = { ok: true, value: TWO_COURSES };
     render(await HomePage());
@@ -217,8 +227,8 @@ describe("the home page", () => {
     ).toEqual([
       "Python basics",
       "Loops",
-      `${catalogCommon.soon}Machine Learning`,
-      `${catalogCommon.soon}Java`,
+      `${catalogCommon.soon}${catalogCommon.soonSeparator}Machine Learning`,
+      `${catalogCommon.soon}${catalogCommon.soonSeparator}Java`,
     ]);
     expect(
       within(list)
@@ -291,7 +301,11 @@ describe("the course list", () => {
       "Loops",
     ]);
     expect(within(rows[0]!).getByText("Print, names and numbers.")).toBeTruthy();
-    expect(within(rows[0]!).getByText(t("catalog.common.lessonCount", { count: 12 }))).toBeTruthy();
+    const count = within(rows[0]!).getByText(t("catalog.common.lessonCount", { count: 12 }));
+    // --text-dim: --text-faint falls under 4.5 to 1 over the track's fade
+    // (tokens-contrast.test.ts measures the tokens, this pins the one used).
+    expect(count.className).toContain("text-text-dim");
+    expect(count.className).not.toContain("text-text-faint");
     expect(within(rows[1]!).getByRole("link", { name: "Loops" }).getAttribute("href")).toBe(
       "/courses/loops",
     );
@@ -388,8 +402,8 @@ describe("the course list", () => {
     expect(headings.map((heading) => heading.textContent)).toEqual([
       "Python basics",
       "Loops",
-      `${catalogCommon.soon}Machine Learning`,
-      `${catalogCommon.soon}Java`,
+      `${catalogCommon.soon}${catalogCommon.soonSeparator}Machine Learning`,
+      `${catalogCommon.soon}${catalogCommon.soonSeparator}Java`,
     ]);
     for (const [index, course] of SOON_COURSES.entries()) {
       const row = rows[index + 2]!;
@@ -413,10 +427,12 @@ describe("the course list", () => {
     expect(screen.queryByRole("group", { name: courseList.filterLabel })).toBeNull();
   });
 
-  it("[FR-CAT-04] says honestly that no course is published when only soon courses exist, and still shows them", async () => {
+  it("[FR-CAT-04] says that no course is open yet when only soon courses exist, and still shows them", async () => {
     state.courses = { ok: true, value: SOON_COURSES };
     render(await CourseListPage());
-    expect(screen.getByText(courseList.empty)).toBeTruthy();
+    // Its own sentence: "There are no courses yet" would contradict the cards below.
+    expect(screen.getByText(courseList.onlySoon)).toBeTruthy();
+    expect(screen.queryByText(courseList.empty)).toBeNull();
     expect(
       within(screen.getByRole("list", { name: courseList.heading })).getAllByRole("listitem"),
     ).toHaveLength(2);
@@ -437,8 +453,11 @@ describe("the course list", () => {
     };
     renderArabic(await CourseListPage());
     const heading = screen.getByRole("heading", { level: 2, name: /تعلّم الآلة/ });
-    expect(heading.textContent).toBe(`${arabic.common.soon}تعلّم الآلة`);
+    expect(heading.textContent).toBe(
+      `${arabic.common.soon}${arabic.common.soonSeparator}تعلّم الآلة`,
+    );
     expect(arabic.common.soon).toBe("قريبًا");
+    expect(arabic.common.soonSeparator).toBe("، ");
     // Arabic on an Arabic page: no language mark.
     expect(heading.querySelector("[lang]")).toBeNull();
   });
@@ -901,6 +920,7 @@ describe("the catalog state gallery (development only)", () => {
       [catalogGallery.homeEmpty, "/dev/catalog?state=home-empty"],
       [catalogGallery.listEmpty, "/dev/catalog?state=list-empty"],
       [catalogGallery.listRows, "/dev/catalog?state=list-rows"],
+      [catalogGallery.listSoonOnly, "/dev/catalog?state=list-soon-only"],
       [catalogGallery.courseNoOutcomes, "/dev/catalog?state=course"],
     ]);
   });

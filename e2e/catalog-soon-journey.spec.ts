@@ -80,10 +80,10 @@ const soonCards = (page: Page, heading: string, arabic: boolean) =>
       .getByRole("list", { name: heading })
       .locator("li[data-soon]")
       .filter({
-        // "Soon" and the title make the heading's name together, "Soon" first.
+        // "Soon", a comma, and the title make the heading's name, in that order.
         has: page.getByRole("heading", {
           name: new RegExp(
-            `^${arabic ? arWords.catalog.common.soon : words.catalog.common.soon}\\s*${arabic ? course.titleAr : course.title}$`,
+            `^${arabic ? arWords.catalog.common.soon : words.catalog.common.soon}\\s*${(arabic ? arWords : words).catalog.common.soonSeparator.trim()}\\s*${arabic ? course.titleAr : course.title}$`,
           ),
         }),
       }),
@@ -225,17 +225,31 @@ test("[FR-CAT-01] [NFR-A11Y-08] the Python logo turns half a turn and back on a 
     .getByRole("list", { name: words.catalog.courseList.heading })
     .locator('li[data-track="python"][data-interactive]')
     .first();
+  // The page can answer the pointer once React has put the logo's listeners in place.
+  await expect(card.locator(".python-logo-turn")).toHaveAttribute("data-turn-armed", "");
   expect(await logoTurn(card)).toEqual([]);
   await card.hover();
   // 600 ms to 180 degrees and 600 ms back, so it settles as drawn.
   await expect.poll(() => logoTurn(card)).toEqual(TURN);
+  // The pointer leaving at once does not stop it: the turn runs to its end
+  // instead of snapping back upright.
+  await page.mouse.move(0, 0);
+  expect(await logoTurn(card)).toEqual(TURN);
   await expect.poll(() => logoTurn(card)).toEqual([]);
   expect(await logoRotate(card)).toBe("none");
+  await card.hover();
+  await expect.poll(() => logoTurn(card)).toEqual(TURN);
+  await expect.poll(() => logoTurn(card)).toEqual([]);
   await noAxeViolations(page);
   await saveScreen(page, "python-card-hover", 1280, { workPackage: WORK_PACKAGE, element: card });
   await page.mouse.move(0, 0);
-  // The card's own link taking the focus turns it too.
+  // Keyboard focus moving into the card turns it too: from the card's title
+  // link, back out with Shift+Tab, then in again with Tab.
   await card.getByRole("link").first().focus();
+  await expect.poll(() => logoTurn(card)).toEqual([]);
+  await page.keyboard.press("Shift+Tab");
+  await expect.poll(() => logoTurn(card)).toEqual([]);
+  await page.keyboard.press("Tab");
   await expect.poll(() => logoTurn(card)).toEqual(TURN);
 });
 
@@ -251,6 +265,7 @@ test("[NFR-A11Y-08] under reduced motion the Python logo keeps still on hover", 
     .first();
   const border = () => card.evaluate((item) => getComputedStyle(item).borderTopColor);
   const resting = await border();
+  await expect(card.locator(".python-logo-turn")).toHaveAttribute("data-turn-armed", "");
   await card.hover();
   // The hover has applied: the border lightened (its 120 ms color change).
   await expect.poll(border).not.toBe(resting);

@@ -18,6 +18,7 @@ const PAGES = [
   { name: "the home page with no course", path: "/dev/catalog?state=home-empty", hero: true },
   { name: "the empty course list", path: "/dev/catalog?state=list-empty" },
   { name: "the course list", path: "/dev/catalog?state=list-rows" },
+  { name: "the course list with only soon courses", path: "/dev/catalog?state=list-soon-only" },
   { name: "the course page", path: "/dev/catalog?state=course" },
 ];
 
