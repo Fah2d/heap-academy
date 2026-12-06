@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, render as renderBare, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, render as renderBare, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderMarkdown } from "@/content/markdown";
 import { MALICIOUS } from "@/content/markdown/malicious-fixtures";
 import { catalogs, MessagesProvider, translator } from "@/messages/testing";
-import { COPIED_MS, CopyCodeButton } from "./copy-code-button";
 import { LessonContent } from "./lesson-content";
 
 vi.mock("server-only", () => ({}));
@@ -88,12 +86,18 @@ describe("LessonContent [NFR-SEC-07]", () => {
 
   it("starts its headings at a lower level inside another page's section, looking the same", () => {
     render(
-      <LessonContent document={renderMarkdown("## Ask\n\n### Then answer")} topHeadingLevel={4} />,
+      <LessonContent
+        document={renderMarkdown("## Ask\n\n### Then answer\n\n## Again")}
+        topHeadingLevel={4}
+      />,
     );
-    const top = screen.getByRole("heading", { level: 4, name: "Ask" });
+    const first = screen.getByRole("heading", { level: 4, name: "Ask" });
     const next = screen.getByRole("heading", { level: 5, name: "Then answer" });
-    expect(top.className).toContain("text-lg");
+    const later = screen.getByRole("heading", { level: 4, name: "Again" });
+    // docs/spec/13-lesson-declutter-plan.md section 1.6: the first heading at 22 px.
+    expect(first.className).toContain("text-lesson-title");
     expect(next.className).toContain("text-base");
+    expect(later.className).toContain("text-lg");
     expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
   });
 
@@ -128,7 +132,6 @@ describe("LessonContent [NFR-SEC-07]", () => {
       "TR",
       "TH",
       "TD",
-      "BUTTON",
       "svg",
       "path",
     ]);
@@ -146,33 +149,108 @@ describe("LessonContent [NFR-SEC-07]", () => {
   });
 });
 
-describe("CopyCodeButton", () => {
-  it("copies the block's code exactly and says so, then reads Copy code again", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const writeText = vi.fn(() => Promise.resolve());
-    render(<CopyCodeButton code={'print("hi")\n'} writeText={writeText} />);
-    await userEvent.click(screen.getByRole("button", { name: words.copyCode }));
-    expect(writeText).toHaveBeenCalledWith('print("hi")\n');
-    expect(await screen.findByRole("button", { name: words.copied })).toBeTruthy();
-    await act(() => vi.advanceTimersByTimeAsync(COPIED_MS));
-    expect(screen.getByRole("button", { name: words.copyCode })).toBeTruthy();
-    vi.useRealTimers();
-  });
+const fence = (language: string, text: string) => "```" + language + "\n" + text + "\n```";
 
-  it("says the copy failed when the browser has no clipboard at all", async () => {
-    const writeText = vi.fn(() => {
-      throw new TypeError("navigator.clipboard is undefined");
+describe("[FR-WSP-02] code samples", () => {
+  it("have no copy control, and stay reachable and selectable by the keyboard", () => {
+    show(fence("python", 'print("Hi")'));
+    expect(screen.queryByRole("button")).toBeNull();
+    const block = screen.getByRole("group", {
+      name: t("lesson.content.codeBlockIn", { language: "Python" }),
     });
-    render(<CopyCodeButton code="x" writeText={writeText} />);
-    await userEvent.click(screen.getByRole("button", { name: words.copyCode }));
-    expect((await screen.findByRole("status")).textContent).toBe(words.copyFailed);
+    expect(block.querySelector("pre")?.getAttribute("tabindex")).toBe("0");
   });
 
-  it("says when the browser refuses the copy", async () => {
-    const writeText = vi.fn(() => Promise.reject(new Error("denied")));
-    render(<CopyCodeButton code="x" writeText={writeText} />);
-    await userEvent.click(screen.getByRole("button", { name: words.copyCode }));
-    expect((await screen.findByRole("status")).textContent).toBe(words.copyFailed);
+  it("show a program and the output right after it as one panel, named for both", () => {
+    const container = show(
+      ["Run this:", fence("python", 'print("Hi")'), fence("text", "Hi")].join("\n\n"),
+    );
+    const example = screen.getByRole("group", {
+      name: t("lesson.content.codeBlockWithOutput", { language: "Python" }),
+    });
+    const [code, output] = example.querySelectorAll("pre");
+    expect(code?.textContent).toBe('print("Hi")');
+    expect(output?.textContent).toBe("Hi");
+    expect(output?.getAttribute("tabindex")).toBe("0");
+    expect(output?.getAttribute("dir")).toBe("ltr");
+    expect(within(example).getByText(words.output)).toBeTruthy();
+    // One panel: the pair is not also two groups of its own.
+    expect(container.querySelectorAll("[role='group']")).toHaveLength(1);
+  });
+
+  it("show a text block that follows words alone, as a code block", () => {
+    show(["Python prints:", fence("text", "Hi")].join("\n\n"));
+    expect(
+      screen.getByRole("group", { name: t("lesson.content.codeBlockIn", { language: "text" }) }),
+    ).toBeTruthy();
+    expect(screen.queryByText(words.output)).toBeNull();
+  });
+
+  it("pair the same way inside a list item", () => {
+    show(
+      "- Try it:\n\n  " +
+        fence("python", "print(1)").replaceAll("\n", "\n  ") +
+        "\n\n  " +
+        fence("text", "1").replaceAll("\n", "\n  "),
+    );
+    expect(
+      screen.getByRole("group", {
+        name: t("lesson.content.codeBlockWithOutput", { language: "Python" }),
+      }),
+    ).toBeTruthy();
+  });
+});
+
+describe("the task panel", () => {
+  const lesson = [
+    "## Print a message",
+    "Python shows text with `print`.",
+    "## Your task",
+    "Print this line exactly:",
+    "`Hello, Heap!`",
+    fence("python", "print()"),
+  ].join("\n\n");
+
+  it("puts the task in one section named by its heading, which stays a level-two heading", () => {
+    show(lesson);
+    const task = screen.getByRole("region", { name: "Your task" });
+    expect(within(task).getByRole("heading", { level: 2, name: "Your task" })).toBeTruthy();
+    expect(within(task).getByText("Print this line exactly:")).toBeTruthy();
+    expect(within(screen.getByRole("region")).queryByText("Python shows text with")).toBeNull();
+  });
+
+  it("sets the one line to produce apart, left to right, reachable when it scrolls", () => {
+    show(lesson);
+    const task = screen.getByRole("region", { name: "Your task" });
+    const target = within(task).getByText("Hello, Heap!").closest("p");
+    expect(target?.getAttribute("dir")).toBe("ltr");
+    expect(target?.getAttribute("tabindex")).toBe("0");
+    expect(target?.className).toContain("text-lg");
+    expect(target?.className).toContain("font-mono");
+  });
+
+  it("insets a code block inside the task at 14 px", () => {
+    show(lesson);
+    const task = screen.getByRole("region", { name: "Your task" });
+    const block = within(task).getByRole("group", {
+      name: t("lesson.content.codeBlockIn", { language: "Python" }),
+    });
+    expect(block.querySelector("pre")?.className).toContain("text-sm");
+  });
+
+  it("matches the Arabic heading on any page, and ends at the next section", () => {
+    show(["## مهمتك", "اطبع:", "`مرحبا`", "## بعد ذلك", "`not a target`"].join("\n\n"));
+    const task = screen.getByRole("region", { name: "مهمتك" });
+    expect(within(task).getByText("مرحبا").closest("p")?.getAttribute("dir")).toBe("ltr");
+    const after = screen.getByText("not a target");
+    expect(task.contains(after)).toBe(false);
+    expect(after.closest("p")?.hasAttribute("dir")).toBe(false);
+  });
+
+  it("is absent from a lesson with no task heading, which renders as before", () => {
+    show(["## Your task today", "`Hello`"].join("\n\n"));
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.getByText("Hello").closest("p")?.hasAttribute("tabindex")).toBe(false);
   });
 });
 
@@ -186,6 +264,7 @@ describe("[NFR-I18N-04] an English lesson on an Arabic page", () => {
             [
               "Read [the docs](https://docs.python.org/3/).",
               "```python\nprint('hi')\n```",
+              "```text\nhi\n```",
               "| a | b |\n|---|---|\n| 1 | 2 |",
             ].join("\n\n"),
           )}
@@ -196,7 +275,7 @@ describe("[NFR-I18N-04] an English lesson on an Arabic page", () => {
       },
     );
     const group = screen.getByRole("group", {
-      name: translator("ar")("lesson.content.codeBlockIn", { language: "Python" }),
+      name: translator("ar")("lesson.content.codeBlockWithOutput", { language: "Python" }),
     });
     const groupName = container.querySelector(
       `#${CSS.escape(group.getAttribute("aria-labelledby") ?? "")}`,
@@ -207,11 +286,9 @@ describe("[NFR-I18N-04] an English lesson on an Arabic page", () => {
       `#${CSS.escape(region.getAttribute("aria-labelledby") ?? "")}`,
     );
     expect(regionName?.getAttribute("lang")).toBe("ar");
-    const copy = screen.getByRole("button", { name: arabic.copyCode });
-    expect(copy.closest("[lang]")?.getAttribute("lang")).toBe("ar");
-    expect(screen.getByText(arabic.copyCode).getAttribute("dir")).toBe("rtl");
-    // The row keeps the code block's direction, so the button stays at its edge.
-    expect(copy.closest("[lang]")?.hasAttribute("dir")).toBe(false);
+    const output = screen.getByText(arabic.output);
+    expect(output.getAttribute("lang")).toBe("ar");
+    expect(output.getAttribute("dir")).toBe("rtl");
     const newTab = screen.getByText(arabic.opensInNewTab);
     expect(newTab.getAttribute("lang")).toBe("ar");
     expect(newTab.getAttribute("dir")).toBe("rtl");

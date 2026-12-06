@@ -229,6 +229,13 @@ const learnerContent: LessonDocument = {
       ],
     },
     {
+      kind: "code_block",
+      language: "text",
+      python: false,
+      text: m.contentOutput,
+      runs: [{ text: m.contentOutput }],
+    },
+    {
       kind: "table",
       align: ["start", "start"],
       head: [[{ kind: "text", text: m.tableFunction }], [{ kind: "text", text: m.tableReturns }]],
@@ -252,6 +259,9 @@ const learnerContent: LessonDocument = {
         },
       ],
     },
+    { kind: "heading", level: 2, children: [{ kind: "text", text: m.contentTaskHeading }] },
+    { kind: "paragraph", children: [{ kind: "text", text: m.contentTask }] },
+    { kind: "paragraph", children: [{ kind: "code", text: m.contentTarget }] },
   ],
 };
 

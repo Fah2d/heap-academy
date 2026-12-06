@@ -125,7 +125,8 @@ test("[NFR-A11Y-03] the keyboard reaches every control in reading order, each wi
   // docs/spec/03-experience.md section 6.1: header, instructions, editor,
   // actions, output, footer. The header is the compact bar: back to the
   // course, then the language switch and the account control (section 4).
-  // The actions sit in the page's main landmark.
+  // Previous and next end the instructions (docs/spec/13-lesson-declutter-plan.md
+  // section 1.5). The actions sit in the page's main landmark.
   expect(regions(stops)).toEqual([
     // The skip link comes first, before any landmark.
     "body",
@@ -133,10 +134,10 @@ test("[NFR-A11Y-03] the keyboard reaches every control in reading order, each wi
     words.shell.accountNavigation,
     words.workspace.instructions,
     words.workspace.hints,
+    words.workspace.lessons,
     words.workspace.work,
     "main",
     words.workspace.output,
-    words.workspace.lessons,
     // The privacy and terms links, on every page (FR-SYS-03, WP-6.3).
     "footer",
   ]);
@@ -148,8 +149,9 @@ test("[NFR-A11Y-03] the keyboard reaches every control in reading order, each wi
     words.shell.languageSwitch,
     words.account.signIn,
     "name = input(",
-    words.lesson.content.copyCode,
     words.workspace.showHint,
+    words.workspace.previous,
+    words.workspace.next,
     words.workspace.reset,
     EXAMPLE_LESSON.starter.trim(),
     words.workspace.run,
@@ -157,8 +159,6 @@ test("[NFR-A11Y-03] the keyboard reaches every control in reading order, each wi
     words.workspace.stop,
     words.workspace.console,
     words.workspace.consoleLabel,
-    words.workspace.previous,
-    words.workspace.next,
     words.shell.footer.privacy,
     words.shell.footer.terms,
   ];

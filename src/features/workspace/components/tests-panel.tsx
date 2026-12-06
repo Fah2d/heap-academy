@@ -55,6 +55,7 @@ export function TestsPanel({
   results,
   summary,
   completion,
+  next,
   invitation,
   checking,
   checkEnded,
@@ -68,6 +69,12 @@ export function TestsPanel({
   summary: CheckSummary | undefined;
   /** The completion line once a check passed and the pass is kept (section 6.6). */
   completion?: string | undefined;
+  /**
+   * The link to the next lesson, below the completion line: after a pass,
+   * the screen's one main action (docs/spec/13-lesson-declutter-plan.md
+   * section 1.5). Absent at the end of a course and in a preview.
+   */
+  next?: ReactNode;
   /** The invitation to save progress, below the completion line (FR-AUTH-07). */
   invitation?: ReactNode;
   checking: boolean;
@@ -259,6 +266,7 @@ export function TestsPanel({
           {completion}
         </p>
       )}
+      {complete && completion !== undefined && next != null && <div>{next}</div>}
       {complete && completion !== undefined && invitation != null && (
         // Focus lands here when the learner hides the invitation, and goes on
         // to the summary, which is seen and read out.

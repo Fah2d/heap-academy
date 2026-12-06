@@ -621,11 +621,19 @@ test("[FR-ADM-04] [FR-ADM-10] the lesson editor's failures, limits and learner c
     "/dev/admin/lessons?example=gallery-lesson-content",
     adminGallery.lessonContent,
   );
+  // docs/spec/13-lesson-declutter-plan.md section 1: the example and its
+  // output in one panel, the task in its own, and no copy control.
   await expect(
-    content.getByRole("group", { name: t("lesson.content.codeBlockIn", { language: "Python" }) }),
+    content.getByRole("group", {
+      name: t("lesson.content.codeBlockWithOutput", { language: "Python" }),
+    }),
   ).toBeVisible();
   await expect(content.getByRole("region", { name: words.lesson.content.table })).toBeVisible();
-  await expect(content.getByRole("button", { name: words.lesson.content.copyCode })).toBeVisible();
+  await expect(
+    content.getByRole("region", { name: adminGallery.contentTaskHeading }),
+  ).toBeVisible();
+  await expect(content.getByText(adminGallery.contentTarget)).toHaveCSS("font-size", "18px");
+  await expect(content.getByRole("button")).toHaveCount(0);
   await expect(content.getByRole("link")).toContainText(words.lesson.content.opensInNewTab);
   await shot("admin-lesson-content");
 });

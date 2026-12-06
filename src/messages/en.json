@@ -105,13 +105,12 @@
   },
   "lesson": {
     "content": {
-      "copyCode": "Copy code",
-      "copied": "Copied",
-      "copyFailed": "Could not copy. Select the code and copy it.",
       "opensInNewTab": "(opens in a new tab)",
       "table": "Table",
       "codeBlock": "Code",
-      "codeBlockIn": "Code in {language}"
+      "codeBlockIn": "Code in {language}",
+      "codeBlockWithOutput": "Code in {language}, with its output",
+      "output": "Output"
     },
     "codeEditor": {
       "leaveHint": "Press Escape, then Tab, to leave the editor."
@@ -263,8 +262,6 @@
     "previous": "Previous lesson",
     "next": "Next lesson",
     "neighbour": "{direction}: <title>{name}</title>",
-    "noPrevious": "This is the first lesson",
-    "noNext": "This is the last lesson",
     "run": "Run",
     "check": "Check",
     "stop": "Stop",
