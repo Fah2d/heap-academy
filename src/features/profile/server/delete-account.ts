@@ -67,8 +67,10 @@ export async function deleteAccount(
   }
   // A picture uploaded by another tab between the first sweep and the
   // deletion would be left in a folder nobody can reach, so the folder is
-  // swept once more; the session's token still names the folder. After this
-  // the database refuses any upload into it (no profile is left).
+  // swept once more; the session's token still names the folder. An upload
+  // already past the database's check holds the profile row, so the deletion
+  // waited for it and this sweep sees its file; any later upload is refused,
+  // since no profile is left.
   if ((await ports.removePictures(userId)) === "unavailable") {
     record("error:deletion-pictures-after");
   }

@@ -4,7 +4,7 @@
 -- learner's folder, an admin at aal1 and an admin at aal2.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(52);
+select plan(53);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000001901', 'picture-a@example.test'),
@@ -88,6 +88,11 @@ select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('avatars', '00000000-0000-4000-8000-000000001902/cccccccccccccccccccccccccccccccc.webp') $$,
   '42501', null, '[T-08] a learner cannot write into another user''s folder');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('avatars', '00000000-0000-4000-8000-000000001999/cccccccccccccccccccccccccccccccc.webp') $$,
+  '42501', 'new row violates row-level security policy for table "objects"',
+  '[T-20] a folder with no learner is refused in the same words as another learner''s, so a user ID is not confirmed');
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('avatars', '00000000-0000-4000-8000-000000001901/dddddddddddddddddddddddddddddddd.png') $$,
@@ -241,12 +246,12 @@ select lives_ok(
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name) values
      ('avatars', '00000000-0000-4000-8000-000000001901/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.webp') $$,
-  '42501', 'avatars: this folder is full',
+  '42501', 'new row violates row-level security policy for table "objects"',
   '[T-14] [T-25] a fourth object is refused even to a role no policy limits');
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name) values
      ('avatars', '00000000-0000-4000-8000-000000001999/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp') $$,
-  '42501', 'avatars: no learner owns this folder',
+  '42501', 'new row violates row-level security policy for table "objects"',
   '[T-17] no object goes into the folder of a user who does not exist');
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-4000-8000-00000000dead","role":"authenticated","aal":"aal1"}', true);
@@ -254,7 +259,7 @@ set local role authenticated;
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name) values
      ('avatars', '00000000-0000-4000-8000-00000000dead/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp') $$,
-  '42501', 'avatars: no learner owns this folder',
+  '42501', 'new row violates row-level security policy for table "objects"',
   '[T-17] a deleted account''s token cannot upload into its old folder');
 reset role;
 select is(

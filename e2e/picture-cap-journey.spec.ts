@@ -164,8 +164,8 @@ insert into auth.users (id, email) values ('${USER}', 'picture-cap@example.test'
       await expect.poll(() => first.output).toContain("first-3");
       expect(first.output).not.toContain("ERROR");
 
-      // The second passes the policy, which cannot see the first's rows yet,
-      // and must then wait for the first before its row goes in.
+      // The second must wait for the first: the trigger takes the folder's
+      // lock already in the policy check, and again on Storage's own insert.
       second.upload(name(USER, "4"), "second-done");
       await expect
         .poll(() => {
@@ -183,7 +183,7 @@ insert into auth.users (id, email) values ('${USER}', 'picture-cap@example.test'
       first.send("\\echo first-committed");
       await expect.poll(() => first.output).toContain("first-committed");
       await expect.poll(() => second.output).toContain("second-done");
-      expect(second.output).toContain("avatars: this folder is full");
+      expect(second.output).toContain("new row violates row-level security policy");
       second.send("rollback;");
     } finally {
       await first.close();

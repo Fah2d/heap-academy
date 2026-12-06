@@ -45,9 +45,9 @@ grant execute on function private.own_avatar_count() to authenticated;
 
 -- At most three objects in a folder: the current picture, the new one while
 -- it replaces it, and one left by a delete that failed, which the next change
--- removes. This policy refuses a fourth early; the trigger below is what
--- holds the bound, because Storage checks this policy inside a savepoint it
--- rolls back, then inserts the row with its own role, which no policy limits.
+-- removes. The trigger below holds that bound and runs first; this count is
+-- the same rule written as a policy, so the policy alone still says what an
+-- upload may do.
 create policy "users insert own avatars" on storage.objects
   for insert to authenticated
   with check (
@@ -63,12 +63,22 @@ create policy "users delete own avatars" on storage.objects
     and (storage.foldername(name))[1] = (select auth.uid()::text)
   );
 
--- On the row that is committed, whoever inserts it: the folder must belong
--- to a learner who still exists (a deleted account's token cannot leave a
--- picture behind, T-17), and must hold fewer than three objects (T-14, T-25).
+-- On the row that is committed, whoever inserts it. Storage checks the
+-- insert policy inside a savepoint it rolls back, then inserts the row with
+-- its own role, which no policy limits, so only a trigger holds on that row.
+-- The folder must belong to a learner who still exists (a deleted account's
+-- token cannot leave a picture behind, T-17), and must hold fewer than three
+-- objects (T-14, T-25).
+--
 -- Inserts into one folder wait for each other on the folder's lock, held
--- until the transaction ends, and the count after it, a new statement in a
--- volatile function, sees every insert that committed meanwhile.
+-- until the transaction ends; the count after it, a new statement in a
+-- volatile function, sees every insert that committed meanwhile. The profile
+-- row is locked too, so an account deletion waits for an upload already past
+-- this check, and the deletion's second sweep then sees its file.
+--
+-- Both refusals read as Storage's row level security refusal, which Storage
+-- passes to the client as the same generic text, so a learner cannot learn
+-- whether another user ID exists or how full its folder is.
 create function private.avatars_folder_guard()
 returns trigger
 language plpgsql
@@ -78,14 +88,19 @@ set search_path = ''
 as $$
 declare
   folder text := coalesce((storage.foldername(new.name))[1], '');
+  refusal constant text := 'new row violates row-level security policy for table "objects"';
 begin
+  if folder !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    raise exception using errcode = '42501', message = refusal;
+  end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('avatars:' || folder, 0));
-  if not exists (select 1 from public.profiles where user_id::text = folder) then
-    raise exception 'avatars: no learner owns this folder' using errcode = '42501';
+  perform 1 from public.profiles where user_id = folder::uuid for key share;
+  if not found then
+    raise exception using errcode = '42501', message = refusal;
   end if;
   if (select count(*) from storage.objects
       where bucket_id = 'avatars' and (storage.foldername(name))[1] = folder) >= 3 then
-    raise exception 'avatars: this folder is full' using errcode = '42501';
+    raise exception using errcode = '42501', message = refusal;
   end if;
   return new;
 end;
@@ -93,22 +108,14 @@ $$;
 
 revoke all on function private.avatars_folder_guard() from public, anon, authenticated, service_role;
 
--- storage.objects belongs to Storage's own role. On a project where this
--- migration's role may not add a trigger to it, the migration goes on without
--- it and says so in the log; the policy above still refuses a fourth object,
--- except for uploads sent at the same moment.
-do $$
-begin
-  create trigger avatars_folder_guard
-    before insert on storage.objects
-    for each row
-    when (new.bucket_id = 'avatars')
-    execute function private.avatars_folder_guard();
-exception
-  when insufficient_privilege then
-    raise warning 'avatars: no trigger on storage.objects (%); parallel uploads can pass the cap of three', sqlerrm;
-end;
-$$;
+-- storage.objects belongs to Storage's own role, which grants the migration's
+-- role TRIGGER on it. If a project ever refuses, this migration fails, and the
+-- deploy stops at staging, before production.
+create trigger avatars_folder_guard
+  before insert on storage.objects
+  for each row
+  when (new.bucket_id = 'avatars')
+  execute function private.avatars_folder_guard();
 
 alter table public.profiles
   add column avatar_path text null
