@@ -21,7 +21,7 @@ Professional and simple. A tool that respects the learner's time. Hierarchy come
 - Every screen has one focal point. On the workspace it is the editor. On every other page it is the one primary action.
 - Layouts are uniform and predictable (RHYTHM 1). Screens of the same kind share one structure.
 - Identity motif: a typographic voice. IBM Plex Mono carries the structural labels: lesson numbers (`1.3`), test case names, console prompts. Plex Sans, or Plex Sans Arabic on Arabic pages, carries everything else.
-- The current item in a vertical list has a 2 px amber `border-inline-start`, weight 600 text, and `aria-current`. A selected tab or the current header link has the same 2 px bar on its block-end edge. It is a border, not a background, so it still shows in forced-colors mode.
+- The current item in a vertical list has a 2 px amber `border-inline-start`, weight 600 text, and `aria-current`. The current header link has the same 2 px bar on its block-end edge. A selected tab has a 2 px `--text-2` bar there instead, so the lesson screen keeps amber for its actions (`docs/spec/13-lesson-declutter-plan.md` section 2.6). It is a border, not a background, so it still shows in forced-colors mode.
 
 ## 3. Theme and languages
 
@@ -146,13 +146,15 @@ Hover is one step above the surface a control sits on.
 | Component | Rest | Hover | Press | Disabled | Other |
 |---|---|---|---|---|---|
 | Primary button | `--accent` fill, `--accent-fg` text | `--accent-hover` | `--accent-press`, 1 px down | No fill, 1 px `--border`, text `--text-faint` | One per screen |
-| Secondary button | Transparent, `--border-control` border, `--text-muted` text | Text `--text`, one surface step up | `--surface-3`, 1 px down | As primary | Run, Reset, Retry |
-| Ghost button | Transparent, no border, `--text-muted` | Text `--text` | `--surface-3`, 1 px down | As primary | Low-emphasis actions beside a primary |
+| Secondary button | Transparent, `--border-control` border, `--text-muted` text | Text `--text`, one surface step up | `--surface-3`, 1 px down | As primary | Run (the lesson screen's only bordered button), Retry |
+| Ghost button | Transparent, no border, `--text-muted` | Text `--text` | `--surface-3`, 1 px down | Text `--text-faint`, still no border | Low-emphasis actions beside a primary; the hint control |
+| Icon-only button | A 44 px square, any variant, the icon only, named from the message catalog | As its variant | As its variant | As its variant | Reset in the editor's bar: ghost, its name also in a tooltip (`docs/spec/13-lesson-declutter-plan.md` section 2.2) |
 | Destructive button | Transparent, `--danger` border and text | One surface step up | `--surface-3`, 1 px down | As primary | Delete my account, Archive. Never a red fill. |
 | Text field, select | `--surface` fill, `--border-field` border, 16 px `--text`, placeholder `--text-faint`, 44 px tall | Border `--text-dim` | | `--bg` fill, `--border`, text `--text-faint` | Invalid: `--danger` border and a sentence below. Read-only: `--bg` fill, `--border`. |
 | Card | `--surface`, 1 px `--border-strong`, 8 px radius | Border `--border-hover`, only on a card that is a link | | | `track` adds the fade of 4.2 |
 | Pill (filter) | Transparent, `--border-strong`, `--text-muted`, fully round | Border `--border-hover`, text `--text` | | Text `--text-faint` | Selected: `--surface-3` fill, `--border-field`, text `--text` |
-| Tabs | Text `--text-muted` | Text `--text` | | | Selected: text `--text`, 600, 2 px `--accent` bar on the block-end edge |
+| Tabs | Text `--text-muted` | Text `--text` | | | Selected: text `--text`, 600, 2 px `--text-2` bar on the block-end edge (`docs/spec/13-lesson-declutter-plan.md` section 2.6) |
+| Tooltip | `--surface-3`, 1 px `--border-strong`, 4 px radius, 12 px `--text`, 6 by 8 px padding, no shadow, no arrow | | | | On hover and keyboard focus; Escape closes it. Fades only, not under reduced motion. Describes its control (`aria-describedby`), never names it. A shortcut in it reads left to right. |
 | Progress bar | Track `--surface-3`, fill `--accent`, 4 px tall | | | | Width eases over 500 ms; always with a text value |
 | Badge | 1 px border, 4 px radius, 12 px text | | | | Level: `--success-border` and `--success`. Status: a dot and a word. Soon: `--border-hover` and `--text-muted`, in the level's place on a soon card. |
 | Switch | Track `--surface-3`, 1 px `--border-field`, thumb `--text-muted`, 44 px tall with its label | Border `--text-dim` | | `--bg` track, `--border`, thumb `--text-ghost`, label `--text-faint` | On: `--accent` track, `--accent-fg` thumb at the inline end. Focus ring on the track. |
@@ -195,7 +197,7 @@ Lesson prose measure: 60 to 75 characters (`max-inline-size: 68ch`).
 ## 6. Space, shape, depth
 
 - Space on a 4 px base: `--spacing-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 24, `-6` 32, `-7` 48, `-8` 64 px.
-- Lesson instructions (`docs/spec/13-lesson-declutter-plan.md` section 1): an example's panel is padded 14 by 18 px (`--spacing-example-block`, `--spacing-example-inline`), the task's panel 20 px (`--spacing-task`); 28 px between the lesson's groups (`--spacing-lesson-group`) and 40 px above the first (`--spacing-lesson-top`). These sit off the 4 px base on purpose: they are the values of the approved declutter canvas.
+- Lesson instructions (`docs/spec/13-lesson-declutter-plan.md` section 1): an example's panel is padded 14 by 18 px (`--spacing-example-block`, `--spacing-example-inline`), the task's panel 20 px (`--spacing-task`); 28 px between the lesson's groups (`--spacing-lesson-group`) and 40 px above the first (`--spacing-lesson-top`). These sit off the 4 px base on purpose: they are the values of the approved declutter canvas. A tooltip is padded 6 by 8 px (`--spacing-tooltip`, section 2.4 of the same plan).
 - The page is 1120 px wide at most, with 32 px side padding, or 16 px under 640 px. Legal pages are 680 px wide at most.
 - Touch targets are at least 44 by 44 px.
 - Program output box: `--spacing-output` 20rem, the tallest a box of output grows before it scrolls (approved by the owner on 2026-11-24).

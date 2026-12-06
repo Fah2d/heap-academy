@@ -54,8 +54,8 @@ Navigation shows only destinations that exist: Courses, and either Sign in or th
 
 - Header: the text wordmark "Heap Academy" linking home, Courses, then the account control. A skip link is the first focusable element.
 - In the workspace the header shrinks to one compact bar: back to course, lesson title, account control.
-- Landmarks on every page: `header`, `nav`, `main`, `footer`. One `h1` per page. Document `lang` and `dir` set from configuration.
-- Footer: privacy and terms links.
+- Landmarks on every page: `header`, `nav`, `main`, and `footer` on every page except the lesson workspace. One `h1` per page. Document `lang` and `dir` set from configuration.
+- Footer: privacy and terms links, on every page except the lesson workspace, which has no footer so the editor keeps the window's height (`13-lesson-declutter-plan.md` section 2.7). The not-found and error pages at a lesson's address keep it.
 
 ## 5. Learner screens
 
@@ -104,18 +104,22 @@ Not found, error (a server error's reference is its digest; a browser error's is
 +---------------------------+----------------------------------+
 | Instructions              | Editor                           |
 |  (the lesson's Markdown)  |                                  |
-|                           |                                  |
-|  Hints                    +----------------------------------+
-|                           | Run  Check  Stop    Python status|
+|  Hints                    |                                  |
 |                           +----------------------------------+
-|                           | Console            | Tests       |
-|  previous           next  |                                  |
+|                           | Run  Check          Python status|
+|                           +----------------------------------+
+|  previous                 | Console  Tests                   |
+|                     next  | (collapsed until the first run)  |
 +---------------------------+----------------------------------+
 ```
 
+- The work column is one `--bg-deep` pane with a line only above the actions and above the output (`13-lesson-declutter-plan.md` section 2.1). The editor's bar holds its label, the line about code from the last visit, and Reset as an icon.
+- Run and Stop are one button: while code runs, Stop takes Run's place (section 2.3). The shortcuts are in tooltips, not on the buttons.
+- Until the first Run, Check, error, input request, or a choice of the Tests tab, the output area is only as tall as its tabs and one line, and the editor takes the rest. Then it takes its full height until the page is left (section 2.5). Below 768 px nothing collapses.
+
 - Previous and next end the instructions column, pushed to the bottom of the pane when the lesson is short; there is no row for them under the work (`13-lesson-declutter-plan.md` section 1.5).
 - Split is 40 percent instructions, 60 percent work; editor 60 percent of the work pane. Minimum instruction width 320 px.
-- Each region is a labeled landmark region. Focus order follows reading order: header, instructions, editor, actions, output, footer.
+- Each region is a labeled landmark region. Focus order follows reading order: header, instructions, editor, actions, output. The workspace has no footer.
 - The instructions pane and the output pane scroll independently. The page itself does not scroll at these widths.
 
 ### 6.2 Keyboard
@@ -124,7 +128,7 @@ Not found, error (a server error's reference is its digest; a browser error's is
 |---|---|
 | Run | Ctrl or Cmd + Enter |
 | Check | Ctrl or Cmd + Shift + Enter |
-| Stop | Stop button |
+| Stop | The Run button, which shows Stop while code runs |
 | Leave the editor by keyboard | Esc, then Tab |
 | Close a dialog | Esc |
 
