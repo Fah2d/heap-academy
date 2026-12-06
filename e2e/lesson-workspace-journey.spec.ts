@@ -139,6 +139,12 @@ for (const language of LANGUAGES) {
     await expect(run).toHaveText(w.workspace.run);
     await expect(run).toHaveAttribute("aria-keyshortcuts", /Enter/);
 
+    // The editor has no line of its own: its gutter draws none (section 2.1).
+    await expect(page.locator(".cm-gutters")).toHaveCSS(
+      "border-inline-end-color",
+      "rgba(0, 0, 0, 0)",
+    );
+
     // The editor's bar shows its label.
     await expect(page.getByRole("heading", { level: 2, name: w.workspace.work })).toBeVisible();
 
@@ -157,6 +163,11 @@ for (const language of LANGUAGES) {
     // that order; Run's tooltip names its keys, left to right.
     await reset.focus();
     await expect(page.getByRole("tooltip")).toHaveText(w.workspace.reset);
+    await noAxeViolations(page);
+    await saveScreen(page, `workspace-tooltip-reset-${code}`, 1280, {
+      workPackage: WORK_PACKAGE,
+      fullPage: false,
+    });
     await tab(page);
     expect((await focused(page)).inEditor).toBe(true);
     await page.keyboard.press("Escape");
@@ -181,6 +192,10 @@ for (const language of LANGUAGES) {
     await expect(page.getByRole("tooltip")).toHaveText(
       tr("workspace.shortcut", { keys, shift: "yes" }),
     );
+    await saveScreen(page, `workspace-tooltip-check-${code}`, 1280, {
+      workPackage: WORK_PACKAGE,
+      fullPage: false,
+    });
     await page.keyboard.press("Escape");
     await expect(page.getByRole("tooltip")).toHaveCount(0);
     await expect(button(page, w.workspace.check)).toBeFocused();
@@ -213,6 +228,19 @@ for (const language of LANGUAGES) {
     expect(await height(page, w.workspace.output)).toBeGreaterThan(collapsed + 100);
     expect(await height(page, w.workspace.work)).toBeLessThan(editorBefore);
     await screens(page, `workspace-after-run-${code}`, {
+      beforePhone: async () => {
+        await view(page, language, w.workspace.viewOutput).click();
+      },
+    });
+
+    // A runtime error, its words in the output, with Python's message as
+    // standard error.
+    await write(page, "print(1 / 0)\n");
+    await button(page, w.workspace.run).click();
+    await expect(
+      page.getByRole("heading", { name: tr("workspace.errorHeading.runtimeLine", { line: 1 }) }),
+    ).toBeVisible();
+    await screens(page, `workspace-runtime-error-${code}`, {
       beforePhone: async () => {
         await view(page, language, w.workspace.viewOutput).click();
       },
@@ -363,6 +391,19 @@ for (const language of LANGUAGES) {
         await view(page, language, w.workspace.viewCode).click();
       },
     });
+    // At 320 px the editor's bar wraps the line under its label, and the
+    // page and the phone's bar stay within the width (NFR-A11Y-05).
+    await resize(page, 320);
+    await view(page, language, w.workspace.viewCode).click();
+    await expect(line).toBeVisible();
+    await noSidewaysScroll(page);
+    await expect(button(page, w.workspace.check)).toBeInViewport({ ratio: 1 });
+    await noAxeViolations(page);
+    await saveScreen(page, `workspace-restored-${code}`, 320, {
+      workPackage: WORK_PACKAGE,
+      fullPage: true,
+    });
+    await resize(page, 1280);
     await editor(page).click();
     await page.keyboard.press("End");
     await page.keyboard.type("#");

@@ -120,7 +120,7 @@ export const EDITOR_THEME = {
     backgroundColor: "var(--bg-deep)",
     color: "var(--editor-gutter-text)",
     border: "none",
-    borderInlineEnd: "var(--hairline) solid var(--border)",
+    borderInlineEnd: "var(--hairline) solid var(--editor-gutter-border)",
   },
   // The caret's line is marked in the gutter only, never with a background
   // over the selection.

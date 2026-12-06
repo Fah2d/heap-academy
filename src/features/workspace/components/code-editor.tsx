@@ -166,7 +166,7 @@ export function CodeEditor({
   return (
     <div
       dir="ltr"
-      className={`code-surface overflow-hidden rounded-panel border ${invalid ? "border-danger" : "border-border-control"} ${fill ? "code-fill flex h-full min-h-0 flex-col" : ""} ${bare ? "md:rounded-none md:border-0 md:bg-transparent" : ""}`}
+      className={`code-surface overflow-hidden rounded-panel border ${invalid ? "border-danger" : "border-border-control"} ${fill ? "code-fill flex h-full min-h-0 flex-col" : ""} ${bare ? "code-bare md:rounded-none md:border-0 md:bg-transparent" : ""}`}
     >
       <span id={hintId} className="sr-only">
         {t("leaveHint")}

@@ -118,7 +118,7 @@ Not found, error (a server error's reference is its digest; a browser error's is
 - Until the first Run, Check, error, input request, or a choice of the Tests tab, the output area is only as tall as its tabs and one line, and the editor takes the rest. Then it takes its full height until the page is left (section 2.5). Below 768 px nothing collapses.
 
 - Previous and next end the instructions column, pushed to the bottom of the pane when the lesson is short; there is no row for them under the work (`13-lesson-declutter-plan.md` section 1.5).
-- Split is 40 percent instructions, 60 percent work; editor 60 percent of the work pane. Minimum instruction width 320 px.
+- Split is 40 percent instructions, 60 percent work; editor 60 percent of the work pane once the output has expanded. Minimum instruction width 320 px.
 - Each region is a labeled landmark region. Focus order follows reading order: header, instructions, editor, actions, output. The workspace has no footer.
 - The instructions pane and the output pane scroll independently. The page itself does not scroll at these widths.
 

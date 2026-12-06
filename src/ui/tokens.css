@@ -76,6 +76,9 @@
   --caret-width: 2px;
   --editor-gutter-text: var(--text-faint);
   --editor-gutter-active: var(--text);
+  /* The line between the line numbers and the code; none in the lesson
+     workspace's editor from 768 px (code.css, `.code-bare`). */
+  --editor-gutter-border: var(--border);
   --editor-bracket-match: var(--text-muted);
   --editor-search-match: var(--editor-selection);
   --editor-search-outline: var(--text-muted);
