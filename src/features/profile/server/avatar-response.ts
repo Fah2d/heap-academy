@@ -36,6 +36,8 @@ export async function avatarResponse(ports: AvatarResponsePorts): Promise<Respon
       "Content-Length": String(bytes.length),
       "Cache-Control": "private, max-age=3600",
       "X-Content-Type-Options": "nosniff",
+      // Only this site's pages may draw it.
+      "Cross-Origin-Resource-Policy": "same-origin",
     },
   });
 }

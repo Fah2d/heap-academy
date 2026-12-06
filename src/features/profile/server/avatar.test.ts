@@ -6,6 +6,7 @@ import {
   MAX_UPDATE_AVATAR_BYTES,
   removeAllPictures,
   removeAvatar,
+  STALE_PICTURE_MS,
   updateAvatar,
   updateAvatarInput,
 } from "./avatar";
@@ -22,17 +23,25 @@ const USER = "00000000-0000-4000-8000-000000000001";
 const OLD = `${USER}/${"a".repeat(32)}.webp`;
 const NEW = `${USER}/${"b".repeat(32)}.webp`;
 
+const NOW = new Date("2026-12-06T12:00:00.000Z");
+/** Stored long enough ago to be stale, and just now. */
+const LONG_AGO = new Date(NOW.getTime() - STALE_PICTURE_MS);
+const JUST_NOW = new Date(NOW.getTime() - 1000);
+
 function fakes(over: { avatars?: Partial<AvatarStore>; profiles?: Partial<ProfileStore> } = {}) {
-  const folder = new Set([OLD]);
+  // The folder: each path with when it was stored.
+  const folder = new Map<string, Date>([[OLD, LONG_AGO]]);
   let current: string | null = OLD;
   const avatars = {
     countChange: vi.fn<AvatarStore["countChange"]>(async () => "allowed"),
     upload: vi.fn<AvatarStore["upload"]>(async (path) => {
-      folder.add(path);
+      folder.set(path, NOW);
       return "uploaded";
     }),
     download: vi.fn<AvatarStore["download"]>(async () => null),
-    list: vi.fn<AvatarStore["list"]>(async () => [...folder]),
+    list: vi.fn<AvatarStore["list"]>(async () =>
+      [...folder].map(([path, createdAt]) => ({ path, createdAt })),
+    ),
     remove: vi.fn<AvatarStore["remove"]>(async (paths) => {
       for (const path of paths) folder.delete(path);
       return "removed";
@@ -50,8 +59,23 @@ function fakes(over: { avatars?: Partial<AvatarStore>; profiles?: Partial<Profil
     }),
     ...over.profiles,
   };
-  const ports: AvatarPorts = { avatars, profiles, newName: () => "b".repeat(32) };
-  return { ports, avatars, profiles, folder, current: () => current };
+  const ports: AvatarPorts = {
+    avatars,
+    profiles,
+    newName: () => "b".repeat(32),
+    now: () => NOW,
+  };
+  return {
+    ports,
+    avatars,
+    profiles,
+    folder,
+    paths: () => [...folder.keys()].sort(),
+    current: () => current,
+    setCurrent: (path: string | null) => {
+      current = path;
+    },
+  };
 }
 
 describe("[FR-PRF-02] changing the picture", () => {
@@ -63,7 +87,7 @@ describe("[FR-PRF-02] changing the picture", () => {
     });
     expect(avatars.upload).toHaveBeenCalledWith(NEW, expect.any(Uint8Array));
     expect(current()).toBe(NEW);
-    expect([...folder]).toEqual([NEW]);
+    expect([...folder.keys()]).toEqual([NEW]);
   });
 
   it("[T-14] counts the change before any work, and does nothing past ten an hour", async () => {
@@ -117,7 +141,7 @@ describe("[FR-PRF-02] changing the picture", () => {
     });
     expect(profiles.setAvatarPath).not.toHaveBeenCalled();
     expect(current()).toBe(OLD);
-    expect([...folder]).toEqual([OLD]);
+    expect([...folder.keys()]).toEqual([OLD]);
   });
 
   it("keeps the old picture and deletes the new one when the profile cannot be changed", async () => {
@@ -128,7 +152,7 @@ describe("[FR-PRF-02] changing the picture", () => {
       ok: false,
       error: "unavailable",
     });
-    expect([...folder]).toEqual([OLD]);
+    expect([...folder.keys()]).toEqual([OLD]);
   });
 
   it("still succeeds when the old picture cannot be deleted; the next change removes it", async () => {
@@ -141,27 +165,79 @@ describe("[FR-PRF-02] changing the picture", () => {
     expect(current()).toBe(NEW);
   });
 
-  it("removes a picture left behind by an earlier failure", async () => {
+  it("removes a picture left behind by an earlier failure, once it is stale", async () => {
     const stray = `${USER}/${"c".repeat(32)}.webp`;
-    const { ports, folder } = fakes();
-    folder.add(stray);
+    const { ports, paths } = fakes();
+    ports.avatars.list = async () => [
+      { path: OLD, createdAt: LONG_AGO },
+      { path: stray, createdAt: LONG_AGO },
+    ];
+    const remove = vi.spyOn(ports.avatars, "remove");
     await updateAvatar(USER, { picture: PICTURE }, ports);
-    expect([...folder]).toEqual([NEW]);
+    expect(remove).toHaveBeenCalledWith([stray]);
+    expect(paths()).not.toContain(stray);
   });
 
-  it("keeps a picture another tab set meanwhile", async () => {
-    const other = `${USER}/${"d".repeat(32)}.webp`;
-    const { ports, folder } = fakes({
-      profiles: {
-        readIdentity: vi.fn<ProfileStore["readIdentity"]>(async () => ({
-          displayName: "Sam",
-          avatarPath: other,
-        })),
-      },
-    });
-    folder.add(other);
+  it("makes room before uploading, so a folder full of leftovers does not refuse the new picture", async () => {
+    const strays = ["c", "d"].map((digit) => `${USER}/${digit.repeat(32)}.webp`);
+    const order: string[] = [];
+    const { ports, folder } = fakes();
+    for (const stray of strays) folder.set(stray, LONG_AGO);
+    const remove = ports.avatars.remove;
+    ports.avatars.remove = async (removed) => {
+      order.push(`remove ${String(removed.length)}`);
+      return remove(removed);
+    };
+    const upload = ports.avatars.upload;
+    ports.avatars.upload = async (path, bytes) => {
+      order.push(`upload with ${String(folder.size)} stored`);
+      return upload(path, bytes);
+    };
     await updateAvatar(USER, { picture: PICTURE }, ports);
-    expect([...folder].sort()).toEqual([NEW, other].sort());
+    expect(order).toEqual(["remove 2", "upload with 1 stored", "remove 1"]);
+  });
+
+  it("never deletes another tab's picture that is uploaded but not yet named (code review 1, MAJOR 1)", async () => {
+    // Tab B has uploaded its picture and not yet pointed the profile at it.
+    const other = `${USER}/${"d".repeat(32)}.webp`;
+    const { ports, folder, paths, current, setCurrent } = fakes();
+    folder.set(other, JUST_NOW);
+    await updateAvatar(USER, { picture: PICTURE }, ports);
+    expect(paths()).toEqual([NEW, other].sort());
+    // Tab B now names its picture and deletes the one it replaced: what the
+    // profile names exists.
+    setCurrent(other);
+    await ports.avatars.remove([OLD]);
+    expect(paths()).toContain(current());
+  });
+
+  it("deletes only the picture it replaced when another tab names a picture meanwhile", async () => {
+    const other = `${USER}/${"d".repeat(32)}.webp`;
+    const { ports, folder, paths, current, setCurrent } = fakes();
+    const upload = ports.avatars.upload;
+    ports.avatars.upload = async (path, bytes) => {
+      // Between this change's read and its write, tab B uploads and names its picture.
+      folder.set(other, JUST_NOW);
+      setCurrent(other);
+      return upload(path, bytes);
+    };
+    await updateAvatar(USER, { picture: PICTURE }, ports);
+    expect(current()).toBe(NEW);
+    // B's picture is left to go stale; nothing the profile names is deleted.
+    expect(paths()).toEqual([NEW, other].sort());
+  });
+
+  it("still saves when the profile cannot be read first, and deletes nothing it might name", async () => {
+    const { ports, current, paths } = fakes({
+      profiles: { readIdentity: vi.fn<ProfileStore["readIdentity"]>(async () => null) },
+    });
+    await expect(updateAvatar(USER, { picture: PICTURE }, ports)).resolves.toMatchObject({
+      ok: true,
+    });
+    expect(current()).toBe(NEW);
+    // OLD is stale by age, but it may have been the named picture: it stays
+    // until a later change, which reads the profile, finds it stale.
+    expect(paths()).toEqual([OLD, NEW].sort());
   });
 
   it("[T-08] accepts only the picture, as base64, and nothing that names a user or a path", () => {
@@ -182,7 +258,7 @@ describe("[FR-PRF-02] changing the picture", () => {
 });
 
 describe("[FR-PRF-02] removing the picture", () => {
-  it("deletes every picture in the folder, then clears the profile", async () => {
+  it("deletes the picture, then clears the profile", async () => {
     const order: string[] = [];
     const { ports, folder, current } = fakes();
     const remove = ports.avatars.remove;
@@ -201,6 +277,24 @@ describe("[FR-PRF-02] removing the picture", () => {
     expect(current()).toBeNull();
   });
 
+  it("deletes stale leftovers too, and leaves a picture another tab has just uploaded", async () => {
+    const stray = `${USER}/${"c".repeat(32)}.webp`;
+    const other = `${USER}/${"d".repeat(32)}.webp`;
+    const { ports, folder, paths } = fakes();
+    folder.set(stray, LONG_AGO);
+    folder.set(other, JUST_NOW);
+    await removeAvatar(USER, ports);
+    expect(paths()).toEqual([other]);
+  });
+
+  it("deletes a new picture the profile already names, however new", async () => {
+    const { ports, folder, paths, setCurrent } = fakes();
+    folder.set(NEW, JUST_NOW);
+    setCurrent(NEW);
+    await removeAvatar(USER, ports);
+    expect(paths()).toEqual([]);
+  });
+
   it("[T-14] counts against the same ten an hour", async () => {
     const { ports, avatars } = fakes({
       avatars: { countChange: vi.fn<AvatarStore["countChange"]>(async () => "refused") },
@@ -217,9 +311,16 @@ describe("[FR-PRF-02] removing the picture", () => {
     expect(profiles.setAvatarPath).not.toHaveBeenCalled();
   });
 
-  it("says so when the files cannot be listed", async () => {
-    const { ports } = fakes({ avatars: { list: vi.fn<AvatarStore["list"]>(async () => null) } });
-    await expect(removeAvatar(USER, ports)).resolves.toEqual({ ok: false, error: "unavailable" });
+  it.each([
+    ["the files cannot be listed", { avatars: { list: async () => null } }],
+    ["the profile cannot be read", { profiles: { readIdentity: async () => null } }],
+  ] as [string, Parameters<typeof fakes>[0]][])("deletes nothing when %s", async (_name, over) => {
+    const { ports, paths } = fakes(over);
+    await expect(removeAvatar(USER, ports)).resolves.toEqual({
+      ok: false,
+      error: "unavailable",
+    });
+    expect(paths()).toEqual([OLD]);
   });
 
   it("says so when the profile cannot be cleared", async () => {
@@ -231,9 +332,9 @@ describe("[FR-PRF-02] removing the picture", () => {
 });
 
 describe("[FR-PRF-03] [T-17] the pictures at account deletion", () => {
-  it("deletes every object in the folder", async () => {
+  it("deletes every object in the folder, however new", async () => {
     const { avatars, folder } = fakes();
-    folder.add(NEW);
+    folder.set(NEW, JUST_NOW);
     await expect(removeAllPictures(USER, avatars)).resolves.toBe("removed");
     expect(avatars.list).toHaveBeenCalledWith(USER);
     expect(folder.size).toBe(0);

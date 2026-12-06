@@ -16,11 +16,14 @@ export type AvatarStore = {
   upload: (path: string, bytes: Uint8Array) => Promise<"uploaded" | "unavailable">;
   /** The object's bytes, or null when it is missing or cannot be read. */
   download: (path: string) => Promise<Uint8Array<ArrayBuffer> | null>;
-  /** The paths of every object in the user's folder, or null when they cannot be listed. */
-  list: (userId: string) => Promise<string[] | null>;
+  /** Every object in the user's folder, with when it was stored, or null when they cannot be listed. */
+  list: (userId: string) => Promise<StoredPicture[] | null>;
   /** Deletes the objects; deleting none is a success. */
   remove: (paths: readonly string[]) => Promise<"removed" | "unavailable">;
 };
+
+/** An object in the folder: its full path, and when it was stored (null if Storage does not say). */
+export type StoredPicture = { path: string; createdAt: Date | null };
 
 type Db = Pick<SessionClient, "rpc" | "storage">;
 
@@ -54,7 +57,16 @@ export function supabaseAvatarStore(db: Db): AvatarStore {
       const { data, error } = await bucket().list(userId, { limit: LIST_LIMIT });
       if (error !== null) return null;
       // Only objects: a folder entry has no ID.
-      return data.flatMap((entry) => (entry.id ? [`${userId}/${entry.name}`] : []));
+      return data.flatMap((entry) => {
+        if (!entry.id) return [];
+        const createdAt = entry.created_at ? new Date(entry.created_at) : null;
+        return [
+          {
+            path: `${userId}/${entry.name}`,
+            createdAt: createdAt !== null && !Number.isNaN(createdAt.getTime()) ? createdAt : null,
+          },
+        ];
+      });
     },
 
     async remove(paths) {

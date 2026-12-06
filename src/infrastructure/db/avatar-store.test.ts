@@ -68,17 +68,21 @@ describe("[FR-PRF-02] the picture store", () => {
     );
   });
 
-  it("lists the objects of the user's own folder as full paths, leaving folders out", async () => {
+  it("lists the objects of the user's own folder as full paths with when they were stored, leaving folders out", async () => {
     const { db, calls } = fakeDb({
       list: {
         data: [
-          { id: "1", name: "a.webp" },
+          { id: "1", name: "a.webp", created_at: "2026-12-06T01:02:03.000Z" },
+          { id: "2", name: "b.webp", created_at: "not a time" },
           { id: null, name: "nested" },
         ],
         error: null,
       },
     });
-    await expect(supabaseAvatarStore(db).list(USER)).resolves.toEqual([`${USER}/a.webp`]);
+    await expect(supabaseAvatarStore(db).list(USER)).resolves.toEqual([
+      { path: `${USER}/a.webp`, createdAt: new Date("2026-12-06T01:02:03.000Z") },
+      { path: `${USER}/b.webp`, createdAt: null },
+    ]);
     expect(calls[1]).toEqual(["list", USER, { limit: 100 }]);
     await expect(supabaseAvatarStore(fakeDb({ list: failed }).db).list(USER)).resolves.toBe(null);
   });

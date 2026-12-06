@@ -37,7 +37,10 @@ vi.mock("@/infrastructure/actions/server-action", async () => {
           },
           profiles: {
             setAvatarPath: mocks.setAvatarPath,
-            readIdentity: async () => null,
+            readIdentity: async (userId: string) => ({
+              displayName: "Sam",
+              avatarPath: `${userId}/${"a".repeat(32)}.webp`,
+            }),
           },
         },
       }),
@@ -71,7 +74,9 @@ beforeEach(() => {
     data: { claims: { amr: [{ method: "otp", timestamp: 60 }] } },
   });
   mocks.deleteUser.mockResolvedValue("deleted");
-  mocks.list.mockImplementation(async (userId: string) => [`${userId}/${"a".repeat(32)}.webp`]);
+  mocks.list.mockImplementation(async (userId: string) => [
+    { path: `${userId}/${"a".repeat(32)}.webp`, createdAt: new Date(0) },
+  ]);
   mocks.remove.mockResolvedValue("removed");
   mocks.countChange.mockResolvedValue("allowed");
   mocks.upload.mockResolvedValue("uploaded");
@@ -137,6 +142,7 @@ describe("[FR-PRF-02] [T-08] the picture actions", () => {
   it("remove only the caller's own folder", async () => {
     await expect(removeAvatar({})).resolves.toEqual({ ok: true, value: null });
     expect(mocks.list.mock.calls).toEqual([["user-1"]]);
+    expect(mocks.remove.mock.calls).toEqual([[[`user-1/${"a".repeat(32)}.webp`]]]);
     expect(mocks.setAvatarPath.mock.calls).toEqual([["user-1", null]]);
   });
 

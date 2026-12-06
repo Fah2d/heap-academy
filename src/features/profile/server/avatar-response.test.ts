@@ -32,6 +32,7 @@ describe("[FR-PRF-02] GET /api/avatar", () => {
     expect(response.headers.get("content-type")).toBe("image/webp");
     expect(response.headers.get("cache-control")).toBe("private, max-age=3600");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response.headers.get("cross-origin-resource-policy")).toBe("same-origin");
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(picture);
     expect(readIdentity.mock.calls).toEqual([[USER]]);
     expect(download.mock.calls).toEqual([[PATH]]);

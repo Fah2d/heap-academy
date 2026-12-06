@@ -51,6 +51,7 @@ export const updateAvatar = defineAction({
       profiles: services.profiles,
       avatars: services.avatars,
       newName: randomAvatarName,
+      now: () => new Date(),
     }),
 });
 
@@ -63,6 +64,7 @@ export const removeAvatar = defineAction({
     removeAvatarUseCase(caller.userId, {
       profiles: services.profiles,
       avatars: services.avatars,
+      now: () => new Date(),
     }),
 });
 

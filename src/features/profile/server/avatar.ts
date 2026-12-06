@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { type AvatarProblem, checkAvatar, MAX_AVATAR_BYTES } from "@/domain/avatar";
 import type { UseCaseResult } from "@/infrastructure/actions/define-action";
-import type { AvatarStore } from "@/infrastructure/db/avatar-store";
+import type { AvatarStore, StoredPicture } from "@/infrastructure/db/avatar-store";
 import type { ProfileStore } from "@/infrastructure/db/profile-store";
 
 // `updateAvatar` and `removeAvatar` (docs/spec/12-profile-picture-plan.md
@@ -25,10 +25,17 @@ export type AvatarPorts = {
   avatars: AvatarStore;
   /** 32 random hexadecimal digits: a new name for every picture, so no cache serves an old one. */
   newName: () => string;
+  now: () => Date;
 };
 
 export type UpdateAvatarFailure = AvatarProblem | "rate_limited" | "unavailable";
 export type RemoveAvatarFailure = "rate_limited" | "unavailable";
+
+/**
+ * How old an object must be before a change may delete it without the profile
+ * naming it. Younger, it may be another tab's upload that is about to be named.
+ */
+export const STALE_PICTURE_MS = 10 * 60 * 1000;
 
 /** The real name maker. */
 export const randomAvatarName = () => randomBytes(16).toString("hex");
@@ -39,25 +46,24 @@ async function counted(avatars: AvatarStore): Promise<"allowed" | RemoveAvatarFa
   return result === "refused" ? "rate_limited" : result;
 }
 
-/**
- * Deletes every object in the user's folder except those kept. A delete that
- * fails leaves an object behind, which the folder's limit of three bounds and
- * the next change removes.
- */
-async function removeOthers(
-  userId: string,
-  avatars: Pick<AvatarStore, "list" | "remove">,
-  keep: ReadonlySet<string>,
-): Promise<"removed" | "unavailable"> {
-  const paths = await avatars.list(userId);
-  if (paths === null) return "unavailable";
-  return avatars.remove(paths.filter((path) => !keep.has(path)));
+/** The pictures left behind by a failed delete or a lost race: not kept, and old enough. */
+function stale(pictures: readonly StoredPicture[], keep: string | null, now: Date): string[] {
+  return pictures
+    .filter(
+      ({ path, createdAt }) =>
+        path !== keep &&
+        createdAt !== null &&
+        now.getTime() - createdAt.getTime() >= STALE_PICTURE_MS,
+    )
+    .map(({ path }) => path);
 }
 
 /**
- * Stores a new picture and points the profile at it, then deletes the old
- * one. Until the profile points at the new picture, the old one stays in
- * place, so any failure leaves the old picture showing.
+ * Stores a new picture and points the profile at it, then deletes the picture
+ * it replaced. Until the profile points at the new picture, the old one stays
+ * in place, so any failure leaves the old picture showing. Only the replaced
+ * picture and stale leftovers are deleted: a picture another tab has just
+ * uploaded, and is about to name, is never touched.
  */
 export async function updateAvatar(
   userId: string,
@@ -70,6 +76,16 @@ export async function updateAvatar(
   const check = checkAvatar(bytes);
   if (!check.ok) return { ok: false, error: check.problem };
 
+  const identity = await ports.profiles.readIdentity(userId);
+  const previous = identity?.avatarPath ?? null;
+  // Room first: the folder holds three objects at most. Not when the profile
+  // could not be read, since then any stored picture may be the one it names;
+  // the replaced picture then stays until a later change finds it stale.
+  if (identity !== null) {
+    const pictures = await ports.avatars.list(userId);
+    if (pictures !== null) await ports.avatars.remove(stale(pictures, previous, ports.now()));
+  }
+
   const path = `${userId}/${ports.newName()}.webp`;
   if ((await ports.avatars.upload(path, bytes)) === "unavailable") {
     return { ok: false, error: "unavailable" };
@@ -78,21 +94,17 @@ export async function updateAvatar(
     await ports.avatars.remove([path]);
     return { ok: false, error: "unavailable" };
   }
-  // Another tab may have set a newer picture meanwhile: keep whatever the
-  // profile points at now, as well as this one.
-  const current = await ports.profiles.readIdentity(userId);
-  const keep = new Set([path]);
-  if (current?.avatarPath) keep.add(current.avatarPath);
-  // The new picture is saved; an old one left behind is removed next time.
-  await removeOthers(userId, ports.avatars, keep);
+  // The new picture is saved; one left behind is removed once it is stale.
+  if (previous !== null && previous !== path) await ports.avatars.remove([previous]);
   return { ok: true, value: { path } };
 }
 
 /**
- * Deletes the learner's pictures, then clears the profile's path. If the
- * delete fails nothing changes, so the learner can try again; if clearing
- * fails the profile names a missing picture, which shows as the initial and
- * can still be removed.
+ * Deletes the learner's picture and stale leftovers, then clears the
+ * profile's path. If the delete fails nothing changes, so the learner can try
+ * again; if clearing fails the profile names a missing picture, which shows as
+ * the initial and can still be removed. A picture another tab uploads
+ * meanwhile is left for its own change, or for a later one once stale.
  */
 export async function removeAvatar(
   userId: string,
@@ -100,7 +112,15 @@ export async function removeAvatar(
 ): Promise<UseCaseResult<null, RemoveAvatarFailure>> {
   const allowed = await counted(ports.avatars);
   if (allowed !== "allowed") return { ok: false, error: allowed };
-  if ((await removeAllPictures(userId, ports.avatars)) === "unavailable") {
+  const identity = await ports.profiles.readIdentity(userId);
+  const pictures = await ports.avatars.list(userId);
+  if (identity === null || pictures === null) return { ok: false, error: "unavailable" };
+  const current = identity.avatarPath;
+  const doomed = [
+    ...pictures.filter(({ path }) => path === current).map(({ path }) => path),
+    ...stale(pictures, current, ports.now()),
+  ];
+  if ((await ports.avatars.remove(doomed)) === "unavailable") {
     return { ok: false, error: "unavailable" };
   }
   if ((await ports.profiles.setAvatarPath(userId, null)) === "unavailable") {
@@ -109,10 +129,12 @@ export async function removeAvatar(
   return { ok: true, value: null };
 }
 
-/** Every picture in the user's folder, deleted: the first step of account deletion (section 3). */
-export function removeAllPictures(
+/** Every picture in the user's folder, deleted, however new: the first step of account deletion (section 3). */
+export async function removeAllPictures(
   userId: string,
   avatars: Pick<AvatarStore, "list" | "remove">,
 ): Promise<"removed" | "unavailable"> {
-  return removeOthers(userId, avatars, new Set());
+  const pictures = await avatars.list(userId);
+  if (pictures === null) return "unavailable";
+  return avatars.remove(pictures.map(({ path }) => path));
 }
