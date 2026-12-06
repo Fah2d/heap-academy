@@ -391,7 +391,7 @@
     "symbolRow": {
       "label": "الرموز",
       "names": {
-        "indent": "مسافة بادئة",
+        "indent": "Tab، مسافة بادئة",
         "colon": "نقطتان رأسيتان",
         "openParen": "قوس فتح",
         "closeParen": "قوس إغلاق",

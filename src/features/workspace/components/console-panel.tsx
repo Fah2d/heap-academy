@@ -194,7 +194,13 @@ function InputLine({
       }}
     >
       <label htmlFor={id} className="font-mono text-code whitespace-pre-wrap text-text">
-        {prompt ?? <span className="font-sans text-base text-text-muted">{t("answerLabel")}</span>}
+        {/* The program's prompt reads left to right on an Arabic page too
+            (NFR-I18N-03), so its question mark stays at its end. */}
+        {prompt === undefined ? (
+          <span className="font-sans text-base text-text-muted">{t("answerLabel")}</span>
+        ) : (
+          <span dir="ltr">{prompt}</span>
+        )}
       </label>
       <input
         ref={field}

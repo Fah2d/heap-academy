@@ -122,7 +122,9 @@ describe("[T-07] the console", () => {
     };
     const { container } = render(<ConsolePanel {...consoleProps} view={view} awaitingInput />);
     expect(container.textContent).toContain(`ValueError: ${MARKUP}`);
-    expect(screen.getByText(MARKUP, { selector: "label" })).toBeTruthy();
+    // The prompt is the label's text, left to right on any page (NFR-I18N-03).
+    const prompt = screen.getByText(MARKUP, { selector: "label > span" });
+    expect(prompt.getAttribute("dir")).toBe("ltr");
     expectInert(container);
   });
 });
