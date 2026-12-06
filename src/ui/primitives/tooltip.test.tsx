@@ -104,3 +104,20 @@ describe("Tooltip, turned off", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 });
+
+describe("Tooltip, in the page's landmarks", () => {
+  // axe `region`: content outside every landmark fails, so the tooltip goes
+  // to the end of the main landmark when the page has one.
+  it("[NFR-A11Y-02] is placed inside the main landmark", async () => {
+    render(
+      <main id="main">
+        <Tooltip content="Ctrl + Enter">
+          <Button variant="secondary">Run</Button>
+        </Tooltip>
+      </main>,
+    );
+    await userEvent.tab();
+    const tooltip = await screen.findByRole("tooltip");
+    expect(screen.getByRole("main").contains(tooltip)).toBe(true);
+  });
+});
