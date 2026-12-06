@@ -175,6 +175,15 @@ for (const width of [375, 1280]) {
 const PICTURE_PACKAGE = "WP-12.1";
 const PICTURE_WIDTHS = [375, 768, 1280];
 
+/**
+ * A saved or removed picture refreshes the page, which renders its metadata
+ * again. Axe waits for the title to be back, so it never reads the page while
+ * the title is being replaced (once, under the full suite's load).
+ */
+async function refreshed(page: Page) {
+  await expect(page).toHaveTitle(new RegExp(profileGallery.title));
+}
+
 async function placePicture(page: Page, width: number, outcome: string) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(`/dev/profile?picture=${outcome}`);
@@ -229,6 +238,7 @@ for (const width of PICTURE_WIDTHS) {
     await expect(page.getByRole("button", { name: words.profile.changePicture })).toBeFocused();
     const picture = main(page).getByRole("img", { name: profileGallery.sampleName });
     await expect(picture).toHaveAttribute("src", /^data:image\/webp;base64,/);
+    await refreshed(page);
     await noSidewaysScroll(page);
     await noAxeViolations(page);
     await saveScreen(page, "picture-saved", width, {
@@ -249,6 +259,7 @@ for (const width of PICTURE_WIDTHS) {
     await expect(main(page).getByRole("img", { name: profileGallery.sampleName })).toHaveText(
       profileGallery.sampleName.slice(0, 1).toLocaleUpperCase(),
     );
+    await refreshed(page);
     await noAxeViolations(page);
     await saveScreen(page, "picture-removed", width, {
       workPackage: PICTURE_PACKAGE,

@@ -147,6 +147,16 @@ async function savePicture(page: Page, w: Words, name: string) {
   const picture = profilePicture(page, name);
   await expect(picture).toHaveAttribute("src", /\/api\/avatar\?v=[0-9a-f]{32}$/);
   await expectLoadedPicture(picture);
+  await refreshed(page);
+}
+
+/**
+ * A saved or removed picture refreshes the page, which renders its metadata
+ * again. Axe waits for the title to be back, so it never reads the page while
+ * the title is being replaced.
+ */
+async function refreshed(page: Page) {
+  await expect(page).toHaveTitle(/\S/);
 }
 
 async function screens(page: Page, label: string) {
@@ -303,6 +313,7 @@ test("[FR-PRF-02] [T-14] a learner sets, replaces and removes their picture, and
   await expect(page.getByRole("button", { name: arWords.profile.changePicture })).toBeFocused();
   await expect(profilePicture(page, arabicName)).toHaveText("ن");
   await expect(page.getByRole("button", { name: arWords.profile.removePicture })).toHaveCount(0);
+  await refreshed(page);
   await noAxeViolations(page);
   expect(objects(id)).toEqual([]);
   expect(avatarPath(id)).toBe("");
