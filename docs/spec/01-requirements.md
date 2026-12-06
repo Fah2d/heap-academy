@@ -63,7 +63,7 @@ Each journey is an end-to-end test suite in `e2e/`.
 | ID | P | Requirement | Acceptance |
 |---|---|---|---|
 | FR-WSP-01 | M | At 768 px and wider the workspace has an instructions pane and a work pane, with the editor above the output. | The page itself does not scroll; each pane does. |
-| FR-WSP-02 | M | The instructions pane renders the lesson's Markdown, sanitized. Code samples have a copy control. | Rendered by the single lesson-content component. |
+| FR-WSP-02 | M | The instructions pane renders the lesson's Markdown, sanitized. Code samples have no copy control; they stay selectable. | Rendered by the single lesson-content component. |
 | FR-WSP-03 | M | The editor provides Python syntax highlighting, line numbers, bracket matching, auto-indent, undo and redo, and Tab indentation with a documented way to leave the editor by keyboard. | A keyboard-only user can enter and leave the editor. |
 | FR-WSP-04 | M | Run executes the current code. Output streams to the console as it is produced. Run never grades. | Output appears incrementally for a program that prints in a loop with pauses. |
 | FR-WSP-05 | M | Check runs the lesson's test cases and lists each as passed or failed with its name, input, expected output, actual output, and the owner's hint for that failure. | Works with and without follow-up code. |
@@ -72,7 +72,7 @@ Each journey is an end-to-end test suite in `e2e/`.
 | FR-WSP-08 | M | When a program asks for input, the console shows the prompt and an input line; the answer is echoed. Where the browser cannot pause a program, an Input field accepts answers before Run, one per line. | Both strategies pass J-3. |
 | FR-WSP-09 | M | Errors are shown in learner language: what kind of error, the message, and the line, which links to that line in the editor. Runtime internals never appear. | Syntax, runtime, input-ended, time limit, memory, and output limit errors each have a tested message. |
 | FR-WSP-10 | M | The learner's code is saved on the device as they type and restored when they return. Reset to starter asks for confirmation and offers Undo. | Reload restores code; Undo restores the pre-reset code. |
-| FR-WSP-11 | M | The workspace links back to the course and has previous and next controls. | Controls are disabled, not hidden, at the ends of a course. |
+| FR-WSP-11 | M | The workspace links back to the course and has previous and next controls. | At an end of the course the missing control is absent, not shown disabled. |
 | FR-WSP-12 | M | Keyboard shortcuts exist for Run and Check and are shown on the buttons. | They do not conflict with browser keys on Windows, macOS, or Linux. |
 | FR-WSP-13 | M | Below 768 px the workspace shows three views (Lesson, Code, Output) with the action bar fixed above the on-screen keyboard. | Tested at 320, 375, and 430 px. |
 | FR-WSP-17 | M | Python's state is visible whenever it is not ready: loading with real progress, failed with retry, restarting. The lesson text and editor remain usable in every state. | Simulated slow and failed loads are covered by tests. |
