@@ -109,8 +109,8 @@ describe("LessonContent [NFR-SEC-07]", () => {
     expect(container.querySelector("[class^='syntax-']")).toBeNull();
   });
 
-  it.each(MALICIOUS)("[T-06] renders %s inert", (_name, markdown) => {
-    const container = show(markdown);
+  /** No element outside the allowlist, no handler, no style, and only https links. */
+  const expectInert = (container: HTMLElement) => {
     const allowed = new Set([
       "DIV",
       "P",
@@ -132,6 +132,7 @@ describe("LessonContent [NFR-SEC-07]", () => {
       "TR",
       "TH",
       "TD",
+      "SECTION",
       "svg",
       "path",
     ]);
@@ -146,6 +147,35 @@ describe("LessonContent [NFR-SEC-07]", () => {
       expect(link.getAttribute("href")).toMatch(/^https:\/\//);
       expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     }
+  };
+
+  it.each(MALICIOUS)("[T-06] renders %s inert", (_name, markdown) => {
+    expectInert(show(markdown));
+  });
+
+  // The paths docs/spec/13-lesson-declutter-plan.md section 1 adds: the task
+  // section, a program's output, and the task's target line (security review, MAJOR 1).
+  it.each(MALICIOUS)("[T-06] renders %s inert inside the task section", (_name, markdown) => {
+    const container = show("## Your task\n\n" + markdown);
+    expect(container.querySelector("section")).not.toBeNull();
+    expectInert(container);
+  });
+
+  it.each(MALICIOUS)("[T-06] renders %s inert as a program's output", (_name, markdown) => {
+    const container = show("```python\nprint(1)\n```\n\n```text\n" + markdown + "\n```");
+    expect(
+      screen.getByRole("group", {
+        name: t("lesson.content.codeBlockWithOutput", { language: "Python" }),
+      }),
+    ).toBeTruthy();
+    expectInert(container);
+  });
+
+  it.each(MALICIOUS)("[T-06] renders %s inert as the task's target line", (_name, markdown) => {
+    const line = markdown.replaceAll("`", "").replaceAll("\n", " ");
+    const container = show("## Your task\n\n`" + line + "`");
+    expect(container.querySelector("section p[dir='ltr'] code")?.textContent).toBe(line);
+    expectInert(container);
   });
 });
 
@@ -245,6 +275,44 @@ describe("the task panel", () => {
     const after = screen.getByText("not a target");
     expect(task.contains(after)).toBe(false);
     expect(after.closest("p")?.hasAttribute("dir")).toBe(false);
+  });
+
+  it("leaves the title's look to the lesson's first heading, not to a section after the task", () => {
+    // docs/spec/13-lesson-declutter-plan.md section 1.6 (design and code review, MAJOR).
+    show(["## Learn", "Words.", "## Your task", "`Hi`", "## More", "Later words."].join("\n\n"));
+    expect(screen.getByRole("heading", { name: "Learn" }).className).toContain("text-lesson-title");
+    const more = screen.getByRole("heading", { name: "More" });
+    expect(more.className).toContain("text-lg");
+    expect(more.className).not.toContain("text-lesson-title");
+  });
+
+  it("gives no heading the title's look when the task's heading comes first", () => {
+    show(["## Your task", "`Hi`", "## More"].join("\n\n"));
+    expect(screen.getByRole("heading", { name: "More" }).className).not.toContain(
+      "text-lesson-title",
+    );
+  });
+
+  it("sets the lesson's groups 28 px apart, a table after an example among them", () => {
+    show(
+      [
+        "Intro.",
+        "More intro.",
+        fence("python", "print(1)"),
+        fence("text", "1"),
+        "| a |\n|---|\n| 1 |",
+      ].join("\n\n"),
+    );
+    const [, second] = screen.getAllByText(/intro/i);
+    expect(second?.className).toBe("mbs-4");
+    expect(
+      screen.getByRole("group", {
+        name: t("lesson.content.codeBlockWithOutput", { language: "Python" }),
+      }).className,
+    ).toContain("mbs-lesson-group");
+    expect(screen.getByRole("region", { name: words.table }).className).toContain(
+      "mbs-lesson-group",
+    );
   });
 
   it("is absent from a lesson with no task heading, which renders as before", () => {

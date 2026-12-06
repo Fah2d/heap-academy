@@ -143,9 +143,14 @@ for (const language of LANGUAGES) {
     // Below 768 px previous and next end the Lesson view, under the way to the code.
     await page.setViewportSize({ width: 375, height: 900 });
     const toCode = page.getByRole("button", { name: w.workspace.toCode });
+    const phoneNav = lessonNav(page, language);
+    await expect(toCode).toBeVisible();
+    await phoneNav.scrollIntoViewIfNeeded();
+    await expect(phoneNav).toBeVisible();
     const toCodeBox = await toCode.boundingBox();
-    const phoneNavBox = await lessonNav(page, language).boundingBox();
-    expect(phoneNavBox?.y ?? 0).toBeGreaterThan(toCodeBox?.y ?? 0);
+    const phoneNavBox = await phoneNav.boundingBox();
+    if (toCodeBox === null || phoneNavBox === null) throw new Error("No box to compare.");
+    expect(phoneNavBox.y).toBeGreaterThan(toCodeBox.y + toCodeBox.height);
     await page.setViewportSize({ width: 1280, height: 900 });
 
     // After a pass the next lesson is the completion block's action.
@@ -167,6 +172,12 @@ for (const language of LANGUAGES) {
         .getByRole("tablist", { name: w.workspace.views })
         .getByRole("tab", { name: w.workspace.viewOutput })
         .click();
+      // On a phone too, the next lesson is the Output view's action.
+      await expect(
+        page
+          .getByRole("region", { name: w.workspace.output })
+          .getByRole("link", { name: new RegExp(`^${w.workspace.next}: `) }),
+      ).toBeVisible();
     });
   });
 
@@ -197,6 +208,21 @@ for (const language of LANGUAGES) {
     );
     await expect(page.locator("[role='link'][aria-disabled='true']")).toHaveCount(0);
     await screens(page, `lesson-last-${code}`);
+    // The end of the Lesson view below 1280 px, where the full-page capture
+    // stops at the action bar: previous only (design review, MINOR 8).
+    for (const width of [768, 375] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      const end = lessonNav(page, language);
+      await end.scrollIntoViewIfNeeded();
+      await expect(end.getByRole("link")).toHaveCount(1);
+      await expect(end.getByRole("link")).toHaveAccessibleName(
+        new RegExp(`^${w.workspace.previous}: `),
+      );
+      await saveScreen(page, `lesson-last-end-${code}`, width, {
+        workPackage: WORK_PACKAGE,
+        fullPage: false,
+      });
+    }
   });
 }
 

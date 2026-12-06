@@ -856,6 +856,29 @@ describe("[FR-ADM-08] the admin's preview", () => {
     expect(screen.queryByRole("navigation", { name: words.lessons })).toBeNull();
   });
 
+  it("[FR-WSP-11] has no previous, no next and no Next action, even for a lesson with neighbours", async () => {
+    // The guards themselves: a preview of a lesson that has neighbours (code review, MINOR).
+    const between = {
+      ...lesson,
+      neighbours: {
+        previous: { slug: "welcome", title: "Welcome" },
+        next: { slug: "add", title: "Add two numbers" },
+      },
+    };
+    const { rerender } = render(
+      <Workspace lesson={between} instructions={null} nonce="nonce" preview={preview} />,
+    );
+    expect(screen.queryByRole("navigation", { name: words.lessons })).toBeNull();
+    await userEvent.click(button(words.check));
+    runtime.view = { ...runtime.view, summary: passedAll, ended: "check" };
+    await act(async () => {
+      rerender(<Workspace lesson={between} instructions={null} nonce="nonce" preview={preview} />);
+      await Promise.resolve();
+    });
+    expect(document.querySelector("[data-completion]")?.textContent).toBe(words.previewComplete);
+    expect(screen.queryByRole("link", { name: new RegExp(`^${words.next}`) })).toBeNull();
+  });
+
   it("records no pass and asks nothing of the device, and says so when every test passes", async () => {
     progress.invitation = <p>Save your progress here</p>;
     progress.durability = "memory";

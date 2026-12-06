@@ -41,6 +41,20 @@ describe("Link", () => {
     expect(link.classList.contains("border-accent")).toBe(true);
   });
 
+  it("[NFR-A11Y-06] draws a muted link underlined in the muted color, never amber, with a 44 px target", () => {
+    // docs/spec/13-lesson-declutter-plan.md section 1.5: previous and next.
+    render(
+      <Link href="/learn/python-basics/add" variant="muted">
+        Next lesson
+      </Link>,
+    );
+    const link = screen.getByRole("link", { name: "Next lesson" });
+    expect([...link.classList]).toEqual(
+      expect.arrayContaining(["min-h-target", "text-text-muted", "underline"]),
+    );
+    expect(link.className).not.toContain("accent");
+  });
+
   it("[NFR-A11Y-06] draws a secondary link as a secondary button with a 44 px target", () => {
     render(
       <Link href="/admin/lessons/x/preview" variant="secondary">

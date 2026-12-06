@@ -18,8 +18,9 @@ import { ON_SITE_MS, stackCourse } from "./stack-course";
 //
 // Each worker writes its own course with two published lessons
 // (e2e/stack-course.ts). J-2 passes the first and follows Next to the second;
-// on the second, the last, Next is shown disabled. The course is removed at
-// the end.
+// on the second, the last, there is no Next at all (FR-WSP-11,
+// docs/spec/13-lesson-declutter-plan.md section 1.5). The course is removed
+// at the end.
 test.describe.configure({ timeout: 120_000 });
 
 const stamp = String(Date.now());
@@ -80,7 +81,7 @@ for (const { name, phone, use } of sizes) {
       await completeALesson(page, device, firstLesson);
     });
 
-    test(`[NFR-COMPAT-03] [FR-WSP-11] J-2 on ${name}: on the course's last lesson, Next is shown disabled`, async ({
+    test(`[NFR-COMPAT-03] [FR-WSP-11] J-2 on ${name}: on the course's last lesson, there is no Next`, async ({
       page,
     }) => {
       await completeALesson(page, device, lastLesson);

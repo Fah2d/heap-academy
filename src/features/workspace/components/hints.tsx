@@ -60,9 +60,9 @@ export function Hints({
               was written; it is then marked English and runs left to right. */}
           <p
             {...textLanguage(languages?.[index] ?? locale, locale)}
-            className="max-w-prose text-lesson text-text"
+            className="max-w-prose text-lesson text-text-2"
           >
-            <TextWithCode text={hint} />
+            <TextWithCode text={hint} smallCode />
           </p>
         </div>
       ))}

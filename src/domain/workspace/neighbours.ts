@@ -1,6 +1,6 @@
 // The lessons before and after one lesson in its course's order, across
-// chapters (FR-WSP-11). The workspace disables previous and next at the ends
-// of a course rather than hiding them.
+// chapters (FR-WSP-11). At an end of a course the missing direction is null,
+// and the workspace shows no link for it.
 
 export type LessonLink = {
   slug: string;

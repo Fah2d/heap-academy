@@ -106,7 +106,11 @@ describe("[FR-WSP-22] hints", () => {
   it("names the section for assistive technology only, with a quiet control that shows every hint in turn", async () => {
     render(<CountedHints hints={["First hint", "Second hint"]} />);
     expect(screen.getByRole("heading", { level: 2, name: words.hints }).className).toBe("sr-only");
-    await userEvent.click(screen.getByRole("button", { name: words.showHint }));
+    // A ghost button with its chevron (docs/spec/13-lesson-declutter-plan.md section 1.4).
+    const control = screen.getByRole("button", { name: words.showHint });
+    expect(control.className).toContain("border-transparent");
+    expect(control.querySelector("[aria-hidden='true'] svg")).not.toBeNull();
+    await userEvent.click(control);
     await userEvent.click(screen.getByRole("button", { name: words.showNextHint }));
     expect(screen.getByText("Second hint")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();

@@ -42,14 +42,18 @@ export type LinkProps = {
   children: ReactNode;
 };
 
-const underlined =
-  "text-accent underline decoration-1 underline-offset-(--link-underline-offset) hover:decoration-2";
+/** The underline every text link carries, whatever its color. */
+const underline =
+  "underline decoration-1 underline-offset-(--link-underline-offset) hover:decoration-2";
+const underlined = cx("text-accent", underline);
 
 const classes: Record<LinkVariant, string> = {
   inline: underlined,
   standalone: cx(underlined, "inline-flex min-h-target items-center font-medium"),
-  muted:
-    "inline-flex min-h-target items-center font-medium text-text-muted underline decoration-1 underline-offset-(--link-underline-offset) transition-colors hover:text-text hover:decoration-2",
+  muted: cx(
+    underline,
+    "inline-flex min-h-target items-center font-medium text-text-muted transition-colors hover:text-text",
+  ),
   // The 44 px target reaches past the line box, by padding that a negative
   // margin of the same size takes back, so a one-line title takes exactly the
   // room of its line, as a wrapped title does, at any line height.

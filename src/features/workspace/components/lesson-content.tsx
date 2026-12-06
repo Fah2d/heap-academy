@@ -208,14 +208,20 @@ function ExampleBlock({
   );
 }
 
-function TableBlock({ block }: { block: Extract<DocumentBlock, { kind: "table" }> }) {
+function TableBlock({
+  block,
+  className,
+}: {
+  block: Extract<DocumentBlock, { kind: "table" }>;
+  className?: string | undefined;
+}) {
   const t = useTranslations("lesson.content");
   const nameId = useId();
   return (
     <div
       role="region"
       aria-labelledby={nameId}
-      className="scroll-visible overflow-x-auto"
+      className={cx("scroll-visible overflow-x-auto", className)}
       tabIndex={0}
     >
       <HiddenName id={nameId} text={t("table")} />
@@ -263,8 +269,12 @@ type Context = {
   placement: Placement;
 };
 
-/** Whether a top-level block opens a new group of the lesson, 28 px from the last. */
-type Look = { opensGroup: boolean; firstHeading: boolean };
+/**
+ * How a top-level block sits: the space above it, 28 px when it opens a new
+ * group of the lesson and 16 px otherwise; and whether it is the lesson's
+ * first heading, which takes the title's look.
+ */
+type Look = { space: string | undefined; firstHeading: boolean };
 
 function BlockView({
   block,
@@ -275,7 +285,7 @@ function BlockView({
   context: Context;
   look?: Look;
 }) {
-  const groupGap = look?.opensGroup === true ? "mbs-3" : undefined;
+  const space = look?.space;
   switch (block.kind) {
     case "paragraph": {
       const target = context.placement === "task" ? targetLine(block) : undefined;
@@ -286,14 +296,17 @@ function BlockView({
           <p
             dir="ltr"
             tabIndex={0}
-            className="scroll-visible overflow-x-auto rounded-control bg-bg-deep px-4 py-example-block font-mono text-lg font-medium whitespace-pre text-text"
+            // 18 px, but 14 px from 768 to 1023 px, where the instructions
+            // pane is narrowest and a short line would otherwise be cut off
+            // (design review, MAJOR 1). A longer line scrolls.
+            className="scroll-visible overflow-x-auto rounded-control bg-bg-deep px-4 py-example-block font-mono text-lg font-medium whitespace-pre text-text md:max-lg:px-3 md:max-lg:text-sm"
           >
             <code>{target}</code>
           </p>
         );
       }
       return (
-        <p className={groupGap}>
+        <p className={space}>
           <Inlines nodes={block.children} />
         </p>
       );
@@ -309,7 +322,7 @@ function BlockView({
               : block.level === 2
                 ? "text-lg font-semibold text-text"
                 : "text-base font-semibold text-text",
-            groupGap,
+            space,
           )}
         >
           <Inlines nodes={block.children} />
@@ -317,7 +330,7 @@ function BlockView({
       );
     }
     case "code_block":
-      return <CodeBlock block={block} placement={context.placement} className={groupGap} />;
+      return <CodeBlock block={block} placement={context.placement} className={space} />;
     case "list": {
       const items = block.items.map((item, itemIndex) => (
         <li key={itemIndex} className="flex flex-col gap-2">
@@ -325,11 +338,11 @@ function BlockView({
         </li>
       ));
       return block.ordered ? (
-        <ol start={block.start} className={cx("flex list-decimal flex-col gap-2 ps-6", groupGap)}>
+        <ol start={block.start} className={cx("flex list-decimal flex-col gap-2 ps-6", space)}>
           {items}
         </ol>
       ) : (
-        <ul className={cx("flex list-disc flex-col gap-2 ps-6", groupGap)}>{items}</ul>
+        <ul className={cx("flex list-disc flex-col gap-2 ps-6", space)}>{items}</ul>
       );
     }
     case "quote":
@@ -337,14 +350,14 @@ function BlockView({
         <blockquote
           className={cx(
             "flex flex-col gap-3 border-s-(length:--marker-width) border-border-control ps-4 text-text-muted",
-            groupGap,
+            space,
           )}
         >
           <Blocks blocks={block.children} context={context} />
         </blockquote>
       );
     case "table":
-      return <TableBlock block={block} />;
+      return <TableBlock block={block} className={space} />;
     default: {
       const unreachable: never = block;
       return unreachable;
@@ -357,13 +370,15 @@ function Blocks({
   blocks,
   context,
   top = false,
+  titleAt = -1,
 }: {
   blocks: readonly DocumentBlock[];
   context: Context;
   /** The lesson's own top level, where the groups are spaced apart. */
   top?: boolean;
+  /** Where among these blocks the lesson's first heading is, if it is here. */
+  titleAt?: number;
 }) {
-  const firstHeading = top ? blocks.findIndex((block) => block.kind === "heading") : -1;
   let position = 0;
   let previousPanel = false;
   return pairOutputs(blocks).map((item, index) => {
@@ -378,7 +393,8 @@ function Blocks({
       index > 0 &&
       (panel || previousPanel || (block.kind === "heading" && block.level === 2));
     previousPanel = panel;
-    const look = { opensGroup, firstHeading: at === firstHeading };
+    const space = !top || index === 0 ? undefined : opensGroup ? "mbs-lesson-group" : "mbs-4";
+    const look = { space, firstHeading: at === titleAt };
     if (item.kind === "example") {
       return (
         <ExampleBlock
@@ -386,7 +402,7 @@ function Blocks({
           code={item.code}
           output={item.output}
           placement={context.placement}
-          className={opensGroup ? "mbs-3" : undefined}
+          className={space}
         />
       );
     }
@@ -415,7 +431,7 @@ function TaskSection({
     <section
       aria-labelledby={headingId}
       className={cx(
-        "flex flex-col gap-3 rounded-panel border border-border-strong bg-surface p-task text-text",
+        "flex flex-col gap-3 rounded-panel border border-border-strong bg-surface p-task text-text md:max-lg:p-4",
         className,
       )}
     >
@@ -444,21 +460,30 @@ export function LessonContent({
   const { blocks } = document;
   const task = findTaskSection(blocks);
   const heading = task === undefined ? undefined : blocks[task.start];
+  // The first heading of the whole lesson takes the title's look, once: a
+  // section after the task starts with a heading too (design review, MAJOR 2).
+  const titleAt = blocks.findIndex((block) => block.kind === "heading");
   return (
-    <div className="flex max-w-instructions flex-col gap-4 text-lesson text-text-2">
+    // Blocks at the top carry the space above them (Look), so this column has no gap.
+    <div className="flex max-w-instructions flex-col text-lesson text-text-2">
       {task === undefined || heading?.kind !== "heading" ? (
-        <Blocks blocks={blocks} context={context} top />
+        <Blocks blocks={blocks} context={context} top titleAt={titleAt} />
       ) : (
         <>
-          <Blocks blocks={blocks.slice(0, task.start)} context={context} top />
+          <Blocks
+            blocks={blocks.slice(0, task.start)}
+            context={context}
+            top
+            titleAt={titleAt < task.start ? titleAt : -1}
+          />
           <TaskSection
             heading={heading}
             blocks={blocks.slice(task.start + 1, task.end)}
             context={context}
-            className={task.start > 0 ? "mbs-3" : undefined}
+            className={task.start > 0 ? "mbs-lesson-group" : undefined}
           />
           {task.end < blocks.length && (
-            <div className="flex flex-col gap-4 mbs-3">
+            <div className="flex flex-col mbs-lesson-group">
               <Blocks blocks={blocks.slice(task.end)} context={context} top />
             </div>
           )}
