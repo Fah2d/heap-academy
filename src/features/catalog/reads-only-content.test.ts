@@ -151,12 +151,14 @@ describe("the catalog reads only through src/content", () => {
     // The course cards and the "continue" panel (WP-10.2).
     "src/features/catalog/components/course-cards.tsx": ["@/features/progress"],
   };
-  // The header's bar slot (src/app/@bar) frames every page, as the root
-  // layout does: its pages take the shell's header parts, and nothing else.
+  // The header's bar slot (src/app/@bar) and the footer slot (src/app/@footer,
+  // docs/spec/13-lesson-declutter-plan.md section 2.7) frame every page, as
+  // the root layout does: their pages take the shell's header and footer
+  // parts, and nothing else.
   const HEADER_BARS: Record<string, string[]> = Object.fromEntries(
     routes
       .map((path) => relative(ROOT, path))
-      .filter((name) => name.startsWith("src/app/@bar/"))
+      .filter((name) => name.startsWith("src/app/@bar/") || name.startsWith("src/app/@footer/"))
       .map((name) => [name, ["@/features/shell"]]),
   );
   const allowed = { ...WORKSPACE_HOSTS, ...PROGRESS_READERS, ...HEADER_BARS };
