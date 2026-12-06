@@ -80,6 +80,8 @@ Not rehearsed: only the restore of section 3 into a local database has been run,
 6. [ ] Point the site at the new project: Vercel's Supabase variables (`infrastructure-setup.md` section 5), then `rotate-a-secret.md` section 1. Every learner signs in again.
 7. [ ] Section 3 step 8: delete the key from the drill machine.
 
+Profile pictures are not in the backup: `scripts/backup.sh` dumps the `public`, `private` and `auth` schemas, and the pictures are files in Storage. The new project's `avatars` bucket is empty, so a restored profile may name a picture that is not there. The site then shows the learner's initial, as it does for any picture it cannot read, and the learner can add a picture again. To make the profiles say so too, in the new project: `update public.profiles set avatar_path = null;`.
+
 ## 5. Re-apply deletions
 
 A restore brings back every account deleted after the dump. Each account deletion emailed you its user ID and nothing else (ADR-0030).

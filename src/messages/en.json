@@ -155,7 +155,28 @@
     "deleteFailed": "We could not delete your account. Try again.",
     "deleteSignedOut": "Your sign-in has ended. Sign in again to delete your account.",
     "timeZone": "Days in your streak are counted in the <name>{zone}</name> time zone.",
-    "emptyTitle": "No lessons completed yet"
+    "emptyTitle": "No lessons completed yet",
+    "pictureLabel": "Your picture",
+    "changePicture": "Change picture",
+    "removePicture": "Remove picture",
+    "placeLabel": "Place your picture",
+    "placeHelp": "Drag the picture, or use the arrow keys, to choose what shows in the circle.",
+    "savePicture": "Save picture",
+    "savingPicture": "Saving",
+    "successLabel": "Done",
+    "pictureSaved": "Your picture is saved.",
+    "pictureTooLarge": "This file is larger than {megabytes} MB. Choose a smaller picture.",
+    "pictureTooDetailed": "This picture is too large to save. Choose another picture.",
+    "pictureNotImage": "This file is not a picture we can use. Choose a PNG, JPEG, or WebP picture.",
+    "pictureFailedKept": "We could not save your picture. Your old picture is still there. Try again.",
+    "pictureFailed": "We could not save your picture. Try again.",
+    "pictureRateLimited": "You can change your picture {count} times an hour. Try again in less than an hour.",
+    "pictureSignedOut": "Your sign-in has ended. Sign in again to change your picture.",
+    "removeTitle": "Remove your picture?",
+    "removeBody": "We will delete your picture, and the first letter of your name will show in its place.",
+    "removingPicture": "Removing",
+    "pictureRemoved": "Your picture is removed.",
+    "removeFailed": "We could not remove your picture. Try again."
   },
   "signIn": {
     "title": "Sign in",
@@ -198,7 +219,8 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "signingOut": "Signing out",
-    "profile": "Profile"
+    "profile": "Profile",
+    "profileLink": "{name}, Profile"
   },
   "invitation": {
     "label": "Save your progress",

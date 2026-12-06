@@ -294,6 +294,12 @@
   --spacing-output: 20rem;
   /* The progress bar: 4 px tall. */
   --spacing-bar: 0.25rem;
+  /* The learner's picture: 28 px in the header, 96 px on the profile, and
+     the picture being placed, 192 px (docs/spec/12-profile-picture-plan.md
+     section 4). */
+  --spacing-avatar: 1.75rem;
+  --spacing-avatar-lg: 6rem;
+  --spacing-crop: 12rem;
 
   /* Lesson prose measure, 60 to 75 characters. */
   --container-prose: 68ch;
@@ -309,6 +315,9 @@
   --container-tree-min: 18.75rem;
   --container-tree: 21.25rem;
   --container-dialog: 32rem;
+  /* The learner's name beside their picture in the header, cut with an
+     ellipsis past 160 px so the header keeps one line. */
+  --container-header-name: 10rem;
   /* Cloudflare's flexible bot challenge is never narrower than 300 CSS px. */
   --container-challenge: 300px;
 

@@ -22,10 +22,12 @@ const METHODS: ReadonlySet<string> = new Set([
  * here is logged as `:param`, which loses detail but never leaks; a test
  * checks the list against the folders. `dev`, `primitives` and `error` are
  * WP-1.4's development routes; `catalog` is WP-5.1's; `privacy` and `terms`
- * are WP-6.3's legal pages; `learners` is the dashboard's Learners page (WP-10.4).
+ * are WP-6.3's legal pages; `learners` is the dashboard's Learners page (WP-10.4);
+ * `avatar` is the learner's own picture (WP-12.1).
  */
 export const ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "api",
+  "avatar",
   "client-error",
   "auth",
   "callback",

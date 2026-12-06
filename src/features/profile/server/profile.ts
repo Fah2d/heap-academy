@@ -13,6 +13,8 @@ export type ProfileSummary = {
   displayName: string;
   /** The stored zone, which the page compares with the browser's. */
   timeZone: string;
+  /** The learner's picture in the `avatars` bucket, or null. */
+  avatarPath: string | null;
   xp: number;
   lessons: number;
   completedLessonIds: string[];
@@ -38,6 +40,7 @@ export async function profileSummary(
   return {
     displayName: record.displayName,
     timeZone: record.timeZone,
+    avatarPath: record.avatarPath,
     xp: totalXp(record.completions),
     lessons: record.completions.length,
     completedLessonIds: record.completions.map((completion) => completion.lessonId),

@@ -25,6 +25,7 @@ function fakeDb(answers: { profile?: Answer; completions?: Answer; update?: Answ
               seen.filters.push([table, `not ${other}`, unwanted]);
               return { select: () => Promise.resolve(answers.update) };
             },
+            select: () => Promise.resolve(answers.update),
           };
         },
       }),
@@ -35,7 +36,7 @@ function fakeDb(answers: { profile?: Answer; completions?: Answer; update?: Answ
 
 const ok = (data: unknown): Answer => ({ data, error: null });
 const failed: Answer = { data: null, error: { code: "08006" } };
-const profile = ok({ display_name: "Sam", time_zone: "UTC" });
+const profile = ok({ display_name: "Sam", time_zone: "UTC", avatar_path: null });
 
 describe("[FR-PRF-01] the profile store", () => {
   it("reads the caller's own rows", async () => {
@@ -52,6 +53,7 @@ describe("[FR-PRF-01] the profile store", () => {
     expect(await supabaseProfileStore(db).read("u1")).toEqual({
       displayName: "Sam",
       timeZone: "UTC",
+      avatarPath: null,
       completions: [
         {
           lessonId: "6f1f6f4e-3b6a-4d0a-9a3e-2f5b1c9d8e70",
@@ -112,5 +114,44 @@ describe("[FR-PRF-02] the profile store's display name", () => {
   ])("answers %j as %s", async (update, outcome) => {
     const { db } = fakeDb({ update });
     expect(await supabaseProfileStore(db).setDisplayName("u1", "Alex")).toBe(outcome);
+  });
+});
+
+describe("[FR-PRF-02] the profile store's picture", () => {
+  const path = `u1/${"a".repeat(32)}.webp`;
+
+  it("reads the caller's name and picture path", async () => {
+    const { db, seen } = fakeDb({ profile: ok({ display_name: "Sam", avatar_path: path }) });
+    expect(await supabaseProfileStore(db).readIdentity("u1")).toEqual({
+      displayName: "Sam",
+      avatarPath: path,
+    });
+    expect(seen.filters).toEqual([["profiles", "user_id", "u1"]]);
+  });
+
+  it.each([
+    ["the read fails", failed],
+    ["there is no row", ok(null)],
+    ["the row is malformed", ok({ display_name: 3, avatar_path: null })],
+  ])("reads null when %s", async (_name, answer) => {
+    expect(
+      await supabaseProfileStore(fakeDb({ profile: answer }).db).readIdentity("u1"),
+    ).toBeNull();
+  });
+
+  it.each([path, null])("writes the path %j on the caller's own row", async (value) => {
+    const { db, seen } = fakeDb({ update: ok([{ user_id: "u1" }]) });
+    expect(await supabaseProfileStore(db).setAvatarPath("u1", value)).toBe("saved");
+    expect(seen.update).toEqual({ avatar_path: value });
+    expect(seen.filters).toEqual([["profiles", "user_id", "u1"]]);
+  });
+
+  it.each([
+    ["the write fails", failed],
+    ["no row was changed", ok([])],
+  ])("is unavailable when %s", async (_name, update) => {
+    expect(await supabaseProfileStore(fakeDb({ update }).db).setAvatarPath("u1", null)).toBe(
+      "unavailable",
+    );
   });
 });

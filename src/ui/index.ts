@@ -1,5 +1,6 @@
 // The primitives every feature builds screens from (ADR-0014). They take every
 // word a person reads as a prop: `ui` imports no messages.
+export { Avatar, type AvatarProps } from "./primitives/avatar";
 export { Badge, type BadgeProps, type BadgeStatus } from "./primitives/badge";
 export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./primitives/breadcrumb";
 export {
