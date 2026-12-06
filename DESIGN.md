@@ -179,7 +179,9 @@ Sizes in px for reading. The tokens are in rem, so text follows the browser's zo
 | `--text-sm` | 14 / 1.5 | Labels, tabs, nav, buttons |
 | `--text-md` | 15 / 1.5 | Descriptions, dialog text |
 | `--text-base` | 16 / 1.5 | Body, inputs |
-| `--text-prose` | 17 / 1.6 | Lesson instructions |
+| `--text-prose` | 17 / 1.6 | Long prose outside the workspace |
+| `--text-lesson` | 16 / 1.7 | Lesson instructions and hints (`docs/spec/13-lesson-declutter-plan.md` section 1.6) |
+| `--text-lesson-title` | 22 / 1.3 | The first heading of a lesson's instructions |
 | `--text-lg` | 18 / 1.5 | Ledes, dialog titles |
 | `--text-xl` | 24 / 1.3 | Section headings |
 | `--text-2xl` | 26 / 1.25 | Page headings |
@@ -193,6 +195,7 @@ Lesson prose measure: 60 to 75 characters (`max-inline-size: 68ch`).
 ## 6. Space, shape, depth
 
 - Space on a 4 px base: `--spacing-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 24, `-6` 32, `-7` 48, `-8` 64 px.
+- Lesson instructions (`docs/spec/13-lesson-declutter-plan.md` section 1): an example's panel is padded 14 by 18 px (`--spacing-example-block`, `--spacing-example-inline`), the task's panel 20 px (`--spacing-task`); 28 px between the lesson's groups (`--spacing-lesson-group`) and 40 px above the first (`--spacing-lesson-top`). These sit off the 4 px base on purpose: they are the values of the approved declutter canvas.
 - The page is 1120 px wide at most, with 32 px side padding, or 16 px under 640 px. Legal pages are 680 px wide at most.
 - Touch targets are at least 44 by 44 px.
 - Program output box: `--spacing-output` 20rem, the tallest a box of output grows before it scrolls (approved by the owner on 2026-11-24).
