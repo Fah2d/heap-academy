@@ -123,14 +123,15 @@ test("[NFR-A11Y-03] the keyboard reaches every control in reading order, each wi
   await ready(page);
   const stops = await walk(page);
   // docs/spec/03-experience.md section 6.1: header, instructions, editor,
-  // actions, output, footer. The header is the compact bar: back to the
-  // course, then the language switch and the account control (section 4).
+  // actions, output, footer. The header is the compact bar: the breadcrumb
+  // back to the course (its own navigation since WP-10.2), then the
+  // account control (section 4).
   // Previous and next end the instructions (docs/spec/13-lesson-declutter-plan.md
   // section 1.5). The actions sit in the page's main landmark.
   expect(regions(stops)).toEqual([
     // The skip link comes first, before any landmark.
     "body",
-    "header",
+    words.workspace.breadcrumbLabel,
     words.shell.accountNavigation,
     words.workspace.instructions,
     words.workspace.hints,
@@ -146,7 +147,8 @@ test("[NFR-A11Y-03] the keyboard reaches every control in reading order, each wi
   const names = [
     words.shell.skipLink,
     workspaceGallery.courseTitle,
-    words.shell.languageSwitch,
+    // No language switch: this development page exists in English only
+    // (language-switch-link.tsx).
     words.account.signIn,
     "name = input(",
     words.workspace.showHint,

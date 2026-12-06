@@ -212,9 +212,15 @@ for (const language of LANGUAGES) {
     // stops at the action bar: previous only (design review, MINOR 8).
     for (const width of [768, 375] as const) {
       await page.setViewportSize({ width, height: 900 });
+      // Below 768 px the workspace is built again as the phone's views.
+      if (width < 768) {
+        await expect(page.locator("[data-workspace]")).toHaveAttribute("data-phone", "lesson");
+      } else {
+        await expect(page.locator("[data-phone]")).toHaveCount(0);
+      }
       const end = lessonNav(page, language);
-      await end.scrollIntoViewIfNeeded();
       await expect(end.getByRole("link")).toHaveCount(1);
+      await end.scrollIntoViewIfNeeded();
       await expect(end.getByRole("link")).toHaveAccessibleName(
         new RegExp(`^${w.workspace.previous}: `),
       );
