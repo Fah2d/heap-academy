@@ -94,12 +94,14 @@ async function walk(page: Page): Promise<Stop[]> {
     await tab(page);
     const stop = await focused(page);
     if (stops.length > 0 && stop.name === words.shell.skipLink) return stops;
-    // After the last control, the footer's Terms link, focus passes the development
-    // indicator and the page itself before the skip link. Anywhere else,
-    // focus on the page itself is focus lost: it is kept, and fails below.
+    // After the last control, the console (the workspace has no footer,
+    // docs/spec/13-lesson-declutter-plan.md section 2.7), focus passes the
+    // development indicator and the page itself before the skip link.
+    // Anywhere else, focus on the page itself is focus lost: it is kept, and
+    // fails below.
     if (wrapping && stop.outside) continue;
     stops.push(stop);
-    if (stop.name.startsWith(words.shell.footer.terms)) wrapping = true;
+    if (stop.name.startsWith(words.workspace.consoleLabel)) wrapping = true;
     // The editor keeps Tab for indenting; Escape, then Tab, leaves it (section 6.2).
     if (stop.inEditor) await page.keyboard.press("Escape");
   }
@@ -123,7 +125,8 @@ test("[NFR-A11Y-03] the keyboard reaches every control in reading order, each wi
   await ready(page);
   const stops = await walk(page);
   // docs/spec/03-experience.md section 6.1: header, instructions, editor,
-  // actions, output, footer. The header is the compact bar: the breadcrumb
+  // actions, output; the workspace has no footer (docs/spec/13-lesson-declutter-plan.md
+  // section 2.7). The header is the compact bar: the breadcrumb
   // back to the course (its own navigation since WP-10.2), then the
   // account control (section 4).
   // Previous and next end the instructions (docs/spec/13-lesson-declutter-plan.md
@@ -139,8 +142,6 @@ test("[NFR-A11Y-03] the keyboard reaches every control in reading order, each wi
     words.workspace.work,
     "main",
     words.workspace.output,
-    // The privacy and terms links, on every page (FR-SYS-03, WP-6.3).
-    "footer",
   ]);
   // One stop each, in this order. The Console and Tests tabs are one stop;
   // the arrow keys move between them.
@@ -156,13 +157,12 @@ test("[NFR-A11Y-03] the keyboard reaches every control in reading order, each wi
     words.workspace.next,
     words.workspace.reset,
     EXAMPLE_LESSON.starter.trim(),
+    // Run or Stop is one button, and Stop is never a third control
+    // (docs/spec/13-lesson-declutter-plan.md section 2.3).
     words.workspace.run,
     words.workspace.check,
-    words.workspace.stop,
     words.workspace.console,
     words.workspace.consoleLabel,
-    words.shell.footer.privacy,
-    words.shell.footer.terms,
   ];
   expect(stops).toHaveLength(names.length);
   stops.forEach((stop, index) => {

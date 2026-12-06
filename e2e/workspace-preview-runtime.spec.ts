@@ -100,6 +100,12 @@ test("[FR-ADM-08] the preview runs and checks the lesson, and keeps and records 
   expect(
     await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight),
   ).toBe(true);
+  // The work pane of WP-13.2 in the preview: the collapsed output before a run
+  // (docs/spec/13-lesson-declutter-plan.md section 2.5).
+  await expect(page.locator("[data-workspace]")).toHaveAttribute("data-output", "collapsed");
+  await settled(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await saveScreen(page, "admin-preview-idle", 1280, { workPackage: "WP-13.2" });
 
   await write(page, EXAMPLE_LESSON.solution);
   await checkButton(page).click();
@@ -114,6 +120,7 @@ test("[FR-ADM-08] the preview runs and checks the lesson, and keeps and records 
   await settled(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await saveScreen(page, "admin-preview-passed", 1280, { workPackage: "WP-5.4" });
+  await saveScreen(page, "admin-preview-passed", 1280, { workPackage: "WP-13.2" });
 
   // The learner's workspace of the same lesson starts from the starter code.
   await page.goto("/dev/workspace");

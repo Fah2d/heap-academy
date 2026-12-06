@@ -107,11 +107,11 @@ const isPhoneView = (key: unknown): key is PhoneView =>
 
 /**
  * The lesson workspace. At 768 px and wider (docs/spec/03-experience.md
- * section 6.1; FR-WSP-01): the instructions beside the work, the editor above
- * the actions and the output, previous and next below; the page does not
- * scroll, each pane does. Below 768 px (section 6.8; FR-WSP-13): a tab list
- * shows one of three views, Lesson, Code and Output, and Run, Check and Stop
- * sit in a bar fixed above the on-screen keyboard. The server renders the
+ * section 6.1; FR-WSP-01): the instructions, ending with previous and next,
+ * beside the work, the editor above the actions and the output; the page does
+ * not scroll, each pane does. Below 768 px (section 6.8; FR-WSP-13): a tab
+ * list shows one of three views, Lesson, Code and Output, and Run or Stop and
+ * Check sit in a bar fixed above the on-screen keyboard. The server renders the
  * wide layout, whose regions follow one another below 768 px, until the
  * browser knows the screen's width.
  */
