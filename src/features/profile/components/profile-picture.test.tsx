@@ -3,7 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { encodeLosslessWebp, MAX_AVATAR_BYTES, MAX_SOURCE_BYTES } from "@/domain/avatar";
+import {
+  AVATAR_CHANGES_PER_HOUR,
+  encodeLosslessWebp,
+  MAX_AVATAR_BYTES,
+  MAX_SOURCE_BYTES,
+} from "@/domain/avatar";
 import { catalogs, MessagesProvider, translator } from "@/messages/testing";
 import { type PictureActions, ProfilePicture } from "./profile-picture";
 
@@ -345,6 +350,23 @@ describe("[FR-PRF-02] the profile picture", () => {
     await user.click(screen.getByRole("button", { name: words.removePicture }));
     await announced("alert", text);
     expect(screen.getByRole("img", { name: "Sam" }).tagName).toBe("IMG");
+  });
+
+  it("[NFR-I18N-03] writes the size limit in Arabic with Latin digits (design review 2, MINOR 3)", async () => {
+    render(picture({ locale: "ar" }));
+    choose(photo("big.jpg", "image/jpeg", MAX_SOURCE_BYTES + 1));
+    await announced("alert", "حجم هذا الملف أكبر من 10 MB. اختر صورة أصغر.");
+  });
+
+  it("[NFR-I18N-03] writes the hourly limit in Arabic with its plural and Latin digits (design review 2, MINOR 3)", async () => {
+    const user = userEvent.setup();
+    const used = actions({ removeAvatar: async () => ({ ok: false, error: "rate_limited" }) });
+    render(picture({ locale: "ar", used, src: "/api/avatar?v=abc" }));
+    const ar = catalogs.ar.profile;
+    await user.click(screen.getByRole("button", { name: ar.removePicture }));
+    await user.click(screen.getByRole("button", { name: ar.removePicture }));
+    expect(AVATAR_CHANGES_PER_HOUR).toBe(10);
+    await announced("alert", "يمكنك تغيير صورتك 10 مرات في الساعة. حاول مرة أخرى بعد أقل من ساعة.");
   });
 
   it("[NFR-I18N-04] speaks Arabic under /ar", () => {

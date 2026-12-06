@@ -170,7 +170,7 @@
     "pictureNotImage": "هذا الملف ليس صورة نستطيع استخدامها. اختر صورة PNG أو JPEG أو WebP.",
     "pictureFailedKept": "لم نستطع حفظ صورتك. صورتك السابقة باقية. حاول مرة أخرى.",
     "pictureFailed": "لم نستطع حفظ صورتك. حاول مرة أخرى.",
-    "pictureRateLimited": "يمكنك تغيير صورتك {count, plural, few {{count, number, latn} مرات} other {{count, number, latn} مرة}} في الساعة. حاول مع بداية الساعة القادمة.",
+    "pictureRateLimited": "يمكنك تغيير صورتك {count, plural, few {{count, number, latn} مرات} other {{count, number, latn} مرة}} في الساعة. حاول مرة أخرى بعد أقل من ساعة.",
     "pictureSignedOut": "انتهى تسجيل دخولك. سجّل الدخول من جديد لتغيّر صورتك.",
     "removeTitle": "هل تريد حذف صورتك؟",
     "removeBody": "سنحذف صورتك، ويظهر أول حرف من اسمك مكانها.",

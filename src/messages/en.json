@@ -170,7 +170,7 @@
     "pictureNotImage": "This file is not a picture we can use. Choose a PNG, JPEG, or WebP picture.",
     "pictureFailedKept": "We could not save your picture. Your old picture is still there. Try again.",
     "pictureFailed": "We could not save your picture. Try again.",
-    "pictureRateLimited": "You can change your picture {count} times an hour. Try again when the next hour starts.",
+    "pictureRateLimited": "You can change your picture {count} times an hour. Try again in less than an hour.",
     "pictureSignedOut": "Your sign-in has ended. Sign in again to change your picture.",
     "removeTitle": "Remove your picture?",
     "removeBody": "We will delete your picture, and the first letter of your name will show in its place.",
