@@ -89,10 +89,13 @@ describe("[FR-PRF-03] [T-01] the deleteAccount action", () => {
     expect(mocks.deleteUser.mock.calls).toEqual([["user-1"]]);
   });
 
-  it("[T-17] deletes the caller's own pictures first, through the caller's session", async () => {
+  it("[T-17] deletes the caller's own pictures, before and after the account, through the caller's session", async () => {
     await deleteAccount({ confirmation: "DELETE" });
-    expect(mocks.list.mock.calls).toEqual([["user-1"]]);
-    expect(mocks.remove.mock.calls).toEqual([[[`user-1/${"a".repeat(32)}.webp`]]]);
+    expect(mocks.list.mock.calls).toEqual([["user-1"], ["user-1"]]);
+    expect(mocks.remove.mock.calls).toEqual([
+      [[`user-1/${"a".repeat(32)}.webp`]],
+      [[`user-1/${"a".repeat(32)}.webp`]],
+    ]);
   });
 
   it("[T-14] counts each call against the lower limit of sign-in, not the default", async () => {

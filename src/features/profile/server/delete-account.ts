@@ -65,6 +65,13 @@ export async function deleteAccount(
     record("error:deletion-unclear");
     return { ok: false, error: "unavailable" };
   }
+  // A picture uploaded by another tab between the first sweep and the
+  // deletion would be left in a folder nobody can reach, so the folder is
+  // swept once more; the session's token still names the folder. After this
+  // the database refuses any upload into it (no profile is left).
+  if ((await ports.removePictures(userId)) === "unavailable") {
+    record("error:deletion-pictures-after");
+  }
   // The deletion never waits on the email succeeding (ADR-0030). A failure is
   // logged by request ID alone, and a restore is then checked by hand.
   if ((await ports.notify(userId)) === "failed") {

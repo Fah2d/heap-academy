@@ -100,27 +100,21 @@ export async function updateAvatar(
 }
 
 /**
- * Deletes the learner's picture and stale leftovers, then clears the
- * profile's path. If the delete fails nothing changes, so the learner can try
- * again; if clearing fails the profile names a missing picture, which shows as
- * the initial and can still be removed. A picture another tab uploads
- * meanwhile is left for its own change, or for a later one once stale.
+ * Deletes every picture in the learner's folder, however new, then clears the
+ * profile's path. "Removed" then means no photo of theirs is stored, even one
+ * another tab is uploading or one a failed change left behind; that tab's
+ * change then names a missing picture, which shows as the initial (code
+ * review 2, MINOR 3). If the delete fails nothing changes, so the learner can
+ * try again; if clearing fails the profile names a missing picture, which
+ * shows as the initial and can still be removed.
  */
 export async function removeAvatar(
   userId: string,
-  ports: Omit<AvatarPorts, "newName">,
+  ports: Pick<AvatarPorts, "avatars" | "profiles">,
 ): Promise<UseCaseResult<null, RemoveAvatarFailure>> {
   const allowed = await counted(ports.avatars);
   if (allowed !== "allowed") return { ok: false, error: allowed };
-  const identity = await ports.profiles.readIdentity(userId);
-  const pictures = await ports.avatars.list(userId);
-  if (identity === null || pictures === null) return { ok: false, error: "unavailable" };
-  const current = identity.avatarPath;
-  const doomed = [
-    ...pictures.filter(({ path }) => path === current).map(({ path }) => path),
-    ...stale(pictures, current, ports.now()),
-  ];
-  if ((await ports.avatars.remove(doomed)) === "unavailable") {
+  if ((await removeAllPictures(userId, ports.avatars)) === "unavailable") {
     return { ok: false, error: "unavailable" };
   }
   if ((await ports.profiles.setAvatarPath(userId, null)) === "unavailable") {

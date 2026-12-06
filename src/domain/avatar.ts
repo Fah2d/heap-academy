@@ -103,7 +103,7 @@ export function readWebpSize(bytes: Uint8Array): { width: number; height: number
   if (frame === null) return null;
   const [first] = chunks;
   if (chunks.length === 1) return frame;
-  if (first?.type !== "VP8X" || first.size < 10) return null;
+  if (first?.type !== "VP8X" || first.size !== 10) return null;
   if (((bytes[first.start] ?? 0) & REFUSED_FLAGS) !== 0) return null;
   // Between them, only ICCP and ALPH, each at most once and in that order.
   const between = chunks.slice(1, -1).map((chunk) => chunk.type);

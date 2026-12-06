@@ -42,7 +42,7 @@ describe("[FR-PRF-03] [J-10] deleting an account", () => {
       value: null,
     });
     expect(used.deleteUser.mock.calls).toEqual([["user-1"]]);
-    expect(used.removePictures.mock.calls).toEqual([["user-1"]]);
+    expect(used.removePictures.mock.calls).toEqual([["user-1"], ["user-1"]]);
     expect(used.notify.mock.calls).toEqual([["user-1"]]);
     expect(used.log).not.toHaveBeenCalled();
   });
@@ -60,7 +60,25 @@ describe("[FR-PRF-03] [J-10] deleting an account", () => {
       }),
     });
     await deleteAccount("user-1", requestId, used);
-    expect(order).toEqual(["pictures", "account"]);
+    expect(order).toEqual(["pictures", "account", "pictures"]);
+  });
+
+  it("[T-17] still deletes the account when the second sweep fails, and logs it (security review 2, MINOR 1)", async () => {
+    let sweeps = 0;
+    const used = ports({
+      removePictures: vi.fn<DeletionPorts["removePictures"]>(async () => {
+        sweeps += 1;
+        return sweeps === 1 ? "removed" : "unavailable";
+      }),
+    });
+    await expect(deleteAccount("user-1", requestId, used)).resolves.toEqual({
+      ok: true,
+      value: null,
+    });
+    expect(used.deleteUser.mock.calls).toEqual([["user-1"]]);
+    expect(used.log).toHaveBeenCalledWith(
+      expect.objectContaining({ requestId, outcome: "error:deletion-pictures-after" }),
+    );
   });
 
   it("[T-17] deletes nothing when the pictures cannot be deleted, so no file outlives the account", async () => {

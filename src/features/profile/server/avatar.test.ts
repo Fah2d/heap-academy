@@ -240,6 +240,30 @@ describe("[FR-PRF-02] changing the picture", () => {
     expect(paths()).toEqual([OLD, NEW].sort());
   });
 
+  it("still saves when the folder cannot be listed, and deletes only the replaced picture (code review 2, MINOR 2)", async () => {
+    const stray = `${USER}/${"c".repeat(32)}.webp`;
+    const { ports, folder, current, paths } = fakes({ avatars: { list: async () => null } });
+    folder.set(stray, LONG_AGO);
+    await expect(updateAvatar(USER, { picture: PICTURE }, ports)).resolves.toMatchObject({
+      ok: true,
+    });
+    expect(current()).toBe(NEW);
+    expect(paths()).toEqual([NEW, stray].sort());
+  });
+
+  it("never deletes a picture whose age Storage did not give (code review 2, MINOR 2)", async () => {
+    const undated = `${USER}/${"c".repeat(32)}.webp`;
+    const { ports, folder, paths } = fakes();
+    folder.set(undated, LONG_AGO);
+    const list = ports.avatars.list;
+    ports.avatars.list = async (user) =>
+      ((await list(user)) ?? []).map((picture) =>
+        picture.path === undated ? { ...picture, createdAt: null } : picture,
+      );
+    await updateAvatar(USER, { picture: PICTURE }, ports);
+    expect(paths()).toContain(undated);
+  });
+
   it("[T-08] accepts only the picture, as base64, and nothing that names a user or a path", () => {
     expect(updateAvatarInput.safeParse({ picture: PICTURE }).success).toBe(true);
     for (const input of [
@@ -277,14 +301,14 @@ describe("[FR-PRF-02] removing the picture", () => {
     expect(current()).toBeNull();
   });
 
-  it("deletes stale leftovers too, and leaves a picture another tab has just uploaded", async () => {
+  it("deletes every picture in the folder, one another tab has just uploaded too (code review 2, MINOR 3)", async () => {
     const stray = `${USER}/${"c".repeat(32)}.webp`;
     const other = `${USER}/${"d".repeat(32)}.webp`;
     const { ports, folder, paths } = fakes();
     folder.set(stray, LONG_AGO);
     folder.set(other, JUST_NOW);
     await removeAvatar(USER, ports);
-    expect(paths()).toEqual([other]);
+    expect(paths()).toEqual([]);
   });
 
   it("deletes a new picture the profile already names, however new", async () => {
@@ -311,16 +335,14 @@ describe("[FR-PRF-02] removing the picture", () => {
     expect(profiles.setAvatarPath).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["the files cannot be listed", { avatars: { list: async () => null } }],
-    ["the profile cannot be read", { profiles: { readIdentity: async () => null } }],
-  ] as [string, Parameters<typeof fakes>[0]][])("deletes nothing when %s", async (_name, over) => {
-    const { ports, paths } = fakes(over);
+  it("deletes nothing when the files cannot be listed", async () => {
+    const { ports, paths, profiles } = fakes({ avatars: { list: async () => null } });
     await expect(removeAvatar(USER, ports)).resolves.toEqual({
       ok: false,
       error: "unavailable",
     });
     expect(paths()).toEqual([OLD]);
+    expect(profiles.setAvatarPath).not.toHaveBeenCalled();
   });
 
   it("says so when the profile cannot be cleared", async () => {

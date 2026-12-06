@@ -141,6 +141,13 @@ describe("[FR-PRF-02] reading a WebP header", () => {
       ],
     ],
     [
+      "a VP8X header longer than its ten bytes, with room for other data (security review 2, MINOR 2)",
+      [
+        ["VP8X", [...vp8x(256, 256), 0, 0]],
+        ["VP8 ", vp8KeyFrame(256, 256)],
+      ],
+    ],
+    [
       "alpha before the colour profile",
       [
         ["VP8X", vp8x(256, 256)],

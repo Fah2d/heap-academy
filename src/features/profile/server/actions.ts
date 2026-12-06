@@ -64,7 +64,6 @@ export const removeAvatar = defineAction({
     removeAvatarUseCase(caller.userId, {
       profiles: services.profiles,
       avatars: services.avatars,
-      now: () => new Date(),
     }),
 });
 
