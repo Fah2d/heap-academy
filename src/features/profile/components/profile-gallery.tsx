@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { profileGallery as words } from "@/messages/gallery";
 import { DeleteAccount, type DeleteAccountActions } from "./delete-account";
 import type { PictureActions } from "./profile-picture";
@@ -105,6 +105,9 @@ export function ProfileGallery({
   pictureOutcome: GalleryPicture;
   signOut: ReactNode;
 }) {
+  // Made once, so what they remember outlives the renders a saved picture's
+  // refresh causes.
+  const [pictureActions] = useState(() => picture(pictureOutcome));
   return (
     <ProfileView
       summary={empty ? EMPTY : FILLED}
@@ -123,7 +126,7 @@ export function ProfileGallery({
       }
       coursePath={(slug) => `/courses/${slug}`}
       updateProfile={() => Promise.resolve({ ok: true })}
-      pictureActions={picture(pictureOutcome)}
+      pictureActions={pictureActions}
       signOut={signOut}
       deleteAccount={<DeleteAccount {...deletion(outcome)} />}
     />

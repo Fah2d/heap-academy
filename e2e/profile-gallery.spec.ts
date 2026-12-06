@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { MAX_SOURCE_BYTES } from "../src/domain/avatar";
 import { profileGallery } from "../src/messages/gallery";
 import { DELETE_CONFIRMATION } from "../src/features/profile/confirmation";
-import { words } from "./messages";
+import { t, words } from "./messages";
 import { noAxeViolations } from "./journeys";
-import { QUARTERS } from "./picture-files";
+import { BANDS, QUARTERS } from "./picture-files";
 import { saveScreen } from "./screens";
 
 // The profile's states (docs/spec/03-experience.md sections 5.5 and 8) on the
@@ -190,7 +190,7 @@ async function placePicture(page: Page, width: number, outcome: string) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: words.profile.changePicture }).click();
   await (await chooser).setFiles({ name: "quarters.png", mimeType: "image/png", buffer: QUARTERS });
-  await expect(page.getByRole("group", { name: words.profile.placeLabel })).toBeVisible();
+  await expect(page.getByRole("group", { name: words.profile.placeLabel })).toBeFocused();
 }
 
 async function chooseFile(
@@ -272,7 +272,7 @@ for (const width of PICTURE_WIDTHS) {
     {
       outcome: "rate_limited",
       name: "picture-rate-limited",
-      shows: words.profile.pictureRateLimited,
+      shows: t("profile.pictureRateLimited", { count: 10 }),
     },
   ]) {
     test(`[FR-PRF-02] the picture state ${name} at ${String(width)} px`, async ({ page }) => {
@@ -309,7 +309,9 @@ for (const width of PICTURE_WIDTHS) {
       mimeType: "image/png",
       buffer: Buffer.alloc(MAX_SOURCE_BYTES + 1),
     });
-    await expect(page.getByRole("main").getByText(words.profile.pictureTooLarge)).toBeVisible();
+    await expect(
+      page.getByRole("main").getByText(t("profile.pictureTooLarge", { megabytes: 10 })),
+    ).toBeVisible();
     await expect(page.getByRole("group", { name: words.profile.placeLabel })).toHaveCount(0);
     await noAxeViolations(page);
     await saveScreen(page, "picture-too-large", width, {
@@ -317,4 +319,58 @@ for (const width of PICTURE_WIDTHS) {
       element: main(page),
     });
   });
+
+  // A learner who already has a picture: the first save succeeds, and the
+  // sample then answers "not now", or never, to every later change.
+  async function withPicture(page: Page, outcome: string) {
+    await placePicture(page, width, outcome);
+    await page.getByRole("button", { name: words.profile.savePicture }).click();
+    await expect(page.getByRole("main").getByText(words.profile.pictureSaved)).toBeVisible();
+    await refreshed(page);
+  }
+
+  test(`[FR-PRF-02] a new picture that cannot be saved keeps the old one at ${String(width)} px`, async ({
+    page,
+  }) => {
+    await withPicture(page, "fails_after_save");
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: words.profile.changePicture }).click();
+    await (await chooser).setFiles({ name: "bands.png", mimeType: "image/png", buffer: BANDS });
+    await page.getByRole("button", { name: words.profile.savePicture }).click();
+    await expect(page.getByRole("main").getByText(words.profile.pictureFailedKept)).toBeVisible();
+    // The saved picture still shows, and the new one is still placed.
+    await expect(main(page).getByRole("img", { name: profileGallery.sampleName })).toHaveAttribute(
+      "src",
+      /^data:image\/webp;base64,/,
+    );
+    await expect(page.getByRole("group", { name: words.profile.placeLabel })).toBeVisible();
+    await noAxeViolations(page);
+    await saveScreen(page, "picture-failed-kept", width, {
+      workPackage: PICTURE_PACKAGE,
+      element: main(page),
+    });
+  });
+
+  for (const { outcome, name, shows } of [
+    { outcome: "hangs_after_save", name: "picture-removing", shows: words.profile.removingPicture },
+    {
+      outcome: "fails_after_save",
+      name: "picture-remove-failed",
+      shows: words.profile.removeFailed,
+    },
+  ]) {
+    test(`[FR-PRF-02] the removal state ${name} at ${String(width)} px`, async ({ page }) => {
+      await withPicture(page, outcome);
+      await page.getByRole("button", { name: words.profile.removePicture }).click();
+      const dialog = page.getByRole("alertdialog", { name: words.profile.removeTitle });
+      await dialog.getByRole("button", { name: words.profile.removePicture }).click();
+      await expect(page.getByRole("main").getByText(shows)).toBeVisible();
+      // Until the answer comes, or after a failure, the picture is still there.
+      await expect(
+        main(page).getByRole("img", { name: profileGallery.sampleName }),
+      ).toHaveAttribute("src", /^data:image\/webp;base64,/);
+      await noAxeViolations(page);
+      await saveScreen(page, name, width, { workPackage: PICTURE_PACKAGE, element: main(page) });
+    });
+  }
 }

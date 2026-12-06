@@ -104,7 +104,8 @@ function canvasPixel(page: Page, x: number, y: number): Promise<number[]> {
 function servedPixel(page: Page, x: number, y: number): Promise<number[]> {
   return page.evaluate(
     async ({ px, py }) => {
-      const response = await fetch("/api/avatar");
+      // Not from the browser's cache, which keeps an earlier picture at this address.
+      const response = await fetch("/api/avatar", { cache: "no-store" });
       const bitmap = await createImageBitmap(await response.blob());
       const canvas = document.createElement("canvas");
       canvas.width = bitmap.width;
@@ -136,7 +137,17 @@ async function choosePicture(page: Page, w: Words, file: Buffer, name: string) {
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: w.profile.changePicture }).click();
   await (await chooser).setFiles({ name, mimeType: "image/png", buffer: file });
-  await expect(page.getByRole("group", { name: w.profile.placeLabel })).toBeVisible();
+  // Change picture has gone: focus is on the circle, which takes the arrows.
+  await expect(page.getByRole("group", { name: w.profile.placeLabel })).toBeFocused();
+}
+
+/** The state's screens: only `element`, at each width, back at 1280 after. */
+async function stateScreens(page: Page, label: string, element: Locator) {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await saveScreen(page, label, width, { workPackage: WORK_PACKAGE, element });
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
 }
 
 /** Saves the placed picture and waits for the page to show the stored one. */
@@ -218,7 +229,6 @@ test("[FR-PRF-02] [T-14] a learner sets, replaces and removes their picture, and
   await noAxeViolations(page);
   const [red = 0, , blue = 0] = await canvasPixel(page, 100, 10);
   expect(red).toBeGreaterThan(blue);
-  await page.getByRole("group", { name: words.profile.placeLabel }).focus();
   for (let press = 0; press < 10; press += 1) await page.keyboard.press("ArrowLeft");
   const [movedRed = 0, , movedBlue = 0] = await canvasPixel(page, 100, 10);
   expect(movedBlue).toBeGreaterThan(movedRed);
@@ -265,6 +275,10 @@ test("[FR-PRF-02] [T-14] a learner sets, replaces and removes their picture, and
   expect(third).not.toBe(second);
   expect(objects(id)).toEqual([third]);
   expect((await served(page.request)).chunk).toBe("VP8L");
+  // The page's own lossless encoding decodes to what was placed: the centred
+  // square starts in the orange quarter at this pixel.
+  const [fallbackRed = 0, , fallbackBlue = 0] = await servedPixel(page, 100, 10);
+  expect(fallbackRed).toBeGreaterThan(fallbackBlue);
 
   // Only the owner: another learner and a visitor with no session get a 404,
   // and the bucket has no public address.
@@ -296,10 +310,12 @@ test("[FR-PRF-02] [T-14] a learner sets, replaces and removes their picture, and
 
   await choosePicture(page, arWords, BANDS, "bands.png");
   await noAxeViolations(page);
+  await stateScreens(page, "picture-placing-ar", page.getByRole("main"));
   await savePicture(page, arWords, arabicName);
   const fourth = avatarPath(id);
   expect(objects(id)).toEqual([fourth]);
   await noAxeViolations(page);
+  await stateScreens(page, "picture-saved-ar", page.getByRole("main"));
   await page.reload();
   await expectLoadedPicture(headerLink(page, arabic, arabicName).locator("img"));
   await screens(page, "picture-ar");
@@ -308,6 +324,7 @@ test("[FR-PRF-02] [T-14] a learner sets, replaces and removes their picture, and
   const dialog = page.getByRole("alertdialog", { name: arWords.profile.removeTitle });
   await expect(dialog.getByText(arWords.profile.removeBody)).toBeVisible();
   await noAxeViolations(page);
+  await stateScreens(page, "picture-remove-dialog-ar", dialog);
   await dialog.getByRole("button", { name: arWords.profile.removePicture }).click();
   await expect(page.getByRole("main").getByText(arWords.profile.pictureRemoved)).toBeVisible();
   await expect(page.getByRole("button", { name: arWords.profile.changePicture })).toBeFocused();
@@ -315,6 +332,7 @@ test("[FR-PRF-02] [T-14] a learner sets, replaces and removes their picture, and
   await expect(page.getByRole("button", { name: arWords.profile.removePicture })).toHaveCount(0);
   await refreshed(page);
   await noAxeViolations(page);
+  await stateScreens(page, "picture-removed-ar", page.getByRole("main"));
   expect(objects(id)).toEqual([]);
   expect(avatarPath(id)).toBe("");
   expect((await served(page.request)).status).toBe(404);
