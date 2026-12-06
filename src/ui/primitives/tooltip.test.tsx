@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button, Tooltip } from "@/ui";
 
 // docs/spec/13-lesson-declutter-plan.md section 2.4: shortcuts and an
@@ -31,15 +31,26 @@ describe("Tooltip", () => {
     expect(button.getAttribute("aria-labelledby")).toBeNull();
   });
 
-  it("[FR-WSP-12] appears on hover", async () => {
-    renderRun();
-    // React Aria shows a hover tooltip only while the pointer is in use, so
-    // the pointer moves on the page first, as a mouse does before it hovers.
-    await userEvent.pointer({ target: document.body });
-    await userEvent.hover(screen.getByRole("button", { name: "Run" }));
-    // React Aria waits up to 1.5 s on a first hover.
-    const tooltip = await screen.findByRole("tooltip", {}, { timeout: 3000 });
-    expect(tooltip.textContent).toBe("Ctrl + Enter");
+  it("[FR-WSP-12] appears on hover", () => {
+    vi.useFakeTimers();
+    try {
+      renderRun();
+      const button = screen.getByRole("button", { name: "Run" });
+      // React Aria shows a hover tooltip only while the pointer is in use, so
+      // the pointer moves on the page first, as a mouse does before it hovers.
+      fireEvent.pointerMove(document.body, { pointerType: "mouse" });
+      fireEvent.mouseMove(document.body);
+      fireEvent.pointerEnter(button, { pointerType: "mouse" });
+      fireEvent.mouseEnter(button);
+      // React Aria waits up to 1.5 s on a first hover; less once a tooltip
+      // was shown a moment ago.
+      act(() => {
+        vi.advanceTimersByTime(1500);
+      });
+      expect(screen.getByRole("tooltip").textContent).toBe("Ctrl + Enter");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("[NFR-A11Y-03] closes on Escape and leaves focus on the control", async () => {

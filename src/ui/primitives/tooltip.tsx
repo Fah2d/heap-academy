@@ -39,6 +39,8 @@ export function Tooltip({ content, children, isDisabled = false }: TooltipProps)
       {children}
       <AriaTooltip
         {...(container !== null && { UNSTABLE_portalContainer: container })}
+        // 6 px from the control, as DESIGN.md section 4.5 sets it. React Aria
+        // takes the gap as a number of CSS pixels, not a length.
         offset={6}
         className="rounded-chip border border-border-strong bg-surface-3 px-2 py-tooltip text-2xs text-text transition-opacity data-entering:opacity-0 data-exiting:opacity-0"
       >

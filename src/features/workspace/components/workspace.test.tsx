@@ -1042,6 +1042,27 @@ describe("[FR-WSP-07] [NFR-A11Y-03] one Run or Stop button", () => {
     expect(document.activeElement).toBe(run);
   });
 
+  it("waits the plan's 300 ms", () => {
+    expect(STOP_FACE_DELAY_MS).toBe(300);
+  });
+
+  // Learners run code again and again: the delay holds for every run, not
+  // only the first.
+  it("waits the delay again on the next run, after a run that showed Stop", () => {
+    const view = show();
+    going(view, "running");
+    wait(STOP_FACE_DELAY_MS);
+    expect(stop()).not.toBeNull();
+    ended(view, "ready");
+    expect(stop()).toBeNull();
+    going(view, "running");
+    expect(stop()).toBeNull();
+    wait(STOP_FACE_DELAY_MS - 1);
+    expect(stop()).toBeNull();
+    wait(1);
+    expect(stop()).not.toBeNull();
+  });
+
   it("a program waiting for input counts as running, and so does a check", () => {
     const view = show();
     going(view, "awaitingInput");
@@ -1117,9 +1138,25 @@ describe("[FR-WSP-01] the output area from 768 px", () => {
     expect(root()?.getAttribute("data-output")).toBe("expanded");
   });
 
-  it("expands for a request for input or an error that arrives without a press", () => {
+  it("expands for a request for input that arrives without a press", () => {
     const view = show();
     runtime.chart = { runtime: { name: "awaitingInput" }, lesson: "untouched" };
+    view.rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
+    expect(root()?.getAttribute("data-output")).toBe("expanded");
+  });
+
+  it("expands for an error that arrives without a press", () => {
+    const view = show();
+    runtime.view = {
+      ...runtime.view,
+      result: {
+        runId: "run-1" as RunId,
+        outcome: { kind: "syntax", message: "SyntaxError: invalid syntax", line: 1 },
+        truncated: false,
+        durationMs: 2,
+      },
+      ended: "run",
+    };
     view.rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
     expect(root()?.getAttribute("data-output")).toBe("expanded");
   });
