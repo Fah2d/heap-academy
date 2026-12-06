@@ -13,9 +13,13 @@ export type GalleryDeletion = "hangs" | "succeeds" | "fails";
 
 /**
  * How the sample picture actions answer: never, so a save stays pending; yes;
- * not now (the database could not be reached); or too many this hour.
+ * not now (the database could not be reached); or too many this hour. The
+ * last two save the first picture and then answer "not now", or never, to
+ * every later change and removal, so the states of a learner who already has
+ * a picture can be seen.
  */
-export type GalleryPicture = "hangs" | "succeeds" | "fails" | "rate_limited";
+export type GalleryPicture =
+  "hangs" | "succeeds" | "fails" | "rate_limited" | "fails_after_save" | "hangs_after_save";
 
 const FILLED: Summary = {
   displayName: words.sampleName,
@@ -53,12 +57,31 @@ function deletion(outcome: GalleryDeletion): DeleteAccountActions {
   };
 }
 
+const ok = { ok: true as const };
+const unavailable = { ok: false as const, error: "unavailable" as const };
+
 function picture(outcome: GalleryPicture): PictureActions {
+  let saved = false;
   const answer = () => {
-    if (outcome === "hangs") return never<{ ok: true }>();
-    return Promise.resolve(
-      outcome === "succeeds" ? { ok: true as const } : { ok: false as const, error: outcome },
-    );
+    switch (outcome) {
+      case "hangs":
+        return never<typeof ok>();
+      case "succeeds":
+        return Promise.resolve(ok);
+      case "fails":
+        return Promise.resolve(unavailable);
+      case "rate_limited":
+        return Promise.resolve({ ok: false as const, error: "rate_limited" as const });
+      case "fails_after_save":
+      case "hangs_after_save":
+        if (!saved) {
+          saved = true;
+          return Promise.resolve(ok);
+        }
+        return outcome === "hangs_after_save" ? never<typeof ok>() : Promise.resolve(unavailable);
+      default:
+        return outcome satisfies never;
+    }
   };
   return { updateAvatar: answer, removeAvatar: answer };
 }

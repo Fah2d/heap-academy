@@ -8,6 +8,12 @@ export const AVATAR_SIZE = 256;
 export const MAX_AVATAR_BYTES = 262_144;
 /** The largest file the browser accepts before it cuts and re-encodes it. */
 export const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
+/**
+ * Picture changes a learner may make in a clock hour: the number
+ * private.count_avatar_change allows (supabase/migrations/20261206090000_avatars.sql),
+ * named here for the words that tell the learner.
+ */
+export const AVATAR_CHANGES_PER_HOUR = 10;
 /** The quality the browser's own WebP encoder is asked for. */
 export const AVATAR_QUALITY = 0.85;
 

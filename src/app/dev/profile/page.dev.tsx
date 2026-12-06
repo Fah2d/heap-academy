@@ -11,7 +11,14 @@ export const metadata: Metadata = {
 };
 
 const OUTCOMES: readonly GalleryDeletion[] = ["hangs", "succeeds", "fails"];
-const PICTURE_OUTCOMES: readonly GalleryPicture[] = ["hangs", "succeeds", "fails", "rate_limited"];
+const PICTURE_OUTCOMES: readonly GalleryPicture[] = [
+  "hangs",
+  "succeeds",
+  "fails",
+  "rate_limited",
+  "fails_after_save",
+  "hangs_after_save",
+];
 
 export default async function ProfileStatesPage({
   searchParams,

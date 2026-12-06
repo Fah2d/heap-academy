@@ -23,11 +23,16 @@ const sizes = {
   profile: { box: "size-avatar-lg text-3xl", pixels: 96 },
 } as const;
 
-/** The first grapheme of the name, so an Arabic name or an emoji is never cut in half. */
+/**
+ * The first grapheme of the name, so an Arabic name or an emoji is never cut
+ * in half. Upper case without a locale: the server and the browser may have
+ * different ones (a Turkish browser writes "i" as "İ"), and both must draw the
+ * same letter.
+ */
 export function initialOf(name: string): string {
-  const segments = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(name.trim());
+  const segments = new Intl.Segmenter("und", { granularity: "grapheme" }).segment(name.trim());
   const first = segments[Symbol.iterator]().next();
-  return first.done === true ? "" : first.value.segment.toLocaleUpperCase();
+  return first.done === true ? "" : first.value.segment.toUpperCase();
 }
 
 /**

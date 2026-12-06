@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Avatar } from "@/ui";
 import { initialOf } from "./avatar";
 
@@ -17,6 +17,17 @@ describe("[FR-PRF-02] Avatar", () => {
     ["", ""],
   ])("takes the first grapheme of %j", (name, initial) => {
     expect(initialOf(name)).toBe(initial);
+  });
+
+  it("draws the same letter whatever the runtime's locale, so server and browser agree", () => {
+    // A Turkish browser's own upper case of "i" is "İ".
+    const turkish = vi.spyOn(String.prototype, "toLocaleUpperCase").mockImplementation(function (
+      this: string,
+    ) {
+      return this.replaceAll("i", "İ").toUpperCase();
+    });
+    expect(initialOf("ilker")).toBe("I");
+    turkish.mockRestore();
   });
 
   it("shows the initial on --surface-3 in --text, hidden from assistive technology beside the name", () => {

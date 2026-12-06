@@ -14,6 +14,7 @@ import {
 } from "react";
 import { FileTrigger } from "react-aria-components";
 import {
+  AVATAR_CHANGES_PER_HOUR,
   AVATAR_QUALITY,
   AVATAR_SIZE,
   centredCrop,
@@ -26,11 +27,17 @@ import {
 import type { Translator } from "@/messages/translator";
 import { Avatar, Button, ConfirmDialog, Notice } from "@/ui";
 
-type Answer = { ok: true } | { ok: false; error: string };
+/** What every action can answer (the action wrapper's own failures). */
+type ActionFailure =
+  "rate_limited" | "unavailable" | "invalid_input" | "not_signed_in" | "not_found";
+/** updateAvatar's failures: the wrapper's, and the server's check of the picture. */
+type UpdateFailure = ActionFailure | "too_large" | "not_an_image";
+
+type Answer<Failure extends string> = { ok: true } | { ok: false; error: Failure };
 
 export type PictureActions = {
-  updateAvatar: (input: { picture: string }) => Promise<Answer>;
-  removeAvatar: (input: Record<string, never>) => Promise<Answer>;
+  updateAvatar: (input: { picture: string }) => Promise<Answer<UpdateFailure>>;
+  removeAvatar: (input: Record<string, never>) => Promise<Answer<ActionFailure>>;
 };
 
 /** The files the picker offers (docs/spec/12-profile-picture-plan.md section 3). */
@@ -69,18 +76,37 @@ async function webpOf(canvas: HTMLCanvasElement): Promise<Uint8Array> {
   );
 }
 
-function failureWords(t: Translator<"profile">, error: string, hasPicture: boolean): string {
+function saveFailure(t: Translator<"profile">, error: UpdateFailure, hasPicture: boolean): string {
   switch (error) {
     case "too_large":
       return t("pictureTooDetailed");
     case "not_an_image":
       return t("pictureNotImage");
     case "rate_limited":
-      return t("pictureRateLimited");
+      return t("pictureRateLimited", { count: AVATAR_CHANGES_PER_HOUR });
     case "not_signed_in":
       return t("pictureSignedOut");
-    default:
+    case "unavailable":
+    case "invalid_input":
+    case "not_found":
       return hasPicture ? t("pictureFailedKept") : t("pictureFailed");
+    default:
+      return error satisfies never;
+  }
+}
+
+function removeFailure(t: Translator<"profile">, error: ActionFailure): string {
+  switch (error) {
+    case "rate_limited":
+      return t("pictureRateLimited", { count: AVATAR_CHANGES_PER_HOUR });
+    case "not_signed_in":
+      return t("pictureSignedOut");
+    case "unavailable":
+    case "invalid_input":
+    case "not_found":
+      return t("removeFailed");
+    default:
+      return error satisfies never;
   }
 }
 
@@ -117,6 +143,7 @@ export function ProfilePicture({
   // Focus owed to Change picture after the control that had it goes away
   // (Save, Cancel, or a removed picture's Remove).
   const pictureGroup = useRef<HTMLDivElement>(null);
+  const placeRegion = useRef<HTMLDivElement>(null);
   const [owesFocus, setOwesFocus] = useState(false);
   const [saving, startSaving] = useTransition();
   const [removing, startRemoving] = useTransition();
@@ -133,6 +160,13 @@ export function ProfilePicture({
   }, [placing]);
 
   useEffect(() => () => placing?.bitmap.close(), [placing?.bitmap]);
+
+  // Change picture goes away when a picture is picked: focus moves to the
+  // circle, which says what it is and takes the arrow keys at once.
+  const isPlacing = placing !== null;
+  useEffect(() => {
+    if (isPlacing) placeRegion.current?.focus();
+  }, [isPlacing]);
 
   // Given once Change picture can take it: it is disabled until a removal
   // has ended, which is after the removal's own updates, and a frame later,
@@ -160,7 +194,10 @@ export function ProfilePicture({
       return;
     }
     if (file.size > MAX_SOURCE_BYTES) {
-      setMessage({ kind: "error", text: t("pictureTooLarge") });
+      setMessage({
+        kind: "error",
+        text: t("pictureTooLarge", { megabytes: MAX_SOURCE_BYTES / (1024 * 1024) }),
+      });
       return;
     }
     let bitmap: ImageBitmap;
@@ -226,7 +263,7 @@ export function ProfilePicture({
     if (element === null || saving) return;
     setMessage(null);
     startSaving(async () => {
-      let answer: Answer;
+      let answer: Answer<UpdateFailure>;
       let picture = "";
       try {
         const bytes = await webpOf(element);
@@ -240,7 +277,7 @@ export function ProfilePicture({
         answer = { ok: false, error: "unavailable" };
       }
       if (!answer.ok) {
-        setMessage({ kind: "error", text: failureWords(t, answer.error, hasPicture) });
+        setMessage({ kind: "error", text: saveFailure(t, answer.error, hasPicture) });
         return;
       }
       setLocal({ shown: `data:image/webp;base64,${picture}`, replacing: src });
@@ -253,17 +290,14 @@ export function ProfilePicture({
   function remove() {
     setMessage(null);
     startRemoving(async () => {
-      let answer: Answer;
+      let answer: Answer<ActionFailure>;
       try {
         answer = await actions.removeAvatar({});
       } catch {
         answer = { ok: false, error: "unavailable" };
       }
       if (!answer.ok) {
-        setMessage({
-          kind: "error",
-          text: answer.error === "rate_limited" ? t("pictureRateLimited") : t("removeFailed"),
-        });
+        setMessage({ kind: "error", text: removeFailure(t, answer.error) });
         return;
       }
       setLocal({ shown: null, replacing: src });
@@ -274,42 +308,41 @@ export function ProfilePicture({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <div className="flex items-start gap-4 sm:gap-5">
         <Avatar name={name} src={shown ?? undefined} size="profile" alt={name} />
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          {children}
-          {placing === null && (
-            <div
-              ref={pictureGroup}
-              role="group"
-              aria-label={t("pictureLabel")}
-              className="flex flex-wrap gap-3"
-            >
-              <FileTrigger acceptedFileTypes={ACCEPTED} onSelect={(files) => void pick(files)}>
-                <Button variant="secondary" isDisabled={removing}>
-                  {t("changePicture")}
+        <div className="flex min-w-0 flex-1 flex-col gap-3">{children}</div>
+      </div>
+      {/* A row of its own under the picture, apart from the name's editor. */}
+      {placing === null && (
+        <div
+          ref={pictureGroup}
+          role="group"
+          aria-label={t("pictureLabel")}
+          className="flex flex-wrap gap-3"
+        >
+          <FileTrigger acceptedFileTypes={ACCEPTED} onSelect={(files) => void pick(files)}>
+            <Button variant="secondary" isDisabled={removing}>
+              {t("changePicture")}
+            </Button>
+          </FileTrigger>
+          {hasPicture && (
+            <ConfirmDialog
+              trigger={
+                <Button variant="ghost" isPending={removing}>
+                  {removing ? t("removingPicture") : t("removePicture")}
                 </Button>
-              </FileTrigger>
-              {hasPicture && (
-                <ConfirmDialog
-                  trigger={
-                    <Button variant="ghost" isPending={removing}>
-                      {removing ? t("removingPicture") : t("removePicture")}
-                    </Button>
-                  }
-                  title={t("removeTitle")}
-                  body={t("removeBody")}
-                  confirmLabel={t("removePicture")}
-                  cancelLabel={t("cancel")}
-                  destructive
-                  onConfirm={remove}
-                />
-              )}
-            </div>
+              }
+              title={t("removeTitle")}
+              body={t("removeBody")}
+              confirmLabel={t("removePicture")}
+              cancelLabel={t("cancel")}
+              destructive
+              onConfirm={remove}
+            />
           )}
         </div>
-      </div>
+      )}
       {placing !== null && (
         <div className="flex flex-col items-start gap-3">
           <p id={helpId} className="max-inline-prose text-sm text-text-dim">
@@ -318,6 +351,7 @@ export function ProfilePicture({
           {/* The square drawn here is the picture that is sent; the circle
               shows what the header and the profile will show of it. */}
           <div
+            ref={placeRegion}
             role="group"
             aria-label={t("placeLabel")}
             aria-describedby={helpId}

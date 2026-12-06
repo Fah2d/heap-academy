@@ -3,11 +3,14 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { encodeLosslessWebp, MAX_SOURCE_BYTES } from "@/domain/avatar";
-import { catalogs, MessagesProvider } from "@/messages/testing";
+import { encodeLosslessWebp, MAX_AVATAR_BYTES, MAX_SOURCE_BYTES } from "@/domain/avatar";
+import { catalogs, MessagesProvider, translator } from "@/messages/testing";
 import { type PictureActions, ProfilePicture } from "./profile-picture";
 
 const words = catalogs.en.profile;
+const t = translator("en");
+const tooLarge = t("profile.pictureTooLarge", { megabytes: 10 });
+const rateLimited = t("profile.pictureRateLimited", { count: 10 });
 
 const mocks = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
@@ -121,11 +124,7 @@ describe("[FR-PRF-02] the profile picture", () => {
     ["a file that is not a picture", photo("notes.txt", "text/plain"), words.pictureNotImage],
     ["a GIF", photo("moving.gif", "image/gif"), words.pictureNotImage],
     ["a picture the browser cannot read", photo("broken.png", "image/png"), words.pictureNotImage],
-    [
-      "a file over 10 MB",
-      photo("big.jpg", "image/jpeg", MAX_SOURCE_BYTES + 1),
-      words.pictureTooLarge,
-    ],
+    ["a file over 10 MB", photo("big.jpg", "image/jpeg", MAX_SOURCE_BYTES + 1), tooLarge],
   ])("refuses %s, says why, and sends nothing", async (_name, file, text) => {
     const used = actions();
     render(picture({ used }));
@@ -150,7 +149,10 @@ describe("[FR-PRF-02] the profile picture", () => {
     expect(place.getAttribute("aria-describedby")).toBe(
       screen.getByText(words.placeHelp).getAttribute("id"),
     );
-    place.focus();
+    // Change picture has gone: focus is on the circle, which takes the arrows at once.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(place);
+    });
     await user.keyboard("{ArrowLeft}");
     expect(drawn.at(-1)?.slice(1, 3)).toEqual([65, 0]);
     for (let press = 0; press < 10; press += 1) await user.keyboard("{ArrowLeft}");
@@ -207,6 +209,20 @@ describe("[FR-PRF-02] the profile picture", () => {
     });
   });
 
+  it("refuses a placed picture that comes out over 256 KB, and sends nothing", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (callback) {
+      callback(new Blob([new Uint8Array(MAX_AVATAR_BYTES + 1)], { type: "image/webp" }));
+    });
+    const user = userEvent.setup();
+    const used = actions();
+    render(picture({ used }));
+    choose(photo());
+    await screen.findByRole("group", { name: words.placeLabel });
+    await user.click(screen.getByRole("button", { name: words.savePicture }));
+    await announced("alert", words.pictureTooDetailed);
+    expect(used.updateAvatar).not.toHaveBeenCalled();
+  });
+
   it("shows Saving while the picture is sent", async () => {
     const user = userEvent.setup();
     // Answered only at the end: React waits for every action started in a
@@ -233,28 +249,33 @@ describe("[FR-PRF-02] the profile picture", () => {
   it.each([
     ["unavailable", "/api/avatar?v=abc", words.pictureFailedKept],
     ["unavailable", undefined, words.pictureFailed],
-    ["rate_limited", undefined, words.pictureRateLimited],
+    ["rate_limited", undefined, rateLimited],
+    ["invalid_input", undefined, words.pictureFailed],
+    ["not_found", "/api/avatar?v=abc", words.pictureFailedKept],
     ["not_signed_in", undefined, words.pictureSignedOut],
     ["too_large", undefined, words.pictureTooDetailed],
     ["not_an_image", undefined, words.pictureNotImage],
-  ])("says why a picture was not saved (%s), and keeps the old one", async (error, src, text) => {
-    const user = userEvent.setup();
-    const used = actions({ updateAvatar: async () => ({ ok: false, error }) });
-    render(picture({ used, ...(src !== undefined && { src }) }));
-    choose(photo());
-    await screen.findByRole("group", { name: words.placeLabel });
-    await user.click(screen.getByRole("button", { name: words.savePicture }));
-    await announced("alert", text);
-    // Still placing, so the learner can try again.
-    expect(screen.getByRole("group", { name: words.placeLabel })).toBeTruthy();
-    expect(
-      (await screen.findByRole("button", { name: words.savePicture })).hasAttribute("disabled"),
-    ).toBe(false);
-    if (src !== undefined) {
-      expect(screen.getByRole("img", { name: "Sam" }).getAttribute("src")).toContain(src);
-    }
-    expect(mocks.refresh).not.toHaveBeenCalled();
-  });
+  ] as const)(
+    "says why a picture was not saved (%s), and keeps the old one",
+    async (error, src, text) => {
+      const user = userEvent.setup();
+      const used = actions({ updateAvatar: async () => ({ ok: false, error }) });
+      render(picture({ used, ...(src !== undefined && { src }) }));
+      choose(photo());
+      await screen.findByRole("group", { name: words.placeLabel });
+      await user.click(screen.getByRole("button", { name: words.savePicture }));
+      await announced("alert", text);
+      // Still placing, so the learner can try again.
+      expect(screen.getByRole("group", { name: words.placeLabel })).toBeTruthy();
+      expect(
+        (await screen.findByRole("button", { name: words.savePicture })).hasAttribute("disabled"),
+      ).toBe(false);
+      if (src !== undefined) {
+        expect(screen.getByRole("img", { name: "Sam" }).getAttribute("src")).toContain(src);
+      }
+      expect(mocks.refresh).not.toHaveBeenCalled();
+    },
+  );
 
   it("says a picture that throws on the way was not saved", async () => {
     const user = userEvent.setup();
@@ -314,8 +335,9 @@ describe("[FR-PRF-02] the profile picture", () => {
 
   it.each([
     ["unavailable", words.removeFailed],
-    ["rate_limited", words.pictureRateLimited],
-  ])("keeps the picture when removing fails (%s), and says so", async (error, text) => {
+    ["rate_limited", rateLimited],
+    ["not_signed_in", words.pictureSignedOut],
+  ] as const)("keeps the picture when removing fails (%s), and says so", async (error, text) => {
     const user = userEvent.setup();
     const used = actions({ removeAvatar: async () => ({ ok: false, error }) });
     render(picture({ used, src: "/api/avatar?v=abc" }));
