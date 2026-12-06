@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+import { Button, Tooltip } from "@/ui";
+
+// docs/spec/13-lesson-declutter-plan.md section 2.4: shortcuts and an
+// icon-only control's name are shown in a tooltip.
+
+afterEach(cleanup);
+
+function renderRun() {
+  return render(
+    <Tooltip content={<span dir="ltr">Ctrl + Enter</span>}>
+      <Button variant="secondary">Run</Button>
+    </Tooltip>,
+  );
+}
+
+describe("Tooltip", () => {
+  it("[FR-WSP-12] appears on keyboard focus and describes the control without naming it", async () => {
+    renderRun();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    await userEvent.tab();
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip.textContent).toBe("Ctrl + Enter");
+    const button = screen.getByRole("button", { name: "Run" });
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute("aria-describedby")).toContain(tooltip.id);
+    expect(button.hasAttribute("aria-label")).toBe(false);
+    expect(button.getAttribute("aria-labelledby")).toBeNull();
+  });
+
+  it("[FR-WSP-12] appears on hover", async () => {
+    renderRun();
+    // React Aria shows a hover tooltip only while the pointer is in use, so
+    // the pointer moves on the page first, as a mouse does before it hovers.
+    await userEvent.pointer({ target: document.body });
+    await userEvent.hover(screen.getByRole("button", { name: "Run" }));
+    // React Aria waits up to 1.5 s on a first hover.
+    const tooltip = await screen.findByRole("tooltip", {}, { timeout: 3000 });
+    expect(tooltip.textContent).toBe("Ctrl + Enter");
+  });
+
+  it("[NFR-A11Y-03] closes on Escape and leaves focus on the control", async () => {
+    renderRun();
+    await userEvent.tab();
+    await screen.findByRole("tooltip");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Run" }));
+  });
+
+  it("[NFR-A11Y-06] an icon-only control keeps its own name beside the tooltip", async () => {
+    render(
+      <Tooltip content="Reset">
+        <Button variant="ghost" icon={<svg />} label="Reset" />
+      </Tooltip>,
+    );
+    await userEvent.tab();
+    const tooltip = await screen.findByRole("tooltip");
+    const button = screen.getByRole("button", { name: "Reset" });
+    expect(button.getAttribute("aria-label")).toBe("Reset");
+    expect(button.getAttribute("aria-describedby")).toContain(tooltip.id);
+  });
+
+  it("[ADR-0014] has the plan's look: surface 3, strong border, 4 px radius, 12 px text, no shadow", async () => {
+    renderRun();
+    await userEvent.tab();
+    const classes = (await screen.findByRole("tooltip")).className.split(/\s+/);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "bg-surface-3",
+        "border",
+        "border-border-strong",
+        "rounded-chip",
+        "text-2xs",
+        "text-text",
+        "px-2",
+        "py-tooltip",
+        "transition-opacity",
+      ]),
+    );
+    expect(classes.filter((name) => name.includes("shadow"))).toEqual([]);
+  });
+});
+
+describe("Tooltip, turned off", () => {
+  it("[FR-WSP-12] shows nothing while off, and keeps the control's element", async () => {
+    const { rerender } = render(
+      <Tooltip content="Ctrl + Enter">
+        <Button variant="secondary">Run</Button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole("button", { name: "Run" });
+    rerender(
+      <Tooltip content="Ctrl + Enter" isDisabled>
+        <Button variant="secondary">Stop</Button>
+      </Tooltip>,
+    );
+    expect(screen.getByRole("button", { name: "Stop" })).toBe(button);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(button);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+});

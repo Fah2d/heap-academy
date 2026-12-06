@@ -152,6 +152,12 @@
     minmax(var(--workspace-output-floor), 1fr);
   --workspace-rows-even-titled: auto minmax(var(--workspace-editor-floor), 1fr) auto
     minmax(var(--workspace-output-floor), 1fr);
+  /* Before anything is shown in the output, from 768 px: the output area is
+     only as tall as its tabs and its one line, and the editor takes the rest
+     (docs/spec/13-lesson-declutter-plan.md section 2.5). The workspace's
+     `data-output` attribute swaps these in (base.css). */
+  --workspace-rows-collapsed: minmax(var(--workspace-editor-floor), 1fr) auto auto;
+  --workspace-rows-collapsed-titled: auto minmax(var(--workspace-editor-floor), 1fr) auto auto;
   --workspace-editor-min: 16rem;
   --workspace-output-min: 18rem;
   --workspace-console-min: 6rem;
@@ -308,6 +314,9 @@
   --spacing-task: 1.25rem;
   --spacing-lesson-group: 1.75rem;
   --spacing-lesson-top: 2.5rem;
+  /* A tooltip is padded 6 by 8 px (docs/spec/13-lesson-declutter-plan.md
+     section 2.4). */
+  --spacing-tooltip: 0.375rem;
   /* The tallest a box of program output grows before it scrolls. */
   --spacing-output: 20rem;
   /* The progress bar: 4 px tall. */

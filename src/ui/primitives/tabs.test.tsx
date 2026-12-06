@@ -12,7 +12,9 @@ const items = [
 ];
 
 describe("Tabs, underline style", () => {
-  it("[ADR-0014] marks the selected tab with the 2 px accent bar on its block-end edge", async () => {
+  // docs/spec/13-lesson-declutter-plan.md section 2.6: the bar is --text-2,
+  // not amber, everywhere tabs are used.
+  it("[ADR-0014] marks the selected tab with a 2 px --text-2 bar on its block-end edge, never amber", async () => {
     render(<Tabs label="Language" items={items} />);
     const english = screen.getByRole("tab", { name: "English" });
     const classes = english.className.split(/\s+/);
@@ -20,12 +22,14 @@ describe("Tabs, underline style", () => {
       expect.arrayContaining([
         "border-be-(length:--marker-width)",
         "border-transparent",
-        "data-selected:border-accent",
+        "data-selected:border-text-2",
+        "data-selected:font-semibold",
         "data-selected:text-text",
         "text-sm",
         "min-h-target",
       ]),
     );
+    expect(classes.filter((name) => name.includes("accent"))).toEqual([]);
     expect(english.getAttribute("aria-selected")).toBe("true");
     expect(english.hasAttribute("data-selected")).toBe(true);
     await userEvent.click(screen.getByRole("tab", { name: "Arabic" }));

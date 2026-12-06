@@ -93,3 +93,50 @@ describe("Button variants and sizes", () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 });
+
+describe("Button, icon-only", () => {
+  // docs/spec/13-lesson-declutter-plan.md section 2.2: Reset becomes an
+  // icon-only ghost button, a 44 px square named from the message catalog.
+  it("[NFR-A11Y-06] is a 44 px square named by its label, with the icon hidden", () => {
+    render(<Button variant="ghost" icon={<svg data-testid="icon" />} label="Reset" />);
+    const button = screen.getByRole("button", { name: "Reset" });
+    expect(button.getAttribute("aria-label")).toBe("Reset");
+    expect(button.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["size-target", "px-0", "min-h-target", "min-w-target"]),
+    );
+    expect(button.className.split(/\s+/)).not.toContain("px-4");
+    expect(screen.getByTestId("icon").parentElement?.getAttribute("aria-hidden")).toBe("true");
+    expect(button.textContent).toBe("");
+  });
+
+  it("[NFR-A11Y-06] a button with words has no aria-label of its own", () => {
+    render(<Button variant="ghost">Cancel</Button>);
+    expect(screen.getByRole("button", { name: "Cancel" }).hasAttribute("aria-label")).toBe(false);
+  });
+});
+
+describe("Button, off or busy", () => {
+  it("[ADR-0014] a ghost button keeps no border when pending or disabled; the others show the --border edge", () => {
+    render(
+      <>
+        <Button variant="ghost" isPending>
+          Ghost
+        </Button>
+        <Button variant="secondary" isDisabled>
+          Secondary
+        </Button>
+        <Button variant="primary" isPending>
+          Primary
+        </Button>
+      </>,
+    );
+    const ghost = classesOf("Ghost");
+    expect(ghost).toContain("border-transparent");
+    expect(ghost.filter((name) => name.endsWith(":border-border"))).toEqual([]);
+    for (const name of ["Secondary", "Primary"]) {
+      expect(classesOf(name)).toEqual(
+        expect.arrayContaining(["data-disabled:border-border", "data-pending:border-border"]),
+      );
+    }
+  });
+});

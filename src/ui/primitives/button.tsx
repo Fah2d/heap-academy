@@ -12,12 +12,33 @@ export type ButtonSize = "sm" | "md";
 /** The surface the button sits on. Hover is one step above it (DESIGN.md section 4.5). */
 export type ButtonSurface = "base" | "raised";
 
-export type ButtonProps = Omit<AriaButtonProps, "className" | "style" | "children"> & {
+/**
+ * A button shows words, with an optional icon before them, or only an icon.
+ * An icon-only button must have an accessible name, from the message catalog
+ * (DESIGN.md section 8), so `label` is required whenever words are absent.
+ */
+type ButtonContent =
+  | {
+      /** An icon shown before the label; it is hidden from assistive technology. */
+      icon?: ReactNode;
+      children: ReactNode;
+      label?: never;
+    }
+  | {
+      /** The button's whole face; it is hidden from assistive technology. */
+      icon: ReactNode;
+      /** The accessible name of an icon-only button. */
+      label: string;
+      children?: never;
+    };
+
+export type ButtonProps = Omit<
+  AriaButtonProps,
+  "className" | "style" | "children" | "aria-label"
+> & {
   variant: ButtonVariant;
   surface?: ButtonSurface;
   size?: ButtonSize;
-  /** An icon shown before the label; it is hidden from assistive technology. */
-  icon?: ReactNode;
   /** Full width, as a view's main action is on a phone (03-experience.md section 6.8). */
   block?: boolean;
   /**
@@ -25,13 +46,18 @@ export type ButtonProps = Omit<AriaButtonProps, "className" | "style" | "childre
    * React Aria passes no such attribute on, so it is set on the element.
    */
   keyShortcuts?: string;
-  children: ReactNode;
-};
+} & ButtonContent;
 
 // Both sizes keep the 44 px target (NFR-A11Y-06): `sm` is smaller type and
 // padding, not a smaller hit area.
 const shared =
-  "inline-flex min-h-target min-w-target items-center justify-center gap-2 rounded-control border font-medium transition-colors data-pressed:translate-y-(--press-shift) data-disabled:border-border data-disabled:bg-transparent data-disabled:text-text-faint data-pending:border-border data-pending:bg-transparent data-pending:text-text-faint data-pending:translate-y-0";
+  "inline-flex min-h-target min-w-target items-center justify-center gap-2 rounded-control border font-medium transition-colors data-pressed:translate-y-(--press-shift) data-disabled:bg-transparent data-disabled:text-text-faint data-pending:bg-transparent data-pending:text-text-faint data-pending:translate-y-0";
+
+// Off or busy, a button with a border or a fill shows a 1 px --border edge
+// (DESIGN.md section 4.5). A ghost button has no border in any state, so
+// Reset with the starter code in place adds no edge to the workspace
+// (docs/spec/13-lesson-declutter-plan.md section 0).
+const edgeWhenOff = "data-disabled:border-border data-pending:border-border";
 
 const sizes: Record<ButtonSize, string> = {
   sm: "px-3 text-xs",
@@ -46,10 +72,14 @@ const hover: Record<ButtonSurface, string> = {
 function variantClasses(variant: ButtonVariant, surface: ButtonSurface): string {
   switch (variant) {
     case "primary":
-      return "border-transparent bg-accent text-accent-fg data-hovered:bg-accent-hover data-pressed:bg-accent-press";
+      return cx(
+        "border-transparent bg-accent text-accent-fg data-hovered:bg-accent-hover data-pressed:bg-accent-press",
+        edgeWhenOff,
+      );
     case "secondary":
       return cx(
         "border-border-control bg-transparent text-text-muted data-hovered:text-text data-pressed:bg-surface-3",
+        edgeWhenOff,
         hover[surface],
       );
     case "ghost":
@@ -60,6 +90,7 @@ function variantClasses(variant: ButtonVariant, surface: ButtonSurface): string 
     case "destructive":
       return cx(
         "border-danger bg-transparent text-danger data-pressed:bg-surface-3",
+        edgeWhenOff,
         hover[surface],
       );
     default: {
@@ -128,6 +159,7 @@ export function Button({
   block = false,
   keyShortcuts,
   children,
+  label,
   ...props
 }: ButtonProps) {
   const element = useRef<HTMLButtonElement>(null);
@@ -148,7 +180,14 @@ export function Button({
       ref={element}
       {...props}
       id={id}
-      className={cx(shared, sizes[size], variantClasses(variant, surface), block && "w-full")}
+      {...(label !== undefined && { "aria-label": label })}
+      className={cx(
+        shared,
+        // An icon-only button is a 44 px square (NFR-A11Y-06).
+        label === undefined ? sizes[size] : "size-target px-0",
+        variantClasses(variant, surface),
+        block && "w-full",
+      )}
     >
       {icon !== undefined && (
         <span aria-hidden="true" className="inline-flex">
