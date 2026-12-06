@@ -35,11 +35,6 @@ export type LinkProps = {
    * this: only its policy may frame the bot challenge.
    */
   fullLoad?: boolean;
-  /**
-   * The accessible name, when the visible words alone do not say where the
-   * link goes. It must start with those words (WCAG 2.5.3, label in name).
-   */
-  label?: string;
   children: ReactNode;
 };
 
@@ -74,18 +69,10 @@ const classes: Record<LinkVariant, string> = {
 const navCurrent = "border-accent font-semibold text-text";
 const navRest = "border-transparent text-text-muted hover:text-text";
 
-export function Link({
-  href,
-  variant,
-  current = false,
-  fullLoad = false,
-  label,
-  children,
-}: LinkProps) {
+export function Link({ href, variant, current = false, fullLoad = false, children }: LinkProps) {
   const isCurrent = variant === "nav" && current;
   const shared = {
     href,
-    "aria-label": label,
     "aria-current": isCurrent ? ("page" as const) : undefined,
     className: cx(classes[variant], variant === "nav" && (isCurrent ? navCurrent : navRest)),
   };

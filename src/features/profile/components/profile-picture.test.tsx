@@ -209,7 +209,16 @@ describe("[FR-PRF-02] the profile picture", () => {
 
   it("shows Saving while the picture is sent", async () => {
     const user = userEvent.setup();
-    const used = actions({ updateAvatar: () => new Promise(() => undefined) });
+    // Answered only at the end: React waits for every action started in a
+    // transition before it ends any of them, so one left pending would keep
+    // the tests after it pending too.
+    let answer: (value: { ok: true }) => void = () => undefined;
+    const used = actions({
+      updateAvatar: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
     render(picture({ used }));
     choose(photo());
     await screen.findByRole("group", { name: words.placeLabel });
@@ -217,6 +226,8 @@ describe("[FR-PRF-02] the profile picture", () => {
     const saving = await screen.findByRole("button", { name: words.savingPicture });
     expect(saving.getAttribute("data-pending")).toBe("true");
     expect(screen.getByRole("button", { name: words.cancel }).hasAttribute("disabled")).toBe(true);
+    answer({ ok: true });
+    await announced("status", words.pictureSaved);
   });
 
   it.each([
@@ -234,10 +245,11 @@ describe("[FR-PRF-02] the profile picture", () => {
     await screen.findByRole("group", { name: words.placeLabel });
     await user.click(screen.getByRole("button", { name: words.savePicture }));
     await announced("alert", text);
-    // Still placing, so the learner can try again. (Save's label coming back
-    // after the answer is checked in a browser, e2e/profile-gallery.spec.ts:
-    // jsdom does not end the transition.)
+    // Still placing, so the learner can try again.
     expect(screen.getByRole("group", { name: words.placeLabel })).toBeTruthy();
+    expect(
+      (await screen.findByRole("button", { name: words.savePicture })).hasAttribute("disabled"),
+    ).toBe(false);
     if (src !== undefined) {
       expect(screen.getByRole("img", { name: "Sam" }).getAttribute("src")).toContain(src);
     }
@@ -283,6 +295,12 @@ describe("[FR-PRF-02] the profile picture", () => {
     expect(screen.getByRole("img", { name: "Sam" }).textContent).toBe("S");
     expect(screen.queryByRole("button", { name: words.removePicture })).toBeNull();
     expect(mocks.refresh).toHaveBeenCalled();
+    // Remove has gone, so focus moves to Change picture once it is enabled again.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: words.changePicture }),
+      );
+    });
   });
 
   it("removes nothing when the question is cancelled", async () => {

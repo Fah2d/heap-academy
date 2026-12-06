@@ -114,9 +114,10 @@ export function ProfilePicture({
   // `null` once it is removed. Kept with the address it replaces, so a new
   // address from the server wins.
   const [local, setLocal] = useState<{ shown: string | null; replacing: string | undefined }>();
-  // Remounts the Change picture button with focus after the control that had
-  // it goes away (Save, Cancel, or a removed picture's Remove).
-  const [focusChange, setFocusChange] = useState(0);
+  // Focus owed to Change picture after the control that had it goes away
+  // (Save, Cancel, or a removed picture's Remove).
+  const pictureGroup = useRef<HTMLDivElement>(null);
+  const [owesFocus, setOwesFocus] = useState(false);
   const [saving, startSaving] = useTransition();
   const [removing, startRemoving] = useTransition();
 
@@ -132,6 +133,23 @@ export function ProfilePicture({
   }, [placing]);
 
   useEffect(() => () => placing?.bitmap.close(), [placing?.bitmap]);
+
+  // Given once Change picture can take it: it is disabled until a removal
+  // has ended, which is after the removal's own updates, and a frame later,
+  // because Remove's dialog keeps the page inert until it has gone. React
+  // Aria's return of focus to Remove, which no longer exists, then finds the
+  // focus placed and leaves it.
+  useEffect(() => {
+    if (!owesFocus || removing) return;
+    const frame = requestAnimationFrame(() => {
+      // Change picture is the group's first button.
+      pictureGroup.current?.querySelector<HTMLButtonElement>("button")?.focus();
+      setOwesFocus(false);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [owesFocus, removing]);
 
   async function pick(files: FileList | null) {
     const file = files?.[0];
@@ -200,7 +218,7 @@ export function ProfilePicture({
 
   function stopPlacing() {
     setPlacing(null);
-    setFocusChange((count) => count + 1);
+    setOwesFocus(true);
   }
 
   function save() {
@@ -250,7 +268,7 @@ export function ProfilePicture({
       }
       setLocal({ shown: null, replacing: src });
       setMessage({ kind: "success", text: t("pictureRemoved") });
-      setFocusChange((count) => count + 1);
+      setOwesFocus(true);
       router.refresh();
     });
   }
@@ -262,14 +280,14 @@ export function ProfilePicture({
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           {children}
           {placing === null && (
-            <div role="group" aria-label={t("pictureLabel")} className="flex flex-wrap gap-3">
+            <div
+              ref={pictureGroup}
+              role="group"
+              aria-label={t("pictureLabel")}
+              className="flex flex-wrap gap-3"
+            >
               <FileTrigger acceptedFileTypes={ACCEPTED} onSelect={(files) => void pick(files)}>
-                <Button
-                  key={focusChange}
-                  variant="secondary"
-                  autoFocus={focusChange > 0}
-                  isDisabled={removing}
-                >
+                <Button variant="secondary" isDisabled={removing}>
                   {t("changePicture")}
                 </Button>
               </FileTrigger>
