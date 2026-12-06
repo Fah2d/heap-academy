@@ -28,16 +28,29 @@ create policy "users select own avatars" on storage.objects
 -- storage.objects cannot read storage.objects through its own policies (the
 -- database calls that infinite recursion), so this runs as its owner and
 -- counts only the caller's folder.
+--
+-- Uploads by one user wait for each other here: the lock is held until the
+-- inserting transaction ends, and the count after it, a new statement in a
+-- volatile function, sees every upload that committed meanwhile. Without it,
+-- uploads sent at the same moment each count the folder before the others
+-- commit, and all pass the cap.
 create function private.own_avatar_count()
 returns bigint
-language sql
-stable
+language plpgsql
+volatile
 security definer
 set search_path = ''
 as $$
-  select count(*) from storage.objects
+declare
+  folder text := (select auth.uid()::text);
+  total bigint;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('avatars:' || folder, 0));
+  select count(*) into total from storage.objects
   where bucket_id = 'avatars'
-    and (storage.foldername(name))[1] = (select auth.uid()::text);
+    and (storage.foldername(name))[1] = folder;
+  return total;
+end;
 $$;
 
 revoke all on function private.own_avatar_count() from public, anon, authenticated, service_role;
@@ -45,7 +58,8 @@ grant execute on function private.own_avatar_count() to authenticated;
 
 -- At most three objects in a folder: the current picture, the new one while
 -- it replaces it, and one left by a delete that failed, which the next change
--- removes. A caller holding the public key and a session cannot fill storage.
+-- removes. A caller holding the public key and a session cannot fill storage,
+-- even with uploads sent at the same moment (see own_avatar_count).
 create policy "users insert own avatars" on storage.objects
   for insert to authenticated
   with check (
