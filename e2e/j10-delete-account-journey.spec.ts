@@ -4,6 +4,7 @@ import { DELETE_CONFIRMATION } from "../src/features/profile/confirmation";
 import { t, words } from "./messages";
 import { sql, sqlRows } from "./admin-helpers";
 import { noAxeViolations, passLesson, type Target } from "./journeys";
+import { QUARTERS } from "./picture-files";
 import { signInWithCode } from "./sign-in-helpers";
 import { stackCourse } from "./stack-course";
 
@@ -18,8 +19,9 @@ import { stackCourse } from "./stack-course";
 // themselves, then deletes the account from the profile: a mistyped word is
 // refused, "DELETE" is accepted, in a 375 px wide window, where the dialog's
 // buttons stack. The browser ends signed out with the device's completions
-// cleared, and every table in the public and auth schemas with a `user_id`
-// column holds no row of theirs. Signing in again with the same address makes
+// cleared, every table in the public and auth schemas with a `user_id`
+// column holds no row of theirs, and their profile picture's file is gone
+// from the storage bucket. Signing in again with the same address makes
 // a new, empty account.
 //
 // The auth server's audit log names a user inside a JSON payload, not by a
@@ -72,6 +74,12 @@ order by 1;`);
   return new Map(rows.map(([table = "", count = ""]) => [table, Number(count)]));
 }
 
+/** The objects in the user's folder of the profile picture bucket. */
+function pictures(userId: string): string[][] {
+  return sqlRows(`select name from storage.objects
+where bucket_id = 'avatars' and name like '${userId}/%';`);
+}
+
 /** The user's sessions and their sign-in method records, which name a session, not a user. */
 function sessionRows(sessionIds: readonly string[]): string[][] {
   const list = sessionIds.map((id) => `'${id}'`).join(", ");
@@ -119,10 +127,18 @@ test("[FR-PRF-03] [T-17] J-10: a learner deletes their account; no table keeps a
   await page.getByRole("textbox", { name: words.profile.nameLabel }).fill(displayName);
   await page.getByRole("button", { name: words.profile.saveName }).click();
   await expect(page.getByRole("button", { name: words.profile.changeName })).toBeVisible();
-  await expect(page.getByText(displayName, { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByText(displayName, { exact: true })).toBeVisible();
+  // A profile picture, whose file is kept in the storage bucket, not in a
+  // table with a user_id column (WP-12.1).
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: words.profile.changePicture }).click();
+  await (await chooser).setFiles({ name: "quarters.png", mimeType: "image/png", buffer: QUARTERS });
+  await page.getByRole("button", { name: words.profile.savePicture }).click();
+  await expect(page.getByRole("main").getByText(words.profile.pictureSaved)).toBeVisible();
 
   const [[userId = ""] = []] = userIds();
   expect(userId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(pictures(userId)).toHaveLength(1);
   // The data that must go: the profile with its name, the completion with
   // its code, the sign-in identity, the session and its refresh token.
   await expect
@@ -183,6 +199,7 @@ test("[FR-PRF-03] [T-17] J-10: a learner deletes their account; no table keeps a
   const after = rowsPerTable(userId);
   expect([...after.keys()]).toEqual([...before.keys()]);
   expect([...after].filter(([, count]) => count !== 0)).toEqual([]);
+  expect(pictures(userId)).toEqual([]);
   expect(sessionRows(sessionIds)).toEqual([
     ["sessions", "0"],
     ["mfa_amr_claims", "0"],
