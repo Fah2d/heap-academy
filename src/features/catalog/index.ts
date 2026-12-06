@@ -8,6 +8,7 @@ export { CoursesNavLink } from "./components/courses-nav-link";
 export { HomePage } from "./components/home-page";
 export {
   lessonBar,
+  lessonShown,
   type LessonBarData,
   lessonMetadata,
   LessonPage,

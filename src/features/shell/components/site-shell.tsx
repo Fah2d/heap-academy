@@ -6,7 +6,9 @@ import { SiteFooter } from "./site-footer";
 
 // The frame every page shares (docs/spec/03-experience.md section 4). The
 // header shows only destinations that exist. The footer links to the privacy
-// and terms pages (WP-6.3).
+// and terms pages (WP-6.3). It comes from the layout's `footer` slot, which
+// leaves it out of the lesson workspace (docs/spec/13-lesson-declutter-plan.md
+// section 2.7); without one, the site's footer is drawn.
 //
 // The header's start is the page's own bar, from the layout's `bar` slot:
 // the wordmark and the site's pages everywhere (`SiteBar`), and in the
@@ -19,11 +21,13 @@ export function SiteShell({
   bar,
   account,
   languageSwitch,
+  footer = <SiteFooter />,
   children,
 }: {
   bar: ReactNode;
   account: ReactNode;
   languageSwitch?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const t = useTranslations("shell");
@@ -47,7 +51,7 @@ export function SiteShell({
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
-      <SiteFooter />
+      {footer}
     </>
   );
 }

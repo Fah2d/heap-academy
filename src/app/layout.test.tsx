@@ -38,19 +38,23 @@ vi.mock("@/features/shell", () => ({
   fontVariables: (locale: string) => `fonts-${locale}`,
   LanguageSwitchLink: () => <a href="/ar">switch</a>,
   SiteBar: ({ navigation }: { navigation: ReactNode }) => <nav>site bar {navigation}</nav>,
+  SiteFooter: () => <p>site footer</p>,
   SiteShell: ({
     bar,
     languageSwitch,
+    footer,
     children,
   }: {
     bar: ReactNode;
     languageSwitch: ReactNode;
+    footer: ReactNode;
     children: ReactNode;
   }) => (
     <>
       <header>{bar}</header>
       <aside>{languageSwitch}</aside>
       {children}
+      <footer>{footer}</footer>
     </>
   ),
 }));
@@ -60,39 +64,64 @@ vi.mock("@/features/system", () => ({ CspNonceMeta: () => null }));
 const { default: RootLayout } = await import("./layout");
 const { useDeviceCompletions } = await import("@/features/progress");
 
+// What the workspace's footer slot renders: nothing.
+function EmptySlot() {
+  return null;
+}
+
 function Probe() {
   return <p>{[...(useDeviceCompletions() ?? [])].join(" ")}</p>;
 }
 
 describe("the root layout", () => {
   it("[FR-PRG-02] hands the account's lessons to the page it renders", async () => {
-    expect(renderToString(await RootLayout({ children: <Probe />, bar: null }))).toContain(
-      `<p>${LESSON}</p>`,
-    );
+    expect(
+      renderToString(await RootLayout({ children: <Probe />, bar: null, footer: null })),
+    ).toContain(`<p>${LESSON}</p>`);
   });
 
   // Next.js renders a not-found page without the `bar` slot, so the header
   // would lose the wordmark and the site's pages (WP-8.2).
   it("[NFR-A11Y-03] keeps the site's bar when the page has no bar of its own", async () => {
-    const html = renderToString(await RootLayout({ children: null, bar: undefined }));
+    const html = renderToString(await RootLayout({ children: null, bar: undefined, footer: null }));
     expect(html).toContain('<header><nav>site bar <a href="/courses">courses</a></nav></header>');
   });
 
   it("[NFR-A11Y-03] shows the page's own bar when it has one", async () => {
-    const html = renderToString(await RootLayout({ children: null, bar: <p>lesson bar</p> }));
+    const html = renderToString(
+      await RootLayout({ children: null, bar: <p>lesson bar</p>, footer: null }),
+    );
     expect(html).toContain("<header><p>lesson bar</p></header>");
+  });
+
+  // The workspace's footer slot renders nothing (docs/spec/13-lesson-declutter-plan.md
+  // section 2.7); a not-found page has no slot, and keeps the footer.
+  it("[FR-SYS-03] keeps the site's footer when the page has no footer slot", async () => {
+    const html = renderToString(await RootLayout({ children: null, bar: null, footer: undefined }));
+    expect(html).toContain("<footer><p>site footer</p></footer>");
+  });
+
+  it("[FR-SYS-03] draws what the footer slot gives, and nothing when it gives nothing", async () => {
+    const slot = renderToString(
+      await RootLayout({ children: null, bar: null, footer: <p>slot footer</p> }),
+    );
+    expect(slot).toContain("<footer><p>slot footer</p></footer>");
+    const empty = renderToString(
+      await RootLayout({ children: null, bar: null, footer: <EmptySlot /> }),
+    );
+    expect(empty).toContain("<footer></footer>");
   });
 
   it("[NFR-I18N-03] sets English, left to right, on an English page", async () => {
     intl.locale = "en";
-    const html = renderToString(await RootLayout({ children: null, bar: null }));
+    const html = renderToString(await RootLayout({ children: null, bar: null, footer: null }));
     expect(html).toMatch(/<html lang="en" dir="ltr" class="fonts-en">/);
     expect(html).toContain('<aside><a href="/ar">switch</a></aside>');
   });
 
   it("[NFR-I18N-03] sets Arabic, right to left, with the Arabic font, on an Arabic page", async () => {
     intl.locale = "ar";
-    const html = renderToString(await RootLayout({ children: null, bar: null }));
+    const html = renderToString(await RootLayout({ children: null, bar: null, footer: null }));
     intl.locale = "en";
     expect(html).toMatch(/<html lang="ar" dir="rtl" class="fonts-ar">/);
   });

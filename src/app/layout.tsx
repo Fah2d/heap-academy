@@ -6,7 +6,13 @@ import type { ReactNode } from "react";
 import { AccountControl, accountLessons, guestInvitation } from "@/features/auth";
 import { CoursesNavLink, SITE_ORIGIN } from "@/features/catalog";
 import { AccountLessonsProvider, GuestInvitationProvider } from "@/features/progress";
-import { fontVariables, LanguageSwitchLink, SiteBar, SiteShell } from "@/features/shell";
+import {
+  fontVariables,
+  LanguageSwitchLink,
+  SiteBar,
+  SiteFooter,
+  SiteShell,
+} from "@/features/shell";
 import { CspNonceMeta } from "@/features/system";
 import { documentAttributes } from "@/messages/locale";
 import "@/ui/styles.css";
@@ -43,15 +49,19 @@ export const viewport: Viewport = {
 // progress (02-architecture.md section 10).
 //
 // The header's start comes from the `bar` slot (src/app/@bar): the workspace
-// has its own compact bar there (docs/spec/03-experience.md section 4).
-// Next.js renders a not-found page without the slot, so the site's bar is
-// the fallback.
+// has its own compact bar there (docs/spec/03-experience.md section 4). The
+// footer comes from the `footer` slot (src/app/@footer) the same way: the
+// workspace has none (docs/spec/13-lesson-declutter-plan.md section 2.7).
+// Next.js renders a not-found page without the slots, so the site's bar and
+// footer are the fallbacks.
 export default async function RootLayout({
   children,
   bar,
+  footer,
 }: {
   children: ReactNode;
   bar: ReactNode;
+  footer: ReactNode;
 }) {
   await connection();
   const { lang, dir } = documentAttributes(await getLocale());
@@ -67,6 +77,7 @@ export default async function RootLayout({
             <GuestInvitationProvider invitation={invitation}>
               <SiteShell
                 bar={bar ?? <SiteBar navigation={<CoursesNavLink />} />}
+                footer={footer ?? <SiteFooter />}
                 account={<AccountControl />}
                 languageSwitch={<LanguageSwitchLink />}
               >
