@@ -23,7 +23,7 @@ export function ResetCode({ disabled, onReset }: { disabled: boolean; onReset: (
       destructive
       onConfirm={onReset}
       trigger={
-        <Tooltip content={t("reset")}>
+        <Tooltip content={t("reset")} placement="start">
           <Button
             variant="ghost"
             icon={<Reset size={16} />}

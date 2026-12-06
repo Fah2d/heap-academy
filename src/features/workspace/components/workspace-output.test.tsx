@@ -91,6 +91,21 @@ describe("[NFR-I18N-03] the console on an Arabic page", () => {
     );
     expect(screen.getByTestId("console-output").getAttribute("dir")).toBe("ltr");
   });
+
+  // WP-13.2 design review, round 2: the standard error label is the
+  // interface's Arabic, in the page's direction and family, so its colon
+  // sits at its end.
+  it("sets the standard error label right to left, in the page's family", () => {
+    const view: RuntimeView = {
+      ...INITIAL_VIEW,
+      status: "ready",
+      output: [{ stream: "stderr", text: "Traceback\n" }],
+    };
+    renderArabic(<ConsolePanel {...consoleProps} view={view} />);
+    const label = screen.getByText(`${catalogs.ar.workspace.errorOutput}:`);
+    expect(label.getAttribute("dir")).toBe("rtl");
+    expect(label.className.split(/\s+/)).toContain("font-sans");
+  });
 });
 
 describe("[T-07] the console", () => {

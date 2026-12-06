@@ -1,7 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { InputRequest } from "@/runtime/controller";
 import { OUTPUT_LIMIT, STDIN_LINE_LENGTH_LIMIT } from "@/runtime/protocol";
 import { Button, Field, Textarea } from "@/ui";
@@ -60,6 +60,7 @@ export function ConsolePanel({
   setAnswered: (sent: boolean) => void;
 }) {
   const t = useTranslations("workspace");
+  const pageDirection = useLocale() === "ar" ? "rtl" : "ltr";
   const result = view.result;
   useEffect(() => {
     if (result !== undefined) setAnswered(false);
@@ -113,7 +114,12 @@ export function ConsolePanel({
                     data-stream="stderr"
                     className="block border-s-2 border-danger ps-2 text-danger"
                   >
-                    <span className="text-text-muted">{t("errorOutput")}: </span>
+                    {/* The label is the interface's words, in its own
+                        direction and family inside the left-to-right output,
+                        so an Arabic label keeps its colon at its end. */}
+                    <span dir={pageDirection} className="font-sans text-text-muted">
+                      {t("errorOutput")}:
+                    </span>{" "}
                     {chunk.text}
                   </span>
                 ) : (

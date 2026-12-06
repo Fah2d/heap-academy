@@ -13,6 +13,11 @@ export type TooltipProps = {
    * whose face changes (Run turning into Stop) keeps its focus.
    */
   isDisabled?: boolean;
+  /**
+   * Where it shows: above by default; `start` beside a control at the top of
+   * its pane, where above would cover the header (Reset).
+   */
+  placement?: "top" | "start";
 };
 
 // The main landmark does not change while the page is open.
@@ -31,7 +36,12 @@ const mainLandmark = () => document.getElementById("main");
  * landmark is not positioned, so the tooltip's own position is still taken
  * from the page, and the main's scrolling does not clip it.
  */
-export function Tooltip({ content, children, isDisabled = false }: TooltipProps) {
+export function Tooltip({
+  content,
+  children,
+  isDisabled = false,
+  placement = "top",
+}: TooltipProps) {
   // The document exists only in the browser; until then the default, the body.
   const container = useSyncExternalStore(subscribeToNothing, mainLandmark, () => null);
   return (
@@ -42,6 +52,7 @@ export function Tooltip({ content, children, isDisabled = false }: TooltipProps)
         // 6 px from the control, as DESIGN.md section 4.5 sets it. React Aria
         // takes the gap as a number of CSS pixels, not a length.
         offset={6}
+        placement={placement}
         className="rounded-chip border border-border-strong bg-surface-3 px-2 py-tooltip text-2xs text-text transition-opacity data-entering:opacity-0 data-exiting:opacity-0"
       >
         {content}

@@ -132,3 +132,18 @@ describe("Tooltip, in the page's landmarks", () => {
     expect(screen.getByRole("main").contains(tooltip)).toBe(true);
   });
 });
+
+describe("Tooltip, beside its control", () => {
+  // Reset sits at the top of its pane; above it, the tooltip would cover the
+  // header (WP-13.2 design review, round 2).
+  it("[NFR-A11Y-06] shows at the control's start when asked", async () => {
+    render(
+      <Tooltip content="Reset code" placement="start">
+        <Button variant="ghost" icon={<svg />} label="Reset code" />
+      </Tooltip>,
+    );
+    await userEvent.tab();
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip.getAttribute("data-placement")).toBe("left");
+  });
+});

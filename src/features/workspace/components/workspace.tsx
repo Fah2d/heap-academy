@@ -537,7 +537,9 @@ export function Workspace({
         <h2 id={editorLabel} className="text-xs font-medium text-text-dim">
           {t("work")}
         </h2>
-        <p role="status" className="text-xs text-text-faint">
+        {/* It takes the room left and wraps inside it, so Reset stays at the
+            end of the row at 320 px. */}
+        <p role="status" className="min-w-0 flex-1 text-xs text-text-faint">
           {restored ? t("restored") : ""}
         </p>
         <div className="ms-auto">

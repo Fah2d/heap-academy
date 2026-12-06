@@ -262,6 +262,21 @@ for (const language of LANGUAGES) {
       },
     });
 
+    // The failure's details on wide screens: the expected and actual output
+    // blocks stand off the pane (design review M1).
+    for (const width of [1280, 768] as const) {
+      await resize(page, width);
+      const actual = output(page, language).getByRole("group", { name: w.workspace.actual });
+      await actual.scrollIntoViewIfNeeded();
+      await expect(actual).toBeInViewport({ ratio: 1 });
+      await noAxeViolations(page);
+      await saveScreen(page, `workspace-check-failed-details-${code}`, width, {
+        workPackage: WORK_PACKAGE,
+        fullPage: false,
+      });
+    }
+    await resize(page, 1280);
+
     // A pass: the next lesson is the completion block's action, and Check turns secondary.
     await write(page, 'print("I am learning Python.")\n');
     await button(page, w.workspace.check).click();
@@ -391,11 +406,17 @@ for (const language of LANGUAGES) {
         await view(page, language, w.workspace.viewCode).click();
       },
     });
-    // At 320 px the editor's bar wraps the line under its label, and the
-    // page and the phone's bar stay within the width (NFR-A11Y-05).
+    // At 320 px the line wraps inside its own room and Reset stays at the end
+    // of the label's row; the page and the phone's bar stay within the width
+    // (NFR-A11Y-05).
     await resize(page, 320);
     await view(page, language, w.workspace.viewCode).click();
     await expect(line).toBeVisible();
+    const resetBox = await page.getByRole("button", { name: w.workspace.reset }).boundingBox();
+    const labelBox = await page
+      .getByRole("heading", { level: 2, name: w.workspace.work })
+      .boundingBox();
+    expect(Math.abs((resetBox?.y ?? 0) - (labelBox?.y ?? 0))).toBeLessThan(24);
     await noSidewaysScroll(page);
     await expect(button(page, w.workspace.check)).toBeInViewport({ ratio: 1 });
     await noAxeViolations(page);
