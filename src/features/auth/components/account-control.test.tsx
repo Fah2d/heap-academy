@@ -121,8 +121,21 @@ describe("[FR-PRF-02] the learner's picture and name in the header", () => {
     );
     const name = nameIn(screen.getByRole("link", { name: "Sam, Profile" }));
     expect(name?.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["max-sm:sr-only", "truncate", "max-inline-header-name"]),
+      expect.arrayContaining(["max-sm:hidden", "truncate", "max-inline-header-name"]),
     );
+  });
+
+  it("[NFR-A11Y-01] names the link from its content, starting with the shown name", () => {
+    renderInPage(
+      <MessagesProvider>
+        <ProfileNavLink profile={{ name: "Sam", picture: undefined }} />
+      </MessagesProvider>,
+    );
+    const link = screen.getByRole("link", { name: "Sam, Profile" });
+    // An aria-label would replace the content, initial included, so voice
+    // control could not be sure the shown words are in it (WCAG 2.5.3).
+    expect(link.hasAttribute("aria-label")).toBe(false);
+    expect(nameIn(link)?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("[NFR-I18N-03] names the link in Arabic under /ar", () => {
