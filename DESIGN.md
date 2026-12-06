@@ -156,6 +156,7 @@ Hover is one step above the surface a control sits on.
 | Progress bar | Track `--surface-3`, fill `--accent`, 4 px tall | | | | Width eases over 500 ms; always with a text value |
 | Badge | 1 px border, 4 px radius, 12 px text | | | | Level: `--success-border` and `--success`. Status: a dot and a word. Soon: `--border-hover` and `--text-muted`, in the level's place on a soon card. |
 | Switch | Track `--surface-3`, 1 px `--border-field`, thumb `--text-muted`, 44 px tall with its label | Border `--text-dim` | | `--bg` track, `--border`, thumb `--text-ghost`, label `--text-faint` | On: `--accent` track, `--accent-fg` thumb at the inline end. Focus ring on the track. |
+| Avatar | A circle, 28 px in the header or 96 px on the profile: the learner's own picture, or the first letter of their name, 600, `--text` on `--surface-3` | | | | The initial is the default picture (owner decision, `docs/spec/12-profile-picture-plan.md`), not an illustration. Placing a picture: a 192 px circle, 1 px `--border-field`, on `--surface-3`. |
 | Notice | `--surface`, 1 px `--border-strong`, `--text-muted` text | | | | No icon. The kind is a word in `--text`, or `--danger` / `--success`. |
 | Confirm dialog | `--surface-2`, 1 px `--border-strong`, 8 px radius, `--backdrop` behind | | | | An `alertdialog` |
 | Test case state | Pass: `--success`, check icon, "Passed". Fail: `--danger`, error icon, "Failed". | | | | Not run: `--text-muted`, dash icon, "Not run" |
