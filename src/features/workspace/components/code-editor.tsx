@@ -37,6 +37,12 @@ export type CodeEditorProps = {
   describedBy?: string;
   /** Whether the field's text is refused. */
   invalid?: boolean;
+  /**
+   * From 768 px, no border, no radius and no surface of its own: the lesson
+   * workspace's editor sits on its pane (docs/spec/13-lesson-declutter-plan.md
+   * section 2.1).
+   */
+  bare?: boolean;
   /** This request's nonce, read on the server (`requestNonce`): used only when the document's own is not found. */
   nonce: string;
   /** Fill the height of the box it is in and scroll inside, as in the workspace. */
@@ -58,6 +64,7 @@ export function CodeEditor({
   labelledBy,
   describedBy,
   invalid = false,
+  bare = false,
   value,
   onChange,
   nonce,
@@ -159,7 +166,7 @@ export function CodeEditor({
   return (
     <div
       dir="ltr"
-      className={`code-surface overflow-hidden rounded-panel border ${invalid ? "border-danger" : "border-border-control"} ${fill ? "code-fill flex h-full min-h-0 flex-col" : ""}`}
+      className={`code-surface overflow-hidden rounded-panel border ${invalid ? "border-danger" : "border-border-control"} ${fill ? "code-fill flex h-full min-h-0 flex-col" : ""} ${bare ? "md:rounded-none md:border-0 md:bg-transparent" : ""}`}
     >
       <span id={hintId} className="sr-only">
         {t("leaveHint")}
