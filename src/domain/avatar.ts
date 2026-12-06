@@ -36,34 +36,80 @@ const le24 = (bytes: Uint8Array, at: number) => le16(bytes, at) | ((bytes[at + 2
 const le32 = (bytes: Uint8Array, at: number) =>
   (le24(bytes, at) | ((bytes[at + 3] ?? 0) << 24)) >>> 0;
 
+type Chunk = { type: string; start: number; size: number };
+
+/** The file's chunks after the RIFF header, or null when one runs past the end or bytes trail. */
+function chunksOf(bytes: Uint8Array): Chunk[] | null {
+  const chunks: Chunk[] = [];
+  let at = 12;
+  while (at < bytes.length) {
+    if (at + 8 > bytes.length) return null;
+    const size = le32(bytes, at + 4);
+    const type = String.fromCharCode(...bytes.subarray(at, at + 4));
+    if (at + 8 + size > bytes.length) return null;
+    chunks.push({ type, start: at + 8, size });
+    // Chunks are padded to an even length.
+    at += 8 + size + (size % 2);
+  }
+  return at === bytes.length ? chunks : null;
+}
+
+/** The size an image chunk declares, or null when its header is not a still frame. */
+function frameSize(bytes: Uint8Array, chunk: Chunk): { width: number; height: number } | null {
+  const at = chunk.start;
+  if (chunk.type === "VP8 ") {
+    if (chunk.size < 10) return null;
+    // A key frame (bit 0 of the frame tag clear), then the start code 9d 01 2a.
+    if (((bytes[at] ?? 1) & 1) !== 0) return null;
+    if (bytes[at + 3] !== 0x9d || bytes[at + 4] !== 0x01 || bytes[at + 5] !== 0x2a) return null;
+    return { width: le16(bytes, at + 6) & 0x3fff, height: le16(bytes, at + 8) & 0x3fff };
+  }
+  if (chunk.type === "VP8L") {
+    if (chunk.size < 5 || bytes[at] !== 0x2f) return null;
+    const bits = le32(bytes, at + 1);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+  }
+  return null;
+}
+
+/** What may stand between `VP8X` and the image, in this order: a colour profile, then alpha. */
+const BETWEEN = ["ICCP", "ALPH"];
+/** `VP8X` flags for metadata and animation: EXIF 0x08, XMP 0x04, animation 0x02. */
+const REFUSED_FLAGS = 0x08 | 0x04 | 0x02;
+
 /**
- * The width and height a WebP file declares, or null when the bytes are not a
- * still WebP: the RIFF container, then a `VP8 `, `VP8L` or `VP8X` chunk. An
- * animated `VP8X` is refused. Only the header is read; nothing is decoded.
+ * The width and height of a still WebP, or null when the bytes are anything
+ * else. Only the chunks a browser's canvas writes are accepted: one `VP8 ` or
+ * `VP8L` image alone, or `VP8X`, then optionally `ICCP` and `ALPH`, then the
+ * image, and nothing after it. So no EXIF or XMP block (a photo's location
+ * among them), no animation and no trailing bytes are stored, even from a
+ * client that skipped the page's own re-encoding. Only headers are read;
+ * nothing is decoded.
  */
 export function readWebpSize(bytes: Uint8Array): { width: number; height: number } | null {
   if (bytes.length < 30 || !ascii(bytes, 0, "RIFF") || !ascii(bytes, 8, "WEBP")) return null;
   // The RIFF size counts everything after its own eight bytes.
   if (le32(bytes, 4) + 8 !== bytes.length) return null;
-  const chunkSize = le32(bytes, 16);
-  if (20 + chunkSize > bytes.length) return null;
-  if (ascii(bytes, 12, "VP8 ")) {
-    // A key frame (bit 0 of the frame tag clear), then the start code 9d 01 2a.
-    if (((bytes[20] ?? 1) & 1) !== 0) return null;
-    if (bytes[23] !== 0x9d || bytes[24] !== 0x01 || bytes[25] !== 0x2a) return null;
-    return { width: le16(bytes, 26) & 0x3fff, height: le16(bytes, 28) & 0x3fff };
+  const chunks = chunksOf(bytes);
+  const image = chunks?.at(-1);
+  if (chunks === null || chunks === undefined || image === undefined) return null;
+  const frame = frameSize(bytes, image);
+  if (frame === null) return null;
+  const [first] = chunks;
+  if (chunks.length === 1) return frame;
+  if (first?.type !== "VP8X" || first.size < 10) return null;
+  if (((bytes[first.start] ?? 0) & REFUSED_FLAGS) !== 0) return null;
+  // Between them, only ICCP and ALPH, each at most once and in that order.
+  const between = chunks.slice(1, -1).map((chunk) => chunk.type);
+  const expected = BETWEEN.filter((type) => between.includes(type));
+  if (between.length !== expected.length || between.some((type, i) => type !== expected[i])) {
+    return null;
   }
-  if (ascii(bytes, 12, "VP8L")) {
-    if (bytes[20] !== 0x2f) return null;
-    const bits = le32(bytes, 21);
-    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
-  }
-  if (ascii(bytes, 12, "VP8X")) {
-    const animated = ((bytes[20] ?? 0) & 0x02) !== 0;
-    if (animated) return null;
-    return { width: le24(bytes, 24) + 1, height: le24(bytes, 27) + 1 };
-  }
-  return null;
+  const canvas = {
+    width: le24(bytes, first.start + 4) + 1,
+    height: le24(bytes, first.start + 7) + 1,
+  };
+  return canvas.width === frame.width && canvas.height === frame.height ? canvas : null;
 }
 
 export type AvatarProblem = "too_large" | "not_an_image";

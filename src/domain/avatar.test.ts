@@ -21,18 +21,27 @@ const CHROMIUM_64_BY_48 =
 
 const bytes = (base64: string) => Uint8Array.from(Buffer.from(base64, "base64"));
 
-/** A RIFF WebP around one chunk, its sizes filled in. */
-function riff(fourcc: string, data: number[]): Uint8Array {
-  const padded = data.length % 2 === 1 ? [...data, 0] : data;
-  const out = new Uint8Array(20 + padded.length);
-  const view = new DataView(out.buffer);
+/** A RIFF WebP around chunks, each `[fourcc, data]`, their sizes and padding filled in. */
+function riffOf(chunks: [string, number[]][], trailing: number[] = []): Uint8Array {
+  const body = chunks.flatMap(([fourcc, data]) => [
+    ...new TextEncoder().encode(fourcc),
+    data.length & 0xff,
+    (data.length >> 8) & 0xff,
+    (data.length >> 16) & 0xff,
+    data.length >>> 24,
+    ...data,
+    ...(data.length % 2 === 1 ? [0] : []),
+  ]);
+  const out = new Uint8Array(12 + body.length + trailing.length);
   out.set(new TextEncoder().encode("RIFF"), 0);
-  view.setUint32(4, out.length - 8, true);
-  out.set(new TextEncoder().encode(`WEBP${fourcc}`), 8);
-  view.setUint32(16, data.length, true);
-  out.set(padded, 20);
+  new DataView(out.buffer).setUint32(4, out.length - 8, true);
+  out.set(new TextEncoder().encode("WEBP"), 8);
+  out.set([...body, ...trailing], 12);
   return out;
 }
+
+/** A RIFF WebP around one chunk. */
+const riff = (fourcc: string, data: number[]) => riffOf([[fourcc, data]]);
 
 /** The first ten bytes of a VP8 key frame of `width` by `height`. */
 function vp8KeyFrame(width: number, height: number, keyFrame = true): number[] {
@@ -80,12 +89,98 @@ describe("[FR-PRF-02] reading a WebP header", () => {
     expect(readWebpSize(riff("VP8 ", vp8KeyFrame(256, 200)))).toEqual({ width: 256, height: 200 });
   });
 
-  it("reads the size of a VP8X header", () => {
-    expect(readWebpSize(riff("VP8X", vp8x(300, 256)))).toEqual({ width: 300, height: 256 });
+  it("reads the size of a VP8X file with a colour profile and alpha, as Chromium writes it", () => {
+    const file = riffOf([
+      ["VP8X", vp8x(300, 256, 0x30)],
+      ["ICCP", [1, 2, 3]],
+      ["ALPH", [0, 9]],
+      ["VP8 ", vp8KeyFrame(300, 256)],
+    ]);
+    expect(readWebpSize(file)).toEqual({ width: 300, height: 256 });
   });
 
-  it("refuses an animated WebP", () => {
-    expect(readWebpSize(riff("VP8X", vp8x(256, 256, 0x02)))).toBeNull();
+  it("refuses a VP8X header with no image after it", () => {
+    expect(readWebpSize(riff("VP8X", vp8x(256, 256)))).toBeNull();
+  });
+
+  it.each([
+    ["animation", 0x02],
+    ["XMP", 0x04],
+    ["EXIF", 0x08],
+  ])("[T-14] refuses a VP8X file that declares %s", (_name, flag) => {
+    const file = riffOf([
+      ["VP8X", vp8x(256, 256, flag)],
+      ["VP8 ", vp8KeyFrame(256, 256)],
+    ]);
+    expect(readWebpSize(file)).toBeNull();
+  });
+
+  it.each([
+    [
+      "an EXIF block",
+      [
+        ["VP8X", vp8x(256, 256)],
+        ["EXIF", [1, 2]],
+        ["VP8 ", vp8KeyFrame(256, 256)],
+      ],
+    ],
+    [
+      "an XMP block",
+      [
+        ["VP8X", vp8x(256, 256)],
+        ["XMP ", [1, 2]],
+        ["VP8 ", vp8KeyFrame(256, 256)],
+      ],
+    ],
+    [
+      "a chunk after the image",
+      [
+        ["VP8X", vp8x(256, 256)],
+        ["VP8 ", vp8KeyFrame(256, 256)],
+        ["EXIF", [1]],
+      ],
+    ],
+    [
+      "alpha before the colour profile",
+      [
+        ["VP8X", vp8x(256, 256)],
+        ["ALPH", [0]],
+        ["ICCP", [1]],
+        ["VP8 ", vp8KeyFrame(256, 256)],
+      ],
+    ],
+    [
+      "a colour profile twice",
+      [
+        ["VP8X", vp8x(256, 256)],
+        ["ICCP", [1]],
+        ["ICCP", [1]],
+        ["VP8 ", vp8KeyFrame(256, 256)],
+      ],
+    ],
+    [
+      "two images",
+      [
+        ["VP8 ", vp8KeyFrame(256, 256)],
+        ["VP8 ", vp8KeyFrame(256, 256)],
+      ],
+    ],
+    [
+      "a canvas size that is not the image's",
+      [
+        ["VP8X", vp8x(256, 256)],
+        ["VP8 ", vp8KeyFrame(256, 200)],
+      ],
+    ],
+  ] as [string, [string, number[]][]][])(
+    "[T-14] refuses a file with %s, so no metadata block is stored",
+    (_name, chunks) => {
+      expect(readWebpSize(riffOf(chunks))).toBeNull();
+    },
+  );
+
+  it("[T-14] refuses bytes after the last chunk", () => {
+    expect(readWebpSize(riffOf([["VP8 ", vp8KeyFrame(256, 256)]], [0, 0, 0]))).toBeNull();
   });
 
   it("refuses a VP8 frame that is not a key frame", () => {
