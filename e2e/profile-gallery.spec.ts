@@ -4,7 +4,7 @@ import { profileGallery } from "../src/messages/gallery";
 import { DELETE_CONFIRMATION } from "../src/features/profile/confirmation";
 import { t, words } from "./messages";
 import { noAxeViolations } from "./journeys";
-import { BANDS, QUARTERS } from "./picture-files";
+import { BANDS, canvasPixel, QUARTERS } from "./picture-files";
 import { saveScreen } from "./screens";
 
 // The profile's states (docs/spec/03-experience.md sections 5.5 and 8) on the
@@ -392,8 +392,12 @@ test("[FR-PRF-02] [NFR-A11Y-03] the circle shows its focus ring when a picture i
   await page.goto("/dev/profile");
   await refreshed(page);
   const change = page.getByRole("button", { name: words.profile.changePicture });
-  await page.keyboard.press("Tab");
-  await change.focus();
+  // Tab from the top of the page until Change picture has focus.
+  for (let press = 0; press < 30; press += 1) {
+    if (await change.evaluate((element) => element === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(change).toBeFocused();
   const chooser = page.waitForEvent("filechooser");
   await page.keyboard.press("Enter");
   await (await chooser).setFiles({ name: "quarters.png", mimeType: "image/png", buffer: QUARTERS });
@@ -406,4 +410,61 @@ test("[FR-PRF-02] [NFR-A11Y-03] the circle shows its focus ring when a picture i
     workPackage: PICTURE_PACKAGE,
     element: main(page),
   });
+});
+
+// Design review 3, MAJOR 1: the pointer and both Cancel buttons, in the built
+// page, not only in the unit tests.
+test("[FR-PRF-02] dragging the picture moves what shows in the circle", async ({ page }) => {
+  await placePicture(page, 1280, "succeeds");
+  const [red = 0, , blue = 0] = await canvasPixel(page, 100, 10);
+  expect(red).toBeGreaterThan(blue);
+  const circle = page.getByRole("group", { name: words.profile.placeLabel });
+  const box = await circle.boundingBox();
+  if (box === null) throw new Error("the circle has no box");
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  // Dragging the picture left shows more of its right side, as ArrowLeft does.
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x - box.width / 2, middle.y, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => {
+      const [movedRed = 0, , movedBlue = 0] = await canvasPixel(page, 100, 10);
+      return movedBlue > movedRed;
+    })
+    .toBe(true);
+});
+
+test("[FR-PRF-02] Cancel leaves the placing step, saves nothing, and gives focus back to Change picture", async ({
+  page,
+}) => {
+  await placePicture(page, 1280, "succeeds");
+  await page.getByRole("button", { name: words.profile.cancel }).click();
+  await expect(page.getByRole("group", { name: words.profile.placeLabel })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: words.profile.changePicture })).toBeFocused();
+  await expect(page.getByRole("main").getByText(words.profile.pictureSaved)).toHaveCount(0);
+  await expect(main(page).getByRole("img", { name: profileGallery.sampleName })).toHaveText(
+    profileGallery.sampleName.slice(0, 1).toLocaleUpperCase(),
+  );
+  await noAxeViolations(page);
+});
+
+test("[FR-PRF-02] Cancel in the remove dialog keeps the picture and gives focus back to Remove picture", async ({
+  page,
+}) => {
+  await placePicture(page, 1280, "succeeds");
+  await page.getByRole("button", { name: words.profile.savePicture }).click();
+  await expect(page.getByRole("main").getByText(words.profile.pictureSaved)).toBeVisible();
+  await refreshed(page);
+  const remove = page.getByRole("button", { name: words.profile.removePicture });
+  await remove.click();
+  const dialog = page.getByRole("alertdialog", { name: words.profile.removeTitle });
+  await dialog.getByRole("button", { name: words.profile.cancel }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(remove).toBeFocused();
+  await expect(main(page).getByRole("img", { name: profileGallery.sampleName })).toHaveAttribute(
+    "src",
+    /^data:image\/webp;base64,/,
+  );
+  await noAxeViolations(page);
 });

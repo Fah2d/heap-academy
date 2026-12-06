@@ -1,4 +1,6 @@
 import { deflateSync } from "node:zlib";
+import type { Page } from "@playwright/test";
+import { words } from "./messages";
 
 // Pictures for the profile picture journeys, made here so no photo of anyone
 // is in the repository: plain geometric test patterns (antislop R-23), as PNG
@@ -58,3 +60,18 @@ export const QUARTERS = pngPicture(480, 320, (x, y) => {
 export const BANDS = pngPicture(300, 420, (_x, y) =>
   Math.floor(y / 60) % 2 === 0 ? [120, 90, 200] : [240, 240, 240],
 );
+
+/** The colour of one pixel of the canvas the picture is placed on. */
+export function canvasPixel(page: Page, x: number, y: number): Promise<number[]> {
+  return page
+    .getByRole("group", { name: words.profile.placeLabel })
+    .locator("canvas")
+    .evaluate(
+      (canvas, { px, py }) => {
+        if (!(canvas instanceof HTMLCanvasElement)) return [];
+        const context = canvas.getContext("2d");
+        return context === null ? [] : [...context.getImageData(px, py, 1, 1).data];
+      },
+      { px: x, py: y },
+    );
+}

@@ -2,7 +2,7 @@ import { type APIRequestContext, expect, type Locator, type Page, test } from "@
 import { arT, arWords, t, words } from "./messages";
 import { sql, sqlRows } from "./admin-helpers";
 import { noAxeViolations, noSidewaysScroll } from "./journeys";
-import { BANDS, QUARTERS } from "./picture-files";
+import { BANDS, canvasPixel, QUARTERS } from "./picture-files";
 import { saveScreen } from "./screens";
 import { signInWithCode } from "./sign-in-helpers";
 
@@ -83,21 +83,6 @@ async function expectLoadedPicture(picture: Locator) {
       ),
     )
     .toBe(256);
-}
-
-/** The colour of one pixel of the canvas the picture is placed on. */
-function canvasPixel(page: Page, x: number, y: number): Promise<number[]> {
-  return page
-    .getByRole("group", { name: words.profile.placeLabel })
-    .locator("canvas")
-    .evaluate(
-      (canvas, { px, py }) => {
-        if (!(canvas instanceof HTMLCanvasElement)) return [];
-        const context = canvas.getContext("2d");
-        return context === null ? [] : [...context.getImageData(px, py, 1, 1).data];
-      },
-      { px: x, py: y },
-    );
 }
 
 /** The colour of one pixel of the picture the server serves, decoded by the browser. */
