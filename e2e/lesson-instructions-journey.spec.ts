@@ -220,7 +220,11 @@ for (const language of LANGUAGES) {
       }
       const end = lessonNav(page, language);
       await expect(end.getByRole("link")).toHaveCount(1);
-      await end.scrollIntoViewIfNeeded();
+      // Centred, so a phone's fixed action bar does not cover it.
+      await end.evaluate((element) => {
+        element.scrollIntoView({ block: "center" });
+      });
+      await expect(end).toBeInViewport({ ratio: 1 });
       await expect(end.getByRole("link")).toHaveAccessibleName(
         new RegExp(`^${w.workspace.previous}: `),
       );

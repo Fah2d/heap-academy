@@ -109,6 +109,8 @@ describe("[FR-WSP-22] hints", () => {
     // A ghost button with its chevron (docs/spec/13-lesson-declutter-plan.md section 1.4).
     const control = screen.getByRole("button", { name: words.showHint });
     expect(control.className).toContain("border-transparent");
+    expect(control.className).not.toContain("bg-accent");
+    expect(control.className).not.toContain("border-border-control");
     expect(control.querySelector("[aria-hidden='true'] svg")).not.toBeNull();
     await userEvent.click(control);
     await userEvent.click(screen.getByRole("button", { name: words.showNextHint }));
