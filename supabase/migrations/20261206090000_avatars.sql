@@ -28,29 +28,16 @@ create policy "users select own avatars" on storage.objects
 -- storage.objects cannot read storage.objects through its own policies (the
 -- database calls that infinite recursion), so this runs as its owner and
 -- counts only the caller's folder.
---
--- Uploads by one user wait for each other here: the lock is held until the
--- inserting transaction ends, and the count after it, a new statement in a
--- volatile function, sees every upload that committed meanwhile. Without it,
--- uploads sent at the same moment each count the folder before the others
--- commit, and all pass the cap.
 create function private.own_avatar_count()
 returns bigint
-language plpgsql
-volatile
+language sql
+stable
 security definer
 set search_path = ''
 as $$
-declare
-  folder text := (select auth.uid()::text);
-  total bigint;
-begin
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('avatars:' || folder, 0));
-  select count(*) into total from storage.objects
+  select count(*) from storage.objects
   where bucket_id = 'avatars'
-    and (storage.foldername(name))[1] = folder;
-  return total;
-end;
+    and (storage.foldername(name))[1] = (select auth.uid()::text);
 $$;
 
 revoke all on function private.own_avatar_count() from public, anon, authenticated, service_role;
@@ -58,8 +45,9 @@ grant execute on function private.own_avatar_count() to authenticated;
 
 -- At most three objects in a folder: the current picture, the new one while
 -- it replaces it, and one left by a delete that failed, which the next change
--- removes. A caller holding the public key and a session cannot fill storage,
--- even with uploads sent at the same moment (see own_avatar_count).
+-- removes. This policy refuses a fourth early; the trigger below is what
+-- holds the bound, because Storage checks this policy inside a savepoint it
+-- rolls back, then inserts the row with its own role, which no policy limits.
 create policy "users insert own avatars" on storage.objects
   for insert to authenticated
   with check (
@@ -74,6 +62,53 @@ create policy "users delete own avatars" on storage.objects
     bucket_id = 'avatars'
     and (storage.foldername(name))[1] = (select auth.uid()::text)
   );
+
+-- On the row that is committed, whoever inserts it: the folder must belong
+-- to a learner who still exists (a deleted account's token cannot leave a
+-- picture behind, T-17), and must hold fewer than three objects (T-14, T-25).
+-- Inserts into one folder wait for each other on the folder's lock, held
+-- until the transaction ends, and the count after it, a new statement in a
+-- volatile function, sees every insert that committed meanwhile.
+create function private.avatars_folder_guard()
+returns trigger
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  folder text := coalesce((storage.foldername(new.name))[1], '');
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('avatars:' || folder, 0));
+  if not exists (select 1 from public.profiles where user_id::text = folder) then
+    raise exception 'avatars: no learner owns this folder' using errcode = '42501';
+  end if;
+  if (select count(*) from storage.objects
+      where bucket_id = 'avatars' and (storage.foldername(name))[1] = folder) >= 3 then
+    raise exception 'avatars: this folder is full' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.avatars_folder_guard() from public, anon, authenticated, service_role;
+
+-- storage.objects belongs to Storage's own role. On a project where this
+-- migration's role may not add a trigger to it, the migration goes on without
+-- it and says so in the log; the policy above still refuses a fourth object,
+-- except for uploads sent at the same moment.
+do $$
+begin
+  create trigger avatars_folder_guard
+    before insert on storage.objects
+    for each row
+    when (new.bucket_id = 'avatars')
+    execute function private.avatars_folder_guard();
+exception
+  when insufficient_privilege then
+    raise warning 'avatars: no trigger on storage.objects (%); parallel uploads can pass the cap of three', sqlerrm;
+end;
+$$;
 
 alter table public.profiles
   add column avatar_path text null

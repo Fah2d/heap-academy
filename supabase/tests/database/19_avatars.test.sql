@@ -4,7 +4,7 @@
 -- learner's folder, an admin at aal1 and an admin at aal2.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(52);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000001901', 'picture-a@example.test'),
@@ -224,6 +224,39 @@ select throws_ok(
      values ('00000000-0000-4000-8000-000000001999', 'x',
              '00000000-0000-4000-8000-000000001901/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp') $$,
   '23514', null, '[T-08] the path check holds for every writer, the owner too');
+
+-- The trigger holds on the row that is committed, whoever inserts it: Storage
+-- checks the policies in a savepoint it rolls back, then inserts as its own
+-- role, which no policy limits. The owner stands in for that role here.
+select has_trigger('storage', 'objects', 'avatars_folder_guard',
+  '[T-14] storage.objects has the avatars folder guard');
+select lives_ok(
+  $$ insert into storage.objects (bucket_id, name) values
+     ('avatars', '00000000-0000-4000-8000-000000001901/cccccccccccccccccccccccccccccccc.webp') $$,
+  '[FR-PRF-02] the guard lets a second object into a folder');
+select lives_ok(
+  $$ insert into storage.objects (bucket_id, name) values
+     ('avatars', '00000000-0000-4000-8000-000000001901/dddddddddddddddddddddddddddddddd.webp') $$,
+  '[FR-PRF-02] the guard lets a third object into a folder');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name) values
+     ('avatars', '00000000-0000-4000-8000-000000001901/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.webp') $$,
+  '42501', 'avatars: this folder is full',
+  '[T-14] [T-25] a fourth object is refused even to a role no policy limits');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name) values
+     ('avatars', '00000000-0000-4000-8000-000000001999/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp') $$,
+  '42501', 'avatars: no learner owns this folder',
+  '[T-17] no object goes into the folder of a user who does not exist');
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-00000000dead","role":"authenticated","aal":"aal1"}', true);
+set local role authenticated;
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name) values
+     ('avatars', '00000000-0000-4000-8000-00000000dead/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp') $$,
+  '42501', 'avatars: no learner owns this folder',
+  '[T-17] a deleted account''s token cannot upload into its old folder');
+reset role;
 select is(
   (select count(*)::int from private.avatar_changes
    where user_id = '00000000-0000-4000-8000-000000001901'),

@@ -44,8 +44,9 @@ select set_eq(
     where n.nspname in ('public', 'private') and p.prosecdef$$,
   array['private.is_admin', 'private.is_on_admin_list', 'private.create_profile',
         'public.lesson_completion_counts', 'private.count_action', 'public.count_action',
-        'private.count_avatar_change', 'public.count_avatar_change', 'private.own_avatar_count'],
-  '[T-20] only is_admin, is_on_admin_list, create_profile, lesson_completion_counts, count_action, count_avatar_change and own_avatar_count run with the owner''s rights'
+        'private.count_avatar_change', 'public.count_avatar_change', 'private.own_avatar_count',
+        'private.avatars_folder_guard'],
+  '[T-20] only is_admin, is_on_admin_list, create_profile, lesson_completion_counts, count_action, count_avatar_change, own_avatar_count and avatars_folder_guard run with the owner''s rights'
 );
 select ok(
   (select bool_and(p.proconfig @> array['search_path=""']) from pg_proc as p
