@@ -78,7 +78,7 @@ export async function noAxeViolations(page: Page) {
 }
 
 // NFR-COMPAT-03: the page itself never scrolls sideways, at any width.
-async function noSidewaysScroll(page: Page) {
+export async function noSidewaysScroll(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

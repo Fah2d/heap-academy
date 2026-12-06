@@ -222,6 +222,7 @@ for (const width of PICTURE_WIDTHS) {
     await page.getByRole("button", { name: words.profile.savePicture }).click();
     await expect(page.getByRole("button", { name: words.profile.savingPicture })).toBeVisible();
     await expect(page.getByRole("button", { name: words.profile.cancel })).toBeDisabled();
+    await noSidewaysScroll(page);
     await noAxeViolations(page);
     await saveScreen(page, "picture-saving", width, {
       workPackage: PICTURE_PACKAGE,
@@ -248,6 +249,7 @@ for (const width of PICTURE_WIDTHS) {
     await page.getByRole("button", { name: words.profile.removePicture }).click();
     const dialog = page.getByRole("alertdialog", { name: words.profile.removeTitle });
     await expect(dialog.getByText(words.profile.removeBody)).toBeVisible();
+    await noSidewaysScroll(page);
     await noAxeViolations(page);
     await saveScreen(page, "picture-remove-dialog", width, {
       workPackage: PICTURE_PACKAGE,
@@ -260,6 +262,7 @@ for (const width of PICTURE_WIDTHS) {
       profileGallery.sampleName.slice(0, 1).toLocaleUpperCase(),
     );
     await refreshed(page);
+    await noSidewaysScroll(page);
     await noAxeViolations(page);
     await saveScreen(page, "picture-removed", width, {
       workPackage: PICTURE_PACKAGE,
@@ -282,6 +285,7 @@ for (const width of PICTURE_WIDTHS) {
       // The placed square stays, so the learner can try again.
       await expect(page.getByRole("button", { name: words.profile.savePicture })).toBeEnabled();
       await expect(page.getByRole("group", { name: words.profile.placeLabel })).toBeVisible();
+      await noSidewaysScroll(page);
       await noAxeViolations(page);
       await saveScreen(page, name, width, { workPackage: PICTURE_PACKAGE, element: main(page) });
     });
@@ -296,6 +300,7 @@ for (const width of PICTURE_WIDTHS) {
     });
     await expect(page.getByRole("main").getByText(words.profile.pictureNotImage)).toBeVisible();
     await expect(page.getByRole("group", { name: words.profile.placeLabel })).toHaveCount(0);
+    await noSidewaysScroll(page);
     await noAxeViolations(page);
     await saveScreen(page, "picture-not-an-image", width, {
       workPackage: PICTURE_PACKAGE,
@@ -313,6 +318,7 @@ for (const width of PICTURE_WIDTHS) {
       page.getByRole("main").getByText(t("profile.pictureTooLarge", { megabytes: 10 })),
     ).toBeVisible();
     await expect(page.getByRole("group", { name: words.profile.placeLabel })).toHaveCount(0);
+    await noSidewaysScroll(page);
     await noAxeViolations(page);
     await saveScreen(page, "picture-too-large", width, {
       workPackage: PICTURE_PACKAGE,
@@ -344,6 +350,7 @@ for (const width of PICTURE_WIDTHS) {
       /^data:image\/webp;base64,/,
     );
     await expect(page.getByRole("group", { name: words.profile.placeLabel })).toBeVisible();
+    await noSidewaysScroll(page);
     await noAxeViolations(page);
     await saveScreen(page, "picture-failed-kept", width, {
       workPackage: PICTURE_PACKAGE,
@@ -369,8 +376,34 @@ for (const width of PICTURE_WIDTHS) {
       await expect(
         main(page).getByRole("img", { name: profileGallery.sampleName }),
       ).toHaveAttribute("src", /^data:image\/webp;base64,/);
+      await noSidewaysScroll(page);
       await noAxeViolations(page);
       await saveScreen(page, name, width, { workPackage: PICTURE_PACKAGE, element: main(page) });
     });
   }
 }
+
+// Design review 2, MINOR 7: after a keyboard press, focus moved by the page
+// shows the ring, on the round, clipped circle too.
+test("[FR-PRF-02] [NFR-A11Y-03] the circle shows its focus ring when a picture is picked from the keyboard, at 375 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/dev/profile");
+  await refreshed(page);
+  const change = page.getByRole("button", { name: words.profile.changePicture });
+  await page.keyboard.press("Tab");
+  await change.focus();
+  const chooser = page.waitForEvent("filechooser");
+  await page.keyboard.press("Enter");
+  await (await chooser).setFiles({ name: "quarters.png", mimeType: "image/png", buffer: QUARTERS });
+  const circle = page.getByRole("group", { name: words.profile.placeLabel });
+  await expect(circle).toBeFocused();
+  expect(await circle.evaluate((element) => element.matches(":focus-visible"))).toBe(true);
+  await noSidewaysScroll(page);
+  await noAxeViolations(page);
+  await saveScreen(page, "picture-placing-keyboard", 375, {
+    workPackage: PICTURE_PACKAGE,
+    element: main(page),
+  });
+});

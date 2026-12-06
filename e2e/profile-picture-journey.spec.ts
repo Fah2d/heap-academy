@@ -1,7 +1,7 @@
 import { type APIRequestContext, expect, type Locator, type Page, test } from "@playwright/test";
 import { arT, arWords, t, words } from "./messages";
 import { sql, sqlRows } from "./admin-helpers";
-import { noAxeViolations } from "./journeys";
+import { noAxeViolations, noSidewaysScroll } from "./journeys";
 import { BANDS, QUARTERS } from "./picture-files";
 import { saveScreen } from "./screens";
 import { signInWithCode } from "./sign-in-helpers";
@@ -141,10 +141,15 @@ async function choosePicture(page: Page, w: Words, file: Buffer, name: string) {
   await expect(page.getByRole("group", { name: w.profile.placeLabel })).toBeFocused();
 }
 
-/** The state's screens: only `element`, at each width, back at 1280 after. */
+/**
+ * The state's screens: only `element`, at each width, back at 1280 after. At
+ * each width the page scrolls no sideways and axe finds nothing.
+ */
 async function stateScreens(page: Page, label: string, element: Locator) {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
+    await noSidewaysScroll(page);
+    await noAxeViolations(page);
     await saveScreen(page, label, width, { workPackage: WORK_PACKAGE, element });
   }
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -173,6 +178,8 @@ async function refreshed(page: Page) {
 async function screens(page: Page, label: string) {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
+    await noSidewaysScroll(page);
+    await noAxeViolations(page);
     await saveScreen(page, `profile-${label}`, width, { workPackage: WORK_PACKAGE });
     await saveScreen(page, `header-${label}`, width, {
       workPackage: WORK_PACKAGE,
