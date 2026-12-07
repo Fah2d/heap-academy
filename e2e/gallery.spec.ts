@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { hideDevelopmentOverlay } from "./journeys";
 import { words } from "./messages";
 import { gallery } from "../src/messages/gallery";
 import { saveScreen } from "./screens";
@@ -15,16 +16,6 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 
 const sidewaysScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-// The overlay the development server draws over a page that threw. It is not
-// part of the product, so it is removed before the page is checked.
-async function hideDevelopmentOverlay(page: Page) {
-  await page.evaluate(() => {
-    document.querySelectorAll("nextjs-portal").forEach((element) => {
-      element.remove();
-    });
-  });
-}
 
 async function openDialog(page: Page) {
   await page.getByRole("button", { name: gallery.openDialog }).click();
