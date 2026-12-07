@@ -115,6 +115,9 @@ test("[J-8] [FR-ADM-08] [FR-ADM-11] the owner adds a lesson, previews it, publis
     .getByRole("navigation", { name: editorFrame.breadcrumbLabel })
     .getByRole("link", { name: "Add a lesson" })
     .click();
+  // The lesson editor has a Settings tab too: wait for the course editor, or
+  // the click can land on the lesson's tab just before the move replaces it.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add a lesson");
   await openTab(page, editorFrame.settings);
   await page
     .getByRole("button", { name: courseEditor.statusAction.published, exact: true })
