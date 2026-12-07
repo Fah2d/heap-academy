@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render as renderBare, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createTranslator } from "next-intl";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NearMiss } from "@/grader/compare";
 import type { TestResult } from "@/grader/grade";
@@ -517,13 +517,14 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     vi.unstubAllGlobals();
   });
 
-  function Panel({ checked }: { checked: boolean }) {
+  function Panel({ checked, next }: { checked: boolean; next?: ReactNode }) {
     return (
       <TestsPanel
         tests={both}
         results={checked ? [passed(hostileTest.id), passed(second.id)] : []}
         summary={checked ? passedBoth : undefined}
         completion={checked ? "Lesson complete" : undefined}
+        next={next}
         checking={false}
         checkEnded={checked}
         strategy="interactive"
@@ -570,6 +571,27 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     // the rows is scrolled into view, only as far as needed.
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: summaryText }));
     expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+  });
+
+  it("[FR-WSP-11] puts the next lesson under the completion line, once it is there", () => {
+    // docs/spec/13-lesson-declutter-plan.md section 1.5: after a pass, the
+    // completion block carries the screen's one main action.
+    vi.useFakeTimers();
+    const next = <a href="/learn/python-basics/add">Next lesson: Add</a>;
+    const { rerender } = render(<Panel checked={false} next={next} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    rerender(<Panel checked next={next} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(380);
+    });
+    const link = screen.getByRole("link", { name: "Next lesson: Add" });
+    expect(
+      screen
+        .getByText("Lesson complete")
+        .closest("[data-completion]")
+        ?.compareDocumentPosition(link),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("[NFR-A11Y-08] shows every row and the summary at once under reduced motion, with no rise", () => {

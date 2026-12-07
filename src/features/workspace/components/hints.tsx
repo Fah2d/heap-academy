@@ -3,12 +3,16 @@
 import { useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button, type Locale, textLanguage } from "@/ui";
+import { ChevronDown } from "@/ui/icons";
 import { TextWithCode } from "./text-with-code";
 
 /**
  * The lesson's hints, one at a time and only on request (FR-WSP-22). A
  * lesson without hints shows no hint control. Each new hint takes the focus,
- * so a screen reader reads it at once.
+ * so a screen reader reads it at once. The section's heading is for
+ * assistive technology only, and the control is a quiet one: the hints are
+ * there when wanted, not a part of the lesson that asks to be read
+ * (docs/spec/13-lesson-declutter-plan.md section 1.4).
  *
  * The workspace keeps the count, because crossing 768 px builds this part
  * again (WP-9.1 design review, M2). Only a hint just asked for takes the
@@ -40,7 +44,7 @@ export function Hints({
   if (hints.length === 0) return null;
   return (
     <section aria-labelledby="workspace-hints" className="flex flex-col gap-3">
-      <h2 id="workspace-hints" className="text-lg font-semibold text-text">
+      <h2 id="workspace-hints" className="sr-only">
         {t("hints")}
       </h2>
       {hints.slice(0, shown).map((hint, index) => (
@@ -56,16 +60,17 @@ export function Hints({
               was written; it is then marked English and runs left to right. */}
           <p
             {...textLanguage(languages?.[index] ?? locale, locale)}
-            className="max-w-prose text-prose text-text"
+            className="max-w-prose text-lesson text-text-2"
           >
-            <TextWithCode text={hint} />
+            <TextWithCode text={hint} smallCode />
           </p>
         </div>
       ))}
       {shown < hints.length && (
         <div>
           <Button
-            variant="secondary"
+            variant="ghost"
+            icon={<ChevronDown size={16} />}
             onPress={() => {
               asked.current = true;
               onShow();

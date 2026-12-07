@@ -4,6 +4,7 @@
 // right, so `print("Hello")` keeps its order inside the right-to-left line.
 // A backtick with no partner stays as typed.
 
+import { cx } from "@/ui/class-names";
 import { INLINE_CODE_CLASS } from "./inline-code";
 
 const CODE_SPAN = /`([^`]+)`/g;
@@ -21,10 +22,17 @@ export function codeParts(text: string): { code: boolean; text: string }[] {
   return parts;
 }
 
-export function TextWithCode({ text }: { text: string }) {
+export function TextWithCode({
+  text,
+  smallCode = false,
+}: {
+  text: string;
+  /** Code at 14 px, as in a lesson's prose (docs/spec/13-lesson-declutter-plan.md section 1.6). */
+  smallCode?: boolean;
+}) {
   return codeParts(text).map((part, index) =>
     part.code ? (
-      <code key={index} className={INLINE_CODE_CLASS}>
+      <code key={index} className={cx(INLINE_CODE_CLASS, smallCode && "text-sm")}>
         {part.text}
       </code>
     ) : (

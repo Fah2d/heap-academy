@@ -102,31 +102,76 @@ describe("[FR-WSP-22] hints", () => {
     expect(screen.queryByText("Second hint")).toBeNull();
     expect(document.activeElement?.tagName).toBe("H3");
   });
+
+  it("names the section for assistive technology only, with a quiet control that shows every hint in turn", async () => {
+    render(<CountedHints hints={["First hint", "Second hint"]} />);
+    expect(screen.getByRole("heading", { level: 2, name: words.hints }).className).toBe("sr-only");
+    // A ghost button with its chevron (docs/spec/13-lesson-declutter-plan.md section 1.4).
+    const control = screen.getByRole("button", { name: words.showHint });
+    expect(control.className).toContain("border-transparent");
+    expect(control.className).not.toContain("bg-accent");
+    expect(control.className).not.toContain("border-border-control");
+    expect(control.querySelector("[aria-hidden='true'] svg")).not.toBeNull();
+    await userEvent.click(control);
+    await userEvent.click(screen.getByRole("button", { name: words.showNextHint }));
+    expect(screen.getByText("Second hint")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
 });
 
 describe("[FR-WSP-11] previous and next", () => {
-  it("links across chapters, and shows an end of the course as a disabled link", () => {
+  const nextName = (title: string) =>
+    t.markup("workspace.neighbour", {
+      direction: words.next,
+      name: title,
+      title: (chunks) => chunks,
+    });
+
+  it("links across chapters, and leaves out the direction that ends the course", () => {
     render(
       <LessonNav
         course="python-basics"
         neighbours={{ previous: null, next: { slug: "add", title: "Add two numbers" } }}
-        passed={false}
       />,
     );
-    const ended = screen.getByRole("link", { name: words.noPrevious });
-    expect(ended.getAttribute("aria-disabled")).toBe("true");
-    expect(ended.hasAttribute("href")).toBe(false);
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: new RegExp(`^${words.previous}`) })).toBeNull();
     expect(
-      screen
-        .getByRole("link", {
-          name: t.markup("workspace.neighbour", {
-            direction: words.next,
-            name: "Add two numbers",
-            title: (chunks) => chunks,
-          }),
-        })
-        .getAttribute("href"),
+      screen.getByRole("link", { name: nextName("Add two numbers") }).getAttribute("href"),
     ).toBe("/learn/python-basics/add");
+  });
+
+  it("has no next link at the course's last lesson, and no navigation in a course of one", () => {
+    render(
+      <LessonNav
+        course="python-basics"
+        neighbours={{ previous: { slug: "hello", title: "Hello" }, next: null }}
+      />,
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: new RegExp(`^${words.next}`) })).toBeNull();
+    cleanup();
+    const { container } = render(
+      <LessonNav course="python-basics" neighbours={{ previous: null, next: null }} />,
+    );
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(container.textContent).toBe("");
+  });
+
+  it("keeps both links muted, never amber", () => {
+    render(
+      <LessonNav
+        course="python-basics"
+        neighbours={{
+          previous: { slug: "hello", title: "Hello" },
+          next: { slug: "add", title: "Add two numbers" },
+        }}
+      />,
+    );
+    for (const link of screen.getAllByRole("link")) {
+      expect(link.className).toContain("text-text-muted");
+      expect(link.className).not.toContain("accent");
+    }
   });
 
   it("[NFR-I18N-04] marks an English neighbour's title on an Arabic page, and only the title", () => {
@@ -138,7 +183,6 @@ describe("[FR-WSP-11] previous and next", () => {
             previous: { slug: "hello", title: "مرحبًا", lang: "ar" },
             next: { slug: "add", title: "Add two numbers", lang: "en" },
           }}
-          passed={false}
         />
       </MessagesProvider>,
     );
@@ -158,7 +202,6 @@ describe("[FR-WSP-11] previous and next", () => {
             previous: { slug: "hello", title: "Hello" },
             next: { slug: "add", title: "Add two numbers" },
           }}
-          passed={false}
         />
       </MessagesProvider>,
     );

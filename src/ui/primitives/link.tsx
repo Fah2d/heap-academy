@@ -8,6 +8,10 @@ import { Launch } from "../icons";
  *   text color measures only 2.09 to 1 against the words around it.
  * - `standalone`: a link that stands alone as the next step, such as "Go to
  *   the home page". Underlined, and at least 44 px tall.
+ * - `muted`: as `standalone`, in the muted text color, for a way on that is
+ *   not the screen's next step, such as the previous and next lessons at the
+ *   end of a lesson's instructions, where amber is kept for the next lesson
+ *   once it has passed (docs/spec/13-lesson-declutter-plan.md section 1.5).
  * - `heading`: a link that is a whole heading, such as a course title in a
  *   list. As `standalone`, at the heading's weight (DESIGN.md section 5), and
  *   laid out at the height of its text.
@@ -22,7 +26,7 @@ import { Launch } from "../icons";
  *   one row marked current (`aria-current="step"`), where it turns amber.
  */
 export type LinkVariant =
-  "inline" | "standalone" | "heading" | "nav" | "action" | "secondary" | "card" | "row";
+  "inline" | "standalone" | "muted" | "heading" | "nav" | "action" | "secondary" | "card" | "row";
 
 export type LinkProps = {
   href: string;
@@ -38,12 +42,18 @@ export type LinkProps = {
   children: ReactNode;
 };
 
-const underlined =
-  "text-accent underline decoration-1 underline-offset-(--link-underline-offset) hover:decoration-2";
+/** The underline every text link carries, whatever its color. */
+const underline =
+  "underline decoration-1 underline-offset-(--link-underline-offset) hover:decoration-2";
+const underlined = cx("text-accent", underline);
 
 const classes: Record<LinkVariant, string> = {
   inline: underlined,
   standalone: cx(underlined, "inline-flex min-h-target items-center font-medium"),
+  muted: cx(
+    underline,
+    "inline-flex min-h-target items-center font-medium text-text-muted transition-colors hover:text-text",
+  ),
   // The 44 px target reaches past the line box, by padding that a negative
   // margin of the same size takes back, so a one-line title takes exactly the
   // room of its line, as a wrapped title does, at any line height.

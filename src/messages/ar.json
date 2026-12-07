@@ -105,13 +105,12 @@
   },
   "lesson": {
     "content": {
-      "copyCode": "نسخ الكود",
-      "copied": "تم النسخ",
-      "copyFailed": "تعذّر النسخ. حدّد الكود وانسخه.",
       "opensInNewTab": "(يفتح في تبويب جديد)",
       "table": "جدول",
       "codeBlock": "كود",
-      "codeBlockIn": "كود {language}"
+      "codeBlockIn": "كود {language}",
+      "codeBlockWithOutput": "كود {language} مع ناتجه",
+      "output": "الناتج"
     },
     "codeEditor": {
       "leaveHint": "اضغط Escape ثم Tab لتخرج من المحرّر."
@@ -263,8 +262,6 @@
     "previous": "الدرس السابق",
     "next": "الدرس التالي",
     "neighbour": "{direction}: <title>{name}</title>",
-    "noPrevious": "هذا أول درس",
-    "noNext": "هذا آخر درس",
     "run": "تشغيل",
     "check": "تحقّق",
     "stop": "إيقاف",

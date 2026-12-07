@@ -132,8 +132,9 @@ for (const locale of LOCALES) {
       await check(page, locale, phone);
       if (!phone) {
         // The focused summary stays in view, and the completion line below
-        // the rows is scrolled into view too, above the lesson's navigation,
-        // not under it.
+        // the rows is scrolled into view too, inside the output pane, not
+        // cut off at its edge. Previous and next no longer have a row under
+        // the work (docs/spec/13-lesson-declutter-plan.md section 1.5).
         const summary = page.getByRole("heading", {
           name: translators[locale]("workspace.summary", { passed: 2, total: 2 }),
         });
@@ -141,12 +142,11 @@ for (const locale of LOCALES) {
         await expect(summary).toBeInViewport({ ratio: 1 });
         await expect(page.locator("[data-completion]")).toBeInViewport({ ratio: 1 });
         const completion = await page.locator("[data-completion]").boundingBox();
-        // The workspace's last part is the previous and next navigation.
-        const navigation = await page.locator("[data-workspace] > :last-child").boundingBox();
+        const output = await page.getByRole("region", { name: m.workspace.output }).boundingBox();
         expect(completion).not.toBeNull();
-        expect(navigation).not.toBeNull();
-        if (completion !== null && navigation !== null) {
-          expect(completion.y + completion.height).toBeLessThanOrEqual(navigation.y);
+        expect(output).not.toBeNull();
+        if (completion !== null && output !== null) {
+          expect(completion.y + completion.height).toBeLessThanOrEqual(output.y + output.height);
         }
       }
       await shot(page, "lesson-checked", locale, width);

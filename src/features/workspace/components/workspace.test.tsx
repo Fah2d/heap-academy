@@ -744,6 +744,96 @@ describe("[FR-WSP-06] [FR-PRG-01] [NFR-REL-01] the completion moment", () => {
   });
 });
 
+describe("[FR-WSP-11] previous and next in the instructions", () => {
+  // docs/spec/13-lesson-declutter-plan.md section 1.5.
+  const between = {
+    ...lesson,
+    hints: ["Keep it in a variable."],
+    neighbours: {
+      previous: { slug: "welcome", title: "Welcome" },
+      next: { slug: "add", title: "Add two numbers" },
+    },
+  };
+  const nextName = t.markup("neighbour", {
+    direction: words.next,
+    name: "Add two numbers",
+    title: (chunks) => chunks,
+  });
+  const showBetween = () =>
+    render(<Workspace lesson={between} instructions={<p>Read me</p>} nonce="nonce" />);
+
+  it("end the instructions, after the hints, from 768 px", () => {
+    showBetween();
+    const instructions = screen.getByRole("region", { name: words.instructions });
+    const nav = within(instructions).getByRole("navigation", { name: words.lessons });
+    const hintControl = within(instructions).getByRole("button", { name: words.showHint });
+    expect(hintControl.compareDocumentPosition(nav)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(within(nav).getAllByRole("link")).toHaveLength(2);
+    // No row of its own under the work: one navigation in the page.
+    expect(screen.getAllByRole("navigation", { name: words.lessons })).toHaveLength(1);
+  });
+
+  it("end the Lesson view below 768 px, under the way to the code, and only there", async () => {
+    narrow = true;
+    showBetween();
+    const toCode = screen.getByRole("button", { name: words.toCode });
+    const nav = screen.getByRole("navigation", { name: words.lessons });
+    expect(toCode.compareDocumentPosition(nav)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(nav.closest("[role='tabpanel']")).toBe(toCode.closest("[role='tabpanel']"));
+    // A view that is not selected stays in the page, inert: in the Output
+    // view, previous and next go with the Lesson view.
+    expect(nav.closest("[inert]")).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: words.viewOutput }));
+    expect(nav.closest("[inert]")).not.toBeNull();
+    expect(screen.getAllByRole("navigation", { name: words.lessons, hidden: true })).toHaveLength(
+      1,
+    );
+  });
+
+  it("after a pass, the next lesson is the completion block's action", async () => {
+    const { rerender } = showBetween();
+    expect(screen.getAllByRole("link", { name: nextName })).toHaveLength(1);
+    fireEvent.change(editor(), { target: { value: 'print("mine")' } });
+    await userEvent.click(button(words.check));
+    runtime.checkedSource = 'print("mine")';
+    runtime.view = {
+      ...runtime.view,
+      summary: { total: 2, passed: 2, failed: 0, notRun: 0, allPassed: true, timeLimit: false },
+      ended: "check",
+    };
+    await act(async () => {
+      rerender(<Workspace lesson={between} instructions={<p>Read me</p>} nonce="nonce" />);
+      await Promise.resolve();
+    });
+    const output = screen.getByRole("region", { name: words.output });
+    const action = within(output).getByRole("link", { name: nextName });
+    expect(action.getAttribute("href")).toBe("/learn/python-basics/add");
+    expect(action.className).toContain("bg-accent");
+    const nav = screen.getByRole("navigation", { name: words.lessons });
+    expect(within(nav).getByRole("link", { name: nextName }).className).not.toContain("accent");
+  });
+
+  it("has no next action after a pass at the course's last lesson", async () => {
+    const last = { ...between, neighbours: { previous: between.neighbours.previous, next: null } };
+    const { rerender } = render(<Workspace lesson={last} instructions={null} nonce="nonce" />);
+    fireEvent.change(editor(), { target: { value: 'print("mine")' } });
+    await userEvent.click(button(words.check));
+    runtime.checkedSource = 'print("mine")';
+    runtime.view = {
+      ...runtime.view,
+      summary: { total: 2, passed: 2, failed: 0, notRun: 0, allPassed: true, timeLimit: false },
+      ended: "check",
+    };
+    await act(async () => {
+      rerender(<Workspace lesson={last} instructions={null} nonce="nonce" />);
+      await Promise.resolve();
+    });
+    expect(document.querySelector("[data-completion]")).not.toBeNull();
+    const output = screen.getByRole("region", { name: words.output });
+    expect(within(output).queryByRole("link")).toBeNull();
+  });
+});
+
 describe("[FR-ADM-08] the admin's preview", () => {
   const preview = { backHref: "/admin/lessons/x", backLabel: "Back to the lesson editor" };
   const passedAll = {
@@ -764,6 +854,29 @@ describe("[FR-ADM-08] the admin's preview", () => {
     expect(back.getAttribute("href")).toBe(preview.backHref);
     expect(screen.queryByRole("link", { name: lesson.course.title })).toBeNull();
     expect(screen.queryByRole("navigation", { name: words.lessons })).toBeNull();
+  });
+
+  it("[FR-WSP-11] has no previous, no next and no Next action, even for a lesson with neighbours", async () => {
+    // The guards themselves: a preview of a lesson that has neighbours (code review, MINOR).
+    const between = {
+      ...lesson,
+      neighbours: {
+        previous: { slug: "welcome", title: "Welcome" },
+        next: { slug: "add", title: "Add two numbers" },
+      },
+    };
+    const { rerender } = render(
+      <Workspace lesson={between} instructions={null} nonce="nonce" preview={preview} />,
+    );
+    expect(screen.queryByRole("navigation", { name: words.lessons })).toBeNull();
+    await userEvent.click(button(words.check));
+    runtime.view = { ...runtime.view, summary: passedAll, ended: "check" };
+    await act(async () => {
+      rerender(<Workspace lesson={between} instructions={null} nonce="nonce" preview={preview} />);
+      await Promise.resolve();
+    });
+    expect(document.querySelector("[data-completion]")?.textContent).toBe(words.previewComplete);
+    expect(screen.queryByRole("link", { name: new RegExp(`^${words.next}`) })).toBeNull();
   });
 
   it("records no pass and asks nothing of the device, and says so when every test passes", async () => {

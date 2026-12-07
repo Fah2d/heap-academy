@@ -132,7 +132,9 @@ test("[FR-WSP-05] [FR-WSP-11] J-2: check, see a failure with expected and actual
   await checkButton(page).click();
   await expect(summary).toHaveText(t("workspace.summary", { passed: 2, total: 2 }));
   await expect(summary).toHaveAttribute("data-summary", "passed");
-  const next = page.getByRole("link", {
+  // The next lesson is the completion block's action after a pass
+  // (docs/spec/13-lesson-declutter-plan.md section 1.5).
+  const next = page.getByRole("region", { name: words.workspace.output }).getByRole("link", {
     name: t.markup("workspace.neighbour", {
       direction: words.workspace.next,
       name: workspaceGallery.next.title,

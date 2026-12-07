@@ -109,11 +109,11 @@ Not found, error (a server error's reference is its digest; a browser error's is
 |                           | Run  Check  Stop    Python status|
 |                           +----------------------------------+
 |                           | Console            | Tests       |
+|  previous           next  |                                  |
 +---------------------------+----------------------------------+
-| previous                              next                   |
-+--------------------------------------------------------------+
 ```
 
+- Previous and next end the instructions column, pushed to the bottom of the pane when the lesson is short; there is no row for them under the work (`13-lesson-declutter-plan.md` section 1.5).
 - Split is 40 percent instructions, 60 percent work; editor 60 percent of the work pane. Minimum instruction width 320 px.
 - Each region is a labeled landmark region. Focus order follows reading order: header, instructions, editor, actions, output, footer.
 - The instructions pane and the output pane scroll independently. The page itself does not scroll at these widths.

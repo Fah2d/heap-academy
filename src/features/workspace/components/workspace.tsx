@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Fragment,
   type KeyboardEvent,
@@ -24,6 +24,7 @@ import {
 import type { CheckSummary } from "@/grader/grade";
 import type { TestCase } from "@/grader/test-case";
 import { SOURCE_LIMIT, STDIN_LINE_LENGTH_LIMIT, STDIN_LINE_LIMIT } from "@/runtime/protocol";
+import { localizedPath } from "@/messages/routing";
 import { canStart, canStop, isRemembered } from "@/runtime/workspace-chart";
 import { Button, Link, type Locale, Notice, Play, Tabs } from "@/ui";
 import { cx } from "@/ui/class-names";
@@ -33,11 +34,12 @@ import { keyboardInset, narrowScreen, PHONE_VIEWS, type PhoneView } from "../cli
 import { createCodeStore, type CodeStore, savedCodeKey } from "../client/saved-code";
 import { type Program, useRuntime } from "../client/use-runtime";
 import { runAnnouncement, type TooLarge, tooLarge, transcript } from "../client/workspace-view";
+import { learnPath } from "../paths";
 import { CodeEditor } from "./code-editor";
 import { ConsolePanel } from "./console-panel";
 import { Hints } from "./hints";
 import { inputLines } from "./input-lines";
-import { LessonNav } from "./lesson-nav";
+import { LessonNav, NeighbourLabel } from "./lesson-nav";
 import { PythonStatus } from "./python-status";
 import { ResetCode } from "./reset-code";
 import { SymbolRow, type SymbolInsert } from "./symbol-row";
@@ -126,6 +128,7 @@ export function Workspace({
   preview?: WorkspacePreview;
 }) {
   const t = useTranslations("workspace");
+  const locale = useLocale();
   const previewing = preview !== undefined;
   const root = useRef<HTMLDivElement>(null);
   const editorLabel = useId();
@@ -306,6 +309,20 @@ export function Workspace({
         : t("completeAgain")
       : undefined;
 
+  // After a pass the next lesson is the screen's one main action, in the
+  // completion block (docs/spec/13-lesson-declutter-plan.md section 1.5).
+  // A preview has no next lesson to go to.
+  const nextLesson = lesson.neighbours.next;
+  const nextAction =
+    previewing || nextLesson === null ? null : (
+      <Link
+        href={localizedPath(locale, learnPath(lesson.course.slug, nextLesson.slug))}
+        variant="action"
+      >
+        <NeighbourLabel direction={t("next")} lesson={nextLesson} />
+      </Link>
+    );
+
   const runtime = chart.runtime;
   const pending = "pending" in runtime ? runtime.pending : null;
   const canPress = (type: "RUN" | "CHECK") => canStart(chart) || isRemembered(runtime.name, type);
@@ -452,8 +469,19 @@ export function Workspace({
     </div>
   ) : null;
 
-  const lessonText = (
-    <>
+  // A preview has no previous or next: the lesson may be the course's only
+  // draft, and its neighbours' public addresses may not exist yet.
+  const nav = previewing ? null : (
+    <LessonNav course={lesson.course.slug} neighbours={lesson.neighbours} />
+  );
+
+  // The instructions column (docs/spec/13-lesson-declutter-plan.md section
+  // 1): the lesson, its hints, then previous and next at the end, pushed to
+  // the bottom of the pane when the lesson is short. From 1280 px the column
+  // is centred in its pane. On a phone the way to the editor comes before
+  // previous and next.
+  const lessonColumn = (toCode?: ReactNode) => (
+    <div className="flex w-full max-w-instructions flex-1 flex-col gap-lesson-group xl:mx-auto">
       <h2 id="workspace-instructions" className="sr-only">
         {t("instructions")}
       </h2>
@@ -466,7 +494,9 @@ export function Workspace({
           setHintsShown((current) => Math.min(current + 1, lesson.hints.length));
         }}
       />
-    </>
+      {toCode}
+      {nav}
+    </div>
   );
 
   const editorPart = (
@@ -650,6 +680,7 @@ export function Workspace({
                 results={view.tests}
                 summary={view.summary}
                 completion={completionText}
+                next={nextAction}
                 invitation={invitation}
                 checking={runtime.name === "checking"}
                 checkEnded={view.ended === "check"}
@@ -677,12 +708,6 @@ export function Workspace({
     </>
   );
 
-  // A preview has no previous or next: the lesson may be the course's only
-  // draft, and its neighbours' public addresses may not exist yet.
-  const nav = previewing ? null : (
-    <LessonNav course={lesson.course.slug} neighbours={lesson.neighbours} passed={passed} />
-  );
-
   // The root's children are keyed, and the action bar is one of them in both
   // layouts, so crossing 768 px moves the bar instead of building it again: a
   // focused button keeps its element, and what React Aria announced about it
@@ -690,7 +715,7 @@ export function Workspace({
   if (phone) {
     // Below 768 px (section 6.8): one view at a time, the bar fixed at the end.
     // The views fill the screen below the header: the editor and the console
-    // take the height left, and previous and next sit above the bar.
+    // take the height left. Previous and next end the Lesson view.
     return (
       <div
         ref={root}
@@ -715,18 +740,19 @@ export function Workspace({
               content: (
                 <section
                   aria-labelledby="workspace-instructions"
-                  className="flex flex-col gap-6 px-gutter py-5"
+                  className="flex flex-1 flex-col px-gutter py-5"
                 >
-                  {lessonText}
-                  <Button
-                    variant="secondary"
-                    block
-                    onPress={() => {
-                      setPhoneView("code");
-                    }}
-                  >
-                    {t("toCode")}
-                  </Button>
+                  {lessonColumn(
+                    <Button
+                      variant="secondary"
+                      block
+                      onPress={() => {
+                        setPhoneView("code");
+                      }}
+                    >
+                      {t("toCode")}
+                    </Button>,
+                  )}
                 </section>
               ),
             },
@@ -757,10 +783,6 @@ export function Workspace({
           ]}
         />
         <Fragment key="announcement">{announcementRegion}</Fragment>
-        {/* Previous and next end the Lesson and Output views. */}
-        <div key="nav" hidden={phoneView === "code"}>
-          {nav}
-        </div>
         <Fragment key="actions">{actions}</Fragment>
       </div>
     );
@@ -785,9 +807,9 @@ export function Workspace({
       <section
         key="lesson"
         aria-labelledby="workspace-instructions"
-        className="flex min-h-0 flex-col gap-6 overflow-auto border-be border-border px-gutter py-5 md:row-span-3 md:border-be-0 md:border-e"
+        className="flex min-h-0 flex-col overflow-auto border-be border-border px-gutter py-5 md:row-span-3 md:border-be-0 md:border-e md:pbs-lesson-top"
       >
-        {lessonText}
+        {lessonColumn()}
       </section>
       {supported === false && (
         // Below 768 px the regions stack, and the warning leads them, so a
@@ -829,9 +851,6 @@ export function Workspace({
         </section>
       )}
       <Fragment key="announcement">{announcementRegion}</Fragment>
-      <div key="nav" className={cx("md:col-span-2", beforeWidth)}>
-        {nav}
-      </div>
     </div>
   );
 }

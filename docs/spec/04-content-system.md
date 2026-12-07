@@ -175,7 +175,8 @@ Instructions are plain Markdown.
 - Allowed: paragraphs, emphasis, inline code, fenced code blocks with a language, lists, tables, headings of level two and three, block quotes, `https` links.
 - Not allowed: raw HTML, images, scripts, any other link scheme. The renderer drops them.
 - One renderer on the server turns Markdown into elements through an allowlist. It is used by the workspace and by the dashboard preview, so the preview cannot differ from the real page. No raw HTML string is ever injected into a page (NFR-SEC-07).
-- Fenced code blocks are highlighted on the server and have a copy control.
+- Fenced code blocks are highlighted on the server. They have no copy control: a learner types the example (`13-lesson-declutter-plan.md` section 1.2).
+- A fenced block whose language is `text`, or that has none, right after a fenced block in another language is that block's output. The two show as one panel, the output under the word "Output".
 - Links open in a new tab with `rel="noopener noreferrer"`.
 
 ## 6. Writing a good lesson
@@ -187,6 +188,7 @@ This section is for the owner. The dashboard shows the short form of these rules
 - One new idea per lesson. Explain it in at most 150 words before the first code sample.
 - Show runnable code before asking for any.
 - The task makes a small real thing.
+- Write the task under `## Your task`, or `## مهمتك` in Arabic, with the exact line to produce as inline code in a paragraph of its own. The workspace sets that section in its own panel; a heading worded any other way gets no panel.
 - Hints go from a nudge, to the construct, to the outline. Never the answer.
 
 ### 6.2 Writing

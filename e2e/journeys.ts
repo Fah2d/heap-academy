@@ -147,7 +147,7 @@ export async function videoToFirstRun(page: Page, device: Device, target: Target
 
 // J-2: Run, Check, a failing test case with expected and actual output, a
 // fix, a pass, the completion moment, and Next to the following lesson. The
-// last lesson of a course shows Next disabled, not hidden (FR-WSP-11).
+// last lesson of a course has no Next (FR-WSP-11).
 export async function completeALesson(page: Page, device: Device, target: Target) {
   await page.goto(target.address);
   await ready(page);
@@ -180,17 +180,18 @@ export async function completeALesson(page: Page, device: Device, target: Target
   );
   await noSidewaysScroll(page);
   await noAxeViolations(page);
+  // After a pass the next lesson is the completion block's action, and at
+  // the end of a course there is no next link at all, not a disabled one
+  // (FR-WSP-11, docs/spec/13-lesson-declutter-plan.md section 1.5).
+  const output = page.getByRole("region", { name: words.workspace.output });
   if (target.next === null) {
     await expect(
       page.getByRole("link", { name: new RegExp(`^${words.workspace.next}: `) }),
     ).toHaveCount(0);
-    await expect(page.getByRole("link", { name: words.workspace.noNext })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    await expect(page.locator("[role='link'][aria-disabled='true']")).toHaveCount(0);
     return;
   }
-  const next = page.getByRole("link", {
+  const next = output.getByRole("link", {
     name: t.markup("workspace.neighbour", {
       direction: words.workspace.next,
       name: target.next.title,
