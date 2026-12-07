@@ -142,6 +142,18 @@ export async function lessonBar(params: Params): Promise<LessonBarData | null> {
   };
 }
 
+/**
+ * Whether the address shows the workspace, from the same read as the page:
+ * false where it shows the not-found or error page. The lesson's footer slot
+ * asks it (docs/spec/13-lesson-declutter-plan.md section 2.7). Like the bar,
+ * it never throws.
+ */
+export async function lessonShown(params: Params): Promise<boolean> {
+  const { course, lesson } = await params;
+  const read = await readLesson(course, lesson);
+  return read.ok && read.value !== null;
+}
+
 /** What the lesson bar shows (`LessonBar` in the shell, with `LessonBarProgress`). */
 export type LessonBarData = {
   breadcrumbLabel: string;

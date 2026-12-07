@@ -63,7 +63,9 @@ export function SaveProgressInvitation() {
     >
       <p className="max-inline-prose text-base text-text">{t("body")}</p>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <Link href={href} variant="standalone" fullLoad>
+        {/* Muted, not amber: after a pass the next lesson is the screen's one
+            amber action (docs/spec/13-lesson-declutter-plan.md section 0). */}
+        <Link href={href} variant="muted" fullLoad>
           {t("signIn")}
         </Link>
         <Button variant="secondary" onPress={hide}>

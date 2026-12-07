@@ -57,6 +57,15 @@ describe("SaveProgressInvitation", () => {
     expect(screen.getByRole("button", { name: words.dismiss })).toBeTruthy();
   });
 
+  // docs/spec/13-lesson-declutter-plan.md section 0: after a pass, amber is
+  // the Next action's alone.
+  it("[FR-AUTH-07] offers sign-in in the muted text color, never amber", () => {
+    show();
+    const classes = screen.getByRole("link", { name: words.signIn }).className.split(/\s+/);
+    expect(classes).toContain("text-text-muted");
+    expect(classes.filter((name) => name.includes("accent"))).toEqual([]);
+  });
+
   it("[FR-AUTH-07] hides when dismissed, moves focus to its host, and stays hidden this session", async () => {
     show();
     await userEvent.click(screen.getByRole("button", { name: words.dismiss }));

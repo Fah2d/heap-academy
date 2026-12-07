@@ -176,7 +176,7 @@ export function TestsPanel({
           ref={summaryRef}
           tabIndex={-1}
           data-summary={summary.allPassed ? "passed" : "failed"}
-          className="text-lg font-semibold text-text outline-none focus-visible:outline-2"
+          className="scroll-mbs-3 text-lg font-semibold text-text outline-none focus-visible:outline-2"
         >
           {t("summary", { passed: summary.passed, total: summary.total })}
         </h3>
@@ -298,7 +298,7 @@ function Block({ label, text, empty }: { label: string; text: string; empty: str
           tabIndex={0}
           role="group"
           aria-label={label}
-          className="scroll-visible overflow-x-auto rounded-control bg-bg-deep p-2 font-mono text-code whitespace-pre text-text focus-visible:-outline-offset-2"
+          className="scroll-visible overflow-x-auto rounded-control bg-bg-deep p-2 font-mono text-code whitespace-pre text-text focus-visible:-outline-offset-2 md:bg-surface"
         >
           {text}
         </pre>

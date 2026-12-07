@@ -65,6 +65,16 @@ async function ready(page: Page) {
   await expect(python(page)).toHaveAttribute("data-python", "ready", { timeout: READY_MS });
 }
 
+// The overlay the development server draws over a page that threw. It is not
+// part of the product, so it is removed before the page is checked.
+export async function hideDevelopmentOverlay(page: Page) {
+  await page.evaluate(() => {
+    document.querySelectorAll("nextjs-portal").forEach((element) => {
+      element.remove();
+    });
+  });
+}
+
 // A state change has a 160 ms color transition (DESIGN.md section 7); axe
 // measures the settled colors. Endless animations, such as the editor's
 // blinking cursor, are not waited for.

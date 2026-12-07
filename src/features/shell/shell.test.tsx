@@ -377,6 +377,18 @@ describe("site footer", () => {
     ]);
   });
 
+  // The lesson workspace's footer slot gives nothing (docs/spec/13-lesson-declutter-plan.md
+  // section 2.7; src/app/footer-slot.test.tsx covers which pages do).
+  it("[FR-SYS-03] draws no footer when the page's footer slot gives none", () => {
+    render(
+      <SiteShell bar={<SiteBar navigation={null} />} account={null} footer={null}>
+        <p>Content</p>
+      </SiteShell>,
+    );
+    expect(screen.getByRole("main")).toBeTruthy();
+    expect(screen.queryByRole("contentinfo")).toBeNull();
+  });
+
   it("[FR-SYS-03] is on the page that replaces a failed root layout", () => {
     render(<GlobalErrorBody error={new Error("layout failed")} retry={() => undefined} />);
     expect(screen.getByRole("heading", { level: 1, name: errorPage.heading })).toBeTruthy();

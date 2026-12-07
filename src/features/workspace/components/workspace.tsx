@@ -26,7 +26,7 @@ import type { TestCase } from "@/grader/test-case";
 import { SOURCE_LIMIT, STDIN_LINE_LENGTH_LIMIT, STDIN_LINE_LIMIT } from "@/runtime/protocol";
 import { localizedPath } from "@/messages/routing";
 import { canStart, canStop, isRemembered } from "@/runtime/workspace-chart";
-import { Button, Link, type Locale, Notice, Play, Tabs } from "@/ui";
+import { Button, Link, type Locale, Notice, Play, Tabs, Tooltip } from "@/ui";
 import { cx } from "@/ui/class-names";
 import { Checkmark, StopFilledAlt } from "@/ui/icons";
 import { supportsPython } from "../client/browser-support";
@@ -34,6 +34,7 @@ import { keyboardInset, narrowScreen, PHONE_VIEWS, type PhoneView } from "../cli
 import { createCodeStore, type CodeStore, savedCodeKey } from "../client/saved-code";
 import { type Program, useRuntime } from "../client/use-runtime";
 import { runAnnouncement, type TooLarge, tooLarge, transcript } from "../client/workspace-view";
+import { useStopFace } from "../client/stop-face";
 import { learnPath } from "../paths";
 import { CodeEditor } from "./code-editor";
 import { ConsolePanel } from "./console-panel";
@@ -106,11 +107,11 @@ const isPhoneView = (key: unknown): key is PhoneView =>
 
 /**
  * The lesson workspace. At 768 px and wider (docs/spec/03-experience.md
- * section 6.1; FR-WSP-01): the instructions beside the work, the editor above
- * the actions and the output, previous and next below; the page does not
- * scroll, each pane does. Below 768 px (section 6.8; FR-WSP-13): a tab list
- * shows one of three views, Lesson, Code and Output, and Run, Check and Stop
- * sit in a bar fixed above the on-screen keyboard. The server renders the
+ * section 6.1; FR-WSP-01): the instructions, ending with previous and next,
+ * beside the work, the editor above the actions and the output; the page does
+ * not scroll, each pane does. Below 768 px (section 6.8; FR-WSP-13): a tab
+ * list shows one of three views, Lesson, Code and Output, and Run or Stop and
+ * Check sit in a bar fixed above the on-screen keyboard. The server renders the
  * wide layout, whose regions follow one another below 768 px, until the
  * browser knows the screen's width.
  */
@@ -161,6 +162,10 @@ export function Workspace({
   const [beforeReset, setBeforeReset] = useState<string | undefined>(undefined);
   const [batchInput, setBatchInput] = useState("");
   const [tab, setTab] = useState<OutputTab>("console");
+  // From 768 px the output area is collapsed until something is shown in it,
+  // then stays at its full height until the page is left
+  // (docs/spec/13-lesson-declutter-plan.md section 2.5).
+  const [outputOpened, setOutputOpened] = useState(false);
   const [refusal, setRefusal] = useState<TooLarge | undefined>(undefined);
   const [goToLine, setGoToLine] = useState<{ line: number; request: number } | undefined>();
   const [insertion, setInsertion] = useState<
@@ -339,6 +344,12 @@ export function Workspace({
       action === "run" && !view.interactiveInput ? inputLines(batchInput) : undefined,
     );
     setRefusal(over);
+    // The line about the code from the last visit goes at the first Run or
+    // Check (docs/spec/13-lesson-declutter-plan.md section 2.2).
+    setRestored(false);
+    // From 768 px the output area takes its full height from the first Run
+    // or Check, and keeps it (section 2.5).
+    setOutputOpened(true);
     // Below 768 px, Run and Check show the Output view: the console or the tests.
     setPhoneView("output");
     if (over !== undefined) return;
@@ -360,6 +371,23 @@ export function Workspace({
     setPhoneView("code");
     setGoToLine((previous) => ({ line, request: (previous?.request ?? 0) + 1 }));
   };
+
+  // Something has been shown in the output: a run, a check, an error, or a
+  // request for input. Kept as derived state, updated while rendering.
+  const outputShown =
+    tab === "tests" ||
+    refusal !== undefined ||
+    runtime.name === "running" ||
+    runtime.name === "checking" ||
+    awaitingInput ||
+    view.output.length > 0 ||
+    view.result !== undefined ||
+    view.summary !== undefined;
+  if (outputShown && !outputOpened) setOutputOpened(true);
+
+  // One button is Run or Stop (section 2.3): Stop once a run or a check has
+  // gone on for a moment. It is one element, so focus stays on it.
+  const stopFace = useStopFace(canStop(chart));
 
   const passed = chart.lesson === "passed";
   const strategy = view.interactiveInput ? "interactive" : "batch";
@@ -499,22 +527,32 @@ export function Workspace({
     </div>
   );
 
+  // The editor's bar (docs/spec/13-lesson-declutter-plan.md section 2.2):
+  // one 48 px row with the label, the line about the code from the last
+  // visit, and Reset as an icon at the end. The line is always present, so
+  // its words are announced when they appear.
   const editorPart = (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={editorLabel} className="text-lg font-semibold text-text">
+      <div className="flex min-h-7 flex-wrap items-center gap-x-3">
+        <h2 id={editorLabel} className="text-xs font-medium text-text-dim">
           {t("work")}
         </h2>
-        <ResetCode
-          disabled={code === lesson.starterCode}
-          onReset={() => {
-            setBeforeReset(latestCode.current);
-            setRestored(false);
-            replaceCode(lesson.starterCode);
-          }}
-        />
+        {/* It takes the room left and wraps inside it, so Reset stays at the
+            end of the row at 320 px. */}
+        <p role="status" className="min-w-0 flex-1 text-xs text-text-faint">
+          {restored ? t("restored") : ""}
+        </p>
+        <div className="ms-auto">
+          <ResetCode
+            disabled={code === lesson.starterCode}
+            onReset={() => {
+              setBeforeReset(latestCode.current);
+              setRestored(false);
+              replaceCode(lesson.starterCode);
+            }}
+          />
+        </div>
       </div>
-      {restored && <p className="text-sm text-text-muted">{t("restored")}</p>}
       {durability === "memory" && (
         <Notice kind="warning" kindLabel={t("warningKind")}>
           <strong className="font-semibold">{t("memoryTitle")}</strong> {t("memoryBody")}
@@ -550,6 +588,7 @@ export function Workspace({
           onChange={edit}
           nonce={nonce}
           fill
+          bare
           goToLine={goToLine}
           insert={insertion}
         />
@@ -557,11 +596,15 @@ export function Workspace({
     </>
   );
 
-  // Below 768 px the bar has no icons and no keys, so it fits one row at 320 px.
-  // From 768 px the keys show only from 1024 px, where the work column has the
-  // room, so Run, Check, Stop and Python's status share one row at 768 px.
-  // In the Code view the symbol row ends the bar, so it sits right on the
+  // Run or Stop, then Check (docs/spec/13-lesson-declutter-plan.md section
+  // 2.3). Run is the only bordered button. The shortcuts are in each
+  // button's tooltip and `aria-keyshortcuts`, not printed on it (section
+  // 2.4). Below 768 px the bar has no icons, so it fits one row at 320 px. In
+  // the Code view the symbol row ends the bar, so it sits right on the
   // keyboard (FR-WSP-21).
+  const shortcut = (shift: "yes" | "no") => (
+    <span dir="ltr">{t("shortcut", { keys: apple ? "apple" : "other", shift })}</span>
+  );
   const actions = (
     <div
       ref={actionBar}
@@ -569,52 +612,42 @@ export function Workspace({
         "flex flex-wrap items-center gap-3 px-gutter",
         phone
           ? "fixed inset-x-0 inset-be-(--keyboard-inset) z-10 border-bs border-border bg-bg py-3"
-          : narrow === undefined && "max-md:hidden",
+          : cx(
+              "py-3 md:border-bs md:border-border md:bg-bg-deep",
+              narrow === undefined && "max-md:hidden",
+            ),
       )}
     >
-      <Button
-        variant="secondary"
-        {...(!phone && { icon: <Play size={16} /> })}
-        isPending={!canPress("RUN")}
-        keyShortcuts={ariaKeyShortcuts("run", apple)}
-        onPress={() => {
-          press("run");
-        }}
-      >
-        {runLabel}
-        {!phone && (
-          <kbd aria-hidden="true" className="font-mono text-xs opacity-80 max-lg:hidden">
-            {t("shortcut", { keys: apple ? "apple" : "other", shift: "no" })}
-          </kbd>
-        )}
-      </Button>
-      <Button
-        variant={passed ? "secondary" : "primary"}
-        {...(!phone && { icon: <Checkmark size={16} /> })}
-        isPending={!canPress("CHECK")}
-        isDisabled={noTests}
-        keyShortcuts={ariaKeyShortcuts("check", apple)}
-        onPress={() => {
-          press("check");
-        }}
-      >
-        {checkLabel}
-        {!phone && (
-          <kbd aria-hidden="true" className="font-mono text-xs opacity-80 max-lg:hidden">
-            {t("shortcut", { keys: apple ? "apple" : "other", shift: "yes" })}
-          </kbd>
-        )}
-      </Button>
-      <Button
-        variant="secondary"
-        {...(!phone && { icon: <StopFilledAlt size={16} /> })}
-        isPending={!canStop(chart)}
-        onPress={() => {
-          dispatch({ type: "STOP" });
-        }}
-      >
-        {t("stop")}
-      </Button>
+      <Tooltip content={shortcut("no")} isDisabled={stopFace}>
+        <Button
+          variant="secondary"
+          {...(!phone && {
+            icon: stopFace ? <StopFilledAlt size={16} /> : <Play size={16} />,
+          })}
+          isPending={!stopFace && !canPress("RUN")}
+          {...(!stopFace && { keyShortcuts: ariaKeyShortcuts("run", apple) })}
+          onPress={() => {
+            if (stopFace) dispatch({ type: "STOP" });
+            else press("run");
+          }}
+        >
+          {stopFace ? t("stop") : runLabel}
+        </Button>
+      </Tooltip>
+      <Tooltip content={shortcut("yes")}>
+        <Button
+          variant={passed ? "secondary" : "primary"}
+          {...(!phone && { icon: <Checkmark size={16} /> })}
+          isPending={!canPress("CHECK")}
+          isDisabled={noTests}
+          keyShortcuts={ariaKeyShortcuts("check", apple)}
+          onPress={() => {
+            press("check");
+          }}
+        >
+          {checkLabel}
+        </Button>
+      </Tooltip>
       <PythonStatus
         runtime={runtime}
         progress={view.progress}
@@ -791,10 +824,16 @@ export function Workspace({
   // Until the width is known, a narrow screen shows the title and the lesson
   // only, the first view it will get, so nothing below the lesson jumps away.
   const beforeWidth = narrow === undefined && "max-md:hidden";
+  // From 768 px the work column is one --bg-deep pane, with lines only above
+  // the actions and the output (docs/spec/13-lesson-declutter-plan.md section
+  // 2.1). `data-output` picks the grid's rows: collapsed, the output area is
+  // only as tall as what it shows and the editor takes the rest (section 2.5;
+  // base.css).
   return (
     <div
       ref={root}
       data-workspace
+      data-output={outputOpened ? "expanded" : "collapsed"}
       className={cx(
         "flex flex-col md:grid md:h-full md:grid-cols-(--workspace-columns)",
         previewing
@@ -817,7 +856,7 @@ export function Workspace({
         <section
           key="unsupported"
           aria-labelledby={editorLabel}
-          className="flex flex-col gap-3 px-gutter py-4 max-md:order-first md:row-span-3"
+          className="flex flex-col gap-3 px-gutter py-4 max-md:order-first md:row-span-3 md:bg-bg-deep"
         >
           <h2 id={editorLabel} className="sr-only">
             {t("work")}
@@ -832,7 +871,7 @@ export function Workspace({
         <section
           key="code"
           aria-labelledby={editorLabel}
-          className={cx("flex min-h-0 flex-col gap-3 px-gutter pbs-4 pbe-3", beforeWidth)}
+          className={cx("flex min-h-0 flex-col gap-2 px-gutter pbe-2 md:bg-bg-deep", beforeWidth)}
         >
           {editorPart}
         </section>
@@ -843,7 +882,7 @@ export function Workspace({
           key="output"
           aria-label={t("output")}
           className={cx(
-            "flex min-h-(--workspace-output-min) flex-col gap-3 px-gutter pbs-3 pbe-4 md:min-h-0",
+            "flex min-h-(--workspace-output-min) flex-col gap-3 px-gutter pbs-3 pbe-4 md:min-h-0 md:border-bs md:border-border md:bg-bg-deep",
             beforeWidth,
           )}
         >

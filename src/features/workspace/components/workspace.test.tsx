@@ -69,6 +69,8 @@ const progress = vi.hoisted(() => ({
   asked: 0,
   /** The IndexedDB factory each code store was built with. */
   codeFactories: [] as unknown[],
+  /** The code the device kept from the learner's last visit, if any. */
+  saved: undefined as string | undefined,
 }));
 // What the sync says is still waiting, as the test sets it.
 const sync = vi.hoisted(() => {
@@ -113,7 +115,7 @@ vi.mock("../client/saved-code", () => ({
   createCodeStore: (factory: unknown) => {
     progress.codeFactories.push(factory);
     return {
-      load: () => Promise.resolve(undefined),
+      load: () => Promise.resolve(progress.saved),
       save: () => Promise.resolve(),
     };
   },
@@ -146,6 +148,7 @@ vi.mock("./code-editor", () => ({
 }));
 
 const { Workspace } = await import("./workspace");
+const { STOP_FACE_DELAY_MS } = await import("../client/stop-face");
 
 const lesson = {
   id: "00000000-0000-4000-8000-00000000e001" as LessonId,
@@ -192,6 +195,7 @@ beforeEach(() => {
   progress.invitation = null;
   progress.asked = 0;
   progress.codeFactories = [];
+  progress.saved = undefined;
   runtime.checkedSource = undefined;
 });
 
@@ -201,13 +205,33 @@ afterEach(() => {
 });
 
 describe("[FR-WSP-12] shortcuts", () => {
-  it("Run and Check name their keys for assistive technology and show them", () => {
+  // docs/spec/13-lesson-declutter-plan.md sections 2.3 and 2.4: the keys are
+  // in a tooltip and in `aria-keyshortcuts`, never printed in the button.
+  it("Run and Check name their keys for assistive technology, and show them in a tooltip only", async () => {
     show();
     expect(button(words.run).getAttribute("aria-keyshortcuts")).toBe("Control+Enter");
     expect(button(words.check).getAttribute("aria-keyshortcuts")).toBe("Control+Shift+Enter");
-    expect(
-      within(button(words.run)).getByText(t("shortcut", { keys: "other", shift: "no" })),
-    ).toBeTruthy();
+    expect(button(words.run).textContent).toBe(words.run);
+    expect(button(words.check).textContent).toBe(words.check);
+    expect(document.querySelector("[data-workspace] kbd")).toBeNull();
+
+    act(() => {
+      editor().focus();
+    });
+    await userEvent.tab();
+    expect(document.activeElement).toBe(button(words.run));
+    const runTip = await screen.findByRole("tooltip");
+    expect(runTip.textContent).toBe(t("shortcut", { keys: "other", shift: "no" }));
+    expect(runTip.querySelector('[dir="ltr"]')).not.toBeNull();
+    expect(button(words.run).getAttribute("aria-describedby")).toContain(runTip.id);
+
+    await userEvent.tab();
+    expect(document.activeElement).toBe(button(words.check));
+    await waitFor(() => {
+      expect(screen.getByRole("tooltip").textContent).toBe(
+        t("shortcut", { keys: "other", shift: "yes" }),
+      );
+    });
   });
 
   it("Ctrl Enter runs, Ctrl Shift Enter checks, and a held key presses nothing more", () => {
@@ -451,16 +475,19 @@ describe("[FR-WSP-13] below 768 px", () => {
     expect(shown(hiddenEditor())).toBe(true);
   });
 
-  it("keeps Run, Check and Stop in the bar in every view, with no icons or keys", async () => {
+  // docs/spec/13-lesson-declutter-plan.md section 2.3: the phone's bar holds
+  // the same one Run or Stop button, and Check.
+  it("keeps Run and Check in the bar in every view, with no icons or keys, and no Stop beside them", async () => {
     narrow = true;
     show();
     for (const name of [words.viewLesson, words.viewCode, words.viewOutput]) {
       await userEvent.click(tab(name));
       expect(shown(button(words.run))).toBe(true);
       expect(shown(button(words.check))).toBe(true);
-      expect(shown(screen.getByRole("button", { name: words.stop }))).toBe(true);
+      expect(screen.queryByRole("button", { name: words.stop })).toBeNull();
     }
     expect(button(words.run).textContent).toBe(words.run);
+    expect(button(words.run).querySelector("svg")).toBeNull();
   });
 
   it("places the bar above the on-screen keyboard from the visual viewport", () => {
@@ -926,5 +953,227 @@ describe("[FR-ADM-08] the admin's preview", () => {
     show();
     expect(progress.codeFactories).toHaveLength(1);
     expect(progress.codeFactories[0]).toBe(indexedDB);
+  });
+});
+
+// docs/spec/13-lesson-declutter-plan.md section 2.3: Run and Stop are one
+// button, which turns into Stop once a run or a check has gone on for
+// STOP_FACE_DELAY_MS, so focus never moves when it changes.
+describe("[FR-WSP-07] [NFR-A11Y-03] one Run or Stop button", () => {
+  const again = (view: ReturnType<typeof show>) => {
+    view.rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
+  };
+  const going = (view: ReturnType<typeof show>, name: "running" | "checking" | "awaitingInput") => {
+    runtime.chart = { runtime: { name }, lesson: "untouched" };
+    again(view);
+  };
+  const ended = (view: ReturnType<typeof show>, name: "ready" | "restarting") => {
+    runtime.chart =
+      name === "ready"
+        ? { runtime: { name }, lesson: "untouched" }
+        : { runtime: { name, pending: null, reason: "stopped" }, lesson: "untouched" };
+    again(view);
+  };
+  const wait = (ms: number) => {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  };
+  const stop = () => screen.queryByRole("button", { name: words.stop });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("a run that ends at 100 ms never shows Stop", () => {
+    const view = show();
+    const run = button(words.run);
+    going(view, "running");
+    wait(100);
+    expect(stop()).toBeNull();
+    ended(view, "ready");
+    wait(STOP_FACE_DELAY_MS);
+    expect(stop()).toBeNull();
+    expect(button(words.run)).toBe(run);
+  });
+
+  it("a run still going at 300 ms shows Stop on the same element, which keeps focus", () => {
+    const view = show();
+    const run = button(words.run);
+    act(() => {
+      run.focus();
+    });
+    going(view, "running");
+    wait(STOP_FACE_DELAY_MS - 1);
+    // Before the delay it is Run in its pending form: a second press stops nothing.
+    expect(stop()).toBeNull();
+    expect(run.getAttribute("aria-disabled")).toBe("true");
+    wait(1);
+    expect(stop()).toBe(run);
+    expect(document.activeElement).toBe(run);
+    expect(run.getAttribute("aria-disabled")).toBeNull();
+    // The keys belong to Run only.
+    expect(run.hasAttribute("aria-keyshortcuts")).toBe(false);
+    fireEvent.keyDown(run, { key: "Enter", ctrlKey: true });
+    expect(runtime.dispatch).not.toHaveBeenCalled();
+  });
+
+  it("Stop pressed sends STOP and turns the button back into Run, with focus still on it", () => {
+    const view = show();
+    const run = button(words.run);
+    going(view, "running");
+    wait(STOP_FACE_DELAY_MS);
+    act(() => {
+      run.focus();
+    });
+    fireEvent.keyDown(run, { key: "Enter" });
+    fireEvent.keyUp(run, { key: "Enter" });
+    expect(runtime.dispatch.mock.calls.map(([event]) => event.type)).toEqual(["STOP"]);
+    ended(view, "restarting");
+    expect(stop()).toBeNull();
+    expect(button(words.run)).toBe(run);
+    expect(document.activeElement).toBe(run);
+    ended(view, "ready");
+    expect(button(words.run)).toBe(run);
+    expect(run.getAttribute("aria-keyshortcuts")).toBe("Control+Enter");
+    expect(document.activeElement).toBe(run);
+  });
+
+  it("waits the plan's 300 ms", () => {
+    expect(STOP_FACE_DELAY_MS).toBe(300);
+  });
+
+  // Learners run code again and again: the delay holds for every run, not
+  // only the first.
+  it("waits the delay again on the next run, after a run that showed Stop", () => {
+    const view = show();
+    going(view, "running");
+    wait(STOP_FACE_DELAY_MS);
+    expect(stop()).not.toBeNull();
+    ended(view, "ready");
+    expect(stop()).toBeNull();
+    going(view, "running");
+    expect(stop()).toBeNull();
+    wait(STOP_FACE_DELAY_MS - 1);
+    expect(stop()).toBeNull();
+    wait(1);
+    expect(stop()).not.toBeNull();
+  });
+
+  it("a program waiting for input counts as running, and so does a check", () => {
+    const view = show();
+    going(view, "awaitingInput");
+    wait(STOP_FACE_DELAY_MS);
+    expect(stop()).not.toBeNull();
+    ended(view, "ready");
+    going(view, "checking");
+    wait(STOP_FACE_DELAY_MS);
+    expect(stop()).not.toBeNull();
+  });
+});
+
+// docs/spec/13-lesson-declutter-plan.md section 2.2.
+describe("[FR-WSP-10] the editor's bar", () => {
+  it("shows the label, and Reset as an icon-only ghost button named from the catalog", () => {
+    show();
+    const label = screen.getByRole("heading", { level: 2, name: words.work });
+    expect(label.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["text-xs", "font-medium", "text-text-dim"]),
+    );
+    expect(label.className).not.toContain("sr-only");
+    const reset = button(words.reset);
+    expect(reset.getAttribute("aria-label")).toBe(words.reset);
+    expect(reset.textContent).toBe("");
+    expect(reset.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["size-target", "border-transparent"]),
+    );
+  });
+
+  it("says the code from the last visit is back, in a status, until the first edit", async () => {
+    progress.saved = "print('from last time')";
+    show();
+    const line = await screen.findByText(words.restored);
+    expect(line.getAttribute("role")).toBe("status");
+    fireEvent.change(editor(), { target: { value: "print('new')" } });
+    expect(screen.queryByText(words.restored)).toBeNull();
+  });
+
+  it("drops the line at the first Run, and at the first Check", async () => {
+    progress.saved = "print('from last time')";
+    const view = show();
+    await screen.findByText(words.restored);
+    await userEvent.click(button(words.run));
+    expect(screen.queryByText(words.restored)).toBeNull();
+    view.unmount();
+    show();
+    await screen.findByText(words.restored);
+    await userEvent.click(button(words.check));
+    expect(screen.queryByText(words.restored)).toBeNull();
+  });
+});
+
+// docs/spec/13-lesson-declutter-plan.md section 2.5.
+describe("[FR-WSP-01] the output area from 768 px", () => {
+  const root = () => document.querySelector("[data-workspace]");
+
+  it("is collapsed until the first Run, then stays expanded", async () => {
+    const view = show();
+    expect(root()?.getAttribute("data-output")).toBe("collapsed");
+    await userEvent.click(button(words.run));
+    expect(root()?.getAttribute("data-output")).toBe("expanded");
+    // The run ends and its output is cleared by a later edit: it stays expanded.
+    runtime.view = { ...INITIAL_VIEW, status: "ready" };
+    view.rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
+    expect(root()?.getAttribute("data-output")).toBe("expanded");
+  });
+
+  it("expands when the Tests tab is chosen, and stays so back on the Console", async () => {
+    show();
+    await userEvent.click(screen.getByRole("tab", { name: words.tests }));
+    expect(root()?.getAttribute("data-output")).toBe("expanded");
+    await userEvent.click(screen.getByRole("tab", { name: words.console }));
+    expect(root()?.getAttribute("data-output")).toBe("expanded");
+  });
+
+  it("expands for a request for input that arrives without a press", () => {
+    const view = show();
+    runtime.chart = { runtime: { name: "awaitingInput" }, lesson: "untouched" };
+    view.rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
+    expect(root()?.getAttribute("data-output")).toBe("expanded");
+  });
+
+  it("expands for an error that arrives without a press", () => {
+    const view = show();
+    runtime.view = {
+      ...runtime.view,
+      result: {
+        runId: "run-1" as RunId,
+        outcome: { kind: "syntax", message: "SyntaxError: invalid syntax", line: 1 },
+        truncated: false,
+        durationMs: 2,
+      },
+      ended: "run",
+    };
+    view.rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
+    expect(root()?.getAttribute("data-output")).toBe("expanded");
+  });
+
+  it("does not collapse below 768 px, where the Output view is a whole view", () => {
+    narrow = true;
+    show();
+    expect(root()?.hasAttribute("data-output")).toBe(false);
+  });
+
+  it("shows the console's one line with no box, 14 px in --text-faint", () => {
+    show();
+    const empty = screen.getByText(words.consoleEmpty);
+    expect(empty.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["text-sm", "text-text-faint"]),
+    );
+    const box = screen.getByRole("region", { name: words.consoleLabel });
+    expect(box.className).not.toMatch(/\bborder\b|bg-surface|rounded/);
   });
 });

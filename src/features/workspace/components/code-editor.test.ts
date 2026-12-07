@@ -43,6 +43,9 @@ describe("the code editor's extensions", () => {
     ).toMatchObject({ backgroundColor: "var(--editor-selection)" });
     expect(EDITOR_THEME[".cm-gutters"]).toMatchObject({
       backgroundColor: "var(--bg-deep)",
+      // A token, so the lesson workspace's editor can drop the line from
+      // 768 px (docs/spec/13-lesson-declutter-plan.md section 2.1).
+      borderInlineEnd: "var(--hairline) solid var(--editor-gutter-border)",
     });
     expect(EDITOR_THEME[".cm-activeLineGutter"]).toMatchObject({ backgroundColor: "transparent" });
     expect(EDITOR_THEME[".cm-scroller"]).toMatchObject({ fontFamily: "var(--font-mono)" });

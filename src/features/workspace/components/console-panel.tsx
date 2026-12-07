@@ -1,7 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { InputRequest } from "@/runtime/controller";
 import { OUTPUT_LIMIT, STDIN_LINE_LENGTH_LIMIT } from "@/runtime/protocol";
 import { Button, Field, Textarea } from "@/ui";
@@ -11,7 +11,9 @@ import { runError, transcript } from "../client/workspace-view";
 import { LearnerErrorView } from "./learner-error-view";
 
 /**
- * The console (docs/spec/03-experience.md section 6.3): output as it is
+ * The console (docs/spec/03-experience.md section 6.3), set directly on the
+ * pane with no box of its own (docs/spec/13-lesson-declutter-plan.md section
+ * 2.5): output as it is
  * produced, standard error set apart by a label and a border, the input line
  * when the program asks, the batch field where the browser cannot pause a
  * program, the error of the last run, and the line that says output was cut.
@@ -58,6 +60,7 @@ export function ConsolePanel({
   setAnswered: (sent: boolean) => void;
 }) {
   const t = useTranslations("workspace");
+  const pageDirection = useLocale() === "ar" ? "rtl" : "ltr";
   const result = view.result;
   useEffect(() => {
     if (result !== undefined) setAnswered(false);
@@ -94,15 +97,15 @@ export function ConsolePanel({
           tabIndex={0}
           role="region"
           aria-label={t("consoleLabel")}
-          className="min-h-(--workspace-console-min) max-md:max-h-(--workspace-console-max) flex-1 overflow-auto rounded-panel border border-border bg-surface p-3 focus-visible:-outline-offset-2"
+          className="min-h-(--workspace-console-min) max-md:max-h-(--workspace-console-max) flex-1 overflow-auto focus-visible:-outline-offset-2 in-data-[output=collapsed]:min-h-0"
         >
           {empty ? (
-            <p className="text-base text-text-muted">{t("consoleEmpty")}</p>
+            <p className="text-sm text-text-faint">{t("consoleEmpty")}</p>
           ) : (
             <pre
               dir="ltr"
               data-testid="console-output"
-              className="font-mono text-code whitespace-pre-wrap break-words text-text"
+              className="font-mono text-output whitespace-pre-wrap break-words text-text-2"
             >
               {shown.chunks.map((chunk, index) =>
                 chunk.stream === "stderr" ? (
@@ -111,7 +114,12 @@ export function ConsolePanel({
                     data-stream="stderr"
                     className="block border-s-2 border-danger ps-2 text-danger"
                   >
-                    <span className="text-text-muted">{t("errorOutput")}: </span>
+                    {/* The label is the interface's words, in its own
+                        direction and family inside the left-to-right output,
+                        so an Arabic label keeps its colon at its end. */}
+                    <span dir={pageDirection} className="font-sans text-text-muted">
+                      {t("errorOutput")}:
+                    </span>{" "}
                     {chunk.text}
                   </span>
                 ) : (
@@ -192,7 +200,13 @@ function InputLine({
       }}
     >
       <label htmlFor={id} className="font-mono text-code whitespace-pre-wrap text-text">
-        {prompt ?? <span className="font-sans text-base text-text-muted">{t("answerLabel")}</span>}
+        {/* The program's prompt reads left to right on an Arabic page too
+            (NFR-I18N-03), so its question mark stays at its end. */}
+        {prompt === undefined ? (
+          <span className="font-sans text-base text-text-muted">{t("answerLabel")}</span>
+        ) : (
+          <span dir="ltr">{prompt}</span>
+        )}
       </label>
       <input
         ref={field}

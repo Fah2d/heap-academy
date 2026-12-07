@@ -13,6 +13,15 @@
     line-height: var(--text-code--line-height);
   }
 
+  /* The lesson workspace's editor from 768 px: the pane draws only the lines
+     above the actions and the output, so the gutter has none of its own
+     (docs/spec/13-lesson-declutter-plan.md section 2.1). */
+  @media (width >= 48rem) {
+    .code-bare {
+      --editor-gutter-border: transparent;
+    }
+  }
+
   .code-surface ::selection {
     background-color: var(--editor-selection);
   }

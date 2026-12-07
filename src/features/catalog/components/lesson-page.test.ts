@@ -15,7 +15,7 @@ vi.mock("next-intl/server", async () => {
   return serverMessages();
 });
 
-const { lessonBar, loadLesson } = await import("./lesson-page");
+const { lessonBar, lessonShown, loadLesson } = await import("./lesson-page");
 
 const testCase = { id: "prints-hello", name: "Prints hello", expected: "hello" };
 const lesson = {
@@ -209,5 +209,37 @@ describe("[FR-WSP-08] lessonBar", () => {
     expect(await lessonBar(params("second"))).toBeNull();
     publishedLesson.mockResolvedValue({ ok: true, value: { ...lesson, slug: "elsewhere" } });
     expect(await lessonBar(params("elsewhere"))).toBeNull();
+  });
+});
+
+// The footer slot asks it (docs/spec/13-lesson-declutter-plan.md section 2.7).
+// Like the bar's, the slot has no error boundary, so it never throws.
+describe("[FR-SYS-03] lessonShown", () => {
+  const params = (lessonSlug: string) => Promise.resolve({ course: "python", lesson: lessonSlug });
+
+  it("is true for a lesson the workspace shows, so the slot draws no footer", async () => {
+    expect(await lessonShown(params("second"))).toBe(true);
+  });
+
+  it("is false when no published lesson has the address, so the not-found page keeps the footer", async () => {
+    publishedLesson.mockResolvedValue({ ok: true, value: null });
+    expect(await lessonShown(params("none"))).toBe(false);
+  });
+
+  it("is false when the read fails, and leaves the error to the page", async () => {
+    publishedLesson.mockResolvedValue({ ok: false });
+    expect(await lessonShown(params("second"))).toBe(false);
+    publishedLesson.mockResolvedValue({ ok: true, value: lesson });
+    publishedCourse.mockResolvedValue({ ok: false });
+    expect(await lessonShown(params("second"))).toBe(false);
+  });
+
+  it("is false, and does not throw, when the stored lesson is not one the workspace can show", async () => {
+    publishedLesson.mockResolvedValue({ ok: true, value: { ...lesson, tests: [{ id: 1 }] } });
+    expect(await lessonShown(params("second"))).toBe(false);
+    publishedLesson.mockResolvedValue({ ok: true, value: { ...lesson, id: "not-a-uuid" } });
+    expect(await lessonShown(params("second"))).toBe(false);
+    publishedLesson.mockResolvedValue({ ok: true, value: { ...lesson, slug: "elsewhere" } });
+    expect(await lessonShown(params("elsewhere"))).toBe(false);
   });
 });

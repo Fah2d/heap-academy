@@ -127,10 +127,16 @@ test("[FR-WSP-08] the lesson's bar gives way to the site's bar on the next page,
   await siteBar();
   await page.goBack();
   await lessonBar();
+  // The workspace has no footer (docs/spec/13-lesson-declutter-plan.md
+  // section 2.7); the course page, reached inside the app, has it back.
+  await expect(page.getByRole("contentinfo")).toHaveCount(0);
+  await banner.getByRole("link", { name: course.title, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/courses/${course.slug}$`));
   await page
     .getByRole("contentinfo")
     .getByRole("link", { name: words.shell.footer.privacy })
     .click();
   await expect(page).toHaveURL(/\/privacy$/);
   await siteBar();
+  await expect(page.getByRole("contentinfo")).toBeVisible();
 });

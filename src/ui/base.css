@@ -81,6 +81,15 @@
       overflow: hidden;
     }
 
+    /* Collapsed output (docs/spec/13-lesson-declutter-plan.md section 2.5):
+       the attribute swaps the row tokens, so the grid's classes stay. */
+    [data-workspace][data-output="collapsed"] {
+      --workspace-rows: var(--workspace-rows-collapsed);
+      --workspace-rows-even: var(--workspace-rows-collapsed);
+      --workspace-rows-titled: var(--workspace-rows-collapsed-titled);
+      --workspace-rows-even-titled: var(--workspace-rows-collapsed-titled);
+    }
+
     /* Where the window is too short for the panes' floors, the page
        scrolls inside the frame instead of cutting the panes off. */
     body:has([data-workspace]) > main {

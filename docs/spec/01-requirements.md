@@ -68,12 +68,12 @@ Each journey is an end-to-end test suite in `e2e/`.
 | FR-WSP-04 | M | Run executes the current code. Output streams to the console as it is produced. Run never grades. | Output appears incrementally for a program that prints in a loop with pauses. |
 | FR-WSP-05 | M | Check runs the lesson's test cases and lists each as passed or failed with its name, input, expected output, actual output, and the owner's hint for that failure. | Works with and without follow-up code. |
 | FR-WSP-06 | M | When all test cases pass, the lesson is completed once, a completion moment shows the XP earned, and the primary action becomes the next lesson. When one fails, the first failure is expanded and focused. | Passing twice does not award XP twice. |
-| FR-WSP-07 | M | While code runs, a Stop control is available. Code that exceeds the time limit is stopped with an explanation. In both cases Python is ready again without a page reload. | J-4 passes. |
+| FR-WSP-07 | M | While code runs, a Stop control is available: Stop takes Run's place in the same button while code runs (`13-lesson-declutter-plan.md` section 2.3). Code that exceeds the time limit is stopped with an explanation. In both cases Python is ready again without a page reload. | J-4 passes. |
 | FR-WSP-08 | M | When a program asks for input, the console shows the prompt and an input line; the answer is echoed. Where the browser cannot pause a program, an Input field accepts answers before Run, one per line. | Both strategies pass J-3. |
 | FR-WSP-09 | M | Errors are shown in learner language: what kind of error, the message, and the line, which links to that line in the editor. Runtime internals never appear. | Syntax, runtime, input-ended, time limit, memory, and output limit errors each have a tested message. |
 | FR-WSP-10 | M | The learner's code is saved on the device as they type and restored when they return. Reset to starter asks for confirmation and offers Undo. | Reload restores code; Undo restores the pre-reset code. |
 | FR-WSP-11 | M | The workspace links back to the course and has previous and next controls. | At an end of the course the missing control is absent, not shown disabled. |
-| FR-WSP-12 | M | Keyboard shortcuts exist for Run and Check and are shown on the buttons. | They do not conflict with browser keys on Windows, macOS, or Linux. |
+| FR-WSP-12 | M | Keyboard shortcuts exist for Run and Check. They are shown in the buttons' tooltips and exposed to assistive technology with `aria-keyshortcuts` (`13-lesson-declutter-plan.md` section 2.4). | They do not conflict with browser keys on Windows, macOS, or Linux. |
 | FR-WSP-13 | M | Below 768 px the workspace shows three views (Lesson, Code, Output) with the action bar fixed above the on-screen keyboard. | Tested at 320, 375, and 430 px. |
 | FR-WSP-17 | M | Python's state is visible whenever it is not ready: loading with real progress, failed with retry, restarting. The lesson text and editor remain usable in every state. | Simulated slow and failed loads are covered by tests. |
 | FR-WSP-21 | S | In the Code view on phones, a row above the keyboard offers the symbols that are slow to reach. | Each key inserts at the cursor. |
@@ -160,7 +160,7 @@ Each journey is an end-to-end test suite in `e2e/`.
 |---|---|---|---|
 | FR-SYS-01 | M | Not-found and error pages explain what happened, offer a way forward, and (for errors) show a reference the learner can quote. For a server error the reference is the error's digest. For a browser error it is the request ID of its report to `/api/client-error`, shown once the report is stored; if the report fails, no reference is shown (approved by the owner on 2026-11-24, WP-7.3 decision B). | |
 | FR-SYS-02 | M | A browser below the support floor sees a clear message instead of a broken workspace. | |
-| FR-SYS-03 | M | Privacy policy and terms pages exist, are linked from every page, and carry text the owner approved. | |
+| FR-SYS-03 | M | Privacy policy and terms pages exist, are linked from every page except the lesson workspace (`13-lesson-declutter-plan.md` section 2.7), and carry text the owner approved. | |
 | FR-SYS-04 | M | A health endpoint exists for monitoring. | |
 | FR-SEO-01 | M | Every public page has a unique title, description, and canonical address, and is in the sitemap. Sign-in, profile, and admin pages are excluded from indexing. | |
 

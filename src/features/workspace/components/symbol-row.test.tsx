@@ -123,3 +123,16 @@ describe("[FR-WSP-21] a rebuilt editor", () => {
     expect(props.onChange).not.toHaveBeenCalled();
   });
 });
+
+// axe `label-content-name-mismatch` (WCAG 2.5.3): a key that shows a word
+// has that word in its name, in both languages. Found by WP-13.2's Arabic
+// captures of the Code view.
+describe("[NFR-A11Y-02] the symbol row's names", () => {
+  it.each(["en", "ar"] as const)("hold the word a key shows, in %s", (locale) => {
+    const names = catalogs[locale].workspace.symbolRow.names;
+    for (const key of SYMBOL_KEYS) {
+      if (!/\p{L}/u.test(key.shown)) continue;
+      expect(names[key.name]).toContain(key.shown);
+    }
+  });
+});

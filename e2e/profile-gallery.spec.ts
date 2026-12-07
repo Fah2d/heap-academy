@@ -3,7 +3,7 @@ import { MAX_SOURCE_BYTES } from "../src/domain/avatar";
 import { profileGallery } from "../src/messages/gallery";
 import { DELETE_CONFIRMATION } from "../src/features/profile/confirmation";
 import { t, words } from "./messages";
-import { noAxeViolations } from "./journeys";
+import { hideDevelopmentOverlay, noAxeViolations } from "./journeys";
 import { BANDS, canvasPixel, QUARTERS } from "./picture-files";
 import { saveScreen } from "./screens";
 
@@ -162,6 +162,7 @@ for (const width of [375, 1280]) {
     await expect(
       page.getByRole("heading", { level: 1, name: words.system.errorPage.heading }),
     ).toBeVisible();
+    await hideDevelopmentOverlay(page);
     await expect(page.getByRole("button", { name: words.system.errorPage.retry })).toBeVisible();
     await noAxeViolations(page);
     await saveScreen(page, "profile-could-not-load", width, { workPackage: WORK_PACKAGE });

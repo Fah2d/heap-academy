@@ -46,4 +46,5 @@ export { LiveRegion } from "./primitives/live-region";
 export { Notice, type NoticeKind, type NoticeProps } from "./primitives/notice";
 export { Status, type StatusProps, type StatusState } from "./primitives/status";
 export { Tabs, type TabItem, type TabsProps } from "./primitives/tabs";
+export { Tooltip, type TooltipProps } from "./primitives/tooltip";
 export { FieldErrorMessage } from "./primitives/field-error-message";

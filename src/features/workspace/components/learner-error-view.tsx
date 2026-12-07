@@ -35,7 +35,7 @@ export function LearnerErrorView({
   return (
     <div
       data-learner-error={error.kind}
-      className="flex flex-col gap-2 rounded-panel border border-border-control bg-surface p-4"
+      className="flex flex-col gap-2 rounded-panel border border-border-strong bg-surface p-4"
     >
       <Heading className="flex items-center gap-2 text-base font-semibold text-text">
         <span aria-hidden="true" className="inline-flex text-danger">
