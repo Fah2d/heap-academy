@@ -7,10 +7,16 @@
     "accountNavigation": "Account",
     "footer": {
       "privacy": "Privacy",
-      "terms": "Terms"
+      "terms": "Terms",
+      "follow": "Heap elsewhere",
+      "community": "Community",
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "instagram": "Instagram"
     },
     "description": "Short Python lessons that you read, write, and run in your browser, with every test case shown.",
-    "languageSwitch": "عربي"
+    "languageSwitch": "عربي",
+    "newTab": "{label} (opens in a new tab)"
   },
   "catalog": {
     "common": {
@@ -64,6 +70,12 @@
           "title": "Check",
           "body": "Press Check. Every test case shows what goes in, what should come out, and what your program printed."
         }
+      },
+      "closing": {
+        "heading": "Start with one line of code.",
+        "body": "The first lesson takes a few minutes. Heap Academy is made by Heap, the short videos that explain tech in plain words.",
+        "community": "Join the community",
+        "follow": "Follow Heap:"
       }
     },
     "homeEditor": {
@@ -411,6 +423,7 @@
     },
     "breadcrumbLabel": "Breadcrumb",
     "lessonPlace": "Lesson {lesson, number} of {total, number} in this chapter",
-    "passedLabel": "Test cases passed"
+    "passedLabel": "Test cases passed",
+    "courseCompleteCommunity": "Share what you built and ask questions:"
   }
 }
