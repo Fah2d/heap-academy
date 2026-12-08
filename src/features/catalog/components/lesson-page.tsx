@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { publishedCourse, publishedLesson } from "@/content";
-import { renderMarkdown } from "@/content/markdown";
+import { instructionsDescription, renderMarkdown } from "@/content/markdown";
 import { parseLessonId } from "@/domain/ids";
 import { lessonNeighbours, type LessonPlace, lessonPlace } from "@/domain/workspace/neighbours";
 import { parseTestCases } from "@/grader/test-case";
@@ -13,7 +13,7 @@ import { requestNonce } from "@/infrastructure/http/nonce";
 import { localizedPath } from "@/messages/routing";
 import { Notice, textLanguage } from "@/ui";
 import { coursePath } from "../paths";
-import { alternates } from "../server/metadata";
+import { alternates, publicPageMetadata } from "../server/metadata";
 
 type Params = Promise<{ course: string; lesson: string }>;
 
@@ -170,13 +170,15 @@ export async function lessonMetadata(params: Params): Promise<Metadata> {
   const loaded = await loadLesson(course, lesson);
   const t = await getTranslations();
   if (loaded === null) return { title: t("system.notFound.title"), robots: { index: false } };
-  return {
-    title: t("workspace.metaTitle", {
-      lesson: loaded.lesson.title,
-      course: loaded.lesson.course.title,
-    }),
+  const names = { lesson: loaded.lesson.title, course: loaded.lesson.course.title };
+  // The lesson's own words, in the language the page shows its instructions
+  // in (docs/spec/14-launch-gaps-plan.md section 1.5).
+  return publicPageMetadata({
+    title: t("workspace.metaTitle", names),
+    description:
+      instructionsDescription(loaded.instructionsMarkdown) ?? t("workspace.metaDescription", names),
     alternates: await alternates(learnPath(loaded.lesson.course.slug, loaded.lesson.slug)),
-  };
+  });
 }
 
 /**

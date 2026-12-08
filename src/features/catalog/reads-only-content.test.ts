@@ -161,7 +161,15 @@ describe("the catalog reads only through src/content", () => {
       .filter((name) => name.startsWith("src/app/@bar/") || name.startsWith("src/app/@footer/"))
       .map((name) => [name, ["@/features/shell"]]),
   );
-  const allowed = { ...WORKSPACE_HOSTS, ...PROGRESS_READERS, ...HEADER_BARS };
+  // The legal pages take their social preview tags from the catalog's one
+  // metadata helper (docs/spec/14-launch-gaps-plan.md section 1.4), so they
+  // are catalog routes now; their content is the shell's static legal page,
+  // which reads nothing.
+  const LEGAL_PAGES: Record<string, string[]> = {
+    "src/app/[locale]/privacy/page.tsx": ["@/features/shell"],
+    "src/app/[locale]/terms/page.tsx": ["@/features/shell"],
+  };
+  const allowed = { ...WORKSPACE_HOSTS, ...PROGRESS_READERS, ...HEADER_BARS, ...LEGAL_PAGES };
 
   it.each(files.map((path) => [relative(ROOT, path), path]))(
     "%s imports no database client, identity, request headers or other feature",

@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import type { Metadata } from "next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { catalogs } from "@/messages/testing";
 
 // Which pages a search engine may index (FR-SEO-01; WP-5.1 "Done when": sign-in,
 // profile, and admin pages are excluded from indexing). The table is
@@ -12,14 +13,17 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({ connection: () => Promise.resolve() }));
 // The shell's fonts are built by Next.js; the not-found page imports them.
 vi.mock("next/font/local", () => ({ default: () => ({ className: "", variable: "" }) }));
-// The English words, as next-intl's server functions give them on an English page.
+// The words of the page's language, as next-intl's server functions give
+// them; English unless a test sets the Arabic page.
 vi.mock("next-intl/server", async () => {
   const { serverMessages } = await import("@/messages/testing");
-  return serverMessages();
+  return serverMessages(() => state.locale);
 });
 
 const state = vi.hoisted(() => ({
   decision: "allow" as "not_found" | "setup" | "verify" | "allow",
+  locale: "en" as "en" | "ar",
+  instructions: "Print a line.",
 }));
 
 // The admin door's decision, without a session or a database.
@@ -68,7 +72,11 @@ const PUBLISHED_LESSON = {
 
 // Content that reads, so an indexed page answers as it does with a database.
 vi.mock("@/content", () => ({
-  publishedLesson: () => Promise.resolve({ ok: true, value: PUBLISHED_LESSON }),
+  publishedLesson: () =>
+    Promise.resolve({
+      ok: true,
+      value: { ...PUBLISHED_LESSON, instructionsMarkdown: state.instructions },
+    }),
   publishedCourses: () =>
     Promise.resolve({
       ok: true,
@@ -185,6 +193,7 @@ function isIndexed(metadata: Metadata): boolean {
 describe("[FR-SEO-01] which pages are indexed", () => {
   beforeEach(() => {
     state.decision = "allow";
+    state.locale = "en";
   });
 
   const routes = [...PAGES.keys()];
@@ -229,5 +238,102 @@ describe("[FR-SEO-01] which pages are indexed", () => {
     const metadata = await page.generateMetadata?.({ params: Promise.resolve({}) });
     expect(metadata).toBeDefined();
     expect(isIndexed(metadata ?? {})).toBe(false);
+  });
+});
+
+// docs/spec/14-launch-gaps-plan.md section 1.4: every public page, in both
+// languages, carries the social preview tags built from its own title,
+// description and canonical address; the pages that are not indexed carry
+// none (they get the icons alone, from the src/app icon files).
+describe("[FR-SEO-01] the social preview tags", () => {
+  beforeEach(() => {
+    state.decision = "allow";
+    state.locale = "en";
+    state.instructions = "Print a line.";
+  });
+
+  type Loose = Record<string, unknown>;
+  const loose = (value: unknown) => (value ?? {}) as Loose;
+
+  /** The title as the document shows it: a plain title takes the site's template. */
+  function documentTitle(metadata: Metadata, locale: "en" | "ar"): string {
+    const title = metadata.title;
+    if (typeof title === "string") return catalogs[locale].shell.titleTemplate.replace("%s", title);
+    const absolute = loose(title)["absolute"];
+    if (typeof absolute !== "string") throw new Error("a public page's title is a string");
+    return absolute;
+  }
+
+  const cases = [...INDEXED].flatMap((route) =>
+    (["en", "ar"] as const).map((locale) => [route, locale] as const),
+  );
+
+  it.each(cases)("%s in %s carries every tag, from its own values", async (route, locale) => {
+    state.locale = locale;
+    const metadata = await metadataOf(route);
+    const og = loose(metadata.openGraph);
+    const twitter = loose(metadata.twitter);
+    const canonical = loose(metadata.alternates)["canonical"];
+    const imageAlt = catalogs[locale].catalog.home.title;
+
+    expect(typeof metadata.description).toBe("string");
+    expect(metadata.description).not.toBe("");
+    expect(og["title"]).toBe(documentTitle(metadata, locale));
+    expect(og["description"]).toBe(metadata.description);
+    expect(typeof canonical).toBe("string");
+    expect(og["url"]).toBe(canonical);
+    expect(og["siteName"]).toBe("Heap Academy");
+    expect(og["type"]).toBe("website");
+    expect(og["locale"]).toBe(locale === "ar" ? "ar_SA" : "en_US");
+    expect(og["alternateLocale"]).toBe(locale === "ar" ? "en_US" : "ar_SA");
+    expect(og["images"]).toEqual([
+      { url: "/opengraph-image.png", type: "image/png", width: 1200, height: 630, alt: imageAlt },
+    ]);
+    expect(twitter["card"]).toBe("summary_large_image");
+    expect(twitter["title"]).toBe(og["title"]);
+    expect(twitter["description"]).toBe(metadata.description);
+    expect(twitter["images"]).toEqual([
+      { url: "/twitter-image.png", width: 1200, height: 630, alt: imageAlt },
+    ]);
+  });
+
+  it("resolves every relative address against the production origin", async () => {
+    const layout = (await import("./layout")) as PageModule;
+    const metadata = await layout.generateMetadata?.({ params: Promise.resolve({}) });
+    expect(String(metadata?.metadataBase)).toBe("https://heapacademy.dev/");
+  });
+
+  it("gives a lesson page the first paragraph of its instructions as its description", async () => {
+    state.instructions = "## Say hello\n\n`print()` shows **one** line.\n\nMore.";
+    expect((await metadataOf("/learn/[course]/[lesson]")).description).toBe(
+      "print() shows one line.",
+    );
+  });
+
+  it("falls back to the lesson's message when its instructions start with no paragraph", async () => {
+    state.instructions = '```python\nprint("Hello")\n```';
+    expect((await metadataOf("/learn/[course]/[lesson]")).description).toBe(
+      "Say hello: a short Python lesson in Python basics, with an editor and tests in your browser.",
+    );
+    state.locale = "ar";
+    expect((await metadataOf("/learn/[course]/[lesson]")).description).toBe(
+      "Say hello: درس Python قصير من Python basics، تكتب كوده وتختبره في متصفحك.",
+    );
+  });
+
+  it.each([...NOT_INDEXED])("%s carries no social preview tag", async (route) => {
+    for (const locale of ["en", "ar"] as const) {
+      state.locale = locale;
+      const metadata = await metadataOf(route);
+      expect(metadata.openGraph, `${route} ${locale}`).toBeUndefined();
+      expect(metadata.twitter, `${route} ${locale}`).toBeUndefined();
+    }
+  });
+
+  it("the not-found page carries no social preview tag", async () => {
+    const page = (await import("./not-found")) as PageModule;
+    const metadata = (await page.generateMetadata?.({ params: Promise.resolve({}) })) ?? {};
+    expect(metadata.openGraph).toBeUndefined();
+    expect(metadata.twitter).toBeUndefined();
   });
 });
