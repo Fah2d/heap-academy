@@ -26,14 +26,17 @@ const entry = (path: string) => ({
   },
 });
 
+/** A legal page: English canonical in both languages (ADR-0035), so no Arabic alternate. */
+const legal = (path: string) => ({ url: `https://heapacademy.dev${path}` });
+
 const lesson = (id: number, slug: string) => ({
   id: `5eed0000-0000-4000-8000-00000000000${id}`,
   slug,
 });
 
 // docs/spec/14-launch-gaps-plan.md sections 1.6 and 6: the entries now name
-// both language addresses, and every published lesson of an open course is
-// listed after its course.
+// both language addresses, apart from the legal pages (ADR-0035), and every
+// published lesson of an open course is listed after its course.
 describe("the sitemap [FR-SEO-01]", () => {
   it("[FR-CAT-01] lists the home page, the course list, each published course and its lessons, never an announced one", async () => {
     state.courses = {
@@ -55,7 +58,15 @@ describe("the sitemap [FR-SEO-01]", () => {
           soon: false,
           lessons: [lesson(3, "for-loops")],
         },
-        { slug: "java", title: "Java", summary: "S", lessonCount: 0, soon: true, lessons: [] },
+        // An announced course lists no lesson, even if one were handed over.
+        {
+          slug: "java",
+          title: "Java",
+          summary: "S",
+          lessonCount: 1,
+          soon: true,
+          lessons: [lesson(4, "hello-java")],
+        },
       ],
     };
     expect(await catalogSitemap()).toEqual([
@@ -66,8 +77,8 @@ describe("the sitemap [FR-SEO-01]", () => {
       entry("/learn/python-basics/make-a-variable"),
       entry("/courses/loops"),
       entry("/learn/loops/for-loops"),
-      entry("/privacy"),
-      entry("/terms"),
+      legal("/privacy"),
+      legal("/terms"),
     ]);
   });
 
@@ -87,8 +98,8 @@ describe("the sitemap [FR-SEO-01]", () => {
     expect(await catalogSitemap()).toEqual([
       entry("/"),
       entry("/courses"),
-      entry("/privacy"),
-      entry("/terms"),
+      legal("/privacy"),
+      legal("/terms"),
     ]);
   });
 

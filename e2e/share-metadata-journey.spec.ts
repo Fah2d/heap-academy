@@ -151,4 +151,9 @@ test("[FR-SEO-01] the sitemap lists each published lesson with its English and A
     expect(sitemap).toContain(`hreflang="en"\nhref="${english}"`.replace("\n", " "));
     expect(sitemap).toContain(`hreflang="ar"\nhref="${arabic}"`.replace("\n", " "));
   }
+  // The legal pages' canonical address stays English (ADR-0035): no Arabic alternate.
+  for (const path of ["/privacy", "/terms"]) {
+    expect(sitemap).toContain(`<loc>${ORIGIN}${path}</loc>`);
+    expect(sitemap).not.toContain(`${ORIGIN}/ar${path}`);
+  }
 });
