@@ -365,6 +365,9 @@
 
   /* Lesson prose measure, 60 to 75 characters. */
   --container-prose: 68ch;
+  /* The home page's closing paragraph: 60 characters at most
+     (docs/spec/14-launch-gaps-plan.md section 3.3). */
+  --container-closing: 60ch;
   /* A lesson's instructions: 520 px at most (docs/spec/10-redesign-plan.md section 3). */
   --container-instructions: 32.5rem;
   /* Legal pages: 680 px. */
