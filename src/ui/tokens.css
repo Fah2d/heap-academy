@@ -285,6 +285,18 @@
   --text-lesson-title--line-height: 1.3;
   --text-lesson: 1rem;
   --text-lesson--line-height: 1.7;
+  /* The social preview image (docs/spec/14-launch-gaps-plan.md section
+     1.1): the wordmark at 32 px, the heading at 72 px, the lede at 30 px,
+     the address at 24 px. */
+  --text-share-wordmark: 32px;
+  --text-share-wordmark--line-height: 1.25;
+  --text-share-heading: 72px;
+  --text-share-heading--line-height: 1.1;
+  --text-share-heading--letter-spacing: -0.02em;
+  --text-share-lede: 30px;
+  --text-share-lede--line-height: 1.4;
+  --text-share-address: 24px;
+  --text-share-address--line-height: 1.25;
 
   --font-weight-normal: 400;
   --font-weight-medium: 500;
@@ -330,6 +342,18 @@
   --spacing-avatar: 1.75rem;
   --spacing-avatar-lg: 6rem;
   --spacing-crop: 12rem;
+  /* The social preview image and the icons, drawn on /dev/share at their
+     exact pixel sizes (docs/spec/14-launch-gaps-plan.md section 1): the
+     image 1200 by 630 with a 72 px margin; the header's mark at 32 px with
+     the header's corner ratio (4 in 16), which is also the favicon; the
+     Apple icon 180 px with the mark at 108 px in its middle. */
+  --spacing-share-width: 1200px;
+  --spacing-share-height: 630px;
+  --spacing-share-margin: 72px;
+  --spacing-share-gap: 16px;
+  --spacing-share-mark: 32px;
+  --spacing-apple-icon: 180px;
+  --spacing-apple-mark: 108px;
 
   /* Lesson prose measure, 60 to 75 characters. */
   --container-prose: 68ch;
@@ -357,6 +381,10 @@
   --radius-control: 0.375rem;
   --radius-panel: 0.5rem;
   --radius-pill: 999px;
+  /* The header's mark keeps its corner ratio, 4 in 16, at the sizes of
+     the share images. */
+  --radius-share-mark: 8px;
+  --radius-apple-mark: 27px;
 
   /* Motion: state changes, and the few moments of section 2. Off under
      reduced motion (base.css). */
