@@ -86,17 +86,20 @@ test("[NFR-I18N-03] Arabic pages show Western digits", async ({ page }) => {
   }
 });
 
-test("[NFR-A11Y-02] the pages pass axe in both languages at every review width", async ({
-  page,
-}) => {
-  const screens = [
-    ["home", "/"],
-    ["courses", "/courses"],
-    ["sign-in", "/sign-in"],
-    ["privacy", "/privacy"],
-    ["not-found", "/no-such-page"],
-  ] as const;
-  for (const width of WIDTHS) {
+// One test per review width: each walks the same ten pages, so a longer page
+// (the home page's closing section, WP-14.3) does not push the whole sweep
+// past one test's time.
+for (const width of WIDTHS) {
+  test(`[NFR-A11Y-02] the pages pass axe in both languages at ${String(width)} px`, async ({
+    page,
+  }) => {
+    const screens = [
+      ["home", "/"],
+      ["courses", "/courses"],
+      ["sign-in", "/sign-in"],
+      ["privacy", "/privacy"],
+      ["not-found", "/no-such-page"],
+    ] as const;
     await page.setViewportSize({ width, height: 900 });
     for (const [name, path] of screens) {
       for (const locale of ["en", "ar"] as const) {
@@ -110,8 +113,8 @@ test("[NFR-A11Y-02] the pages pass axe in both languages at every review width",
         await saveScreen(page, `${name}-${locale}`, width, { workPackage: "WP-10.1" });
       }
     }
-  }
-});
+  });
+}
 
 test("[FR-AUTH-01] files in public/ are served as they are, outside the locale routing", async ({
   request,
