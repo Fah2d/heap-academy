@@ -131,22 +131,26 @@ for (const locale of LOCALES) {
       await shot(page, "lesson-failed", locale, width);
       await check(page, locale, phone);
       if (!phone) {
-        // The focused summary stays in view, and the completion line below
-        // the rows is scrolled into view too, inside the output pane, not
-        // cut off at its edge. Previous and next no longer have a row under
-        // the work (docs/spec/13-lesson-declutter-plan.md section 1.5).
+        // The summary takes focus, and the panel scrolls to the end of the
+        // completion block, then back as far as the action needs: where the
+        // panel is too short for all of it, the action wins over the summary
+        // and the rows (docs/spec/14-launch-gaps-plan.md section 2.1, which
+        // replaces "the focused summary stays in view"). The action lies
+        // inside the output pane, not cut off at its edge. Previous and next
+        // no longer have a row under the work
+        // (docs/spec/13-lesson-declutter-plan.md section 1.5).
         const summary = page.getByRole("heading", {
           name: translators[locale]("workspace.summary", { passed: 2, total: 2 }),
         });
         await expect(summary).toBeFocused();
-        await expect(summary).toBeInViewport({ ratio: 1 });
-        await expect(page.locator("[data-completion]")).toBeInViewport({ ratio: 1 });
-        const completion = await page.locator("[data-completion]").boundingBox();
+        const action = page.locator("[data-completion-action] a");
+        await expect(action).toBeInViewport({ ratio: 1 });
+        const actionBox = await action.boundingBox();
         const output = await page.getByRole("region", { name: m.workspace.output }).boundingBox();
-        expect(completion).not.toBeNull();
+        expect(actionBox).not.toBeNull();
         expect(output).not.toBeNull();
-        if (completion !== null && output !== null) {
-          expect(completion.y + completion.height).toBeLessThanOrEqual(output.y + output.height);
+        if (actionBox !== null && output !== null) {
+          expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(output.y + output.height);
         }
       }
       await shot(page, "lesson-checked", locale, width);
