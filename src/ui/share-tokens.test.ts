@@ -10,13 +10,16 @@ import { describe, expect, it } from "vitest";
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
 const ALLOWED = "features/catalog/components/share-image-gallery.tsx";
+// Where the tokens are declared, which is not a use.
+const TOKENS = join(SRC, "ui", "tokens.css");
 const SHARE_UTILITY = /\b[a-z]+(?:-[a-z]+)?-(?:share|apple)-[a-z]+\b/;
 
 function sourceFiles(folder: string): string[] {
   return readdirSync(folder).flatMap((name) => {
     const path = join(folder, name);
     if (statSync(path).isDirectory()) return sourceFiles(path);
-    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
+    if (path === TOKENS) return [];
+    return /\.(tsx?|css)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
   });
 }
 
