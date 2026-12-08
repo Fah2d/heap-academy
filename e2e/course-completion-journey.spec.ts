@@ -181,6 +181,10 @@ async function walk(page: Page, language: Language, persona: "guest" | "account"
   await expect(nextAction).toHaveCount(0);
   await expect(announcement).toContainText(complete);
   await expect(invitation).toHaveCount(persona === "guest" ? 1 : 0);
+  // No community address is set yet, so nothing stands in its place
+  // (docs/spec/14-launch-gaps-plan.md section 3.4).
+  await expect(page.locator("[data-completion-community]")).toHaveCount(0);
+  await expect(page.getByText(w.workspace.courseCompleteCommunity)).toHaveCount(0);
   await screens(page, language, `course-complete-${persona}`);
 
   // 4. The course page says the course is complete; review is secondary.

@@ -44,9 +44,13 @@ for (const path of ["/privacy", "/terms", "/no-such-page"]) {
     await page.goto(path);
     const footer = page.getByRole("contentinfo");
     await expect(footer).toBeVisible();
+    // Then the links out that are set (docs/spec/14-launch-gaps-plan.md section 3.2).
     await expect(footer.getByRole("link")).toHaveText([
       words.shell.footer.privacy,
       words.shell.footer.terms,
+      words.shell.footer.youtube,
+      words.shell.footer.tiktok,
+      words.shell.footer.instagram,
     ]);
     await footer.getByRole("link", { name: words.shell.footer.terms }).click();
     await expect(page).toHaveURL(/\/terms$/);
