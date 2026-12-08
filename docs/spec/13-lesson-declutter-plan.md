@@ -107,6 +107,7 @@ In `src/features/workspace/components/workspace.tsx` and the parts it composes. 
 - Expanded: at the first Run, Check, error, or input request, or when the learner selects the Tests tab, the area takes the height it has today. It stays expanded until the page is left. The change is not animated.
 - The switch is one data attribute on the workspace root that selects the grid-row token; add the collapsed row tokens beside the existing `--workspace-rows*` tokens. The preview layout (`*-titled`) gets the same pair.
 - Below 768 px nothing collapses: the Output view is a full view.
+- A third state, `passed` (`14-launch-gaps-plan.md` section 2.1): after a check that passes every test, the attribute selects the `--workspace-rows-passed` pair, in which the editor and the output share the height equally, until the page is left. Not animated.
 - The Tests tab before a check still lists every test case as not run (03-experience 6.4).
 
 ### 2.6 Tabs
