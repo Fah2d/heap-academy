@@ -8,3 +8,4 @@ export {
   type Run,
 } from "./document";
 export type { TokenKind } from "./highlight";
+export { DESCRIPTION_LIMIT, instructionsDescription } from "./description";
