@@ -7,10 +7,16 @@
     "accountNavigation": "الحساب",
     "footer": {
       "privacy": "الخصوصية",
-      "terms": "الشروط"
+      "terms": "الشروط",
+      "follow": "Heap في أماكن أخرى",
+      "community": "المجتمع",
+      "youtube": "YouTube",
+      "tiktok": "TikTok",
+      "instagram": "Instagram"
     },
     "description": "دروس Python قصيرة: تقرأ، تكتب الكود، وتشغّله في متصفحك، وكل الاختبارات أمامك.",
-    "languageSwitch": "English"
+    "languageSwitch": "English",
+    "newTab": "{label} (يفتح في تبويب جديد)"
   },
   "catalog": {
     "common": {
@@ -64,6 +70,12 @@
           "title": "تحقّق",
           "body": "اضغط «تحقّق». كل اختبار يعرض المدخلات، والناتج المتوقع، وما طبعه برنامجك."
         }
+      },
+      "closing": {
+        "heading": "ابدأ بسطر كود واحد.",
+        "body": "الدرس الأول يأخذ دقائق. Heap Academy من فريق Heap، صاحب الفيديوهات القصيرة التي تشرح التقنية ببساطة.",
+        "community": "انضم إلى المجتمع",
+        "follow": "تابع Heap:"
       }
     },
     "homeEditor": {
@@ -411,6 +423,7 @@
     },
     "breadcrumbLabel": "مسار التنقل",
     "lessonPlace": "الدرس {lesson, number, latn} من {total, number, latn} في هذا الفصل",
-    "passedLabel": "الاختبارات الناجحة"
+    "passedLabel": "الاختبارات الناجحة",
+    "courseCompleteCommunity": "شارك ما كتبته واسأل ما تريد:"
   }
 }

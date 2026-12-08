@@ -83,6 +83,7 @@ export function TestsPanel({
   completion,
   ending,
   action,
+  community,
   invitation,
   checking,
   checkEnded,
@@ -109,6 +110,12 @@ export function TestsPanel({
    * docs/spec/13-lesson-declutter-plan.md section 1.5). Absent in a preview.
    */
   action?: ReactNode;
+  /**
+   * The line that offers the community, under the action once the course is
+   * complete (docs/spec/14-launch-gaps-plan.md section 3.4). Absent while its
+   * address is not set.
+   */
+  community?: ReactNode;
   /** The invitation to save progress, below the completion line (FR-AUTH-07). */
   invitation?: ReactNode;
   checking: boolean;
@@ -374,6 +381,7 @@ export function TestsPanel({
               {action}
             </div>
           )}
+          {community != null && <div data-completion-community>{community}</div>}
           {invitation != null && (
             // Focus lands here when the learner hides the invitation, and goes on
             // to the summary, which is seen and read out.

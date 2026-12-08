@@ -10,6 +10,10 @@ vi.mock("@/content", () => ({
 }));
 vi.mock("@/infrastructure/http/nonce", () => ({ requestNonce: () => "nonce" }));
 vi.mock("next/server", () => ({ connection: () => Promise.resolve() }));
+// The lesson page takes the community's address from the shell's index
+// (docs/spec/14-launch-gaps-plan.md section 3.4), which also loads the site's
+// fonts: only the Next.js compiler can, so the loader is a stand-in.
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "", className: "" }) }));
 vi.mock("next-intl/server", async () => {
   const { serverMessages } = await import("@/messages/testing");
   return serverMessages();

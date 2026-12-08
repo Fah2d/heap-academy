@@ -920,13 +920,19 @@ describe("[FR-WSP-25] what follows a pass (docs/spec/14-launch-gaps-plan.md sect
     document.querySelector("[data-completion-announcement]")?.textContent ?? "";
   const nextName = new RegExp(`^${words.next}`);
 
-  async function pass(shown: LearnerLesson, rerender: (ui: React.ReactElement) => void) {
+  async function pass(
+    shown: LearnerLesson,
+    rerender: (ui: React.ReactElement) => void,
+    community?: string,
+  ) {
     fireEvent.change(editor(), { target: { value: 'print("mine")' } });
     await userEvent.click(button(words.check));
     runtime.checkedSource = 'print("mine")';
     runtime.view = { ...runtime.view, summary: passedAll, ended: "check" };
     await act(async () => {
-      rerender(<Workspace lesson={shown} instructions={null} nonce="nonce" />);
+      rerender(
+        <Workspace lesson={shown} instructions={null} nonce="nonce" community={community} />,
+      );
       await Promise.resolve();
     });
   }
@@ -997,6 +1003,112 @@ describe("[FR-WSP-25] what follows a pass (docs/spec/14-launch-gaps-plan.md sect
     const invitation = await screen.findByText("Save your progress here");
     const action = within(output()).getByRole("link", { name: words.backToCourse });
     expect(action.compareDocumentPosition(invitation)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  describe("[FR-SYS-03] the community after a course", () => {
+    // docs/spec/14-launch-gaps-plan.md section 3.4.
+    const COMMUNITY = "https://join.heapacademy.dev/";
+    const shellWords = catalogs.en.shell;
+    const communityName = shellWords.newTab.replace("{label}", shellWords.footer.community);
+    const communityLine = () => document.querySelector("[data-completion-community]");
+
+    it("offers the community under the action once the course is complete, when it is set", async () => {
+      progress.invitation = <p>Save your progress here</p>;
+      progress.completed = new Set([WELCOME, ADD]);
+      const { rerender } = render(
+        <Workspace lesson={middle} instructions={null} nonce="nonce" community={COMMUNITY} />,
+      );
+      await pass(middle, rerender, COMMUNITY);
+      await waitFor(() => {
+        expect(communityLine()).not.toBeNull();
+      });
+      expect(communityLine()?.textContent).toBe(
+        `${words.courseCompleteCommunity}${shellWords.footer.community}`,
+      );
+      const link = within(output()).getByRole("link", { name: communityName });
+      expect(link.getAttribute("href")).toBe(COMMUNITY);
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+      expect(link.className).toContain("min-h-target");
+      // Under the action, and before a guest's invitation, which keeps its place at the end.
+      const action = within(output()).getByRole("link", { name: words.backToCourse });
+      expect(action.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      const invitation = screen.getByText("Save your progress here");
+      expect(link.compareDocumentPosition(invitation)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it("[NFR-I18N-03] offers it in Arabic on an Arabic page", async () => {
+      progress.completed = new Set([WELCOME, ADD]);
+      const arabicShell = catalogs.ar.shell;
+      // A new element each time, so the rerender reads the runtime's new view.
+      const shown = () => (
+        <MessagesProvider locale="ar">
+          <Workspace lesson={middle} instructions={null} nonce="nonce" community={COMMUNITY} />
+        </MessagesProvider>
+      );
+      const { rerender } = renderBare(shown());
+      fireEvent.change(screen.getByRole("textbox", { name: catalogs.ar.workspace.work }), {
+        target: { value: 'print("mine")' },
+      });
+      await userEvent.click(
+        screen.getByRole("button", { name: new RegExp(`^${catalogs.ar.workspace.check}`) }),
+      );
+      runtime.checkedSource = 'print("mine")';
+      runtime.view = { ...runtime.view, summary: passedAll, ended: "check" };
+      await act(async () => {
+        rerender(shown());
+        await Promise.resolve();
+      });
+      await waitFor(() => {
+        expect(communityLine()).not.toBeNull();
+      });
+      expect(communityLine()?.textContent).toBe(
+        `${catalogs.ar.workspace.courseCompleteCommunity}${arabicShell.footer.community}`,
+      );
+      const link = screen.getByRole("link", {
+        name: arabicShell.newTab.replace("{label}", arabicShell.footer.community),
+      });
+      expect(link.getAttribute("href")).toBe(COMMUNITY);
+    });
+
+    it("shows nothing in its place when the community is not set", async () => {
+      progress.completed = new Set([WELCOME, ADD]);
+      const { rerender } = render(<Workspace lesson={middle} instructions={null} nonce="nonce" />);
+      await pass(middle, rerender);
+      await waitFor(() => {
+        expect(ending()).toBe(t("courseComplete", { total: 3, course: "Python basics" }));
+      });
+      expect(communityLine()).toBeNull();
+      expect(screen.queryByText(words.courseCompleteCommunity)).toBeNull();
+      // The action is the block's last line.
+      const action = within(output()).getByRole("link", { name: words.backToCourse });
+      expect(
+        document.querySelector("[data-completion-block]")?.lastElementChild?.contains(action),
+      ).toBe(true);
+    });
+
+    it("is not offered while lessons remain, at the last lesson or before it", async () => {
+      progress.completed = new Set([ADD]);
+      const first = render(
+        <Workspace lesson={last} instructions={null} nonce="nonce" community={COMMUNITY} />,
+      );
+      await pass(last, first.rerender, COMMUNITY);
+      await waitFor(() => {
+        expect(ending()).toBe(t("lessonsLeft", { count: 1 }));
+      });
+      expect(communityLine()).toBeNull();
+      first.unmount();
+
+      progress.completed = new Set();
+      const second = render(
+        <Workspace lesson={middle} instructions={null} nonce="nonce" community={COMMUNITY} />,
+      );
+      await pass(middle, second.rerender, COMMUNITY);
+      await waitFor(() => {
+        expect(within(output()).getByRole("link", { name: nextName })).toBeTruthy();
+      });
+      expect(communityLine()).toBeNull();
+    });
   });
 
   it("waits for the device's completions before it shows the block", async () => {

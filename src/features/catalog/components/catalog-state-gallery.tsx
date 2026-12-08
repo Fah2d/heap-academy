@@ -21,7 +21,8 @@ const NAMES = "5eed0000-0000-4000-8000-000000000602";
 const SUMS = "5eed0000-0000-4000-8000-000000000603";
 const FILES = "5eed0000-0000-4000-8000-000000000604";
 
-const ROWS: PublishedCourseSummary[] = [
+// Also the sample courses of the links gallery (`links-gallery.tsx`).
+export const ROWS: PublishedCourseSummary[] = [
   {
     slug: "python-basics",
     title: m.sampleCourse,

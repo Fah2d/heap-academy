@@ -128,16 +128,22 @@ describe("the catalog reads only through src/content", () => {
   // the workspace's client-safe index and the request's script nonce, which
   // carries no identity, and exactly those. Any other forbidden import still
   // fails.
+  // The home page, the lesson page and the workspace gallery also take the
+  // links out from the shell (docs/spec/14-launch-gaps-plan.md section 3.1),
+  // which reads nothing.
   const WORKSPACE_HOSTS: Record<string, string[]> = {
     "src/features/catalog/components/home-page.tsx": [
+      "@/features/shell",
       "@/features/workspace",
       "@/infrastructure/http/nonce",
     ],
     "src/features/catalog/components/lesson-page.tsx": [
+      "@/features/shell",
       "@/features/workspace",
       "@/infrastructure/http/nonce",
     ],
     "src/features/catalog/components/workspace-gallery.tsx": [
+      "@/features/shell",
       "@/features/workspace",
       "@/infrastructure/http/nonce",
     ],
@@ -169,7 +175,18 @@ describe("the catalog reads only through src/content", () => {
     "src/app/[locale]/privacy/page.tsx": ["@/features/shell"],
     "src/app/[locale]/terms/page.tsx": ["@/features/shell"],
   };
-  const allowed = { ...WORKSPACE_HOSTS, ...PROGRESS_READERS, ...HEADER_BARS, ...LEGAL_PAGES };
+  // The links gallery draws the home page with the shell's gallery links
+  // (docs/spec/14-launch-gaps-plan.md section 5), in development only.
+  const LINK_GALLERIES: Record<string, string[]> = {
+    "src/features/catalog/components/links-gallery.tsx": ["@/features/shell"],
+  };
+  const allowed = {
+    ...WORKSPACE_HOSTS,
+    ...PROGRESS_READERS,
+    ...HEADER_BARS,
+    ...LEGAL_PAGES,
+    ...LINK_GALLERIES,
+  };
 
   it.each(files.map((path) => [relative(ROOT, path), path]))(
     "%s imports no database client, identity, request headers or other feature",

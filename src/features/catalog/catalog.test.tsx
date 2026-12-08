@@ -64,8 +64,12 @@ vi.mock("@/content", () => ({
 
 vi.mock("@/features/progress", () => ({ useDeviceCompletions: () => state.completed }));
 vi.mock("@/infrastructure/http/nonce", () => ({ requestNonce: () => Promise.resolve("nonce") }));
+// The home page takes the links out from the shell's index
+// (docs/spec/14-launch-gaps-plan.md section 3.1), which also loads the
+// site's fonts: only the Next.js compiler can, so the loader is a stand-in.
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "", className: "" }) }));
 
-const { HomePage } = await import("./components/home-page");
+const { HomePage, HomeView } = await import("./components/home-page");
 const { CourseListPage } = await import("./components/course-list-page");
 const { CoursePage } = await import("./components/course-page");
 const { CoursesNavLink } = await import("./components/courses-nav-link");
@@ -236,9 +240,12 @@ describe("the home page", () => {
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
     ).not.toEqual(expect.arrayContaining([expect.stringMatching(/java|machine-learning/)]));
+    // The hero and the closing section (docs/spec/14-launch-gaps-plan.md section 3.3).
     expect(
-      screen.getByRole("link", { name: catalogCommon.action.begin }).getAttribute("href"),
-    ).toBe("/learn/python-basics/lesson-1");
+      screen
+        .getAllByRole("link", { name: catalogCommon.action.begin })
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/learn/python-basics/lesson-1", "/learn/python-basics/lesson-1"]);
   });
 
   it("[FR-LND-02] explains how a lesson works in its three steps, in order", async () => {
@@ -254,8 +261,9 @@ describe("the home page", () => {
   it("[FR-LND-02] leads to the first lesson of the first course and to every course", async () => {
     state.courses = { ok: true, value: TWO_COURSES };
     render(await HomePage());
+    const hero = screen.getByRole("region", { name: home.heading });
     expect(
-      screen.getByRole("link", { name: catalogCommon.action.begin }).getAttribute("href"),
+      within(hero).getByRole("link", { name: catalogCommon.action.begin }).getAttribute("href"),
     ).toBe("/learn/python-basics/lesson-1");
     expect(screen.getByRole("link", { name: home.allCourses }).getAttribute("href")).toBe(
       "/courses",
@@ -286,6 +294,116 @@ describe("the home page", () => {
     const { container } = render(await HomePage());
     const numbers = (container.textContent ?? "").match(/\d+/g) ?? [];
     expect(numbers).toEqual(["12", "1", "01", "02", "03"]);
+  });
+});
+
+describe("the home page's closing section", () => {
+  const COMMUNITY = "https://join.heapacademy.dev/";
+  const NO_LINKS = { community: null, youtube: null, tiktok: null, instagram: null };
+  const closing = () => screen.getByRole("region", { name: home.closing.heading });
+  const newTab = (label: string) => shell.newTab.replace("{label}", label);
+
+  it("[FR-LND-02] comes after how a lesson works, last on the page, with its heading and paragraph", async () => {
+    state.courses = { ok: true, value: TWO_COURSES };
+    render(await HomePage());
+    const how = screen.getByRole("region", { name: home.howHeading });
+    expect(how.compareDocumentPosition(closing()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent)
+        .at(-1),
+    ).toBe(home.closing.heading);
+    const body = within(closing()).getByText(home.closing.body);
+    expect([...body.classList]).toEqual(
+      expect.arrayContaining(["max-inline-closing", "text-base", "text-text-dim"]),
+    );
+  });
+
+  it("[FR-LND-02] leads to the hero's first lesson as the primary link", async () => {
+    state.courses = { ok: true, value: TWO_COURSES };
+    render(await HomePage());
+    const begin = within(closing()).getByRole("link", { name: catalogCommon.action.begin });
+    expect(begin.getAttribute("href")).toBe("/learn/python-basics/lesson-1");
+    expect(begin.classList.contains("bg-accent")).toBe(true);
+  });
+
+  it("[FR-SYS-03] shows no community link while its address is not set, and the social links that are", async () => {
+    state.courses = { ok: true, value: TWO_COURSES };
+    render(await HomePage());
+    expect(within(closing()).queryByRole("link", { name: /community/i })).toBeNull();
+    const follow = within(closing()).getByRole("list", { name: home.closing.follow });
+    const links = within(follow).getAllByRole("link");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      [shell.footer.youtube, "https://www.youtube.com/@heap_dev"],
+      [shell.footer.tiktok, "https://www.tiktok.com/@heap.dev"],
+      [shell.footer.instagram, "https://www.instagram.com/heap.dev"],
+    ]);
+    for (const link of links) {
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+      expect(link.getAttribute("aria-label")).toBe(newTab(link.textContent ?? ""));
+    }
+  });
+
+  it("[FR-SYS-03] shows the community as a secondary link beside the first lesson when it is set", () => {
+    render(
+      <HomeView courses={TWO_COURSES} nonce="" links={{ ...NO_LINKS, community: COMMUNITY }} />,
+    );
+    const community = within(closing()).getByRole("link", {
+      name: newTab(home.closing.community),
+    });
+    expect(community.getAttribute("href")).toBe(COMMUNITY);
+    expect(community.getAttribute("target")).toBe("_blank");
+    expect(community.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(community.classList.contains("border-border-control")).toBe(true);
+    const begin = within(closing()).getByRole("link", { name: catalogCommon.action.begin });
+    expect(begin.parentElement).toBe(community.parentElement);
+    // No social link is set, so no "Follow Heap" line.
+    expect(within(closing()).queryByText(home.closing.follow)).toBeNull();
+  });
+
+  it("[FR-SYS-03] [FR-CAT-04] is absent when nothing is published, so it promises no lesson that is not there", () => {
+    // WP-14.3 design review, M2: the footer still holds the links out.
+    render(<HomeView courses={[]} nonce="" links={{ ...NO_LINKS, community: COMMUNITY }} />);
+    expect(screen.queryByRole("region", { name: home.closing.heading })).toBeNull();
+    expect(screen.queryByText(home.closing.body)).toBeNull();
+    expect(screen.queryByRole("link", { name: newTab(home.closing.community) })).toBeNull();
+  });
+
+  it("[FR-LND-02] keeps the heading, paragraph and first lesson alone when no link out is set", () => {
+    render(<HomeView courses={TWO_COURSES} nonce="" links={NO_LINKS} />);
+    expect(
+      within(closing())
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual([catalogCommon.action.begin]);
+    // No empty row is left where the links out would be.
+    expect(closing().children).toHaveLength(3);
+  });
+
+  it("[NFR-I18N-03] is in Arabic on an Arabic page, with Arabic new-tab names", () => {
+    renderArabic(
+      <HomeView
+        courses={TWO_COURSES}
+        nonce=""
+        links={{ ...NO_LINKS, community: COMMUNITY, youtube: "https://www.youtube.com/@heap_dev" }}
+      />,
+    );
+    const section = screen.getByRole("region", { name: arabic.home.closing.heading });
+    expect(within(section).getByText(arabic.home.closing.body)).toBeTruthy();
+    expect(
+      within(section)
+        .getAllByRole("link")
+        .map((link) => [link.getAttribute("href"), link.getAttribute("aria-label")]),
+    ).toEqual([
+      ["/ar/learn/python-basics/lesson-1", null],
+      [COMMUNITY, catalogs.ar.shell.newTab.replace("{label}", arabic.home.closing.community)],
+      [
+        "https://www.youtube.com/@heap_dev",
+        catalogs.ar.shell.newTab.replace("{label}", catalogs.ar.shell.footer.youtube),
+      ],
+    ]);
   });
 });
 
