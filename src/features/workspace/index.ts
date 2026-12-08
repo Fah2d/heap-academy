@@ -6,5 +6,10 @@ export { RuntimeConsole } from "./components/runtime-console";
 // Client-safe: it fetches the editor itself, after the page loads.
 export { HomeEditor } from "./components/home-editor";
 // Client-safe only: the admin's client components import this file.
-export { Workspace, type WorkspaceLesson, type WorkspacePreview } from "./components/workspace";
+export {
+  type LearnerLesson,
+  Workspace,
+  type WorkspaceLesson,
+  type WorkspacePreview,
+} from "./components/workspace";
 export { coursePath, learnPath } from "./paths";

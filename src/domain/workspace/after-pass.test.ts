@@ -37,6 +37,18 @@ describe("afterPass", () => {
     ).toEqual({ kind: "lessonsLeft", left: 1, target: { id: "a", slug: "first" } });
   });
 
+  it("[FR-WSP-25] offers the first lesson not completed, not the last, and counts every lesson left", () => {
+    expect(
+      afterPass({
+        lessons: LESSONS,
+        completedIds: new Set(),
+        passedId: "c",
+        next: null,
+        preview: false,
+      }),
+    ).toEqual({ kind: "lessonsLeft", left: 2, target: { id: "a", slug: "first" } });
+  });
+
   it("[FR-WSP-25] completes the course when every lesson is completed, wherever the lesson sits", () => {
     expect(
       afterPass({

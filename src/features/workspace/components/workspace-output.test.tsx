@@ -640,6 +640,7 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     ending,
     action,
     invitation,
+    wide = false,
   }: {
     results: TestResult[];
     summary: typeof passedThree | undefined;
@@ -647,6 +648,7 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     ending?: string;
     action?: ReactNode;
     invitation?: ReactNode;
+    wide?: boolean;
   }) {
     return (
       <>
@@ -661,6 +663,7 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
           ending={ending}
           action={action}
           invitation={invitation}
+          scrollToAction={wide}
           strategy="interactive"
           onGoToLine={ignore}
         />
@@ -685,32 +688,72 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
   });
 
-  it("[FR-WSP-24] scrolls to the end of the block, then back as far as the action needs", () => {
-    // docs/spec/14-launch-gaps-plan.md section 2.1: the end of the block is
-    // in view, and where the panel is too short for all of it, the action
-    // wins over the summary and the rows.
+  it("[FR-WSP-24] from 768 px, scrolls the panel by what completionScroll works out from the boxes", () => {
+    // docs/spec/14-launch-gaps-plan.md section 2.1, with the order and the
+    // arithmetic tested in completion-scroll.test.ts. Here: the panel is
+    // the nearest ancestor that scrolls, and the boxes are read from the page.
     reduce = true;
+    const boxes: Record<string, [number, number]> = {
+      panel: [500, 750],
+      "data-summary": [400, 427],
+      "data-test-status": [440, 480],
+      "data-completion": [560, 590],
+      "data-completion-action": [610, 654],
+      "data-invitation-host": [700, 860],
+    };
+    const spy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const key = this.hasAttribute("data-scroll-panel")
+        ? "panel"
+        : Object.keys(boxes).find((name) => this.hasAttribute(name));
+      const [top, bottom] = key === undefined ? [0, 0] : (boxes[key] ?? [0, 0]);
+      return DOMRect.fromRect({ x: 0, y: top, width: 100, height: bottom - top });
+    });
     const action = <a href="/courses/python-basics">Back to the course</a>;
     const invitation = <p>Save your progress</p>;
+    const inPanel = (ui: ReactElement) => (
+      <div data-scroll-panel style={{ overflowY: "auto" }}>
+        {ui}
+      </div>
+    );
+    const { rerender } = render(inPanel(<Three results={[]} summary={undefined} wide />));
+    rerender(inPanel(<Three results={all} summary={passedThree} wide />));
+    rerender(
+      inPanel(
+        <Three
+          results={all}
+          summary={passedThree}
+          completion="Lesson complete"
+          ending="Course complete."
+          action={action}
+          invitation={invitation}
+          wide
+        />,
+      ),
+    );
+    // The end of the block comes into view (860 + 8 - 750), then back as far
+    // as the line needs (560 - 118 = 442, 58 above the edge): 60 in all.
+    expect(document.querySelector<HTMLElement>("[data-scroll-panel]")?.scrollTop).toBe(60);
+    expect(scrolled).not.toHaveBeenCalled();
+    // Focus still goes to the summary (section 2.1: focus does not change).
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: threeText }));
+    spy.mockRestore();
+  });
+
+  it("[FR-WSP-24] below 768 px, keeps the focused summary in view as before, action or not", () => {
+    // Section 2.1: below 768 px nothing changes.
+    reduce = true;
+    const action = <a href="/learn/python-basics/next">Next lesson</a>;
     const { rerender } = render(<Three results={[]} summary={undefined} />);
     rerender(<Three results={all} summary={passedThree} />);
     rerender(
-      <Three
-        results={all}
-        summary={passedThree}
-        completion="Lesson complete"
-        ending="Course complete."
-        action={action}
-        invitation={invitation}
-      />,
+      <Three results={all} summary={passedThree} completion="Lesson complete" action={action} />,
     );
     expect(scrolled.mock.contexts).toEqual([
-      document.querySelector("[data-invitation-host]"),
-      document.querySelector("[data-completion-action]"),
+      document.querySelector("[data-completion]"),
+      screen.getByRole("heading", { name: threeText }),
     ]);
-    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
-    // Focus still goes to the summary (section 2.1: focus does not change).
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: threeText }));
   });
 
   it("[FR-WSP-25] puts the course's line under the completion line and above the action", () => {
@@ -741,9 +784,26 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     // Focus left the page's control without a key or a pointer, so it is not
     // taken back; the action still comes into view.
     vi.useFakeTimers();
+    const spy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const [top, bottom] = this.hasAttribute("data-scroll-panel")
+        ? [500, 750]
+        : this.hasAttribute("data-completion-action")
+          ? [800, 844]
+          : this.hasAttribute("data-completion")
+            ? [760, 790]
+            : [0, 0];
+      return DOMRect.fromRect({ x: 0, y: top, width: 100, height: bottom - top });
+    });
     const action = <a href="/learn/python-basics/next">Next lesson</a>;
-    const { rerender } = render(<Three results={[]} summary={undefined} />);
-    rerender(<Three results={all} summary={passedThree} />);
+    const inPanel = (ui: ReactElement) => (
+      <div data-scroll-panel style={{ overflowY: "auto" }}>
+        {ui}
+      </div>
+    );
+    const { rerender } = render(inPanel(<Three results={[]} summary={undefined} wide />));
+    rerender(inPanel(<Three results={all} summary={passedThree} wide />));
     const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
     act(() => {
       elsewhere.focus();
@@ -751,12 +811,22 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     });
     expect(document.activeElement).toBe(elsewhere);
     rerender(
-      <Three results={all} summary={passedThree} completion="Lesson complete" action={action} />,
+      inPanel(
+        <Three
+          results={all}
+          summary={passedThree}
+          completion="Lesson complete"
+          action={action}
+          wide
+        />,
+      ),
     );
-    expect(scrolled.mock.contexts).toEqual([
-      document.querySelector("[data-completion-action]"),
-      document.querySelector("[data-completion-action]"),
-    ]);
+    // The action, the block's last element, ends 8 px above the panel's edge.
+    expect(document.querySelector<HTMLElement>("[data-scroll-panel]")?.scrollTop).toBe(
+      844 + 8 - 750,
+    );
+    expect(document.activeElement).toBe(elsewhere);
+    spy.mockRestore();
   });
 
   it("does not scroll when the learner acted before the completion line arrived", () => {

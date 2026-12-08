@@ -8,7 +8,7 @@ import { instructionsDescription, renderMarkdown } from "@/content/markdown";
 import { parseLessonId } from "@/domain/ids";
 import { lessonNeighbours, type LessonPlace, lessonPlace } from "@/domain/workspace/neighbours";
 import { parseTestCases } from "@/grader/test-case";
-import { learnPath, LessonContent, Workspace, type WorkspaceLesson } from "@/features/workspace";
+import { type LearnerLesson, learnPath, LessonContent, Workspace } from "@/features/workspace";
 import { requestNonce } from "@/infrastructure/http/nonce";
 import { localizedPath } from "@/messages/routing";
 import { Notice, textLanguage } from "@/ui";
@@ -18,7 +18,7 @@ import { alternates, publicPageMetadata } from "../server/metadata";
 type Params = Promise<{ course: string; lesson: string }>;
 
 type Loaded = {
-  lesson: WorkspaceLesson;
+  lesson: LearnerLesson;
   instructionsMarkdown: string;
   /** The language the lesson's texts are in, and whether the page's language has them. */
   lang: "en" | "ar";

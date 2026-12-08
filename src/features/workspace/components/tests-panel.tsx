@@ -10,6 +10,7 @@ import { Disclosure, type Locale, ProgressBar, Status, type StatusState, textLan
 import { cx } from "@/ui/class-names";
 import { CheckmarkFilled } from "@/ui/icons";
 import { consoleText } from "@/domain/workspace/console-text";
+import { completionScroll, type Span } from "../client/completion-scroll";
 import { useStaggeredReveal } from "../client/staggered-reveal";
 import { testError, TIME_LIMIT_SECONDS } from "../client/workspace-view";
 import { LearnerErrorView } from "./learner-error-view";
@@ -27,6 +28,31 @@ const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE
 export function testNameFont(name: string): "font-mono" | "font-sans" {
   return ARABIC_SCRIPT.test(name) ? "font-sans" : "font-mono";
 }
+
+/** The nearest ancestor that scrolls its content on the block axis. */
+function scrollParent(element: Element): Element | null {
+  for (let node = element.parentElement; node !== null; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+  }
+  return null;
+}
+
+/**
+ * An element's box as it will be once nothing is rising into place: the
+ * completion line and the last row may still be moving up by their `translate`
+ * when the panel scrolls (DESIGN.md section 7), and a box measured mid-rise
+ * would leave them cut at the edge once they settle.
+ */
+function settledBox(element: Element): Span {
+  const box = element.getBoundingClientRect();
+  const [, y = "0"] = getComputedStyle(element).translate.split(" ");
+  const rise = Number.parseFloat(y) || 0;
+  return { top: box.top - rise, bottom: box.bottom - rise };
+}
+
+/** Room kept below an element brought into view at the panel's bottom edge. */
+const SCROLL_MARGIN_PX = 8;
 
 const STATE: Record<TestResult["status"], StatusState> = {
   passed: "pass",
@@ -62,6 +88,7 @@ export function TestsPanel({
   checkEnded,
   strategy,
   onGoToLine,
+  scrollToAction = false,
 }: {
   tests: readonly TestCase[];
   /** The language of each test case's name and hint, by ID; absent, the page's. */
@@ -89,11 +116,18 @@ export function TestsPanel({
   checkEnded: boolean;
   strategy: "interactive" | "batch";
   onGoToLine: (line: number) => void;
+  /**
+   * From 768 px, where the panel scrolls on its own: after a pass it scrolls
+   * to the action (docs/spec/14-launch-gaps-plan.md section 2.1). Below
+   * 768 px nothing changes: the focused summary stays in view.
+   */
+  scrollToAction?: boolean;
 }) {
   const t = useTranslations("workspace");
   const locale = useLocale();
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const completionRef = useRef<HTMLParagraphElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const blockRef = useRef<HTMLDivElement>(null);
   const actionRef = useRef<HTMLDivElement>(null);
   const byId = new Map(results.map((result) => [result.testCaseId, result]));
@@ -156,22 +190,46 @@ export function TestsPanel({
   }, [summary, checkEnded, complete]);
   // The completion block sits below the rows and can arrive a moment after
   // them, once the pass is kept. The panel then scrolls at once (nothing
-  // glides) to the end of the block, and back as far as the action needs:
-  // where the panel is too short for the whole block, the action wins over
-  // the summary and the rows (docs/spec/14-launch-gaps-plan.md section 2.1).
-  // A preview has no action: the focused summary stays in view there.
+  // glides). From 768 px, with an action: to the end of the block, back as
+  // far as the lesson-complete line needs, then as far as the action needs,
+  // and on past a line the top edge would cut (`completionScroll`). Otherwise,
+  // as before: just far enough to show the line, then back as far as the
+  // focused summary needs.
   useEffect(() => {
     if (!complete || completion === undefined || !showCompletion.current) return;
     showCompletion.current = false;
     // The learner pressed a key or a pointer while the pass was being kept:
     // the panel stays where they left it.
     if (actedSinceEnded.current) return;
-    blockRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
-    (actionRef.current ?? summaryRef.current)?.scrollIntoView({ block: "nearest" });
-  }, [complete, completion]);
+    const root = rootRef.current;
+    const panel = root === null ? null : scrollParent(root);
+    const line = completionRef.current;
+    const action = actionRef.current;
+    const last = blockRef.current?.lastElementChild;
+    if (
+      !scrollToAction ||
+      root === null ||
+      panel === null ||
+      line === null ||
+      action === null ||
+      last == null
+    ) {
+      line?.scrollIntoView({ block: "nearest" });
+      summaryRef.current?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    panel.scrollTop += completionScroll({
+      panel: panel.getBoundingClientRect(),
+      last: settledBox(last),
+      completion: settledBox(line),
+      action: settledBox(action),
+      lines: [...root.querySelectorAll(":scope > h3, :scope > ol > li")].map(settledBox),
+      margin: SCROLL_MARGIN_PX,
+    });
+  }, [complete, completion, scrollToAction]);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={rootRef} className="flex flex-col gap-3">
       {!complete ? (
         <p className="text-base text-text-muted">
           {checking || summary !== undefined
@@ -266,6 +324,9 @@ export function TestsPanel({
           <p
             ref={completionRef}
             data-completion
+            // Room below the line when it is scrolled into view below 768 px
+            // and in the preview, so its last fraction of a pixel is not left
+            // under the edge.
             className="flex animate-rise-card scroll-mbe-2 items-center gap-2 text-2xl font-semibold text-text"
           >
             <span className="text-success">
@@ -281,9 +342,7 @@ export function TestsPanel({
             </p>
           )}
           {action != null && (
-            // Room below the action when it is scrolled into view, so its last
-            // fraction of a pixel is not left under the panel's edge.
-            <div ref={actionRef} data-completion-action className="scroll-mbe-2">
+            <div ref={actionRef} data-completion-action>
               {action}
             </div>
           )}
@@ -293,7 +352,7 @@ export function TestsPanel({
             <div
               tabIndex={-1}
               data-invitation-host
-              className="scroll-mbe-2 outline-none"
+              className="outline-none"
               onFocus={(event) => {
                 if (event.target === event.currentTarget) summaryRef.current?.focus();
               }}

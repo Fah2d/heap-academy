@@ -69,11 +69,31 @@ export type WorkspaceLesson = {
   neighbours: Neighbours;
   /**
    * Every published lesson of the course, in order, which decides what
-   * follows a pass (docs/spec/14-launch-gaps-plan.md section 2.2). The
-   * admin's preview has none: it shows no action after a pass.
+   * follows a pass (docs/spec/14-launch-gaps-plan.md section 2.2). Required
+   * for a learner (`WorkspaceProps`); the admin's preview has none, as it
+   * shows no action after a pass.
    */
-  courseLessons?: readonly { id: string; slug: string }[];
+  courseLessons?: readonly CourseLesson[];
 };
+
+export type CourseLesson = { id: string; slug: string };
+
+/** The lesson a learner's workspace shows: with the course's lessons. */
+export type LearnerLesson = WorkspaceLesson & { courseLessons: readonly CourseLesson[] };
+
+/** A learner's workspace needs the course's lessons; the admin's preview does not. */
+type WorkspaceProps = {
+  /** The rendered instructions, from the server. */
+  instructions: ReactNode;
+  nonce: string;
+} & (
+  | { lesson: LearnerLesson; preview?: undefined }
+  | {
+      lesson: WorkspaceLesson;
+      /** Set only by the admin's preview, which records nothing. */
+      preview: WorkspacePreview;
+    }
+);
 
 /** The language of each hint and test case text, where it may differ from the page's. */
 export type TextLanguages = {
@@ -123,19 +143,9 @@ const isPhoneView = (key: unknown): key is PhoneView =>
  * wide layout, whose regions follow one another below 768 px, until the
  * browser knows the screen's width.
  */
-export function Workspace({
-  lesson,
-  instructions,
-  nonce,
-  preview,
-}: {
-  lesson: WorkspaceLesson;
-  /** The rendered instructions, from the server. */
-  instructions: ReactNode;
-  nonce: string;
-  /** Set only by the admin's preview, which records nothing. */
-  preview?: WorkspacePreview;
-}) {
+export function Workspace(props: WorkspaceProps) {
+  const { lesson, instructions, nonce, preview } = props;
+  const courseLessons = props.preview === undefined ? props.lesson.courseLessons : [];
   const t = useTranslations("workspace");
   const tCommon = useTranslations("catalog.common");
   const locale = useLocale();
@@ -323,14 +333,14 @@ export function Workspace({
   // What follows this pass (docs/spec/14-launch-gaps-plan.md section 2.2),
   // once the pass is kept and the device has said what else is completed.
   // The lesson just passed is counted whether or not the list has it yet.
-  const passPassed = previewing
+  const passKept = previewing
     ? view.ended === "check" && view.summary?.allPassed === true
     : completion !== undefined && completion.summary === view.summary;
   const ending =
-    !passPassed || (!previewing && completedIds === undefined)
+    !passKept || (!previewing && completedIds === undefined)
       ? undefined
       : afterPass({
-          lessons: lesson.courseLessons ?? [],
+          lessons: courseLessons,
           completedIds: completedIds ?? new Set(),
           passedId: lesson.id,
           next: lesson.neighbours.next,
@@ -788,6 +798,7 @@ export function Workspace({
                 checkEnded={view.ended === "check"}
                 strategy={strategy}
                 onGoToLine={moveTo}
+                scrollToAction={!phone}
               />
             ),
           },

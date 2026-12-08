@@ -132,17 +132,19 @@ for (const locale of LOCALES) {
       await check(page, locale, phone);
       if (!phone) {
         // The summary takes focus, and the panel scrolls to the end of the
-        // completion block, then back as far as the action needs: where the
-        // panel is too short for all of it, the action wins over the summary
-        // and the rows (docs/spec/14-launch-gaps-plan.md section 2.1, which
-        // replaces "the focused summary stays in view"). The action lies
-        // inside the output pane, not cut off at its edge. Previous and next
+        // completion block, then back as far as the lesson-complete line and
+        // the action need: where the panel is too short for all of it, the
+        // action and the lesson-complete line win over the summary and the
+        // rows (docs/spec/14-launch-gaps-plan.md section 2.1, which replaces
+        // "the focused summary stays in view"). The action lies inside the
+        // output pane, not cut off at its edge. Previous and next
         // no longer have a row under the work
         // (docs/spec/13-lesson-declutter-plan.md section 1.5).
         const summary = page.getByRole("heading", {
           name: translators[locale]("workspace.summary", { passed: 2, total: 2 }),
         });
         await expect(summary).toBeFocused();
+        await expect(page.locator("[data-completion]")).toBeInViewport({ ratio: 1 });
         const action = page.locator("[data-completion-action] a");
         await expect(action).toBeInViewport({ ratio: 1 });
         const actionBox = await action.boundingBox();

@@ -21,7 +21,7 @@ import type { WorkspaceEvent, WorkspaceState } from "@/runtime/workspace-chart";
 import { NARROW_QUERY } from "../client/phone-layout";
 import { INITIAL_VIEW, type RuntimeView } from "../client/runtime-view";
 import { runAnnouncement } from "../client/workspace-view";
-import type { WorkspaceLesson } from "./workspace";
+import type { LearnerLesson } from "./workspace";
 
 const words = catalogs.en.workspace;
 const t = createTranslator({ locale: "en", messages: catalogs.en, namespace: "workspace" });
@@ -920,7 +920,7 @@ describe("[FR-WSP-25] what follows a pass (docs/spec/14-launch-gaps-plan.md sect
     document.querySelector("[data-completion-announcement]")?.textContent ?? "";
   const nextName = new RegExp(`^${words.next}`);
 
-  async function pass(shown: WorkspaceLesson, rerender: (ui: React.ReactElement) => void) {
+  async function pass(shown: LearnerLesson, rerender: (ui: React.ReactElement) => void) {
     fireEvent.change(editor(), { target: { value: 'print("mine")' } });
     await userEvent.click(button(words.check));
     runtime.checkedSource = 'print("mine")';

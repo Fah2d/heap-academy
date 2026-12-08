@@ -8,10 +8,12 @@ import { saveScreen } from "./screens";
 import { ON_SITE_MS } from "./stack-course";
 
 // WP-14.2 (docs/spec/14-launch-gaps-plan.md section 2.1): after a pass, with
-// no scroll by the learner, the completion block's action lies wholly inside
-// the output panel's visible box, at 1024 by 768, 1280 by 800 and 1440 by
-// 900, for a lesson with one test, one with two, and one with four, the most
-// any lesson of the Python basics course has, in English and in Arabic. Each
+// no scroll by the learner, the completion block's action and its
+// lesson-complete line lie wholly inside the output panel's visible box, and
+// no line is cut through by the panel's top edge, at 1024 by 768, 1280 by
+// 800 and 1440 by 900, for a lesson with one test, one with two, and one with
+// four, the most any lesson of the Python basics course has, in English and
+// in Arabic. Each
 // pass is a guest's first, in a browser of its own, so the block is at its
 // tallest: the completion line, the action and the invitation to save
 // progress. The three lessons come from content/python-basics with their
@@ -174,20 +176,35 @@ test("[FR-WSP-24] after a pass the action is in the output panel's view, at thre
           "passed",
         );
         // The scroll has happened at once; nothing glides.
-        const panel = output.getByRole("tabpanel");
-        const [actionBox, panelBox] = await Promise.all([
-          action.boundingBox(),
-          panel.boundingBox(),
-        ]);
-        if (actionBox === null || panelBox === null) throw new Error(`${label}: no box`);
-        expect(actionBox.y, label).toBeGreaterThanOrEqual(panelBox.y);
-        expect(actionBox.y + actionBox.height, label).toBeLessThanOrEqual(
-          panelBox.y + panelBox.height,
-        );
-        expect(actionBox.x, label).toBeGreaterThanOrEqual(panelBox.x);
-        expect(actionBox.x + actionBox.width, label).toBeLessThanOrEqual(
-          panelBox.x + panelBox.width,
-        );
+        const panelBox = await output.getByRole("tabpanel").boundingBox();
+        if (panelBox === null) throw new Error(`${label}: no panel box`);
+        // The action and the lesson-complete line lie wholly inside the panel.
+        for (const [part, locator] of [
+          ["action", action],
+          ["lesson-complete line", output.locator("[data-completion]")],
+        ] as const) {
+          const box = await locator.boundingBox();
+          if (box === null) throw new Error(`${label}: no ${part} box`);
+          const where = `${label} ${part}`;
+          expect(box.y, where).toBeGreaterThanOrEqual(panelBox.y);
+          expect(box.y + box.height, where).toBeLessThanOrEqual(panelBox.y + panelBox.height);
+          expect(box.x, where).toBeGreaterThanOrEqual(panelBox.x);
+          expect(box.x + box.width, where).toBeLessThanOrEqual(panelBox.x + panelBox.width);
+        }
+        // No summary or row is left cut through by the panel's top edge.
+        const lines = await output
+          .locator("[data-summary], li[data-test-status]")
+          .evaluateAll((elements) =>
+            elements.map((element) => {
+              const { top, bottom } = element.getBoundingClientRect();
+              return { top, bottom };
+            }),
+          );
+        for (const { top, bottom } of lines) {
+          expect(top < panelBox.y && bottom > panelBox.y, `${label}: a line cut at the top`).toBe(
+            false,
+          );
+        }
         await noSidewaysScroll(page);
         await noAxeViolations(page);
         await saveScreen(
