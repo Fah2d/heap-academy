@@ -199,10 +199,13 @@ jobs:
   # The journeys on the production build in Chromium, and the ones that need
   # the local stack: the email code journey reads its code from the stack's
   # mail catcher (docs/spec/07-operations.md section 2.1; WP-2.2).
+  # The job's budget is 45 minutes: WP-14.2's journeys took the test step past
+  # 27 minutes and the old 30-minute budget cancelled it with no test failed.
+  # It bounds the job only; no test's own timeout changed.
   e2e:
     name: e2e
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
