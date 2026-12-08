@@ -8,6 +8,7 @@ import { instructionsDescription, renderMarkdown } from "@/content/markdown";
 import { parseLessonId } from "@/domain/ids";
 import { lessonNeighbours, type LessonPlace, lessonPlace } from "@/domain/workspace/neighbours";
 import { parseTestCases } from "@/grader/test-case";
+import { SITE_LINKS } from "@/features/shell";
 import { type LearnerLesson, learnPath, LessonContent, Workspace } from "@/features/workspace";
 import { requestNonce } from "@/infrastructure/http/nonce";
 import { localizedPath } from "@/messages/routing";
@@ -205,6 +206,7 @@ export async function LessonPage({ params }: { params: Params }) {
     <Workspace
       lesson={loaded.lesson}
       nonce={await requestNonce()}
+      community={SITE_LINKS.community ?? undefined}
       instructions={
         <>
           {!loaded.hasTranslation && (

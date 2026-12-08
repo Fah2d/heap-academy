@@ -128,8 +128,9 @@ describe("the catalog reads only through src/content", () => {
   // the workspace's client-safe index and the request's script nonce, which
   // carries no identity, and exactly those. Any other forbidden import still
   // fails.
-  // The home page also takes the links out from the shell's one source
-  // (docs/spec/14-launch-gaps-plan.md section 3.1), which reads nothing.
+  // The home page and the lesson page also take the links out from the
+  // shell's one source (docs/spec/14-launch-gaps-plan.md section 3.1), which
+  // reads nothing.
   const WORKSPACE_HOSTS: Record<string, string[]> = {
     "src/features/catalog/components/home-page.tsx": [
       "@/features/shell",
@@ -137,6 +138,7 @@ describe("the catalog reads only through src/content", () => {
       "@/infrastructure/http/nonce",
     ],
     "src/features/catalog/components/lesson-page.tsx": [
+      "@/features/shell",
       "@/features/workspace",
       "@/infrastructure/http/nonce",
     ],

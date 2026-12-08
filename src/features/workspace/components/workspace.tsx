@@ -28,7 +28,7 @@ import type { TestCase } from "@/grader/test-case";
 import { SOURCE_LIMIT, STDIN_LINE_LENGTH_LIMIT, STDIN_LINE_LIMIT } from "@/runtime/protocol";
 import { localizedPath } from "@/messages/routing";
 import { canStart, canStop, isRemembered } from "@/runtime/workspace-chart";
-import { Button, Link, type Locale, Notice, Play, Tabs, Tooltip } from "@/ui";
+import { Button, ExternalLink, Link, type Locale, Notice, Play, Tabs, Tooltip } from "@/ui";
 import { cx } from "@/ui/class-names";
 import { Checkmark, StopFilledAlt } from "@/ui/icons";
 import { supportsPython } from "../client/browser-support";
@@ -86,6 +86,12 @@ type WorkspaceProps = {
   /** The rendered instructions, from the server. */
   instructions: ReactNode;
   nonce: string;
+  /**
+   * The community's address, where the owner has set one: offered under the
+   * action once the course is complete (docs/spec/14-launch-gaps-plan.md
+   * section 3.4). Absent, nothing is shown in its place.
+   */
+  community?: string | undefined;
 } & (
   | { lesson: LearnerLesson; preview?: undefined }
   | {
@@ -144,10 +150,11 @@ const isPhoneView = (key: unknown): key is PhoneView =>
  * browser knows the screen's width.
  */
 export function Workspace(props: WorkspaceProps) {
-  const { lesson, instructions, nonce, preview } = props;
+  const { lesson, instructions, nonce, preview, community } = props;
   const courseLessons = props.preview === undefined ? props.lesson.courseLessons : [];
   const t = useTranslations("workspace");
   const tCommon = useTranslations("catalog.common");
+  const tShell = useTranslations("shell");
   const locale = useLocale();
   const previewing = preview !== undefined;
   const root = useRef<HTMLDivElement>(null);
@@ -402,6 +409,23 @@ export function Workspace(props: WorkspaceProps) {
       }
     }
   })();
+
+  // Under the action once the course is complete, when the community's
+  // address is set (docs/spec/14-launch-gaps-plan.md section 3.4): the same
+  // label and link out as the home page's line of social links.
+  const communityLine =
+    ending?.kind === "courseComplete" && community !== undefined ? (
+      <div className="flex flex-wrap items-center gap-x-3">
+        <p className="text-sm text-text-dim">{t("courseCompleteCommunity")}</p>
+        <ExternalLink
+          href={community}
+          variant="nav"
+          name={tShell("newTab", { label: tShell("footer.community") })}
+        >
+          {tShell("footer.community")}
+        </ExternalLink>
+      </div>
+    ) : null;
 
   const runtime = chart.runtime;
   const pending = "pending" in runtime ? runtime.pending : null;
@@ -793,6 +817,7 @@ export function Workspace(props: WorkspaceProps) {
                 completion={completionText}
                 ending={endingText}
                 action={passAction}
+                community={communityLine}
                 invitation={invitation}
                 checking={runtime.name === "checking"}
                 checkEnded={view.ended === "check"}
