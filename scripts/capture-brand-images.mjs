@@ -17,14 +17,13 @@
 // icon.svg is not written here: it is the mark itself, written by hand, and
 // src/app/share-images.test.ts holds it to the token values.
 
-const PUBLIC = fileURLToPath(new URL("../public/", import.meta.url));
-
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
 const APP = fileURLToPath(new URL("../src/app/", import.meta.url));
+const PUBLIC = fileURLToPath(new URL("../public/", import.meta.url));
 
 /** The platforms read a preview image of up to a few megabytes; the plan holds it far lower. */
 export const SOCIAL_LIMIT_BYTES = 300 * 1024;

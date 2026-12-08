@@ -18,7 +18,7 @@ function run(url: string, headers: Record<string, string> = {}) {
 
 const SUPABASE_URL = "https://project.supabase.test";
 
-/** The icon and social image addresses Next.js serves from src/app (docs/spec/14-launch-gaps-plan.md section 1.1). */
+/** The icon addresses (src/app) and the social image addresses (public/), docs/spec/14-launch-gaps-plan.md section 1.1. */
 const SHARE_FILES = [
   "/favicon.ico",
   "/icon.svg",
