@@ -66,7 +66,7 @@ Content, in order, each present because the product needs it:
 1. One sentence that says what this is. When FR-LND-01 is built, a live editor preloaded with a few lines of Python sits beside it, and Run works. Until then the sentence stands with the course list; nothing fake takes the editor's place.
 2. The courses, with real lesson counts, each leading into the course.
 3. One short paragraph on how a lesson works, written for someone who has never coded.
-4. A closing section (`14-launch-gaps-plan.md` section 3.3): a heading, one paragraph in `--text-dim` at 60 characters wide at most, the hero's primary link to the first lesson, a secondary link to the community beside it when its address is set, and under them one line, "Follow Heap:", with the social links that are set. No picture, no card, no new motion.
+4. A closing section (`14-launch-gaps-plan.md` section 3.3): a heading, one paragraph in `--text-dim` at 60 characters wide at most, the hero's primary link to the first lesson, a secondary link to the community beside it when its address is set, and under them one line, "Follow Heap:", with the social links that are set. No picture, no card, no new motion. With no lesson published the section is absent, so it never promises a lesson that is not there; the footer still holds the links out.
 5. Footer.
 
 No hero illustration of a fake product, no statistics, no testimonials, no logo wall, no feature card grid.

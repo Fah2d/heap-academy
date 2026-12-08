@@ -109,7 +109,8 @@ for (const { state, footer, community, social } of STATES) {
         social ? 1 : 0,
       );
       if (social) await expect(socialList.getByRole("link")).toHaveText(SOCIAL.map(([l]) => l));
-      await opensNewTabs(closing.getByRole("link", { name: /\(opens in a new tab\)$/ }));
+      if (community) await opensNewTabs(communityLink);
+      if (social) await opensNewTabs(socialList.getByRole("link"));
 
       // Below 640 px the footer's two groups stack; from 640 px they share a row.
       if (footer.length > 0) {
@@ -133,6 +134,8 @@ for (const { state, footer, community, social } of STATES) {
         // The home page's editor arrives after the page loads; the screen
         // shows it as a learner sees it.
         await expect(page.locator("[data-home-editor] .cm-editor")).toBeVisible();
+        // The editor types its program first; the screen shows it whole.
+        await expect(page.locator("[data-home-editor] [data-typing]")).toHaveCount(0);
         await saveScreen(page, `links-${state}`, width, { workPackage: WORK_PACKAGE });
       }
     });

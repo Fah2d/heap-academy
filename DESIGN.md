@@ -74,7 +74,7 @@ Pass, fail, and warning always carry a word, and an icon where the plan gives on
 
 Links in running text are underlined (`text-underline-offset: 0.15em`). On hover the underline thickens from 1 px to 2 px. Header links are `--text-muted` without an underline, and turn `--text` on hover.
 
-A link that leaves the site (`ExternalLink`) opens a new tab with `rel="noopener noreferrer"`, ends with the external-link icon at 16 px, and its accessible name ends with "(opens in a new tab)". It has three forms: `inline` in running text, as any text link; `nav`, in the footer's and header's muted style with a 44 px target; and `secondary`, a secondary button, such as the home page's "Join the community" beside its primary action. Links out are text: no brand logo (`docs/spec/14-launch-gaps-plan.md` section 3.1).
+A link that leaves the site (`ExternalLink`) opens a new tab with `rel="noopener noreferrer"`, ends with the external-link icon at 16 px, and its accessible name ends with "(opens in a new tab)". It has four forms: `inline` in running text, as any text link; `nav`, in the footer's and header's muted style with a 44 px target, also for the home page's "Follow Heap:" row; `muted`, underlined in `--text-muted` with a 44 px target, for a way on that is not the screen's next step, such as the community under the action once a course is complete; and `secondary`, a secondary button, such as the home page's "Join the community" beside its primary action. Links out are text: no brand logo (`docs/spec/14-launch-gaps-plan.md` section 3.1). The home page's closing paragraph is at most 60 characters wide, which in IBM Plex Sans at 16 px is `--container-closing`, 46ch.
 
 ### 4.2 The course card's fade
 
@@ -148,7 +148,7 @@ Hover is one step above the surface a control sits on.
 
 | Component | Rest | Hover | Press | Disabled | Other |
 |---|---|---|---|---|---|
-| Primary button | `--accent` fill, `--accent-fg` text | `--accent-hover` | `--accent-press`, 1 px down | No fill, 1 px `--border`, text `--text-faint` | One per screen |
+| Primary button | `--accent` fill, `--accent-fg` text | `--accent-hover` | `--accent-press`, 1 px down | No fill, 1 px `--border`, text `--text-faint` | One per screen. The home page's closing section repeats the hero's, to the same first lesson, as the page's last step (`docs/spec/14-launch-gaps-plan.md` section 3.3) |
 | Secondary button | Transparent, `--border-control` border, `--text-muted` text | Text `--text`, one surface step up | `--surface-3`, 1 px down | As primary | Run (the lesson screen's only bordered button), Retry |
 | Ghost button | Transparent, no border, `--text-muted` | Text `--text` | `--surface-3`, 1 px down | Text `--text-faint`, still no border | Low-emphasis actions beside a primary; the hint control |
 | Icon-only button | A 44 px square, any variant, the icon only, named from the message catalog | As its variant | As its variant | As its variant | Reset in the editor's bar: ghost, its name also in a tooltip (`docs/spec/13-lesson-declutter-plan.md` section 2.2) |

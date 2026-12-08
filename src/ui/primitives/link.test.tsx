@@ -132,6 +132,25 @@ describe("ExternalLink", () => {
     expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("[NFR-A11Y-06] draws the muted form underlined in the muted color, never amber, with a 44 px target", () => {
+    render(
+      <ExternalLink
+        href="https://join.heapacademy.dev/"
+        variant="muted"
+        name="Community (opens in a new tab)"
+      >
+        Community
+      </ExternalLink>,
+    );
+    const link = screen.getByRole("link", { name: "Community (opens in a new tab)" });
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect([...link.classList]).toEqual(
+      expect.arrayContaining(["min-h-target", "text-text-muted", "underline"]),
+    );
+    expect(link.className).not.toContain("accent");
+  });
+
   it("[NFR-A11Y-06] draws the secondary form as a secondary button with a 44 px target", () => {
     render(
       <ExternalLink

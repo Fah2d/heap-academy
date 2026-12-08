@@ -363,12 +363,23 @@ describe("the home page's closing section", () => {
     expect(within(closing()).queryByText(home.closing.follow)).toBeNull();
   });
 
-  it("[FR-SYS-03] [FR-CAT-04] keeps the heading and paragraph alone when nothing is published and no link is set", () => {
-    render(<HomeView courses={[]} nonce="" links={NO_LINKS} />);
-    expect(within(closing()).queryAllByRole("link")).toEqual([]);
-    expect(within(closing()).getByText(home.closing.body)).toBeTruthy();
-    // No empty row is left where the links would be.
-    expect(closing().children).toHaveLength(2);
+  it("[FR-SYS-03] [FR-CAT-04] is absent when nothing is published, so it promises no lesson that is not there", () => {
+    // WP-14.3 design review, M2: the footer still holds the links out.
+    render(<HomeView courses={[]} nonce="" links={{ ...NO_LINKS, community: COMMUNITY }} />);
+    expect(screen.queryByRole("region", { name: home.closing.heading })).toBeNull();
+    expect(screen.queryByText(home.closing.body)).toBeNull();
+    expect(screen.queryByRole("link", { name: newTab(home.closing.community) })).toBeNull();
+  });
+
+  it("[FR-LND-02] keeps the heading, paragraph and first lesson alone when no link out is set", () => {
+    render(<HomeView courses={TWO_COURSES} nonce="" links={NO_LINKS} />);
+    expect(
+      within(closing())
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual([catalogCommon.action.begin]);
+    // No empty row is left where the links out would be.
+    expect(closing().children).toHaveLength(3);
   });
 
   it("[NFR-I18N-03] is in Arabic on an Arabic page, with Arabic new-tab names", () => {

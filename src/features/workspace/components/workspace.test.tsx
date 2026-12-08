@@ -1037,6 +1037,40 @@ describe("[FR-WSP-25] what follows a pass (docs/spec/14-launch-gaps-plan.md sect
       expect(link.compareDocumentPosition(invitation)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
+    it("[NFR-I18N-03] offers it in Arabic on an Arabic page", async () => {
+      progress.completed = new Set([WELCOME, ADD]);
+      const arabicShell = catalogs.ar.shell;
+      // A new element each time, so the rerender reads the runtime's new view.
+      const shown = () => (
+        <MessagesProvider locale="ar">
+          <Workspace lesson={middle} instructions={null} nonce="nonce" community={COMMUNITY} />
+        </MessagesProvider>
+      );
+      const { rerender } = renderBare(shown());
+      fireEvent.change(screen.getByRole("textbox", { name: catalogs.ar.workspace.work }), {
+        target: { value: 'print("mine")' },
+      });
+      await userEvent.click(
+        screen.getByRole("button", { name: new RegExp(`^${catalogs.ar.workspace.check}`) }),
+      );
+      runtime.checkedSource = 'print("mine")';
+      runtime.view = { ...runtime.view, summary: passedAll, ended: "check" };
+      await act(async () => {
+        rerender(shown());
+        await Promise.resolve();
+      });
+      await waitFor(() => {
+        expect(communityLine()).not.toBeNull();
+      });
+      expect(communityLine()?.textContent).toBe(
+        `${catalogs.ar.workspace.courseCompleteCommunity}${arabicShell.footer.community}`,
+      );
+      const link = screen.getByRole("link", {
+        name: arabicShell.newTab.replace("{label}", arabicShell.footer.community),
+      });
+      expect(link.getAttribute("href")).toBe(COMMUNITY);
+    });
+
     it("shows nothing in its place when the community is not set", async () => {
       progress.completed = new Set([WELCOME, ADD]);
       const { rerender } = render(<Workspace lesson={middle} instructions={null} nonce="nonce" />);

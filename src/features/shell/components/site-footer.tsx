@@ -17,7 +17,8 @@ export const FOOTER_LINKS = [
  * docs/spec/03-experience.md section 4). At the start, the privacy and terms
  * links; at the end, in a `nav` of its own, the links out that are set
  * (docs/spec/14-launch-gaps-plan.md section 3.2), so the footer of a site
- * with none set is as it was. Below 640 px the two groups stack. The links are
+ * with none set is as it was. Below 640 px the two groups stack, with a gap
+ * between them so they do not read as one list (WP-14.3 design review, m3). The links are
  * chrome, so they take the header navigation's muted style rather than the
  * amber of a link in running text, and the current page's link is marked the
  * same way. A client component only to read the current address. Beside the
@@ -34,7 +35,7 @@ export function SiteFooter({ links = SITE_LINKS }: { links?: SiteLinks }) {
   const outbound = setLinks(links);
   return (
     <footer className="border-bs border-border">
-      <div className="mx-auto flex max-inline-page flex-col px-gutter py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-5 md:[body:has([data-workspace])_&]:py-0">
+      <div className="mx-auto flex max-inline-page flex-col gap-y-2 px-gutter py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-5 md:[body:has([data-workspace])_&]:py-0">
         <ul className="flex flex-wrap items-center gap-x-5">
           {FOOTER_LINKS.map(({ href, label }) => (
             <li key={href}>

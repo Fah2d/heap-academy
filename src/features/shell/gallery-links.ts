@@ -1,4 +1,4 @@
-import type { SiteLinks } from "./site-links";
+import { SITE_LINKS, type SiteLinks } from "./site-links";
 
 /**
  * The links out as the development galleries show them (`/dev/links`, and
@@ -10,11 +10,12 @@ import type { SiteLinks } from "./site-links";
  */
 const GALLERY_COMMUNITY = "https://join.heapacademy.dev/";
 
+// The site's own social addresses, so the gallery cannot fall out of step.
 const SOCIAL = {
-  youtube: "https://www.youtube.com/@heap_dev",
-  tiktok: "https://www.tiktok.com/@heap.dev",
-  instagram: "https://www.instagram.com/heap.dev",
-} as const;
+  youtube: SITE_LINKS.youtube,
+  tiktok: SITE_LINKS.tiktok,
+  instagram: SITE_LINKS.instagram,
+};
 
 const NONE = { youtube: null, tiktok: null, instagram: null } as const;
 

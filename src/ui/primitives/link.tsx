@@ -92,10 +92,13 @@ export function Link({ href, variant, current = false, fullLoad = false, childre
 /**
  * - `inline`: in running text, as the `inline` link.
  * - `nav`: beside the footer's links, in their muted style.
+ * - `muted`: a way on that is not the screen's next step, underlined in the
+ *   muted color with a 44 px target, as the `muted` link: the community
+ *   under the action once a course is complete (WP-14.3 design review, m2).
  * - `secondary`: a secondary button that leaves the site, such as the home
  *   page's "Join the community" beside its main action.
  */
-export type ExternalLinkVariant = "inline" | "nav" | "secondary";
+export type ExternalLinkVariant = "inline" | "nav" | "muted" | "secondary";
 
 /** How the link says it opens a new tab, to a screen reader. */
 type NewTabName =
@@ -126,6 +129,7 @@ export type ExternalLinkProps = {
 const externalClasses: Record<ExternalLinkVariant, string> = {
   inline: underlined,
   nav: cx(classes.nav, navRest, "gap-1"),
+  muted: cx(classes.muted, "gap-1"),
   secondary: cx(classes.secondary, "gap-2"),
 };
 

@@ -411,15 +411,16 @@ export function Workspace(props: WorkspaceProps) {
   })();
 
   // Under the action once the course is complete, when the community's
-  // address is set (docs/spec/14-launch-gaps-plan.md section 3.4): the same
-  // label and link out as the home page's line of social links.
+  // address is set (docs/spec/14-launch-gaps-plan.md section 3.4): a label,
+  // then the link out underlined in the muted color, as the lesson's other
+  // ways on that are not its next step.
   const communityLine =
     ending?.kind === "courseComplete" && community !== undefined ? (
       <div className="flex flex-wrap items-center gap-x-3">
         <p className="text-sm text-text-dim">{t("courseCompleteCommunity")}</p>
         <ExternalLink
           href={community}
-          variant="nav"
+          variant="muted"
           name={tShell("newTab", { label: tShell("footer.community") })}
         >
           {tShell("footer.community")}

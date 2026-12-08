@@ -93,6 +93,8 @@ for (const { code, prefix, w, tr } of LANGUAGES) {
       await noAxeViolations(page);
       if (width !== 320) {
         await expect(page.locator("[data-home-editor] .cm-editor")).toBeVisible();
+        // The editor types its program first; the screen shows it whole.
+        await expect(page.locator("[data-home-editor] [data-typing]")).toHaveCount(0);
         await saveScreen(page, `home-${code}`, width, { workPackage: WORK_PACKAGE });
       }
     });

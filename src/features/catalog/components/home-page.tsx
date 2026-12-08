@@ -94,19 +94,20 @@ export function HomeView({
         </ol>
       </section>
       {/* The page's last word: the same first lesson as the hero, the
-          community when it is set, and the social links that are set. */}
-      <section aria-labelledby="home-closing" className="flex flex-col items-start gap-5">
-        <h2 id="home-closing" className="text-xl font-semibold text-balance text-text">
-          {t("home.closing.heading")}
-        </h2>
-        <p className="max-inline-closing text-base text-text-dim">{t("home.closing.body")}</p>
-        {(beginHref !== undefined || links.community !== null) && (
+          community when it is set, and the social links that are set. With
+          no lesson published it would promise one that is not there, so it
+          is absent; the footer still holds the links out (WP-14.3 design
+          review, M2). */}
+      {beginHref !== undefined && (
+        <section aria-labelledby="home-closing" className="flex flex-col items-start gap-5">
+          <h2 id="home-closing" className="text-xl font-semibold text-balance text-text">
+            {t("home.closing.heading")}
+          </h2>
+          <p className="max-inline-closing text-base text-text-dim">{t("home.closing.body")}</p>
           <div className="flex flex-wrap gap-3">
-            {beginHref !== undefined && (
-              <Link href={beginHref} variant="action">
-                {t("common.action.begin")}
-              </Link>
-            )}
+            <Link href={beginHref} variant="action">
+              {t("common.action.begin")}
+            </Link>
             {links.community !== null && (
               <ExternalLink
                 href={links.community}
@@ -117,28 +118,28 @@ export function HomeView({
               </ExternalLink>
             )}
           </div>
-        )}
-        {social.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-5">
-            <p id="home-follow" className="text-sm text-text-dim">
-              {t("home.closing.follow")}
-            </p>
-            <ul aria-labelledby="home-follow" className="flex flex-wrap items-center gap-x-5">
-              {social.map(({ key, href }) => (
-                <li key={key}>
-                  <ExternalLink
-                    href={href}
-                    variant="nav"
-                    name={tShell("newTab", { label: tShell(`footer.${key}`) })}
-                  >
-                    {tShell(`footer.${key}`)}
-                  </ExternalLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
+          {social.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-5">
+              <p id="home-follow" className="text-sm text-text-dim">
+                {t("home.closing.follow")}
+              </p>
+              <ul aria-labelledby="home-follow" className="flex flex-wrap items-center gap-x-5">
+                {social.map(({ key, href }) => (
+                  <li key={key}>
+                    <ExternalLink
+                      href={href}
+                      variant="nav"
+                      name={tShell("newTab", { label: tShell(`footer.${key}`) })}
+                    >
+                      {tShell(`footer.${key}`)}
+                    </ExternalLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
     </CatalogPage>
   );
 }
