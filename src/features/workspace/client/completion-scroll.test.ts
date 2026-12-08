@@ -143,4 +143,32 @@ describe("completionScroll", () => {
     });
     expect(shift).toBe(50);
   });
+
+  it("[FR-WSP-24] does not scroll back further than the panel can, even when the action would fit", () => {
+    // The cut row could be shown whole by scrolling back 10 px, but the
+    // panel can only scroll back 4.
+    const shift = completionScroll({
+      panel,
+      last: box(640, 100),
+      completion: box(560, 30),
+      action: box(600, 40),
+      lines: [box(490, 27)],
+      margin: MARGIN,
+      room: { up: 4, down: 0 },
+    });
+    expect(shift).toBe(0);
+  });
+
+  it("[FR-WSP-24] scrolls past a cut row when the room left is exactly enough", () => {
+    const shift = completionScroll({
+      panel,
+      last: box(600, 40),
+      completion: box(560, 30),
+      action: box(600, 40),
+      lines: [box(480, 40)],
+      margin: MARGIN,
+      room: { up: 0, down: 20 },
+    });
+    expect(shift).toBe(20);
+  });
 });

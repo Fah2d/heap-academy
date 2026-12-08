@@ -696,7 +696,7 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     Object.defineProperty(panel, "clientHeight", { configurable: true, value: 250 });
   }
 
-  it("[FR-WSP-24] from 768 px, scrolls the panel by what completionScroll works out from the boxes", () => {
+  it("[FR-WSP-24] from 768 px, scrolls the panel by what completionScroll works out from the boxes", async () => {
     // docs/spec/14-launch-gaps-plan.md section 2.1, with the order and the
     // arithmetic tested in completion-scroll.test.ts. Here: the panel is
     // the nearest ancestor that scrolls, and the boxes are read from the page.
@@ -741,6 +741,10 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
         />,
       ),
     );
+    // Once the fonts are in (at once here: jsdom has no font loading).
+    await act(async () => {
+      await Promise.resolve();
+    });
     // The end of the block comes into view (860 + 8 - 750), then back as far
     // as the line needs (560 - 118 = 442, 58 above the edge): 60 in all.
     expect(document.querySelector<HTMLElement>("[data-scroll-panel]")?.scrollTop).toBe(60);
@@ -789,7 +793,7 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it("[FR-WSP-24] scrolls to the action even when focus did not go to the summary", () => {
+  it("[FR-WSP-24] scrolls to the action even when focus did not go to the summary", async () => {
     // Focus left the page's control without a key or a pointer, so it is not
     // taken back; the action still comes into view.
     vi.useFakeTimers();
@@ -831,6 +835,9 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
         />,
       ),
     );
+    await act(async () => {
+      await Promise.resolve();
+    });
     // The action, the block's last element, ends 8 px above the panel's edge.
     expect(document.querySelector<HTMLElement>("[data-scroll-panel]")?.scrollTop).toBe(
       844 + 8 - 750,

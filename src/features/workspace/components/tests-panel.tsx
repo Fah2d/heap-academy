@@ -218,18 +218,39 @@ export function TestsPanel({
       summaryRef.current?.scrollIntoView({ block: "nearest" });
       return;
     }
-    panel.scrollTop += completionScroll({
-      panel: panel.getBoundingClientRect(),
-      last: settledBox(last),
-      completion: settledBox(line),
-      action: settledBox(action),
-      lines: [...root.querySelectorAll(":scope > h3, :scope > ol > li")].map(settledBox),
-      margin: SCROLL_MARGIN_PX,
-      room: {
-        up: panel.scrollTop,
-        down: panel.scrollHeight - panel.clientHeight - panel.scrollTop,
-      },
+    // Measured once the site's fonts are in: a font that arrives after the
+    // scroll would reflow the lines and leave one cut at the edge. When they
+    // are already in, which is the usual case after a check, this is at once.
+    let live = true;
+    const fonts = typeof document.fonts === "undefined" ? Promise.resolve() : document.fonts.ready;
+    void fonts.then(() => {
+      if (!live || actedSinceEnded.current) return;
+      const summary = root.querySelector(":scope > h3");
+      const bar = root.querySelector(":scope > [role='progressbar']");
+      // The summary and its bar are one line: the bar is never left alone at
+      // the top (WP-14.2 design review, MINOR A).
+      const lines = [
+        ...(summary === null
+          ? []
+          : [{ top: settledBox(summary).top, bottom: settledBox(bar ?? summary).bottom }]),
+        ...[...root.querySelectorAll(":scope > ol > li")].map(settledBox),
+      ];
+      panel.scrollTop += completionScroll({
+        panel: panel.getBoundingClientRect(),
+        last: settledBox(last),
+        completion: settledBox(line),
+        action: settledBox(action),
+        lines,
+        margin: SCROLL_MARGIN_PX,
+        room: {
+          up: panel.scrollTop,
+          down: panel.scrollHeight - panel.clientHeight - panel.scrollTop,
+        },
+      });
     });
+    return () => {
+      live = false;
+    };
   }, [complete, completion, scrollToAction]);
 
   return (

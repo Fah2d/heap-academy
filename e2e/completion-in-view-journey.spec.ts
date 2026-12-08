@@ -196,8 +196,14 @@ test("[FR-WSP-24] after a pass the action is in the output panel's view, at thre
           .locator("[data-summary], li[data-test-status]")
           .evaluateAll((elements) =>
             elements.map((element) => {
-              const { top, bottom } = element.getBoundingClientRect();
-              return { top, bottom };
+              // The summary and its progress bar count as one line.
+              const end = element.hasAttribute("data-summary")
+                ? (element.nextElementSibling ?? element)
+                : element;
+              return {
+                top: element.getBoundingClientRect().top,
+                bottom: end.getBoundingClientRect().bottom,
+              };
             }),
           );
         for (const { top, bottom } of lines) {
@@ -207,6 +213,9 @@ test("[FR-WSP-24] after a pass the action is in the output panel's view, at thre
         }
         await noSidewaysScroll(page);
         await noAxeViolations(page);
+        // The pointer leaves Check, where the action may now sit, so the
+        // capture shows the action at rest, not hovered.
+        await page.mouse.move(0, 0);
         await saveScreen(
           page,
           `pass-in-view-${String(lesson.tests.length)}-tests-${String(size.height)}-${code}`,

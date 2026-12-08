@@ -154,6 +154,14 @@ for (const locale of LOCALES) {
         if (actionBox !== null && output !== null) {
           expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(output.y + output.height);
         }
+      } else {
+        // Below 768 px nothing changes (plan 14 section 2.1): the focused
+        // summary stays in view, as before WP-14.2.
+        const summary = page.getByRole("heading", {
+          name: translators[locale]("workspace.summary", { passed: 2, total: 2 }),
+        });
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport({ ratio: 1 });
       }
       await shot(page, "lesson-checked", locale, width);
 

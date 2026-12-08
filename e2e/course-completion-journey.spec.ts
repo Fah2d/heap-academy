@@ -77,8 +77,14 @@ async function nothingCut(page: Page, language: Language) {
     .locator("[data-summary], li[data-test-status]")
     .evaluateAll((elements) =>
       elements.map((element) => {
-        const { top, bottom } = element.getBoundingClientRect();
-        return { top, bottom };
+        // The summary and its progress bar count as one line.
+        const end = element.hasAttribute("data-summary")
+          ? (element.nextElementSibling ?? element)
+          : element;
+        return {
+          top: element.getBoundingClientRect().top,
+          bottom: end.getBoundingClientRect().bottom,
+        };
       }),
     );
   for (const { top, bottom } of lines) {
@@ -106,7 +112,8 @@ async function pass(page: Page, language: Language, slug: string) {
 }
 
 /**
- * Saves the state at each width, with axe and the sideways check at each.
+ * Saves the state at each width, with axe and the sideways check at each,
+ * then checks 320 px for sideways scroll.
  * The pass happened at 1280 px; when the window then narrows to 768 px, the
  * panel is brought back to the action, as the learner would scroll to it.
  * Below 768 px the Output view is a whole view and the page is saved whole.
@@ -128,6 +135,13 @@ async function screens(page: Page, language: Language, name: string) {
     await noAxeViolations(page);
     await saveScreen(page, `${name}-${language.code}`, width, { workPackage: WORK_PACKAGE });
   }
+  // At 320 px the page does not scroll sideways either (plan section 5).
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.waitForFunction(() => {
+    const workspace = document.querySelector("[data-workspace]");
+    return workspace === null || workspace.hasAttribute("data-phone");
+  });
+  await noSidewaysScroll(page);
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
