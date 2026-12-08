@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { galleryLinks, LINK_GALLERY, LINK_GALLERY_STATES } from "./gallery-links";
 import { SITE_LINK_ORDER, SITE_LINKS, type SiteLinks, setLinks } from "./site-links";
 
 // The hosts a link out may go to (docs/spec/14-launch-gaps-plan.md section
@@ -96,5 +97,28 @@ describe("the links that are set", () => {
         ["tiktok"],
       ),
     ).toEqual([{ key: "tiktok", href: "https://www.tiktok.com/@heap.dev" }]);
+  });
+});
+
+describe("the links gallery's links", () => {
+  it("[FR-SYS-03] holds the gallery's addresses to https and to the allowed hosts too", () => {
+    for (const state of LINK_GALLERY_STATES) {
+      for (const key of SITE_LINK_ORDER) {
+        const address = LINK_GALLERY[state][key];
+        if (address !== null) expect(refusal(address), `${state} ${key}`).toBeUndefined();
+      }
+    }
+  });
+
+  it("[FR-SYS-03] has every link, none, and the community alone", () => {
+    expect(setLinks(LINK_GALLERY.all).map((link) => link.key)).toEqual(SITE_LINK_ORDER);
+    expect(setLinks(LINK_GALLERY.none)).toEqual([]);
+    expect(setLinks(LINK_GALLERY.community).map((link) => link.key)).toEqual(["community"]);
+  });
+
+  it("[FR-SYS-03] answers a state's links by its name, and nothing for any other text", () => {
+    expect(galleryLinks("none")).toBe(LINK_GALLERY.none);
+    expect(galleryLinks("everything")).toBeUndefined();
+    expect(galleryLinks(undefined)).toBeUndefined();
   });
 });

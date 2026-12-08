@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { renderMarkdown } from "@/content/markdown";
 import { parseLessonId } from "@/domain/ids";
+import { galleryLinks } from "@/features/shell";
 import { LessonContent, Workspace } from "@/features/workspace";
 import { EXAMPLE_LESSON } from "@/grader/example-lesson";
 import { requestNonce } from "@/infrastructure/http/nonce";
@@ -21,9 +22,12 @@ const NEXT_LESSON_ID = "00000000-0000-4000-8000-00000000e002";
  * The development-only workspace page (`/dev/workspace`): the example lesson
  * of docs/spec/04-content-system.md section 7 in the real workspace, with no
  * database read, so the browser journeys J-2, J-3 and J-4 run without the
- * local stack. Previous and next name lessons that do not exist here.
+ * local stack. Previous and next name lessons that do not exist here. With
+ * `?links=` naming a state of the links gallery, the course-complete block
+ * offers that state's community address (docs/spec/14-launch-gaps-plan.md
+ * section 3.4).
  */
-export async function WorkspaceGallery() {
+export async function WorkspaceGallery({ links }: { links?: string | undefined } = {}) {
   if (EXAMPLE_LESSON_ID === undefined) throw new Error("gallery: the example lesson's ID");
   return (
     <Workspace
@@ -44,6 +48,7 @@ export async function WorkspaceGallery() {
         ],
       }}
       nonce={await requestNonce()}
+      community={galleryLinks(links)?.community ?? undefined}
       instructions={<LessonContent document={renderMarkdown(EXAMPLE_LESSON.instructions)} />}
     />
   );

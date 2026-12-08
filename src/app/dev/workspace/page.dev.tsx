@@ -9,6 +9,11 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function WorkspaceDevelopmentPage() {
-  return <WorkspaceGallery />;
+export default async function WorkspaceDevelopmentPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ links?: string | string[] }>;
+}) {
+  const { links } = await searchParams;
+  return <WorkspaceGallery links={typeof links === "string" ? links : undefined} />;
 }

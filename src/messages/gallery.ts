@@ -380,3 +380,17 @@ export const shareGallery = {
   apple: "Apple touch icon, 180 by 180",
   favicon: "Favicon, 32 by 32",
 } as const;
+
+// The links out with every link set, with none, and with the community
+// alone (docs/spec/14-launch-gaps-plan.md section 5): the home page with its
+// closing section, above the footer.
+export const linksGallery = {
+  title: "Links out",
+  intro:
+    "The home page and its footer with the links out set three ways. The courses are sample content, and the community address is the waitlist's, for this page only: on the site, a link that is not set is drawn nowhere.",
+  states: {
+    all: "Every link set, the community too",
+    none: "No link set",
+    community: "The community link alone",
+  },
+} as const;

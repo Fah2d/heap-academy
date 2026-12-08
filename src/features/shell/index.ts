@@ -14,6 +14,7 @@ export { PrimitiveGallery } from "./components/primitive-gallery";
 export { SiteFooter } from "./components/site-footer";
 export { LessonBar, SiteBar, SiteShell } from "./components/site-shell";
 export { fontVariables } from "./fonts";
+export { galleryLinks, LINK_GALLERY_STATES, type LinkGalleryState } from "./gallery-links";
 export {
   SITE_LINKS,
   SOCIAL_LINK_ORDER,
