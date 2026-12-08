@@ -74,6 +74,8 @@ Pass, fail, and warning always carry a word, and an icon where the plan gives on
 
 Links in running text are underlined (`text-underline-offset: 0.15em`). On hover the underline thickens from 1 px to 2 px. Header links are `--text-muted` without an underline, and turn `--text` on hover.
 
+A link that leaves the site (`ExternalLink`) opens a new tab with `rel="noopener noreferrer"`, ends with the external-link icon at 16 px, and its accessible name ends with "(opens in a new tab)". It has three forms: `inline` in running text, as any text link; `nav`, in the footer's and header's muted style with a 44 px target; and `secondary`, a secondary button, such as the home page's "Join the community" beside its primary action. Links out are text: no brand logo (`docs/spec/14-launch-gaps-plan.md` section 3.1).
+
 ### 4.2 The course card's fade
 
 Treatment A: the track's color at 18% opacity at the card's inline start, gone by 60% of its width, over `--surface`. One rule in `src/ui/card.css` draws it. Its angle is the variable `--card-fade-angle`: 90deg, or 270deg under `[dir="rtl"]`. It is the only gradient on the site.

@@ -55,7 +55,7 @@ Navigation shows only destinations that exist: Courses, and either Sign in or th
 - Header: the text wordmark "Heap Academy" linking home, Courses, then the account control. A skip link is the first focusable element.
 - In the workspace the header shrinks to one compact bar: back to course, lesson title, account control.
 - Landmarks on every page: `header`, `nav`, `main`, and `footer` on every page except the lesson workspace. One `h1` per page. Document `lang` and `dir` set from configuration.
-- Footer: privacy and terms links, on every page except the lesson workspace, which has no footer so the editor keeps the window's height (`13-lesson-declutter-plan.md` section 2.7). The not-found and error pages at a lesson's address keep it.
+- Footer: privacy and terms links at the start; at the end, in a `nav` named "Heap elsewhere", the links out that are set, in the order community, YouTube, TikTok, Instagram, as text links in the same muted style, each opening a new tab (`14-launch-gaps-plan.md` section 3.2). Below 640 px the two groups stack. A destination that is not set is drawn nowhere, so with none set the footer is the legal links alone. The footer is on every page except the lesson workspace, which has no footer so the editor keeps the window's height (`13-lesson-declutter-plan.md` section 2.7). The not-found and error pages at a lesson's address keep it.
 
 ## 5. Learner screens
 
@@ -66,7 +66,8 @@ Content, in order, each present because the product needs it:
 1. One sentence that says what this is. When FR-LND-01 is built, a live editor preloaded with a few lines of Python sits beside it, and Run works. Until then the sentence stands with the course list; nothing fake takes the editor's place.
 2. The courses, with real lesson counts, each leading into the course.
 3. One short paragraph on how a lesson works, written for someone who has never coded.
-4. Footer.
+4. A closing section (`14-launch-gaps-plan.md` section 3.3): a heading, one paragraph in `--text-dim` at 60 characters wide at most, the hero's primary link to the first lesson, a secondary link to the community beside it when its address is set, and under them one line, "Follow Heap:", with the social links that are set. No picture, no card, no new motion.
+5. Footer.
 
 No hero illustration of a fake product, no statistics, no testimonials, no logo wall, no feature card grid.
 
