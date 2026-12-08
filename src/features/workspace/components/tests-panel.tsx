@@ -10,6 +10,7 @@ import { Disclosure, type Locale, ProgressBar, Status, type StatusState, textLan
 import { cx } from "@/ui/class-names";
 import { CheckmarkFilled } from "@/ui/icons";
 import { consoleText } from "@/domain/workspace/console-text";
+import { completionScroll, type Span } from "../client/completion-scroll";
 import { useStaggeredReveal } from "../client/staggered-reveal";
 import { testError, TIME_LIMIT_SECONDS } from "../client/workspace-view";
 import { LearnerErrorView } from "./learner-error-view";
@@ -27,6 +28,31 @@ const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE
 export function testNameFont(name: string): "font-mono" | "font-sans" {
   return ARABIC_SCRIPT.test(name) ? "font-sans" : "font-mono";
 }
+
+/** The nearest ancestor that scrolls its content on the block axis. */
+function scrollParent(element: Element): Element | null {
+  for (let node = element.parentElement; node !== null; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+  }
+  return null;
+}
+
+/**
+ * An element's box as it will be once nothing is rising into place: the
+ * completion line and the last row may still be moving up by their `translate`
+ * when the panel scrolls (DESIGN.md section 7), and a box measured mid-rise
+ * would leave them cut at the edge once they settle.
+ */
+function settledBox(element: Element): Span {
+  const box = element.getBoundingClientRect();
+  const [, y = "0"] = getComputedStyle(element).translate.split(" ");
+  const rise = Number.parseFloat(y) || 0;
+  return { top: box.top - rise, bottom: box.bottom - rise };
+}
+
+/** Room kept below an element brought into view at the panel's bottom edge. */
+const SCROLL_MARGIN_PX = 8;
 
 const STATE: Record<TestResult["status"], StatusState> = {
   passed: "pass",
@@ -55,12 +81,14 @@ export function TestsPanel({
   results,
   summary,
   completion,
-  next,
+  ending,
+  action,
   invitation,
   checking,
   checkEnded,
   strategy,
   onGoToLine,
+  scrollToAction = false,
 }: {
   tests: readonly TestCase[];
   /** The language of each test case's name and hint, by ID; absent, the page's. */
@@ -70,11 +98,17 @@ export function TestsPanel({
   /** The completion line once a check passed and the pass is kept (section 6.6). */
   completion?: string | undefined;
   /**
-   * The link to the next lesson, below the completion line: after a pass,
-   * the screen's one main action (docs/spec/13-lesson-declutter-plan.md
-   * section 1.5). Absent at the end of a course and in a preview.
+   * The line on the course under the completion line: lessons left, or the
+   * course complete (docs/spec/14-launch-gaps-plan.md section 2.2). Absent
+   * when the next lesson follows, and in a preview.
    */
-  next?: ReactNode;
+  ending?: string | undefined;
+  /**
+   * The screen's one main action after a pass: the next lesson, the first
+   * lesson not completed, or back to the course (section 2.2;
+   * docs/spec/13-lesson-declutter-plan.md section 1.5). Absent in a preview.
+   */
+  action?: ReactNode;
   /** The invitation to save progress, below the completion line (FR-AUTH-07). */
   invitation?: ReactNode;
   checking: boolean;
@@ -82,11 +116,20 @@ export function TestsPanel({
   checkEnded: boolean;
   strategy: "interactive" | "batch";
   onGoToLine: (line: number) => void;
+  /**
+   * From 768 px, where the panel scrolls on its own: after a pass it scrolls
+   * to the action (docs/spec/14-launch-gaps-plan.md section 2.1). Below
+   * 768 px nothing changes: the focused summary stays in view.
+   */
+  scrollToAction?: boolean;
 }) {
   const t = useTranslations("workspace");
   const locale = useLocale();
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const completionRef = useRef<HTMLParagraphElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const blockRef = useRef<HTMLDivElement>(null);
+  const actionRef = useRef<HTMLDivElement>(null);
   const byId = new Map(results.map((result) => [result.testCaseId, result]));
   const firstFailure = results.find((result) => result.status === "failed")?.testCaseId;
   // A check's rows appear one at a time, then its summary (docs/spec/10-redesign-plan.md
@@ -138,31 +181,80 @@ export function TestsPanel({
       summary !== undefined &&
       summary !== shownSummary.current &&
       checkEnded &&
-      !actedSinceEnded.current &&
-      stillThere
+      !actedSinceEnded.current
     ) {
-      summaryRef.current?.focus();
+      if (stillThere) summaryRef.current?.focus();
       showCompletion.current = true;
     }
     shownSummary.current = summary;
   }, [summary, checkEnded, complete]);
-  // The completion line sits below the rows and can arrive a moment after
-  // them, once the pass is kept. When focus went to the summary, the panel
-  // scrolls just far enough to show the line, at once (nothing glides), and
-  // then back as far as the summary needs: the focused summary stays in view
-  // when both do not fit.
+  // The completion block sits below the rows and can arrive a moment after
+  // them, once the pass is kept. The panel then scrolls at once (nothing
+  // glides). From 768 px, with an action: to the end of the block, back as
+  // far as the lesson-complete line needs, then as far as the action needs,
+  // and on past a line the top edge would cut (`completionScroll`). Otherwise,
+  // as before: just far enough to show the line, then back as far as the
+  // focused summary needs.
   useEffect(() => {
     if (!complete || completion === undefined || !showCompletion.current) return;
     showCompletion.current = false;
     // The learner pressed a key or a pointer while the pass was being kept:
     // the panel stays where they left it.
     if (actedSinceEnded.current) return;
-    completionRef.current?.scrollIntoView({ block: "nearest" });
-    summaryRef.current?.scrollIntoView({ block: "nearest" });
-  }, [complete, completion]);
+    const root = rootRef.current;
+    const panel = root === null ? null : scrollParent(root);
+    const line = completionRef.current;
+    const action = actionRef.current;
+    const last = blockRef.current?.lastElementChild;
+    if (
+      !scrollToAction ||
+      root === null ||
+      panel === null ||
+      line === null ||
+      action === null ||
+      last == null
+    ) {
+      line?.scrollIntoView({ block: "nearest" });
+      summaryRef.current?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    // Measured once the site's fonts are in: a font that arrives after the
+    // scroll would reflow the lines and leave one cut at the edge. When they
+    // are already in, which is the usual case after a check, this is at once.
+    let live = true;
+    const fonts = typeof document.fonts === "undefined" ? Promise.resolve() : document.fonts.ready;
+    void fonts.then(() => {
+      if (!live || actedSinceEnded.current) return;
+      const summary = root.querySelector(":scope > h3");
+      const bar = root.querySelector(":scope > [role='progressbar']");
+      // The summary and its bar are one line: the bar is never left alone at
+      // the top (WP-14.2 design review, MINOR A).
+      const lines = [
+        ...(summary === null
+          ? []
+          : [{ top: settledBox(summary).top, bottom: settledBox(bar ?? summary).bottom }]),
+        ...[...root.querySelectorAll(":scope > ol > li")].map(settledBox),
+      ];
+      panel.scrollTop += completionScroll({
+        panel: panel.getBoundingClientRect(),
+        last: settledBox(last),
+        completion: settledBox(line),
+        action: settledBox(action),
+        lines,
+        margin: SCROLL_MARGIN_PX,
+        room: {
+          up: panel.scrollTop,
+          down: panel.scrollHeight - panel.clientHeight - panel.scrollTop,
+        },
+      });
+    });
+    return () => {
+      live = false;
+    };
+  }, [complete, completion, scrollToAction]);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={rootRef} className="flex flex-col gap-3">
       {!complete ? (
         <p className="text-base text-text-muted">
           {checking || summary !== undefined
@@ -250,35 +342,52 @@ export function TestsPanel({
         })}
       </ol>
       {complete && completion !== undefined && (
-        // DESIGN.md section 7: the pass icon and the words with the XP, at
-        // --text-2xl, below the rows so the results stay in view
-        // (03-experience.md section 6.6). It rises into place (section 2).
-        <p
-          ref={completionRef}
-          data-completion
-          // Room below the line when it is scrolled into view, so its last
-          // fraction of a pixel is not left under the panel's edge.
-          className="flex animate-rise-card scroll-mbe-2 items-center gap-2 text-2xl font-semibold text-text"
-        >
-          <span className="text-success">
-            <CheckmarkFilled size={20} aria-hidden="true" />
-          </span>
-          {completion}
-        </p>
-      )}
-      {complete && completion !== undefined && next != null && <div>{next}</div>}
-      {complete && completion !== undefined && invitation != null && (
-        // Focus lands here when the learner hides the invitation, and goes on
-        // to the summary, which is seen and read out.
-        <div
-          tabIndex={-1}
-          data-invitation-host
-          className="outline-none"
-          onFocus={(event) => {
-            if (event.target === event.currentTarget) summaryRef.current?.focus();
-          }}
-        >
-          {invitation}
+        // From 768 px, room after the block, never brought into view: with it
+        // the panel can always scroll one line further, past a summary or
+        // row its top edge would cut in half (`completionScroll`).
+        <div ref={blockRef} data-completion-block className="flex flex-col gap-3 md:pbe-8">
+          {/* DESIGN.md section 7: the pass icon and the words with the XP, at
+              --text-2xl, below the rows so the results stay in view
+              (03-experience.md section 6.6). It rises into place (section 2). */}
+          <p
+            ref={completionRef}
+            data-completion
+            // Room below the line when it is scrolled into view below 768 px
+            // and in the preview, so its last fraction of a pixel is not left
+            // under the edge.
+            className="flex animate-rise-card scroll-mbe-2 items-center gap-2 text-2xl font-semibold text-text"
+          >
+            <span className="text-success">
+              <CheckmarkFilled size={20} aria-hidden="true" />
+            </span>
+            {completion}
+          </p>
+          {/* The course's standing, the size of the summary's heading, not a
+              second 26 px line (docs/spec/14-launch-gaps-plan.md section 2.2). */}
+          {ending !== undefined && (
+            <p data-course-ending className="text-lg font-semibold text-text">
+              {ending}
+            </p>
+          )}
+          {action != null && (
+            <div ref={actionRef} data-completion-action>
+              {action}
+            </div>
+          )}
+          {invitation != null && (
+            // Focus lands here when the learner hides the invitation, and goes on
+            // to the summary, which is seen and read out.
+            <div
+              tabIndex={-1}
+              data-invitation-host
+              className="outline-none"
+              onFocus={(event) => {
+                if (event.target === event.currentTarget) summaryRef.current?.focus();
+              }}
+            >
+              {invitation}
+            </div>
+          )}
         </div>
       )}
     </div>

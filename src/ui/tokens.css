@@ -161,6 +161,14 @@
      `data-output` attribute swaps these in (base.css). */
   --workspace-rows-collapsed: minmax(var(--workspace-editor-floor), 1fr) auto auto;
   --workspace-rows-collapsed-titled: auto minmax(var(--workspace-editor-floor), 1fr) auto auto;
+  /* After a check that passed every test, from 768 px: the editor and the
+     output share the height equally, so the action after a pass is in view
+     (docs/spec/14-launch-gaps-plan.md section 2.1). Swapped in by `data-output`
+     too (base.css). */
+  --workspace-rows-passed: minmax(var(--workspace-editor-floor), 1fr) auto
+    minmax(var(--workspace-output-floor), 1fr);
+  --workspace-rows-passed-titled: auto minmax(var(--workspace-editor-floor), 1fr) auto
+    minmax(var(--workspace-output-floor), 1fr);
   --workspace-editor-min: 16rem;
   --workspace-output-min: 18rem;
   --workspace-console-min: 6rem;

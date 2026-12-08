@@ -74,6 +74,21 @@ describe("useDeviceCompletions", () => {
     });
   });
 
+  it("[FR-ADM-08] asks nothing of the device when turned off, and answers undefined", async () => {
+    const fake = fakeStore([A]);
+    const { result } = renderHook(() => useDeviceCompletions(fake.get, false), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <AccountLessonsProvider lessonIds={[B]}>{children}</AccountLessonsProvider>
+      ),
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(fake.store.completions).not.toHaveBeenCalled();
+    expect(fake.listeners.size).toBe(0);
+    expect(result.current).toBeUndefined();
+  });
+
   it("[FR-CAT-02] [FR-CRS-02] reads again after a new completion in this page", async () => {
     const fake = fakeStore([]);
     const { result } = renderHook(() => useDeviceCompletions(fake.get));

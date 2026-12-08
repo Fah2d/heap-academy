@@ -8,7 +8,7 @@ import { instructionsDescription, renderMarkdown } from "@/content/markdown";
 import { parseLessonId } from "@/domain/ids";
 import { lessonNeighbours, type LessonPlace, lessonPlace } from "@/domain/workspace/neighbours";
 import { parseTestCases } from "@/grader/test-case";
-import { learnPath, LessonContent, Workspace, type WorkspaceLesson } from "@/features/workspace";
+import { type LearnerLesson, learnPath, LessonContent, Workspace } from "@/features/workspace";
 import { requestNonce } from "@/infrastructure/http/nonce";
 import { localizedPath } from "@/messages/routing";
 import { Notice, textLanguage } from "@/ui";
@@ -18,7 +18,7 @@ import { alternates, publicPageMetadata } from "../server/metadata";
 type Params = Promise<{ course: string; lesson: string }>;
 
 type Loaded = {
-  lesson: WorkspaceLesson;
+  lesson: LearnerLesson;
   instructionsMarkdown: string;
   /** The language the lesson's texts are in, and whether the page's language has them. */
   lang: "en" | "ar";
@@ -74,6 +74,9 @@ const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise
   if (!tests.ok) {
     return { ok: false, error: "workspace: a published lesson's test cases do not parse" };
   }
+  const courseLessons = course.chapters.flatMap((each) =>
+    each.lessons.map(({ id: lessonId, slug }) => ({ id: lessonId, slug })),
+  );
   return {
     ok: true,
     value: {
@@ -83,9 +86,7 @@ const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise
       courseLang: lesson.course.lang,
       chapter: { title: chapter.title, lang: chapter.lang },
       place,
-      courseLessons: course.chapters.flatMap((each) =>
-        each.lessons.map(({ id: lessonId, slug }) => ({ id: lessonId, slug })),
-      ),
+      courseLessons,
       lesson: {
         id,
         xp: lesson.xp,
@@ -100,6 +101,9 @@ const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise
           tests: lesson.testLanguages,
         },
         neighbours,
+        // The same order decides what follows a pass
+        // (docs/spec/14-launch-gaps-plan.md section 2.2).
+        courseLessons,
       },
     },
   };

@@ -74,9 +74,11 @@ No hero illustration of a fake product, no statistics, no testimonials, no logo 
 
 A short list, not a marketplace: the first release has one course. Each course is a wide row with title, summary, lesson count, progress, and one action. When nothing is published yet, one honest sentence says so.
 
+A completed course's card, here and on the home page, reads "Open the first lesson" (review), and "Continue where you left off" is not shown for it (`14-launch-gaps-plan.md` section 2.3).
+
 ### 5.3 Course page
 
-- Top: title, summary, the "You will be able to" list when the owner has written outcomes, primary action (begin or continue).
+- Top: title, summary, the "You will be able to" list when the owner has written outcomes, primary action (begin or continue). A completed course shows "Course complete" with the pass mark in `--success` in the action's place, and the action becomes a secondary link to the first lesson, "Open the first lesson" (`14-launch-gaps-plan.md` section 2.3).
 - Body: chapters in order. Each chapter shows its title, its one-line summary, and its lessons as rows (FR-CRS-02).
 - Progress summary: lessons completed and XP earned of total (FR-CRS-05).
 
@@ -115,7 +117,7 @@ Not found, error (a server error's reference is its digest; a browser error's is
 
 - The work column is one `--bg-deep` pane with a line only above the actions and above the output (`13-lesson-declutter-plan.md` section 2.1). The editor's bar holds its label, the line about code from the last visit, and Reset as an icon.
 - Run and Stop are one button: while code runs, Stop takes Run's place (section 2.3). The shortcuts are in tooltips, not on the buttons.
-- Until the first Run, Check, error, input request, or a choice of the Tests tab, the output area is only as tall as its tabs and one line, and the editor takes the rest. Then it takes its full height until the page is left (section 2.5). Below 768 px nothing collapses.
+- Until the first Run, Check, error, input request, or a choice of the Tests tab, the output area is only as tall as its tabs and one line, and the editor takes the rest. Then it takes its full height until the page is left (section 2.5). After a check that passes every test, the editor and the output share the height equally until the page is left, and the output scrolls at once to the end of the completion block; where the panel is too short for all of it, the action wins, then the lesson-complete line, and no line is left cut at the panel's top edge (`14-launch-gaps-plan.md` section 2.1; FR-WSP-24). Below 768 px nothing collapses.
 
 - Previous and next end the instructions column, pushed to the bottom of the pane when the lesson is short; there is no row for them under the work (`13-lesson-declutter-plan.md` section 1.5).
 - Split is 40 percent instructions, 60 percent work; editor 60 percent of the work pane once the output has expanded. Minimum instruction width 320 px.
@@ -169,7 +171,16 @@ One component renders every learner error with the same shape: a heading in plai
 
 ### 6.6 Completion moment
 
-When every test case passes: the tests list shows each one passed, one line states "Lesson complete" and the XP earned, and the primary action becomes "Next" with the next lesson's title. The acknowledgement is the 160 ms state change defined in `DESIGN.md` section 7, with no animation beyond it. No modal, no confetti, no sound.
+When every test case passes: the tests list shows each one passed, one line states "Lesson complete" and the XP earned, and the primary action follows it (FR-WSP-25; `14-launch-gaps-plan.md` section 2.2):
+
+| Case | Under the lesson-complete line |
+|---|---|
+| Lessons remain and a next lesson exists | "Next" with the next lesson's title. |
+| Lessons remain and this is the last lesson in order | "N lessons left in this course." and one primary action to the first lesson not completed, "Go to your next lesson". |
+| Every lesson of the course is completed | "Course complete. You finished all N lessons of the course." and one primary action, "Back to the course". No Next, wherever the lesson sits. |
+| The admin's preview | Its own line and no action. |
+
+The course's line is the size of the summary's heading (`--text-lg`, weight 600, `--text`), not a second `--text-2xl` line, and the completion announcement reads it with the lesson-complete line. The standing counts the lesson just passed, so a pass that completes a course never says "1 lesson left". The acknowledgement is the 160 ms state change defined in `DESIGN.md` section 7, with no animation beyond it. No modal, no confetti, no sound.
 
 For a guest, after the first completion only, an inline card below the result offers to save progress with an account. It can be dismissed and does not return in that session.
 

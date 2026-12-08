@@ -13,12 +13,14 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { LessonId } from "@/domain/ids";
+import { afterPass } from "@/domain/workspace/after-pass";
 import type { Neighbours } from "@/domain/workspace/neighbours";
 import { ariaKeyShortcuts, workspaceShortcut } from "@/domain/workspace/shortcuts";
 import {
   deviceProgress,
   type Durability,
   syncStatus,
+  useDeviceCompletions,
   useGuestInvitation,
 } from "@/features/progress";
 import type { CheckSummary } from "@/grader/grade";
@@ -35,7 +37,7 @@ import { createCodeStore, type CodeStore, savedCodeKey } from "../client/saved-c
 import { type Program, useRuntime } from "../client/use-runtime";
 import { runAnnouncement, type TooLarge, tooLarge, transcript } from "../client/workspace-view";
 import { useStopFace } from "../client/stop-face";
-import { learnPath } from "../paths";
+import { coursePath, learnPath } from "../paths";
 import { CodeEditor } from "./code-editor";
 import { ConsolePanel } from "./console-panel";
 import { Hints } from "./hints";
@@ -65,7 +67,33 @@ export type WorkspaceLesson = {
    */
   languages?: TextLanguages;
   neighbours: Neighbours;
+  /**
+   * Every published lesson of the course, in order, which decides what
+   * follows a pass (docs/spec/14-launch-gaps-plan.md section 2.2). Required
+   * for a learner (`WorkspaceProps`); the admin's preview has none, as it
+   * shows no action after a pass.
+   */
+  courseLessons?: readonly CourseLesson[];
 };
+
+export type CourseLesson = { id: string; slug: string };
+
+/** The lesson a learner's workspace shows: with the course's lessons. */
+export type LearnerLesson = WorkspaceLesson & { courseLessons: readonly CourseLesson[] };
+
+/** A learner's workspace needs the course's lessons; the admin's preview does not. */
+type WorkspaceProps = {
+  /** The rendered instructions, from the server. */
+  instructions: ReactNode;
+  nonce: string;
+} & (
+  | { lesson: LearnerLesson; preview?: undefined }
+  | {
+      lesson: WorkspaceLesson;
+      /** Set only by the admin's preview, which records nothing. */
+      preview: WorkspacePreview;
+    }
+);
 
 /** The language of each hint and test case text, where it may differ from the page's. */
 export type TextLanguages = {
@@ -115,20 +143,11 @@ const isPhoneView = (key: unknown): key is PhoneView =>
  * wide layout, whose regions follow one another below 768 px, until the
  * browser knows the screen's width.
  */
-export function Workspace({
-  lesson,
-  instructions,
-  nonce,
-  preview,
-}: {
-  lesson: WorkspaceLesson;
-  /** The rendered instructions, from the server. */
-  instructions: ReactNode;
-  nonce: string;
-  /** Set only by the admin's preview, which records nothing. */
-  preview?: WorkspacePreview;
-}) {
+export function Workspace(props: WorkspaceProps) {
+  const { lesson, instructions, nonce, preview } = props;
+  const courseLessons = props.preview === undefined ? props.lesson.courseLessons : [];
   const t = useTranslations("workspace");
+  const tCommon = useTranslations("catalog.common");
   const locale = useLocale();
   const previewing = preview !== undefined;
   const root = useRef<HTMLDivElement>(null);
@@ -166,6 +185,10 @@ export function Workspace({
   // then stays at its full height until the page is left
   // (docs/spec/13-lesson-declutter-plan.md section 2.5).
   const [outputOpened, setOutputOpened] = useState(false);
+  // After a check that passed every test the output takes half the work
+  // column, for the rest of the visit (docs/spec/14-launch-gaps-plan.md
+  // section 2.1).
+  const [outputPassed, setOutputPassed] = useState(false);
   const [refusal, setRefusal] = useState<TooLarge | undefined>(undefined);
   const [goToLine, setGoToLine] = useState<{ line: number; request: number } | undefined>();
   const [insertion, setInsertion] = useState<
@@ -186,6 +209,9 @@ export function Workspace({
   const [durability, setDurability] = useState<Durability>("device");
   const recorded = useRef<CheckSummary | undefined>(undefined);
   const unsynced = useSyncExternalStore(syncStatus.subscribe, syncStatus.unsynced, () => false);
+  // The lessons completed, on the device and in the account alike, as the
+  // lesson bar's fraction counts them (section 2.2).
+  const completedIds = useDeviceCompletions(deviceProgress, !previewing);
 
   // The saved code is on the device, so it is read only here. A preview keeps
   // code in memory only, so it never reads or replaces a learner's saved code.
@@ -304,29 +330,78 @@ export function Workspace({
       ? guestInvitation
       : null;
 
-  const completionText = previewing
+  // What follows this pass (docs/spec/14-launch-gaps-plan.md section 2.2),
+  // once the pass is kept and the device has said what else is completed.
+  // The lesson just passed is counted whether or not the list has it yet.
+  const passKept = previewing
     ? view.ended === "check" && view.summary?.allPassed === true
-      ? t("previewComplete")
-      : undefined
-    : completion !== undefined && completion.summary === view.summary
-      ? completion.first
-        ? t("completeFirst", { xp: lesson.xp })
-        : t("completeAgain")
-      : undefined;
+    : completion !== undefined && completion.summary === view.summary;
+  const ending =
+    !passKept || (!previewing && completedIds === undefined)
+      ? undefined
+      : afterPass({
+          lessons: courseLessons,
+          completedIds: completedIds ?? new Set(),
+          passedId: lesson.id,
+          next: lesson.neighbours.next,
+          preview: previewing,
+        });
 
-  // After a pass the next lesson is the screen's one main action, in the
-  // completion block (docs/spec/13-lesson-declutter-plan.md section 1.5).
-  // A preview has no next lesson to go to.
-  const nextLesson = lesson.neighbours.next;
-  const nextAction =
-    previewing || nextLesson === null ? null : (
-      <Link
-        href={localizedPath(locale, learnPath(lesson.course.slug, nextLesson.slug))}
-        variant="action"
-      >
-        <NeighbourLabel direction={t("next")} lesson={nextLesson} />
-      </Link>
-    );
+  const completionText =
+    ending === undefined
+      ? undefined
+      : previewing
+        ? t("previewComplete")
+        : completion?.first === true
+          ? t("completeFirst", { xp: lesson.xp })
+          : t("completeAgain");
+
+  const endingText =
+    ending?.kind === "lessonsLeft"
+      ? t("lessonsLeft", { count: ending.left })
+      : ending?.kind === "courseComplete"
+        ? t("courseComplete", { total: ending.total, course: lesson.course.title })
+        : undefined;
+
+  // After a pass the screen's one main action, in the completion block
+  // (docs/spec/13-lesson-declutter-plan.md section 1.5): the next lesson;
+  // after the last lesson in order, the first one not completed; once every
+  // lesson is completed, the course page. A preview has none.
+  const passAction = (() => {
+    switch (ending?.kind) {
+      case undefined:
+      case "preview":
+        return null;
+      case "next":
+        return (
+          <Link
+            href={localizedPath(locale, learnPath(lesson.course.slug, ending.lesson.slug))}
+            variant="action"
+          >
+            <NeighbourLabel direction={t("next")} lesson={ending.lesson} />
+          </Link>
+        );
+      case "lessonsLeft":
+        return (
+          <Link
+            href={localizedPath(locale, learnPath(lesson.course.slug, ending.target.slug))}
+            variant="action"
+          >
+            {tCommon("action.continue")}
+          </Link>
+        );
+      case "courseComplete":
+        return (
+          <Link href={localizedPath(locale, coursePath(lesson.course.slug))} variant="action">
+            {t("backToCourse")}
+          </Link>
+        );
+      default: {
+        const never: never = ending;
+        return never;
+      }
+    }
+  })();
 
   const runtime = chart.runtime;
   const pending = "pending" in runtime ? runtime.pending : null;
@@ -384,6 +459,9 @@ export function Workspace({
     view.result !== undefined ||
     view.summary !== undefined;
   if (outputShown && !outputOpened) setOutputOpened(true);
+  if (view.ended === "check" && view.summary?.allPassed === true && !outputPassed) {
+    setOutputPassed(true);
+  }
 
   // One button is Run or Stop (section 2.3): Stop once a run or a check has
   // gone on for a moment. It is one element, so focus stays on it.
@@ -713,12 +791,14 @@ export function Workspace({
                 results={view.tests}
                 summary={view.summary}
                 completion={completionText}
-                next={nextAction}
+                ending={endingText}
+                action={passAction}
                 invitation={invitation}
                 checking={runtime.name === "checking"}
                 checkEnded={view.ended === "check"}
                 strategy={strategy}
                 onGoToLine={moveTo}
+                scrollToAction={!phone}
               />
             ),
           },
@@ -736,7 +816,9 @@ export function Workspace({
         {announcement}
       </div>
       <div role="status" className="sr-only" data-completion-announcement>
-        {view.ended === "check" ? (completionText ?? "") : ""}
+        {view.ended === "check"
+          ? [completionText, endingText].filter((line) => line !== undefined).join(" ")
+          : ""}
       </div>
     </>
   );
@@ -828,12 +910,13 @@ export function Workspace({
   // the actions and the output (docs/spec/13-lesson-declutter-plan.md section
   // 2.1). `data-output` picks the grid's rows: collapsed, the output area is
   // only as tall as what it shows and the editor takes the rest (section 2.5;
-  // base.css).
+  // base.css); passed, the two share the height equally
+  // (docs/spec/14-launch-gaps-plan.md section 2.1).
   return (
     <div
       ref={root}
       data-workspace
-      data-output={outputOpened ? "expanded" : "collapsed"}
+      data-output={outputPassed ? "passed" : outputOpened ? "expanded" : "collapsed"}
       className={cx(
         "flex flex-col md:grid md:h-full md:grid-cols-(--workspace-columns)",
         previewing

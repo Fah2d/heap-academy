@@ -96,6 +96,7 @@
       "chapterLessonsLabel": "دروس {title}",
       "lessonXp": "{xp, number, latn} XP",
       "xpEarned": "حصلت على {earned, number, latn} من {total, number, latn} XP",
+      "courseCompleteShort": "أكملت الدورة",
       "lessonState": {
         "completed": "مكتمل",
         "next": "التالي",
@@ -312,6 +313,9 @@
     "summary": "الاختبارات الناجحة: {passed, number, latn} من {total, number, latn}",
     "completeFirst": "اكتمل الدرس. حصلت على {xp, number, latn} XP.",
     "completeAgain": "اكتمل الدرس. حصلت على نقاط XP لهذا الدرس أول مرة نجحت فيه.",
+    "lessonsLeft": "{count, plural, one {بقي درس واحد} two {بقي درسان} few {بقيت {count, number, latn} دروس} many {بقي {count, number, latn} درسًا} other {بقي {count, number, latn} درس}} في هذه الدورة.",
+    "courseComplete": "أكملت الدورة. أنهيت كل دروس {course}، وعددها {total, number, latn}.",
+    "backToCourse": "ارجع إلى الدورة",
     "previewKind": "معاينة",
     "previewBody": "هذه آخر نسخة محفوظة من الدرس كما تظهر للمتعلمين في مساحة العمل. لا نسجل هنا شيئًا: لا كودك ولا نجاحك.",
     "previewComplete": "نجحت كل الاختبارات. لم نسجل شيئًا.",
