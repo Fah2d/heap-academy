@@ -86,9 +86,12 @@ async function nothingCut(page: Page, language: Language) {
   }
 }
 
-/** Opens a lesson at 1280 px, passes it with the example solution, and waits for the block. */
+/**
+ * Opens a lesson at 1280 by 900 px, the size its first capture is saved at,
+ * passes it with the example solution, and waits for the block.
+ */
 async function pass(page: Page, language: Language, slug: string) {
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(lessonAddress(language, slug));
   await expect(page.locator("[data-python]")).toHaveAttribute("data-python", "ready", {
     timeout: READY_MS,
@@ -125,7 +128,7 @@ async function screens(page: Page, language: Language, name: string) {
     await noAxeViolations(page);
     await saveScreen(page, `${name}-${language.code}`, width, { workPackage: WORK_PACKAGE });
   }
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 900 });
 }
 
 async function walk(page: Page, language: Language, persona: "guest" | "account") {
@@ -201,7 +204,7 @@ async function walk(page: Page, language: Language, persona: "guest" | "account"
 }
 
 async function freshPage(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   return context.newPage();
 }
 
