@@ -321,7 +321,10 @@ export function TestsPanel({
         })}
       </ol>
       {complete && completion !== undefined && (
-        <div ref={blockRef} data-completion-block className="flex flex-col gap-3">
+        // From 768 px, room after the block, never brought into view: with it
+        // the panel can always scroll one line further, past a summary or
+        // row its top edge would cut in half (`completionScroll`).
+        <div ref={blockRef} data-completion-block className="flex flex-col gap-3 md:pbe-8">
           {/* DESIGN.md section 7: the pass icon and the words with the XP, at
               --text-2xl, below the rows so the results stay in view
               (03-experience.md section 6.6). It rises into place (section 2). */}

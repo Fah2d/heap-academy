@@ -58,6 +58,34 @@ const lessonAddress = ({ prefix }: Language, slug: string) =>
 const output = (page: Page, { w }: Language) =>
   page.getByRole("region", { name: w.workspace.output, exact: true });
 
+/**
+ * After the pass at 1280 px: no summary or test row is cut in half by the
+ * output panel's top edge, and the lesson-complete line and the action are
+ * inside the panel (docs/spec/14-launch-gaps-plan.md section 2.1).
+ */
+async function nothingCut(page: Page, language: Language) {
+  const block = output(page, language);
+  const panel = await block.getByRole("tabpanel").boundingBox();
+  if (panel === null) throw new Error("no panel box");
+  for (const selector of ["[data-completion]", "[data-completion-action] a"]) {
+    const box = await block.locator(selector).boundingBox();
+    if (box === null) throw new Error(`no box for ${selector}`);
+    expect(box.y, selector).toBeGreaterThanOrEqual(panel.y);
+    expect(box.y + box.height, selector).toBeLessThanOrEqual(panel.y + panel.height);
+  }
+  const lines = await block
+    .locator("[data-summary], li[data-test-status]")
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const { top, bottom } = element.getBoundingClientRect();
+        return { top, bottom };
+      }),
+    );
+  for (const { top, bottom } of lines) {
+    expect(top < panel.y && bottom > panel.y, "a line cut at the top").toBe(false);
+  }
+}
+
 /** Opens a lesson at 1280 px, passes it with the example solution, and waits for the block. */
 async function pass(page: Page, language: Language, slug: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -71,6 +99,7 @@ async function pass(page: Page, language: Language, slug: string) {
   await page.keyboard.insertText(EXAMPLE_LESSON.solution);
   await page.getByRole("button", { name: new RegExp(`^${language.w.workspace.check}`) }).click();
   await expect(output(page, language).locator("[data-completion-action] a")).toBeVisible();
+  await nothingCut(page, language);
 }
 
 /**
