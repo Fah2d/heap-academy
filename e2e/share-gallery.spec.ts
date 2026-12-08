@@ -1,12 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { shareGallery } from "../src/messages/gallery";
-import { saveScreen } from "./screens";
 
 // The development page that draws the social image and the icons
 // (docs/spec/14-launch-gaps-plan.md section 1.2; FR-SEO-01): each is drawn at
-// its exact size, and the page passes axe. The saved pictures are the review's
-// look at what scripts/capture-brand-images.mjs photographs.
+// its exact size, and the page passes axe. It saves no picture: an element's
+// screenshot rounds a box that starts between two pixels outward, so the
+// review folder holds copies of the shipped files instead (WP-14.1 design
+// review, MAJOR 1).
 
 const SIZES = [
   { name: "social", width: 1200, height: 630 },
@@ -26,7 +27,6 @@ test("[FR-SEO-01] /dev/share draws the social image and the icons at their exact
     const box = await element.boundingBox();
     expect(box?.width, name).toBe(width);
     expect(box?.height, name).toBe(height);
-    await saveScreen(page, `share-${name}`, width, { workPackage: "WP-14.1", element });
   }
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

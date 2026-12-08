@@ -175,6 +175,8 @@ Focus: a 2 px `--focus` ring, offset 2 px, on every focusable element. Inside an
 
 Sizes in px for reading. The tokens are in rem, so text follows the browser's zoom.
 
+The `share-*` and `apple-*` tokens are the exception: fixed px sizes of the photographed social image and Apple icon, used by `/dev/share` alone (`docs/spec/14-launch-gaps-plan.md` section 1). No product screen uses them.
+
 | Token | Size / line height | Use |
 |---|---|---|
 | `--text-2xs` | 12 / 1.5 | Badges, admin previews |

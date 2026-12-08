@@ -37,8 +37,8 @@ In `src/app/`, by the Next.js file conventions (check the current documentation 
 | `icon.svg` | The header's mark, the same shape and colour. A static SVG may hold the colour as a literal; say so beside the lint rule's scope in the description. |
 | `favicon.ico` | One 32×32 entry of the same mark, for clients that ask for this address without reading the page. |
 | `apple-icon.png` | 180×180: the mark on the `--bg` ground, with the padding the platform expects. |
-| `opengraph-image.png`, `opengraph-image.alt.txt` | 1200×630, under 300 KB. |
-| `twitter-image.png`, `twitter-image.alt.txt` | The same image and words. |
+| `opengraph-image.png` | 1200×630, under 300 KB. In `public/`, not `src/app/`, with its alt text set by the metadata helper of section 1.4 (WP-14.1 decision 1: the `src/app` convention with `.alt.txt` files, measured on a Next.js 16.5 build, gave no alt tag and tagged the pages that are not indexed). |
+| `twitter-image.png` | The same image and words, in `public/` too. |
 
 The social image: `--bg` ground; the mark and the wordmark "Heap Academy" at the top start corner; the home page's heading (`catalog.home.heading`, English) at 72 px, weight 600, `--text`; the home page's lede under it at 30 px, `--text-dim`; `heapacademy.dev` in mono at the bottom start corner, `--text-faint`. Nothing else: no editor picture, no gradient, no illustration. The alt text is the home page's title.
 
