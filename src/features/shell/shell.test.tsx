@@ -20,6 +20,7 @@ import { PrimitiveGallery } from "./components/primitive-gallery";
 // modules directly rather than through index.ts.
 import { FOOTER_LINKS, SiteFooter } from "./components/site-footer";
 import { LessonBar, SiteBar, SiteShell } from "./components/site-shell";
+import { SITE_LINKS, type SiteLinks } from "./site-links";
 
 const { shell, system } = catalogs.en;
 const { errorPage, notFound } = system;
@@ -49,6 +50,10 @@ beforeEach(() => {
   navigation.pathname = "/courses";
 });
 afterEach(cleanup);
+
+/** A community address on a host the owner allowed, for the tests that set one. */
+const COMMUNITY = "https://join.heapacademy.dev/";
+const NO_LINKS: SiteLinks = { community: null, youtube: null, tiktok: null, instagram: null };
 
 const REQUEST_ID = "9b2f6c1e-4a7d-4e0b-8f3a-2d5c7e9a1b4f";
 
@@ -332,12 +337,95 @@ describe("site footer", () => {
     const main = screen.getByRole("main");
     expect(main.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(main.contains(footer)).toBe(false);
-    const links = within(footer).getAllByRole("link");
+    // The links out sit in their own nav (docs/spec/14-launch-gaps-plan.md section 3.2).
+    const links = within(footer)
+      .getAllByRole("link")
+      .filter((link) => link.closest("nav") === null);
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       [shell.footer.privacy, "/privacy"],
       [shell.footer.terms, "/terms"],
     ]);
     for (const link of links) expect(link.getAttribute("aria-current")).toBeNull();
+  });
+
+  it("[FR-SYS-03] ends with the links out that are set, in their own nav, each opening a new tab", () => {
+    render(<SiteFooter />);
+    const footer = screen.getByRole("contentinfo");
+    const follow = within(footer).getByRole("navigation", { name: shell.footer.follow });
+    const links = within(follow).getAllByRole("link");
+    // The community address is not set yet (plan section 4, O-2).
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      [shell.footer.youtube, SITE_LINKS.youtube],
+      [shell.footer.tiktok, SITE_LINKS.tiktok],
+      [shell.footer.instagram, SITE_LINKS.instagram],
+    ]);
+    for (const link of links) {
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+      expect(link.getAttribute("aria-label")).toBe(
+        shell.newTab.replace("{label}", link.textContent ?? ""),
+      );
+    }
+    // The legal links come first.
+    const privacyLink = within(footer).getByRole("link", { name: shell.footer.privacy });
+    expect(
+      privacyLink.compareDocumentPosition(follow) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("[FR-SYS-03] shows the community link first when it is set", () => {
+    render(<SiteFooter links={{ ...SITE_LINKS, community: COMMUNITY }} />);
+    const follow = screen.getByRole("navigation", { name: shell.footer.follow });
+    expect(
+      within(follow)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      [shell.footer.community, COMMUNITY],
+      [shell.footer.youtube, SITE_LINKS.youtube],
+      [shell.footer.tiktok, SITE_LINKS.tiktok],
+      [shell.footer.instagram, SITE_LINKS.instagram],
+    ]);
+  });
+
+  it("[FR-SYS-03] shows the community link alone when it is the only one set", () => {
+    render(<SiteFooter links={{ ...NO_LINKS, community: COMMUNITY }} />);
+    const follow = screen.getByRole("navigation", { name: shell.footer.follow });
+    expect(
+      within(follow)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual([shell.footer.community]);
+  });
+
+  it("[FR-SYS-03] draws no nav and no room for one when no link out is set", () => {
+    render(<SiteFooter links={NO_LINKS} />);
+    const footer = screen.getByRole("contentinfo");
+    expect(within(footer).queryByRole("navigation")).toBeNull();
+    expect(
+      within(footer)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual([shell.footer.privacy, shell.footer.terms]);
+    // Only the legal list is in the footer's row.
+    expect(footer.firstElementChild?.children).toHaveLength(1);
+  });
+
+  it("[NFR-I18N-03] names the links out and their nav in Arabic on an Arabic page", () => {
+    renderArabic(<SiteFooter links={{ ...SITE_LINKS, community: COMMUNITY }} />);
+    const follow = screen.getByRole("navigation", { name: arabic.shell.footer.follow });
+    expect(
+      within(follow)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("aria-label")),
+    ).toEqual(
+      [
+        arabic.shell.footer.community,
+        arabic.shell.footer.youtube,
+        arabic.shell.footer.tiktok,
+        arabic.shell.footer.instagram,
+      ].map((label) => arabic.shell.newTab.replace("{label}", label)),
+    );
   });
 
   it("[FR-SYS-03] links only to pages that exist under src/app", () => {
@@ -364,7 +452,9 @@ describe("site footer", () => {
   it("[NFR-I18N-03] links to the Arabic pages on an Arabic page, and marks the one that is open", () => {
     navigation.pathname = "/ar/privacy";
     renderArabic(<SiteFooter />);
-    const links = within(screen.getByRole("contentinfo")).getAllByRole("link");
+    const links = within(screen.getByRole("contentinfo"))
+      .getAllByRole("link")
+      .filter((link) => link.closest("nav") === null);
     expect(
       links.map((link) => [
         link.textContent,
@@ -394,11 +484,12 @@ describe("site footer", () => {
     expect(screen.getByRole("heading", { level: 1, name: errorPage.heading })).toBeTruthy();
     const footer = screen.getByRole("contentinfo");
     expect(screen.getByRole("main").contains(footer)).toBe(false);
+    // With the links out that are set (docs/spec/14-launch-gaps-plan.md section 3.2).
     expect(
       within(footer)
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
-    ).toEqual(["/privacy", "/terms"]);
+    ).toEqual(["/privacy", "/terms", SITE_LINKS.youtube, SITE_LINKS.tiktok, SITE_LINKS.instagram]);
   });
 });
 

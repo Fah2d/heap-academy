@@ -89,29 +89,80 @@ export function Link({ href, variant, current = false, fullLoad = false, childre
   return fullLoad ? <a {...shared}>{children}</a> : <NextLink {...shared}>{children}</NextLink>;
 }
 
+/**
+ * - `inline`: in running text, as the `inline` link.
+ * - `nav`: beside the footer's links, in their muted style.
+ * - `secondary`: a secondary button that leaves the site, such as the home
+ *   page's "Join the community" beside its main action.
+ */
+export type ExternalLinkVariant = "inline" | "nav" | "secondary";
+
+/** How the link says it opens a new tab, to a screen reader. */
+type NewTabName =
+  | {
+      /** Read after the link's text, such as "(opens in a new tab)". */
+      newTabLabel: string;
+      /** The label's language, where the link's text is in another one. */
+      newTabLanguage?: { lang: string; dir: "ltr" | "rtl" };
+      name?: never;
+    }
+  | {
+      /**
+       * The link's whole name, its text followed by the new-tab words, such
+       * as "YouTube (opens in a new tab)", where one message holds both.
+       */
+      name: string;
+      newTabLabel?: never;
+      newTabLanguage?: never;
+    };
+
 export type ExternalLinkProps = {
   href: string;
-  /** Read after the link's text, such as "(opens in a new tab)". */
-  newTabLabel: string;
-  /** The label's language, where the link's text is in another one. */
-  newTabLanguage?: { lang: string; dir: "ltr" | "rtl" };
+  /** `inline` when absent. */
+  variant?: ExternalLinkVariant;
   children: ReactNode;
+} & NewTabName;
+
+const externalClasses: Record<ExternalLinkVariant, string> = {
+  inline: underlined,
+  nav: cx(classes.nav, navRest, "gap-1"),
+  secondary: cx(classes.secondary, "gap-2"),
 };
 
 /**
- * A link that leaves the site, in running text: it opens in a new tab with no
- * opener and no referrer (docs/spec/04-content-system.md section 5), and says
- * so to every reader, by the icon and by words for screen readers.
+ * A link that leaves the site: it opens in a new tab with no opener and no
+ * referrer (docs/spec/04-content-system.md section 5;
+ * docs/spec/14-launch-gaps-plan.md section 3.1), and says so to every reader,
+ * by the external-link icon and by words for screen readers.
  */
-export function ExternalLink({ href, newTabLabel, newTabLanguage, children }: ExternalLinkProps) {
+export function ExternalLink({
+  href,
+  variant = "inline",
+  newTabLabel,
+  newTabLanguage,
+  name,
+  children,
+}: ExternalLinkProps) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={underlined}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={name}
+      className={externalClasses[variant]}
+    >
       {children}
-      <span className="sr-only" {...newTabLanguage}>
-        {" "}
-        {newTabLabel}
-      </span>
-      <Launch aria-hidden="true" size={16} className="ms-1 inline-block align-text-bottom" />
+      {newTabLabel !== undefined && (
+        <span className="sr-only" {...newTabLanguage}>
+          {" "}
+          {newTabLabel}
+        </span>
+      )}
+      <Launch
+        aria-hidden="true"
+        size={16}
+        className={variant === "inline" ? "ms-1 inline-block align-text-bottom" : "shrink-0"}
+      />
     </a>
   );
 }

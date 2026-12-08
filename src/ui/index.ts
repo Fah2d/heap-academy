@@ -38,6 +38,7 @@ export { Disclosure, type DisclosureProps } from "./primitives/disclosure";
 export {
   ExternalLink,
   type ExternalLinkProps,
+  type ExternalLinkVariant,
   Link,
   type LinkProps,
   type LinkVariant,
