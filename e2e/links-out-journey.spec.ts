@@ -106,13 +106,10 @@ for (const { code, prefix, w, tr } of LANGUAGES) {
     await page.goto(`${prefix}/courses`);
     await footerLinksOut(page.getByRole("contentinfo"));
     await noAxeViolations(page);
-    // A lesson's workspace has no footer (13 section 2.7).
-    const lesson = await page
-      .getByRole("main")
-      .getByRole("link", { name: w.catalog.common.action.begin })
-      .first()
-      .getAttribute("href");
-    await page.goto(lesson ?? "");
+    // A lesson's workspace has no footer (13 section 2.7). The seeded lesson,
+    // not the course list's first card: the other journeys on the same stack
+    // add, reorder and archive courses while this one runs.
+    await page.goto(`${prefix}/learn/sample-course/print-a-message`);
     await expect(page.locator("[data-workspace]")).toBeVisible();
     await expect(page.getByRole("contentinfo")).toHaveCount(0);
     await expect(page.getByRole("link", { name: newTab(w.shell.footer.youtube) })).toHaveCount(0);
