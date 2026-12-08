@@ -672,6 +672,10 @@ describe("the course page", () => {
     state.completed = new Set([id(201), id(203)]);
     render(await CoursePage({ params: params("python-basics") }));
     expect(courseAction()).toEqual([catalogCommon.action.continue, "/learn/python-basics/names"]);
+    // Not complete: no course-complete line, and the action is the primary one.
+    expect(screen.queryByText(coursePage.courseCompleteShort)).toBeNull();
+    const header = screen.getByRole("heading", { level: 1 }).closest("header");
+    expect(within(header!).getByRole("link").className).toContain("bg-accent");
     expect(lessonStates()).toEqual([
       coursePage.lessonState.completed,
       coursePage.lessonState.next,
@@ -697,6 +701,15 @@ describe("the course page", () => {
     state.completed = new Set([id(201), id(202), id(203)]);
     render(await CoursePage({ params: params("python-basics") }));
     expect(courseAction()).toEqual([catalogCommon.action.review, "/learn/python-basics/hello"]);
+    // docs/spec/14-launch-gaps-plan.md section 2.3: the course is complete,
+    // said with the pass mark in --success, and the action is secondary.
+    const header = screen.getByRole("heading", { level: 1 }).closest("header");
+    const done = within(header!).getByText(coursePage.courseCompleteShort);
+    expect(done.className).toContain("text-success");
+    expect(done.querySelector("[aria-hidden='true'] svg")).not.toBeNull();
+    const review = within(header!).getByRole("link", { name: catalogCommon.action.review });
+    expect(review.className).toContain("border-border-control");
+    expect(review.className).not.toContain("bg-accent");
     expect(lessonStates()).toEqual(Array(3).fill(coursePage.lessonState.completed));
     expect(document.querySelector("[aria-current]")).toBeNull();
     expect(screen.getByText(t("catalog.common.progress", { completed: 3, total: 3 }))).toBeTruthy();

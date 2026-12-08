@@ -79,9 +79,24 @@ function ActionLink({
   );
 }
 
-/** The course page's primary action: begin, continue or review. */
+/**
+ * The course page's action: begin or continue as the primary action. A
+ * completed course says so, with the pass mark, and its action to review
+ * from the first lesson is secondary (docs/spec/14-launch-gaps-plan.md
+ * section 2.3).
+ */
 export function CourseAction({ course }: { course: string }) {
-  return <ActionLink course={course} standing={useCourse().standing} variant="action" />;
+  const t = useTranslations("catalog.coursePage");
+  const { standing } = useCourse();
+  if (standing.action !== "review") {
+    return <ActionLink course={course} standing={standing} variant="action" />;
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+      <Status state="pass" label={t("courseCompleteShort")} />
+      <ActionLink course={course} standing={standing} variant="secondary" />
+    </div>
+  );
 }
 
 /** Lessons completed and XP earned of total (FR-CRS-05), once the device has answered. */
