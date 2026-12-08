@@ -181,6 +181,8 @@ When every test case passes: the tests list shows each one passed, one line stat
 | Every lesson of the course is completed | "Course complete. You finished all N lessons of the course." and one primary action, "Back to the course". No Next, wherever the lesson sits. |
 | The admin's preview | Its own line and no action. |
 
+When the course is complete and the community's address is set, one line under the action offers it: "Share what you built and ask questions:" and the community link, opening a new tab. While it is not set, nothing stands in its place (`14-launch-gaps-plan.md` section 3.4).
+
 The course's line is the size of the summary's heading (`--text-lg`, weight 600, `--text`), not a second `--text-2xl` line, and the completion announcement reads it with the lesson-complete line. The standing counts the lesson just passed, so a pass that completes a course never says "1 lesson left". The acknowledgement is the 160 ms state change defined in `DESIGN.md` section 7, with no animation beyond it. No modal, no confetti, no sound.
 
 For a guest, after the first completion only, an inline card below the result offers to save progress with an account. It can be dismissed and does not return in that session.
