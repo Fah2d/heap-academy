@@ -17,6 +17,15 @@ function run(url: string, headers: Record<string, string> = {}) {
 }
 
 const SUPABASE_URL = "https://project.supabase.test";
+
+/** The icon and social image addresses Next.js serves from src/app (docs/spec/14-launch-gaps-plan.md section 1.1). */
+const SHARE_FILES = [
+  "/favicon.ico",
+  "/icon.svg",
+  "/apple-icon.png",
+  "/opengraph-image.png",
+  "/twitter-image.png",
+];
 const SESSION_COOKIE = "sb-project-auth-token";
 
 function stubSupabaseEnvironment() {
@@ -154,9 +163,13 @@ describe("proxy matcher", () => {
       expect(matches(path), path).toBe(true);
   });
 
-  it("[T-15] runs for /favicon.ico, which renders the not-found page while there is no icon", () => {
-    expect(matches("/favicon.ico")).toBe(true);
-    expect(matches("/favicon.ico?x")).toBe(true);
+  // docs/spec/14-launch-gaps-plan.md section 1.3: the icons now exist, so
+  // the title no longer says the address renders the not-found page.
+  it("[T-15] [FR-SEO-01] runs for the icons and the social images, so they keep the page policy", () => {
+    for (const path of SHARE_FILES) {
+      expect(matches(path), path).toBe(true);
+      expect(matches(`${path}?x`), path).toBe(true);
+    }
   });
 
   it("[NFR-SEC-02] runs for a path that only starts with an excluded name", () => {
@@ -326,6 +339,29 @@ describe("proxy locale", () => {
       expect(rewrite(response), path).toBeNull();
       expect(response.headers.get("location"), path).toBeNull();
       expect(response.headers.get("content-security-policy"), path).toContain("nonce-");
+    }
+  });
+
+  it("[FR-SEO-01] [NFR-I18N-03] serves the icons and social images unprefixed, never redirected to Arabic", async () => {
+    for (const path of SHARE_FILES) {
+      for (const headers of [{}, { cookie: "NEXT_LOCALE=ar", "accept-language": "ar" }] as Record<
+        string,
+        string
+      >[]) {
+        const response = await run(`https://heap.test${path}`, headers);
+        expect(response.status, path).toBe(200);
+        expect(rewrite(response), path).toBeNull();
+        expect(response.headers.get("location"), path).toBeNull();
+        expect(response.headers.get("content-security-policy"), path).toContain("nonce-");
+      }
+    }
+  });
+
+  it("[FR-SEO-01] [NFR-I18N-03] serves nothing new under /ar: an Arabic file address is not rewritten to a page", async () => {
+    for (const path of SHARE_FILES) {
+      const response = await run(`https://heap.test/ar${path}`, { cookie: "NEXT_LOCALE=ar" });
+      expect(rewrite(response), path).toBeNull();
+      expect(response.headers.get("location"), path).toBeNull();
     }
   });
 
