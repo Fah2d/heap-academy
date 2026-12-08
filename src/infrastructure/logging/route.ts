@@ -53,6 +53,7 @@ export const ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "privacy",
   "terms",
   "learners",
+  "share",
 ]);
 
 /** Segments past this many are folded into one `*`, so a line stays short. */

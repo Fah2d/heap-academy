@@ -1,0 +1,27 @@
+/ar/learn/sample-course/print-a-message
+
+title اطبع رسالة · دورة نموذجية | Heap Academy
+description تعرض print() سطرًا من الكلام. ضع الكلام بين علامتي تنصيص. والكلام بين علامتي التنصيص تسمّيه Python نصًا (string).
+link canonical https://heapacademy.dev/ar/learn/sample-course/print-a-message
+og:title اطبع رسالة · دورة نموذجية | Heap Academy
+og:description تعرض print() سطرًا من الكلام. ضع الكلام بين علامتي تنصيص. والكلام بين علامتي التنصيص تسمّيه Python نصًا (string).
+og:url https://heapacademy.dev/ar/learn/sample-course/print-a-message
+og:site_name Heap Academy
+og:locale ar_SA
+og:image https://heapacademy.dev/opengraph-image.png
+og:image:type image/png
+og:image:width 1200
+og:image:height 630
+og:image:alt Heap Academy: دروس Python في متصفحك
+og:locale:alternate en_US
+og:type website
+twitter:card summary_large_image
+twitter:title اطبع رسالة · دورة نموذجية | Heap Academy
+twitter:description تعرض print() سطرًا من الكلام. ضع الكلام بين علامتي تنصيص. والكلام بين علامتي التنصيص تسمّيه Python نصًا (string).
+twitter:image https://heapacademy.dev/twitter-image.png
+twitter:image:alt Heap Academy: دروس Python في متصفحك
+twitter:image:width 1200
+twitter:image:height 630
+link icon /favicon.ico?favicon.02u7t6w9v-ozh.ico sizes=32x32
+link icon /icon.svg?icon.3y13o4y6xq28k.svg sizes=any
+link apple-touch-icon /apple-icon.png?apple-icon.24jn7ly-70_gc.png sizes=180x180

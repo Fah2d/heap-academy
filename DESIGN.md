@@ -12,7 +12,8 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 2
 - The owner approved two marks on 2026-12-04 (`CLAUDE.md` rule 6). One is the amber square mark beside the wordmark. The other was the track glyph, which WP-11.4 replaced.
 - On 2026-12-05 the owner approved the track marks of `docs/spec/11-arabic-and-catalog-plan.md` section 5: the official Python logo (the two snakes, no wordmark, unaltered but for the source file's grey shadow ellipse, which is not drawn on the dark card) on Python course cards, and two monoline track icons, a small node graph for Machine Learning and a cup for Java. The Machine Learning icon was redrawn after that approval (a diamond graph with no crossing lines) and waits for the owner's look. They are in `brand/` with their sources (`brand/README.md`); the interface draws them inline (`src/ui/primitives/track-icon.tsx`) and a test compares them with the files. No Java or Oracle logo, and no other mark, icon set, mascot, or illustration is made.
 - No illustrations anywhere: no empty-state art, no completion art, no not-found art.
-- Favicon and app icon: none. The owner may supply one later.
+- Favicon and app icons: the amber square mark alone, from the owner's plan of 2026-12-08 (`docs/spec/14-launch-gaps-plan.md` section 1.1): `src/app/icon.svg` full bleed with the header's corner ratio, a 32 px `favicon.ico`, and a 180 px `apple-icon.png` with the mark at 108 px on `--bg`.
+- Social preview image: one 1200 by 630 image for every page and both languages, in English: `--bg`, the mark and the wordmark at the top start, the home page's heading at 72 px 600 in `--text`, its lede at 30 px in `--text-dim`, and `heapacademy.dev` in mono `--text-faint` at the bottom start. Nothing else. It and the icons are drawn on `/dev/share` with the tokens and photographed by `scripts/capture-brand-images.mjs`.
 
 ## 2. Character
 
@@ -173,6 +174,8 @@ Focus: a 2 px `--focus` ring, offset 2 px, on every focusable element. Inside an
 - XP, streak, and counts use `tabular-nums`.
 
 Sizes in px for reading. The tokens are in rem, so text follows the browser's zoom.
+
+The `share-*` and `apple-*` tokens are the exception: fixed px sizes of the photographed social image and Apple icon, used by `/dev/share` alone (`docs/spec/14-launch-gaps-plan.md` section 1). No product screen uses them.
 
 | Token | Size / line height | Use |
 |---|---|---|

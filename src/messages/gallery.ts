@@ -368,3 +368,15 @@ export const signInGallery = {
   title: "Sign-in states",
   sampleEmail: "sara@example.test",
 } as const;
+
+// The development-only page that draws the social image and the icons at
+// their exact sizes (/dev/share, docs/spec/14-launch-gaps-plan.md section 1.2).
+// scripts/capture-brand-images.mjs photographs them.
+export const shareGallery = {
+  title: "Share images",
+  intro:
+    "The social preview image and the icons, each at its exact size, drawn with the site's tokens and fonts. Run scripts/capture-brand-images.mjs to write them to src/app and public/.",
+  social: "Social preview, 1200 by 630",
+  apple: "Apple touch icon, 180 by 180",
+  favicon: "Favicon, 32 by 32",
+} as const;

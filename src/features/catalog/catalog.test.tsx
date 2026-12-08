@@ -844,6 +844,11 @@ describe("Courses in the header on an Arabic page", () => {
   });
 });
 
+// docs/spec/14-launch-gaps-plan.md section 1.4: each public page also carries
+// the social preview tags, built from these values; src/app/indexing.test.ts
+// checks every tag on every public page in both languages.
+const SHARE_TAGS = { openGraph: expect.any(Object), twitter: expect.any(Object) };
+
 describe("titles, descriptions and canonical addresses [FR-SEO-01]", () => {
   it("gives the home page its own title, description and canonical address", async () => {
     expect(await homeMetadata()).toEqual({
@@ -853,6 +858,7 @@ describe("titles, descriptions and canonical addresses [FR-SEO-01]", () => {
         canonical: "/",
         languages: { en: "/", ar: "/ar", "x-default": "/" },
       },
+      ...SHARE_TAGS,
     });
   });
 
@@ -864,6 +870,7 @@ describe("titles, descriptions and canonical addresses [FR-SEO-01]", () => {
         canonical: "/courses",
         languages: { en: "/courses", ar: "/ar/courses", "x-default": "/courses" },
       },
+      ...SHARE_TAGS,
     });
   });
 
@@ -880,6 +887,7 @@ describe("titles, descriptions and canonical addresses [FR-SEO-01]", () => {
           "x-default": "/courses/python-basics",
         },
       },
+      ...SHARE_TAGS,
     });
   });
 

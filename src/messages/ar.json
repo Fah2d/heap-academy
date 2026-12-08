@@ -250,6 +250,7 @@
   },
   "workspace": {
     "metaTitle": "{lesson} · {course}",
+    "metaDescription": "{lesson}: درس Python قصير من {course}، تكتب كوده وتختبره في متصفحك.",
     "instructions": "التعليمات",
     "work": "كودك",
     "output": "الناتج",

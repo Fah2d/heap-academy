@@ -250,6 +250,7 @@
   },
   "workspace": {
     "metaTitle": "{lesson} · {course}",
+    "metaDescription": "{lesson}: a short Python lesson in {course}, with an editor and tests in your browser.",
     "instructions": "Instructions",
     "work": "Your code",
     "output": "Output",

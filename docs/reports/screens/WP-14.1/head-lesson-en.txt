@@ -1,0 +1,27 @@
+/learn/sample-course/print-a-message
+
+title Print a message · Sample course | Heap Academy
+description print() shows a line of text. The text goes inside quotes. Python calls text in quotes a string.
+link canonical https://heapacademy.dev/learn/sample-course/print-a-message
+og:title Print a message · Sample course | Heap Academy
+og:description print() shows a line of text. The text goes inside quotes. Python calls text in quotes a string.
+og:url https://heapacademy.dev/learn/sample-course/print-a-message
+og:site_name Heap Academy
+og:locale en_US
+og:image https://heapacademy.dev/opengraph-image.png
+og:image:type image/png
+og:image:width 1200
+og:image:height 630
+og:image:alt Heap Academy: Python lessons in your browser
+og:locale:alternate ar_SA
+og:type website
+twitter:card summary_large_image
+twitter:title Print a message · Sample course | Heap Academy
+twitter:description print() shows a line of text. The text goes inside quotes. Python calls text in quotes a string.
+twitter:image https://heapacademy.dev/twitter-image.png
+twitter:image:alt Heap Academy: Python lessons in your browser
+twitter:image:width 1200
+twitter:image:height 630
+link icon /favicon.ico?favicon.02u7t6w9v-ozh.ico sizes=32x32
+link icon /icon.svg?icon.3y13o4y6xq28k.svg sizes=any
+link apple-touch-icon /apple-icon.png?apple-icon.24jn7ly-70_gc.png sizes=180x180

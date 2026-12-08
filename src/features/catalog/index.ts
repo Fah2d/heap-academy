@@ -14,9 +14,16 @@ export {
   LessonPage,
 } from "./components/lesson-page";
 export { LessonBarProgress } from "./components/course-progress";
+export { ShareImageGallery } from "./components/share-image-gallery";
 export { WorkspaceGallery, workspaceGalleryBar } from "./components/workspace-gallery";
 export { COURSES_PATH, coursePath, HOME_PATH } from "./paths";
 export { catalogRobots } from "./robots";
-export { alternates, courseListMetadata, courseMetadata, homeMetadata } from "./server/metadata";
+export {
+  alternates,
+  courseListMetadata,
+  courseMetadata,
+  homeMetadata,
+  publicPageMetadata,
+} from "./server/metadata";
 export { catalogSitemap } from "./server/sitemap";
 export { SITE_ORIGIN } from "./site";

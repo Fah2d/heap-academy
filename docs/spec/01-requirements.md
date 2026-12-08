@@ -162,7 +162,7 @@ Each journey is an end-to-end test suite in `e2e/`.
 | FR-SYS-02 | M | A browser below the support floor sees a clear message instead of a broken workspace. | |
 | FR-SYS-03 | M | Privacy policy and terms pages exist, are linked from every page except the lesson workspace (`13-lesson-declutter-plan.md` section 2.7), and carry text the owner approved. | |
 | FR-SYS-04 | M | A health endpoint exists for monitoring. | |
-| FR-SEO-01 | M | Every public page has a unique title, description, and canonical address, and is in the sitemap. Sign-in, profile, and admin pages are excluded from indexing. | |
+| FR-SEO-01 | M | Every public page has a unique title, description, and canonical address, and is in the sitemap. Sign-in, profile, and admin pages are excluded from indexing. Every public page, in both languages, carries the social preview tags (Open Graph and Twitter card, with one 1200 by 630 image and its alt text), and every page links the site's icons (`14-launch-gaps-plan.md` section 1). A lesson's description comes from the first paragraph of its instructions, in the page's language where the lesson has it. Each published lesson is in the sitemap, and every sitemap entry names its English and Arabic addresses, apart from the legal pages, whose canonical address stays English (ADR-0035). | |
 
 ## 4. Non-functional requirements
 

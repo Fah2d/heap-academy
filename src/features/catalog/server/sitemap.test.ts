@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The sitemap and the indexing rules (FR-SEO-01): every public page, at the
-// production address, with only published courses.
+// production address, with only published courses and their lessons.
 
 vi.mock("server-only", () => ({}));
 
@@ -15,8 +15,30 @@ beforeEach(() => {
   state.courses = { ok: true, value: [] };
 });
 
+/** A sitemap entry: the English address, with both language addresses as alternates. */
+const entry = (path: string) => ({
+  url: `https://heapacademy.dev${path}`,
+  alternates: {
+    languages: {
+      en: `https://heapacademy.dev${path}`,
+      ar: `https://heapacademy.dev/ar${path === "/" ? "" : path}`,
+    },
+  },
+});
+
+/** A legal page: English canonical in both languages (ADR-0035), so no Arabic alternate. */
+const legal = (path: string) => ({ url: `https://heapacademy.dev${path}` });
+
+const lesson = (id: number, slug: string) => ({
+  id: `5eed0000-0000-4000-8000-00000000000${id}`,
+  slug,
+});
+
+// docs/spec/14-launch-gaps-plan.md sections 1.6 and 6: the entries now name
+// both language addresses, apart from the legal pages (ADR-0035), and every
+// published lesson of an open course is listed after its course.
 describe("the sitemap [FR-SEO-01]", () => {
-  it("[FR-CAT-01] lists the home page, the course list, and each published course, never an announced one", async () => {
+  it("[FR-CAT-01] lists the home page, the course list, each published course and its lessons, never an announced one", async () => {
     state.courses = {
       ok: true,
       value: [
@@ -24,29 +46,60 @@ describe("the sitemap [FR-SEO-01]", () => {
           slug: "python-basics",
           title: "Python basics",
           summary: "S",
-          lessonCount: 3,
+          lessonCount: 2,
           soon: false,
+          lessons: [lesson(1, "print-a-message"), lesson(2, "make-a-variable")],
         },
-        { slug: "loops", title: "Loops", summary: "S", lessonCount: 1, soon: false },
-        { slug: "java", title: "Java", summary: "S", lessonCount: 0, soon: true },
+        {
+          slug: "loops",
+          title: "Loops",
+          summary: "S",
+          lessonCount: 1,
+          soon: false,
+          lessons: [lesson(3, "for-loops")],
+        },
+        // An announced course lists no lesson, even if one were handed over.
+        {
+          slug: "java",
+          title: "Java",
+          summary: "S",
+          lessonCount: 1,
+          soon: true,
+          lessons: [lesson(4, "hello-java")],
+        },
       ],
     };
     expect(await catalogSitemap()).toEqual([
-      { url: "https://heapacademy.dev/" },
-      { url: "https://heapacademy.dev/courses" },
-      { url: "https://heapacademy.dev/courses/python-basics" },
-      { url: "https://heapacademy.dev/courses/loops" },
-      { url: "https://heapacademy.dev/privacy" },
-      { url: "https://heapacademy.dev/terms" },
+      entry("/"),
+      entry("/courses"),
+      entry("/courses/python-basics"),
+      entry("/learn/python-basics/print-a-message"),
+      entry("/learn/python-basics/make-a-variable"),
+      entry("/courses/loops"),
+      entry("/learn/loops/for-loops"),
+      legal("/privacy"),
+      legal("/terms"),
     ]);
+  });
+
+  it("names the Arabic home page as /ar, and every other Arabic address under /ar", async () => {
+    const [home, courses] = await catalogSitemap();
+    expect(home?.alternates?.languages).toEqual({
+      en: "https://heapacademy.dev/",
+      ar: "https://heapacademy.dev/ar",
+    });
+    expect(courses?.alternates?.languages).toEqual({
+      en: "https://heapacademy.dev/courses",
+      ar: "https://heapacademy.dev/ar/courses",
+    });
   });
 
   it("lists the fixed pages when nothing is published", async () => {
     expect(await catalogSitemap()).toEqual([
-      { url: "https://heapacademy.dev/" },
-      { url: "https://heapacademy.dev/courses" },
-      { url: "https://heapacademy.dev/privacy" },
-      { url: "https://heapacademy.dev/terms" },
+      entry("/"),
+      entry("/courses"),
+      legal("/privacy"),
+      legal("/terms"),
     ]);
   });
 
