@@ -31,8 +31,17 @@ describe("[FR-SEO-01] the site's icons", () => {
     // The header draws a 1rem square with --radius-chip corners: 0.25 of its side.
     const ratio = parseFloat(token("--radius-chip")) / parseFloat(token("--spacing-icon"));
     expect(Number(attribute("rx")) / 32).toBe(ratio);
-    // Nothing but the one shape: no script, no text, no other element.
+    // Nothing but the one shape, with only these attributes: no script, no
+    // event handler, no link, no style (WP-14.1 security review, MINOR 2).
     expect(svg.match(/<[a-z]+/g)).toEqual(["<svg", "<rect"]);
+    expect([...svg.matchAll(/\s([a-zA-Z:-]+)="/g)].map((match) => match[1])).toEqual([
+      "xmlns",
+      "viewBox",
+      "width",
+      "height",
+      "rx",
+      "fill",
+    ]);
   });
 
   it("favicon.ico holds one 32 by 32 PNG entry", () => {

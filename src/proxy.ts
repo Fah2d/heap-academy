@@ -157,9 +157,9 @@ export const config = {
   // its own policy, which the page policy must not replace. Each exclusion
   // ends at a slash or at the end of the path, so a path that only starts
   // with one of these names (/_next/imageX) still gets the page policy.
-  // The icons and the social images in src/app (/favicon.ico, /icon.svg,
-  // /apple-icon.png, /opengraph-image.png, /twitter-image.png) are not
-  // excluded: they keep the page policy, which matters for an SVG opened on
+  // The icons in src/app (/favicon.ico, /icon.svg, /apple-icon.png) and the
+  // social images in public/ (/opengraph-image.png, /twitter-image.png) are
+  // not excluded: they keep the page policy, which matters for an SVG opened on
   // its own. Their last segment has a dot, so they get no locale work and no
   // redirect, whatever the language cookie says (isLocalizedPath;
   // docs/spec/14-launch-gaps-plan.md section 1.3).

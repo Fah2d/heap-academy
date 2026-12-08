@@ -49,8 +49,11 @@ export async function publicPageMetadata({
   alternates: PageAlternates;
 }): Promise<Metadata> {
   const [locale, t] = await Promise.all([getLocale(), getTranslations()]);
+  // A function, so a `$&` in an owner's title is not read as a pattern.
   const fullTitle =
-    typeof title === "string" ? t("shell.titleTemplate").replace("%s", title) : title.absolute;
+    typeof title === "string"
+      ? t("shell.titleTemplate").replace("%s", () => title)
+      : title.absolute;
   const ownLocale = locale === "ar" ? "ar" : "en";
   const imageAlt = t("catalog.home.title");
   const image = { width: SHARE_IMAGE.width, height: SHARE_IMAGE.height, alt: imageAlt };

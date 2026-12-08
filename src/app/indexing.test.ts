@@ -258,7 +258,8 @@ describe("[FR-SEO-01] the social preview tags", () => {
   /** The title as the document shows it: a plain title takes the site's template. */
   function documentTitle(metadata: Metadata, locale: "en" | "ar"): string {
     const title = metadata.title;
-    if (typeof title === "string") return catalogs[locale].shell.titleTemplate.replace("%s", title);
+    if (typeof title === "string")
+      return catalogs[locale].shell.titleTemplate.replace("%s", () => title);
     const absolute = loose(title)["absolute"];
     if (typeof absolute !== "string") throw new Error("a public page's title is a string");
     return absolute;
