@@ -225,6 +225,10 @@ export function TestsPanel({
       action: settledBox(action),
       lines: [...root.querySelectorAll(":scope > h3, :scope > ol > li")].map(settledBox),
       margin: SCROLL_MARGIN_PX,
+      room: {
+        up: panel.scrollTop,
+        down: panel.scrollHeight - panel.clientHeight - panel.scrollTop,
+      },
     });
   }, [complete, completion, scrollToAction]);
 

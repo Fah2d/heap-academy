@@ -688,6 +688,14 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
   });
 
+  /** jsdom lays nothing out: the panel says it has room to scroll 1000 px on. */
+  function giveRoom() {
+    const panel = document.querySelector<HTMLElement>("[data-scroll-panel]");
+    if (panel === null) throw new Error("no panel");
+    Object.defineProperty(panel, "scrollHeight", { configurable: true, value: 1250 });
+    Object.defineProperty(panel, "clientHeight", { configurable: true, value: 250 });
+  }
+
   it("[FR-WSP-24] from 768 px, scrolls the panel by what completionScroll works out from the boxes", () => {
     // docs/spec/14-launch-gaps-plan.md section 2.1, with the order and the
     // arithmetic tested in completion-scroll.test.ts. Here: the panel is
@@ -719,6 +727,7 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     );
     const { rerender } = render(inPanel(<Three results={[]} summary={undefined} wide />));
     rerender(inPanel(<Three results={all} summary={passedThree} wide />));
+    giveRoom();
     rerender(
       inPanel(
         <Three
@@ -810,6 +819,7 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
       vi.advanceTimersByTime(760);
     });
     expect(document.activeElement).toBe(elsewhere);
+    giveRoom();
     rerender(
       inPanel(
         <Three

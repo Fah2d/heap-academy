@@ -8,6 +8,8 @@ import { completionScroll } from "./completion-scroll";
 
 const panel = { top: 500, bottom: 750 };
 const MARGIN = 8;
+/** Room enough to scroll anywhere these tests need. */
+const FREE = { up: 1000, down: 1000 };
 const box = (top: number, height: number) => ({ top, bottom: top + height });
 
 describe("completionScroll", () => {
@@ -20,6 +22,7 @@ describe("completionScroll", () => {
         action: box(560, 44),
         lines: [box(400, 40), box(460, 40)],
         margin: MARGIN,
+        room: FREE,
       }),
     ).toBe(0);
   });
@@ -34,6 +37,7 @@ describe("completionScroll", () => {
         action: box(670, 44),
         lines: [],
         margin: MARGIN,
+        room: FREE,
       }),
     ).toBe(842 + MARGIN - 750);
   });
@@ -48,6 +52,7 @@ describe("completionScroll", () => {
       action: box(610, 44),
       lines: [],
       margin: MARGIN,
+      room: FREE,
     });
     expect(560 - shift).toBe(panel.top);
     expect(610 + 44 - shift).toBeLessThanOrEqual(panel.bottom);
@@ -61,6 +66,7 @@ describe("completionScroll", () => {
       action: box(700, 44),
       lines: [],
       margin: MARGIN,
+      room: FREE,
     });
     expect(700 + 44 + MARGIN - shift).toBe(560);
   });
@@ -74,6 +80,7 @@ describe("completionScroll", () => {
       action: box(705, 44),
       lines: [box(560, 40), box(605, 40)],
       margin: MARGIN,
+      room: FREE,
     });
     const settled = (top: number) => top - shift;
     // The row that was cut now ends at the edge, out of view.
@@ -90,7 +97,50 @@ describe("completionScroll", () => {
       action: box(560, 44),
       lines: [box(460, 40)],
       margin: MARGIN,
+      room: FREE,
     });
     expect(shift).toBe(0);
+  });
+
+  it("[FR-WSP-24] scrolls back to show a cut row whole when the panel cannot scroll past it", () => {
+    // The block's end is in view and the panel is at the end of its scroll;
+    // the summary straddles the top edge.
+    const shift = completionScroll({
+      panel,
+      last: box(640, 100),
+      completion: box(560, 30),
+      action: box(600, 40),
+      lines: [box(490, 27)],
+      margin: MARGIN,
+      room: { up: 300, down: 0 },
+    });
+    expect(shift).toBe(490 - 500);
+    expect(600 + 40 - shift + MARGIN).toBeLessThanOrEqual(panel.bottom);
+  });
+
+  it("[FR-WSP-24] leaves a cut row as it is when neither way keeps the action in view", () => {
+    const shift = completionScroll({
+      panel: { top: 500, bottom: 600 },
+      last: box(540, 52),
+      completion: box(505, 30),
+      action: box(540, 44),
+      lines: [box(470, 40)],
+      margin: MARGIN,
+      room: { up: 300, down: 0 },
+    });
+    expect(shift).toBe(0);
+  });
+
+  it("[FR-WSP-24] never asks the panel to scroll further than it can", () => {
+    const shift = completionScroll({
+      panel,
+      last: box(900, 40),
+      completion: box(800, 30),
+      action: box(850, 44),
+      lines: [],
+      margin: MARGIN,
+      room: { up: 0, down: 50 },
+    });
+    expect(shift).toBe(50);
   });
 });
