@@ -74,6 +74,9 @@ const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise
   if (!tests.ok) {
     return { ok: false, error: "workspace: a published lesson's test cases do not parse" };
   }
+  const courseLessons = course.chapters.flatMap((each) =>
+    each.lessons.map(({ id: lessonId, slug }) => ({ id: lessonId, slug })),
+  );
   return {
     ok: true,
     value: {
@@ -83,9 +86,7 @@ const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise
       courseLang: lesson.course.lang,
       chapter: { title: chapter.title, lang: chapter.lang },
       place,
-      courseLessons: course.chapters.flatMap((each) =>
-        each.lessons.map(({ id: lessonId, slug }) => ({ id: lessonId, slug })),
-      ),
+      courseLessons,
       lesson: {
         id,
         xp: lesson.xp,
@@ -100,6 +101,9 @@ const readLesson = cache(async (courseSlug: string, lessonSlug: string): Promise
           tests: lesson.testLanguages,
         },
         neighbours,
+        // The same order decides what follows a pass
+        // (docs/spec/14-launch-gaps-plan.md section 2.2).
+        courseLessons,
       },
     },
   };

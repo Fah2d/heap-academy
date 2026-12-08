@@ -90,6 +90,15 @@
       --workspace-rows-even-titled: var(--workspace-rows-collapsed-titled);
     }
 
+    /* After a pass (docs/spec/14-launch-gaps-plan.md section 2.1): the output
+       takes half the work column, for the rest of the visit. */
+    [data-workspace][data-output="passed"] {
+      --workspace-rows: var(--workspace-rows-passed);
+      --workspace-rows-even: var(--workspace-rows-passed);
+      --workspace-rows-titled: var(--workspace-rows-passed-titled);
+      --workspace-rows-even-titled: var(--workspace-rows-passed-titled);
+    }
+
     /* Where the window is too short for the panes' floors, the page
        scrolls inside the frame instead of cutting the panes off. */
     body:has([data-workspace]) > main {

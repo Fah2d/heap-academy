@@ -96,6 +96,7 @@
       "chapterLessonsLabel": "Lessons in {title}",
       "lessonXp": "{xp, number} XP",
       "xpEarned": "{earned, number} of {total, number} XP earned",
+      "courseCompleteShort": "Course complete",
       "lessonState": {
         "completed": "Completed",
         "next": "Next up",
@@ -312,6 +313,9 @@
     "summary": "{passed, number} of {total, number} tests passed",
     "completeFirst": "Lesson complete. You earned {xp, number} XP.",
     "completeAgain": "Lesson complete. Its XP counted the first time you passed it.",
+    "lessonsLeft": "{count, plural, one {# lesson} other {# lessons}} left in this course.",
+    "courseComplete": "Course complete. You finished all {total, number} lessons of {course}.",
+    "backToCourse": "Back to the course",
     "previewKind": "Preview",
     "previewBody": "This is the lesson's last saved version in the learners' workspace. Nothing here is recorded: not your code, and not a pass.",
     "previewComplete": "Every test passed. Nothing was recorded.",

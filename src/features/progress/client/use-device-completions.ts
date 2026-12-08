@@ -14,13 +14,18 @@ import type { ProgressStore } from "./progress-store";
  *
  * A signed-in learner's account lessons, read on the server, are added, so
  * they show in the first HTML and before the device answers.
+ *
+ * With `enabled` false the device is not asked and the answer stays
+ * undefined: the admin's preview asks nothing of the device (FR-ADM-08).
  */
 export function useDeviceCompletions(
   store: () => ProgressStore = deviceProgress,
+  enabled = true,
 ): ReadonlySet<string> | undefined {
   const account = useAccountLessons();
   const [completed, setCompleted] = useState<ReadonlySet<string>>();
   useEffect(() => {
+    if (!enabled) return;
     const progress = store();
     let live = true;
     const read = () => {
@@ -43,9 +48,14 @@ export function useDeviceCompletions(
       document.removeEventListener("visibilitychange", shown);
       window.removeEventListener("pageshow", read);
     };
-  }, [store]);
+  }, [store, enabled]);
   return useMemo(
-    () => (account === undefined ? completed : new Set([...account, ...(completed ?? [])])),
-    [account, completed],
+    () =>
+      !enabled
+        ? undefined
+        : account === undefined
+          ? completed
+          : new Set([...account, ...(completed ?? [])]),
+    [account, completed, enabled],
   );
 }

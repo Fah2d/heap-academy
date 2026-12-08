@@ -813,6 +813,12 @@ describe("lesson addresses", () => {
     const { learnPath } = await import("@/features/workspace");
     expect(lessonPath("python-basics", "hello")).toBe(learnPath("python-basics", "hello"));
   });
+
+  it("[FR-WSP-25] match the workspace's own address for a course page", async () => {
+    const { coursePath } = await import("./paths");
+    const workspace = await import("@/features/workspace");
+    expect(coursePath("python-basics")).toBe(workspace.coursePath("python-basics"));
+  });
 });
 
 describe("Courses in the header", () => {

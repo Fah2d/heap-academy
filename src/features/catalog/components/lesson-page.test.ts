@@ -109,6 +109,13 @@ describe("[FR-WSP-02] loadLesson", () => {
           previous: { slug: "first", title: "First" },
           next: { slug: "third", title: "Third" },
         },
+        // What follows a pass is decided from the course's order
+        // (docs/spec/14-launch-gaps-plan.md section 2.2).
+        courseLessons: [
+          { id: "1", slug: "first" },
+          { id: "2", slug: "second" },
+          { id: "3", slug: "third" },
+        ],
       },
     });
   });

@@ -7,4 +7,4 @@ export { RuntimeConsole } from "./components/runtime-console";
 export { HomeEditor } from "./components/home-editor";
 // Client-safe only: the admin's client components import this file.
 export { Workspace, type WorkspaceLesson, type WorkspacePreview } from "./components/workspace";
-export { learnPath } from "./paths";
+export { coursePath, learnPath } from "./paths";

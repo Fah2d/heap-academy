@@ -12,6 +12,10 @@ import type { LessonBarData } from "./lesson-page";
 const EXAMPLE_LESSON_ID = parseLessonId("00000000-0000-4000-8000-00000000e001");
 /** What the example lesson earns, as a seeded lesson would. */
 const EXAMPLE_LESSON_XP = 10;
+// The lessons around it have no page here; their IDs only make the course's
+// order whole, so a pass offers the next lesson, as in a real course.
+const PREVIOUS_LESSON_ID = "00000000-0000-4000-8000-00000000e000";
+const NEXT_LESSON_ID = "00000000-0000-4000-8000-00000000e002";
 
 /**
  * The development-only workspace page (`/dev/workspace`): the example lesson
@@ -33,6 +37,11 @@ export async function WorkspaceGallery() {
         hints: EXAMPLE_LESSON.hints,
         tests: EXAMPLE_LESSON.testCases,
         neighbours: { previous: words.previous, next: words.next },
+        courseLessons: [
+          { id: PREVIOUS_LESSON_ID, slug: words.previous.slug },
+          { id: EXAMPLE_LESSON_ID, slug: words.lessonSlug },
+          { id: NEXT_LESSON_ID, slug: words.next.slug },
+        ],
       }}
       nonce={await requestNonce()}
       instructions={<LessonContent document={renderMarkdown(EXAMPLE_LESSON.instructions)} />}

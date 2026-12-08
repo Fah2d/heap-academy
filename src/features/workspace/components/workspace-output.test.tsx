@@ -534,14 +534,14 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     vi.unstubAllGlobals();
   });
 
-  function Panel({ checked, next }: { checked: boolean; next?: ReactNode }) {
+  function Panel({ checked, action }: { checked: boolean; action?: ReactNode }) {
     return (
       <TestsPanel
         tests={both}
         results={checked ? [passed(hostileTest.id), passed(second.id)] : []}
         summary={checked ? passedBoth : undefined}
         completion={checked ? "Lesson complete" : undefined}
-        next={next}
+        action={action}
         checking={false}
         checkEnded={checked}
         strategy="interactive"
@@ -595,9 +595,9 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     // completion block carries the screen's one main action.
     vi.useFakeTimers();
     const next = <a href="/learn/python-basics/add">Next lesson: Add</a>;
-    const { rerender } = render(<Panel checked={false} next={next} />);
+    const { rerender } = render(<Panel checked={false} action={next} />);
     expect(screen.queryByRole("link")).toBeNull();
-    rerender(<Panel checked next={next} />);
+    rerender(<Panel checked action={next} />);
     expect(screen.queryByRole("link")).toBeNull();
     act(() => {
       vi.advanceTimersByTime(380);
@@ -637,10 +637,16 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
     results,
     summary,
     completion,
+    ending,
+    action,
+    invitation,
   }: {
     results: TestResult[];
     summary: typeof passedThree | undefined;
     completion?: string;
+    ending?: string;
+    action?: ReactNode;
+    invitation?: ReactNode;
   }) {
     return (
       <>
@@ -652,6 +658,9 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
           checking={summary === undefined && results.length > 0}
           checkEnded={summary !== undefined}
           completion={completion}
+          ending={ending}
+          action={action}
+          invitation={invitation}
           strategy="interactive"
           onGoToLine={ignore}
         />
@@ -674,6 +683,80 @@ describe("[FR-WSP-05] a check's rows appear one at a time (docs/spec/10-redesign
       screen.getByRole("heading", { name: threeText }),
     ]);
     expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+  });
+
+  it("[FR-WSP-24] scrolls to the end of the block, then back as far as the action needs", () => {
+    // docs/spec/14-launch-gaps-plan.md section 2.1: the end of the block is
+    // in view, and where the panel is too short for all of it, the action
+    // wins over the summary and the rows.
+    reduce = true;
+    const action = <a href="/courses/python-basics">Back to the course</a>;
+    const invitation = <p>Save your progress</p>;
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all} summary={passedThree} />);
+    rerender(
+      <Three
+        results={all}
+        summary={passedThree}
+        completion="Lesson complete"
+        ending="Course complete."
+        action={action}
+        invitation={invitation}
+      />,
+    );
+    expect(scrolled.mock.contexts).toEqual([
+      document.querySelector("[data-invitation-host]"),
+      document.querySelector("[data-completion-action]"),
+    ]);
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+    // Focus still goes to the summary (section 2.1: focus does not change).
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: threeText }));
+  });
+
+  it("[FR-WSP-25] puts the course's line under the completion line and above the action", () => {
+    reduce = true;
+    const action = <a href="/learn/python-basics/first">Go to your next lesson</a>;
+    render(
+      <Three
+        results={all}
+        summary={passedThree}
+        completion="Lesson complete"
+        ending="1 lesson left in this course."
+        action={action}
+      />,
+    );
+    const line = screen.getByText("1 lesson left in this course.");
+    expect(line.hasAttribute("data-course-ending")).toBe(true);
+    // The size of the summary's heading, not a second --text-2xl line.
+    expect(line.className).toContain("text-lg");
+    expect(line.className).not.toContain("text-2xl");
+    const completion = screen.getByText("Lesson complete").closest("[data-completion]");
+    expect(completion?.compareDocumentPosition(line)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      line.compareDocumentPosition(screen.getByRole("link", { name: "Go to your next lesson" })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("[FR-WSP-24] scrolls to the action even when focus did not go to the summary", () => {
+    // Focus left the page's control without a key or a pointer, so it is not
+    // taken back; the action still comes into view.
+    vi.useFakeTimers();
+    const action = <a href="/learn/python-basics/next">Next lesson</a>;
+    const { rerender } = render(<Three results={[]} summary={undefined} />);
+    rerender(<Three results={all} summary={passedThree} />);
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+    act(() => {
+      elsewhere.focus();
+      vi.advanceTimersByTime(760);
+    });
+    expect(document.activeElement).toBe(elsewhere);
+    rerender(
+      <Three results={all} summary={passedThree} completion="Lesson complete" action={action} />,
+    );
+    expect(scrolled.mock.contexts).toEqual([
+      document.querySelector("[data-completion-action]"),
+      document.querySelector("[data-completion-action]"),
+    ]);
   });
 
   it("does not scroll when the learner acted before the completion line arrived", () => {

@@ -21,6 +21,7 @@ import type { WorkspaceEvent, WorkspaceState } from "@/runtime/workspace-chart";
 import { NARROW_QUERY } from "../client/phone-layout";
 import { INITIAL_VIEW, type RuntimeView } from "../client/runtime-view";
 import { runAnnouncement } from "../client/workspace-view";
+import type { WorkspaceLesson } from "./workspace";
 
 const words = catalogs.en.workspace;
 const t = createTranslator({ locale: "en", messages: catalogs.en, namespace: "workspace" });
@@ -71,6 +72,10 @@ const progress = vi.hoisted(() => ({
   codeFactories: [] as unknown[],
   /** The code the device kept from the learner's last visit, if any. */
   saved: undefined as string | undefined,
+  /** The lessons completed, as the device and the account answer; undefined until they do. */
+  completed: new Set<string>() as ReadonlySet<string> | undefined,
+  /** Whether the workspace asked for the completions with the device turned on. */
+  completionsEnabled: [] as boolean[],
 }));
 // What the sync says is still waiting, as the test sets it.
 const sync = vi.hoisted(() => {
@@ -108,6 +113,10 @@ vi.mock("@/features/progress", () => ({
     };
   },
   useGuestInvitation: () => progress.invitation,
+  useDeviceCompletions: (_store: unknown, enabled = true) => {
+    progress.completionsEnabled.push(enabled);
+    return enabled ? progress.completed : undefined;
+  },
 }));
 vi.mock("../client/browser-support", () => ({ supportsPython: () => true }));
 vi.mock("../client/saved-code", () => ({
@@ -160,6 +169,11 @@ const lesson = {
   hints: [],
   tests: EXAMPLE_LESSON.testCases,
   neighbours: { previous: null, next: null },
+  // A lesson before this one, not completed: a pass here leaves one lesson.
+  courseLessons: [
+    { id: "00000000-0000-4000-8000-00000000e000", slug: "welcome" },
+    { id: "00000000-0000-4000-8000-00000000e001", slug: "say-hello" },
+  ],
 };
 
 function show() {
@@ -196,6 +210,8 @@ beforeEach(() => {
   progress.asked = 0;
   progress.codeFactories = [];
   progress.saved = undefined;
+  progress.completed = new Set();
+  progress.completionsEnabled = [];
   runtime.checkedSource = undefined;
 });
 
@@ -596,7 +612,10 @@ describe("[FR-WSP-06] [FR-PRG-01] [NFR-REL-01] the completion moment", () => {
     expect(regions()).not.toContain(
       `${t("summary", { passed: 2, total: 2 })}. ${t("completeFirst", { xp: 10 })}`,
     );
-    expect(completionRegion()).toBe(t("completeFirst", { xp: 10 }));
+    // The course's line is read with it (docs/spec/14-launch-gaps-plan.md section 2.2).
+    expect(completionRegion()).toBe(
+      `${t("completeFirst", { xp: 10 })} ${t("lessonsLeft", { count: 1 })}`,
+    );
   });
 
   it("keeps the code the check started with, not the code typed since", async () => {
@@ -840,7 +859,7 @@ describe("[FR-WSP-11] previous and next in the instructions", () => {
     expect(within(nav).getByRole("link", { name: nextName }).className).not.toContain("accent");
   });
 
-  it("has no next action after a pass at the course's last lesson", async () => {
+  it("[FR-WSP-25] has no Next action after a pass at the course's last lesson", async () => {
     const last = { ...between, neighbours: { previous: between.neighbours.previous, next: null } };
     const { rerender } = render(<Workspace lesson={last} instructions={null} nonce="nonce" />);
     fireEvent.change(editor(), { target: { value: 'print("mine")' } });
@@ -857,7 +876,143 @@ describe("[FR-WSP-11] previous and next in the instructions", () => {
     });
     expect(document.querySelector("[data-completion]")).not.toBeNull();
     const output = screen.getByRole("region", { name: words.output });
-    expect(within(output).queryByRole("link")).toBeNull();
+    expect(within(output).queryByRole("link", { name: new RegExp(`^${words.next}`) })).toBeNull();
+  });
+});
+
+describe("[FR-WSP-25] what follows a pass (docs/spec/14-launch-gaps-plan.md section 2.2)", () => {
+  const WELCOME = "00000000-0000-4000-8000-00000000e000";
+  const ADD = "00000000-0000-4000-8000-00000000e002";
+  const passedAll = {
+    total: 2,
+    passed: 2,
+    failed: 0,
+    notRun: 0,
+    allPassed: true,
+    timeLimit: false,
+  };
+  // Three lessons; this one is in the middle, so it has a next lesson.
+  const middle = {
+    ...lesson,
+    neighbours: {
+      previous: { slug: "welcome", title: "Welcome" },
+      next: { slug: "add", title: "Add two numbers" },
+    },
+    courseLessons: [
+      { id: WELCOME, slug: "welcome" },
+      { id: lesson.id, slug: "say-hello" },
+      { id: ADD, slug: "add" },
+    ],
+  };
+  // The same course, at its last lesson.
+  const last = {
+    ...lesson,
+    neighbours: { previous: { slug: "add", title: "Add two numbers" }, next: null },
+    courseLessons: [
+      { id: WELCOME, slug: "welcome" },
+      { id: ADD, slug: "add" },
+      { id: lesson.id, slug: "say-hello" },
+    ],
+  };
+  const output = () => screen.getByRole("region", { name: words.output });
+  const ending = () => document.querySelector("[data-course-ending]")?.textContent ?? null;
+  const completionRegion = () =>
+    document.querySelector("[data-completion-announcement]")?.textContent ?? "";
+  const nextName = new RegExp(`^${words.next}`);
+
+  async function pass(shown: WorkspaceLesson, rerender: (ui: React.ReactElement) => void) {
+    fireEvent.change(editor(), { target: { value: 'print("mine")' } });
+    await userEvent.click(button(words.check));
+    runtime.checkedSource = 'print("mine")';
+    runtime.view = { ...runtime.view, summary: passedAll, ended: "check" };
+    await act(async () => {
+      rerender(<Workspace lesson={shown} instructions={null} nonce="nonce" />);
+      await Promise.resolve();
+    });
+  }
+
+  it("offers the next lesson, with no line on the course, while lessons remain and one follows", async () => {
+    const { rerender } = render(<Workspace lesson={middle} instructions={null} nonce="nonce" />);
+    await pass(middle, rerender);
+    await waitFor(() => {
+      expect(within(output()).getByRole("link", { name: nextName })).toBeTruthy();
+    });
+    expect(ending()).toBeNull();
+    expect(completionRegion()).toBe(t("completeFirst", { xp: 10 }));
+  });
+
+  it("after the last lesson with lessons left, says how many and offers the first not completed", async () => {
+    // The second lesson is completed, the first is not.
+    progress.completed = new Set([ADD]);
+    const { rerender } = render(<Workspace lesson={last} instructions={null} nonce="nonce" />);
+    await pass(last, rerender);
+    await waitFor(() => {
+      expect(ending()).toBe(t("lessonsLeft", { count: 1 }));
+    });
+    const action = within(output()).getByRole("link", {
+      name: catalogs.en.catalog.common.action.continue,
+    });
+    expect(action.getAttribute("href")).toBe("/learn/python-basics/welcome");
+    expect(action.className).toContain("bg-accent");
+    expect(within(output()).queryByRole("link", { name: nextName })).toBeNull();
+    expect(completionRegion()).toBe(
+      `${t("completeFirst", { xp: 10 })} ${t("lessonsLeft", { count: 1 })}`,
+    );
+  });
+
+  it("completes the course at the pass that completes it, wherever the lesson sits, and goes back to the course", async () => {
+    // The two others are completed; this lesson is not yet in the list.
+    progress.completed = new Set([WELCOME, ADD]);
+    const { rerender } = render(<Workspace lesson={middle} instructions={null} nonce="nonce" />);
+    await pass(middle, rerender);
+    const complete = t("courseComplete", { total: 3, course: "Python basics" });
+    await waitFor(() => {
+      expect(ending()).toBe(complete);
+    });
+    const action = within(output()).getByRole("link", { name: words.backToCourse });
+    expect(action.getAttribute("href")).toBe("/courses/python-basics");
+    expect(action.className).toContain("bg-accent");
+    // No Next action, though the lesson has a next one.
+    expect(within(output()).queryByRole("link", { name: nextName })).toBeNull();
+    expect(completionRegion()).toBe(`${t("completeFirst", { xp: 10 })} ${complete}`);
+  });
+
+  it("completes the course again at a later pass of a completed course", async () => {
+    progress.first = false;
+    progress.completed = new Set([WELCOME, lesson.id, ADD]);
+    const { rerender } = render(<Workspace lesson={middle} instructions={null} nonce="nonce" />);
+    await pass(middle, rerender);
+    await waitFor(() => {
+      expect(ending()).toBe(t("courseComplete", { total: 3, course: "Python basics" }));
+    });
+    expect(document.querySelector("[data-completion]")?.textContent).toBe(t("completeAgain"));
+    expect(within(output()).getByRole("link", { name: words.backToCourse })).toBeTruthy();
+  });
+
+  it("[FR-AUTH-07] keeps a guest's invitation at the end of the block, after the action", async () => {
+    progress.invitation = <p>Save your progress here</p>;
+    progress.completed = new Set([WELCOME, ADD]);
+    const { rerender } = render(<Workspace lesson={last} instructions={null} nonce="nonce" />);
+    await pass(last, rerender);
+    const invitation = await screen.findByText("Save your progress here");
+    const action = within(output()).getByRole("link", { name: words.backToCourse });
+    expect(action.compareDocumentPosition(invitation)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("waits for the device's completions before it shows the block", async () => {
+    progress.completed = undefined;
+    const { rerender } = render(<Workspace lesson={last} instructions={null} nonce="nonce" />);
+    await pass(last, rerender);
+    expect(progress.record).toHaveBeenCalledOnce();
+    expect(document.querySelector("[data-completion]")).toBeNull();
+    expect(completionRegion()).toBe("");
+    // The device answers: the pass that completes the course says so at once.
+    progress.completed = new Set([WELCOME, ADD]);
+    await act(async () => {
+      rerender(<Workspace lesson={last} instructions={null} nonce="nonce" />);
+      await Promise.resolve();
+    });
+    expect(ending()).toBe(t("courseComplete", { total: 3, course: "Python basics" }));
   });
 });
 
@@ -919,6 +1074,10 @@ describe("[FR-ADM-08] the admin's preview", () => {
     expect(document.querySelector("[data-completion]")?.textContent).toBe(words.previewComplete);
     expect(progress.record).not.toHaveBeenCalled();
     expect(progress.asked).toBe(0);
+    // The completions are not read from the device either, and no course line shows.
+    expect(progress.completionsEnabled.every((enabled) => !enabled)).toBe(true);
+    expect(document.querySelector("[data-course-ending]")).toBeNull();
+    expect(document.querySelector("[data-completion-action]")).toBeNull();
     // No storage warning and no invitation: the banner already says nothing is kept.
     expect(screen.queryByText(words.memoryTitle)).toBeNull();
     expect(screen.queryByText("Save your progress here")).toBeNull();
@@ -1159,6 +1318,59 @@ describe("[FR-WSP-01] the output area from 768 px", () => {
     };
     view.rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
     expect(root()?.getAttribute("data-output")).toBe("expanded");
+  });
+
+  const passedAll = {
+    total: 2,
+    passed: 2,
+    failed: 0,
+    notRun: 0,
+    allPassed: true,
+    timeLimit: false,
+  };
+
+  it("[FR-WSP-24] shares the height with the editor after a check that passed, and stays so", async () => {
+    // docs/spec/14-launch-gaps-plan.md section 2.1.
+    const view = show();
+    await userEvent.click(button(words.check));
+    expect(root()?.getAttribute("data-output")).toBe("expanded");
+    runtime.view = { ...runtime.view, summary: passedAll, ended: "check" };
+    view.rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
+    expect(root()?.getAttribute("data-output")).toBe("passed");
+    // A later run, and a later check that fails, keep it until the page is left.
+    runtime.view = {
+      ...runtime.view,
+      summary: { ...passedAll, passed: 1, failed: 1, allPassed: false },
+    };
+    view.rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
+    runtime.view = { ...INITIAL_VIEW, status: "ready", ended: "run" };
+    view.rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
+    expect(root()?.getAttribute("data-output")).toBe("passed");
+  });
+
+  it("[FR-WSP-24] stays expanded, not passed, after a check that failed", async () => {
+    const view = show();
+    await userEvent.click(button(words.check));
+    runtime.view = {
+      ...runtime.view,
+      summary: { ...passedAll, passed: 1, failed: 1, allPassed: false },
+      ended: "check",
+    };
+    view.rerender(<Workspace lesson={lesson} instructions={null} nonce="nonce" />);
+    expect(root()?.getAttribute("data-output")).toBe("expanded");
+  });
+
+  it("[FR-WSP-24] is passed in the admin's preview too", async () => {
+    const preview = { backHref: "/admin/lessons/x", backLabel: "Back" };
+    const view = render(
+      <Workspace lesson={lesson} instructions={null} nonce="nonce" preview={preview} />,
+    );
+    await userEvent.click(button(words.check));
+    runtime.view = { ...runtime.view, summary: passedAll, ended: "check" };
+    view.rerender(
+      <Workspace lesson={lesson} instructions={null} nonce="nonce" preview={preview} />,
+    );
+    expect(root()?.getAttribute("data-output")).toBe("passed");
   });
 
   it("does not collapse below 768 px, where the Output view is a whole view", () => {
