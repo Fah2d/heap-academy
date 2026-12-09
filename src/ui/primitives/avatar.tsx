@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { cx } from "../class-names";
 
 export type AvatarProps = {
@@ -9,8 +9,11 @@ export type AvatarProps = {
   name: string;
   /** The picture's address, or nothing for the initial. */
   src?: string | undefined;
-  /** 28 px beside the name in the header, 40 px in a leaderboard row, or 96 px on the profile. */
-  size: "header" | "row" | "profile";
+  /**
+   * 28 px beside the name in the header, 40 px in a leaderboard row, 56 px on
+   * a frame's card in the shop, or 96 px on the profile.
+   */
+  size: "header" | "row" | "shop" | "profile";
   /**
    * The picture's text alternative: empty where the name is shown beside it
    * (the header), the name itself where the picture stands for the learner.
@@ -21,11 +24,21 @@ export type AvatarProps = {
    * pictures a page shows first, such as the first rows of a list.
    */
   eager?: boolean;
+  /**
+   * The frame the learner wears, one of src/domain/frames.ts, or null for none.
+   * Given, even as null, the avatar keeps the room of a ring around the
+   * picture, so pictures with and without a frame line up and putting one on
+   * moves nothing (docs/spec/15-leaderboard-and-frames-plan.md section 3.3).
+   * Left out, the avatar is the bare picture. An ID the code does not know
+   * draws no ring: only the IDs src/ui/frame.css names have one.
+   */
+  frame?: string | null;
 };
 
 const sizes = {
   header: { box: "size-avatar text-sm", pixels: 28 },
   row: { box: "size-avatar-row text-base", pixels: 40 },
+  shop: { box: "size-avatar-shop text-xl", pixels: 56 },
   profile: { box: "size-avatar-lg text-3xl", pixels: 96 },
 } as const;
 
@@ -48,16 +61,52 @@ export function initialOf(name: string): string {
  * picture. A picture that cannot be loaded (deleted, or the session ended)
  * falls back to the initial.
  */
-export function Avatar({ name, src, size, alt, eager = false }: AvatarProps) {
+export function Avatar({ name, src, size, alt, eager = false, frame }: AvatarProps) {
+  const picture = <Picture name={name} src={src} size={size} alt={alt} eager={eager} />;
+  if (frame === undefined) return picture;
+  return (
+    <Framed frame={frame} size={size}>
+      {picture}
+    </Framed>
+  );
+}
+
+/**
+ * The room of a ring around the picture, and the ring itself when the frame
+ * is one the code draws (src/ui/frame.css). The ring says nothing to
+ * assistive technology: where the learner's name is beside the picture it
+ * adds nothing, and the shop's card names its frame in words.
+ */
+function Framed({
+  frame,
+  size,
+  children,
+}: {
+  frame: string | null;
+  size: AvatarProps["size"];
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className="avatar-frame"
+      data-size={size}
+      {...(frame !== null && { "data-frame": frame })}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Picture({ name, src, size, alt, eager }: Omit<AvatarProps, "frame"> & { eager: boolean }) {
   const [failed, setFailed] = useState<string | null>(null);
   const { box, pixels } = sizes[size];
-  const frame = cx(
+  const circle = cx(
     "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-pill bg-surface-3",
     box,
   );
   if (src !== undefined && failed !== src) {
     return (
-      <span className={frame}>
+      <span className={circle}>
         {/* Served as stored: the picture is already 256 by 256 WebP, and the
             optimizer would fetch it without the learner's session. */}
         <Image
@@ -78,7 +127,7 @@ export function Avatar({ name, src, size, alt, eager = false }: AvatarProps) {
   const initial = initialOf(name);
   return (
     <span
-      className={cx(frame, "font-semibold text-text select-none")}
+      className={cx(circle, "font-semibold text-text select-none")}
       {...(alt === "" ? { "aria-hidden": true } : { role: "img", "aria-label": alt })}
     >
       <bdi>{initial}</bdi>

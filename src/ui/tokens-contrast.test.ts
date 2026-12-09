@@ -82,6 +82,15 @@ const textPairs: Array<[string, string]> = [
   ]),
 ];
 
+const frameColours = [
+  "--frame-sky",
+  "--frame-mint",
+  "--frame-rose",
+  "--frame-violet",
+  "--frame-lime",
+  "--frame-silver",
+];
+
 const nonTextPairs: Array<[string, string]> = [
   // A text field's boundary (WCAG 1.4.11).
   ...surfaces.map((surface): [string, string] => ["--border-field", surface]),
@@ -96,6 +105,14 @@ const nonTextPairs: Array<[string, string]> = [
   ["--track-python", "--surface"],
   ["--track-machine-learning", "--surface"],
   ["--track-java", "--surface"],
+  // Each frame's ring, on the ground and the three surfaces a picture sits on
+  // (docs/spec/15-leaderboard-and-frames-plan.md section 3.2).
+  ...frameColours.flatMap((frame) =>
+    ["--bg", "--surface", "--surface-2", "--surface-3"].map((surface): [string, string] => [
+      frame,
+      surface,
+    ]),
+  ),
 ];
 
 function hex(token: string): [number, number, number] {
