@@ -344,11 +344,16 @@
   --spacing-output: 20rem;
   /* The progress bar: 4 px tall. */
   --spacing-bar: 0.25rem;
-  /* The learner's picture: 28 px in the header, 96 px on the profile, and
-     the picture being placed, 192 px (docs/spec/12-profile-picture-plan.md
-     section 4). */
+  /* The learner's picture: 28 px in the header, 40 px in a leaderboard row
+     (docs/spec/15-leaderboard-and-frames-plan.md section 2.3), 96 px on the
+     profile, and the picture being placed, 192 px
+     (docs/spec/12-profile-picture-plan.md section 4). */
   --spacing-avatar: 1.75rem;
+  --spacing-avatar-row: 2.5rem;
   --spacing-avatar-lg: 6rem;
+  /* A leaderboard row is at least 56 px tall
+     (docs/spec/15-leaderboard-and-frames-plan.md section 2.3). */
+  --spacing-leaderboard-row: 3.5rem;
   --spacing-crop: 12rem;
   /* The social preview image and the icons, drawn on /dev/share at their
      exact pixel sizes (docs/spec/14-launch-gaps-plan.md section 1): the

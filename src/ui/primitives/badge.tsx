@@ -8,10 +8,14 @@ export type BadgeStatus = "published" | "draft" | "archived";
  * - `status`: the word for a status is always shown; its color only repeats it.
  * - `soon`: a course that is coming (docs/spec/11-arabic-and-catalog-plan.md
  *   section 5.2), in the muted text color, so it does not read as a level.
+ * - `tag`: a word that marks one item among like items, such as "You" on the
+ *   viewer's own leaderboard row (docs/spec/15-leaderboard-and-frames-plan.md
+ *   section 2.3). Muted as `soon`, so it carries no state.
  */
 export type BadgeProps =
   | { variant: "level"; children: string }
   | { variant: "soon"; children: string }
+  | { variant: "tag"; children: string }
   | { variant: "status"; status: BadgeStatus; children: string };
 
 const statusTone: Record<BadgeStatus, string> = {
@@ -24,7 +28,7 @@ export function Badge(props: BadgeProps) {
   const tone =
     props.variant === "level"
       ? "border-success-border text-success"
-      : props.variant === "soon"
+      : props.variant === "soon" || props.variant === "tag"
         ? "border-border-hover text-text-muted"
         : cx("border-border-strong", statusTone[props.status]);
   return (

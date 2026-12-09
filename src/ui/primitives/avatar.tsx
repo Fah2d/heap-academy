@@ -9,17 +9,23 @@ export type AvatarProps = {
   name: string;
   /** The picture's address, or nothing for the initial. */
   src?: string | undefined;
-  /** 28 px beside the name in the header, or 96 px on the profile. */
-  size: "header" | "profile";
+  /** 28 px beside the name in the header, 40 px in a leaderboard row, or 96 px on the profile. */
+  size: "header" | "row" | "profile";
   /**
    * The picture's text alternative: empty where the name is shown beside it
    * (the header), the name itself where the picture stands for the learner.
    */
   alt: string;
+  /**
+   * Load the picture at once rather than when it nears the viewport: for the
+   * pictures a page shows first, such as the first rows of a list.
+   */
+  eager?: boolean;
 };
 
 const sizes = {
   header: { box: "size-avatar text-sm", pixels: 28 },
+  row: { box: "size-avatar-row text-base", pixels: 40 },
   profile: { box: "size-avatar-lg text-3xl", pixels: 96 },
 } as const;
 
@@ -42,7 +48,7 @@ export function initialOf(name: string): string {
  * picture. A picture that cannot be loaded (deleted, or the session ended)
  * falls back to the initial.
  */
-export function Avatar({ name, src, size, alt }: AvatarProps) {
+export function Avatar({ name, src, size, alt, eager = false }: AvatarProps) {
   const [failed, setFailed] = useState<string | null>(null);
   const { box, pixels } = sizes[size];
   const frame = cx(
@@ -60,6 +66,7 @@ export function Avatar({ name, src, size, alt }: AvatarProps) {
           width={pixels}
           height={pixels}
           unoptimized
+          loading={eager ? "eager" : "lazy"}
           className="size-full object-cover"
           onError={() => {
             setFailed(src);

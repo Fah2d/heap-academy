@@ -21,6 +21,13 @@ describe("Badge", () => {
     expect(classes).not.toContain("text-success");
   });
 
+  it("[FR-LDB-01] marks one item with a muted word that carries no state", () => {
+    render(<Badge variant="tag">You</Badge>);
+    const classes = screen.getByText("You").className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["border-border-hover", "text-text-muted"]));
+    expect(classes).not.toContain("text-accent");
+  });
+
   it.each([
     ["published", "Published", "text-success"],
     ["draft", "Draft", "text-warn"],

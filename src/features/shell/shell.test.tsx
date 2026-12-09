@@ -19,7 +19,9 @@ import { PrimitiveGallery } from "./components/primitive-gallery";
 // fonts.ts runs only under the Next.js compiler, so the test imports the
 // modules directly rather than through index.ts.
 import { FOOTER_LINKS, SiteFooter } from "./components/site-footer";
+import { MainNavigation } from "./components/main-navigation";
 import { LessonBar, SiteBar, SiteShell } from "./components/site-shell";
+import { COURSES_PATH, LEADERBOARD_PATH } from "./main-pages";
 import { SITE_LINKS, type SiteLinks } from "./site-links";
 
 const { shell, system } = catalogs.en;
@@ -45,6 +47,11 @@ vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof Navigation>()),
   usePathname: () => navigation.pathname,
 }));
+
+// The address check below loads the catalog's and the leaderboard's
+// indexes, which are server modules.
+vi.mock("server-only", () => ({}));
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "", className: "" }) }));
 
 beforeEach(() => {
   navigation.pathname = "/courses";
@@ -205,7 +212,7 @@ describe("error page", () => {
 describe("site shell", () => {
   it("[NFR-A11Y-03] puts the skip link first and points it at the main landmark", async () => {
     render(
-      <SiteShell bar={<SiteBar navigation={null} />} account={<a href="/sign-in">Account</a>}>
+      <SiteShell bar={<SiteBar />} account={<a href="/sign-in">Account</a>}>
         <p>Content</p>
       </SiteShell>,
     );
@@ -218,7 +225,7 @@ describe("site shell", () => {
 
   it("[ADR-0031] shows the wordmark as live text linking home, and a banner landmark", () => {
     render(
-      <SiteShell bar={<SiteBar navigation={null} />} account={<a href="/sign-in">Account</a>}>
+      <SiteShell bar={<SiteBar />} account={<a href="/sign-in">Account</a>}>
         <p>Content</p>
       </SiteShell>,
     );
@@ -229,7 +236,7 @@ describe("site shell", () => {
   it("[NFR-I18N-03] links the wordmark to the Arabic home page on an Arabic page", () => {
     navigation.pathname = "/ar/courses";
     renderArabic(
-      <SiteShell bar={<SiteBar navigation={null} />} account={null}>
+      <SiteShell bar={<SiteBar />} account={null}>
         <p>Content</p>
       </SiteShell>,
     );
@@ -240,7 +247,7 @@ describe("site shell", () => {
 
   it("[FR-AUTH-05] puts the account control in a labelled navigation landmark in the header", () => {
     render(
-      <SiteShell bar={<SiteBar navigation={null} />} account={<a href="/sign-in">Account</a>}>
+      <SiteShell bar={<SiteBar />} account={<a href="/sign-in">Account</a>}>
         <p>Content</p>
       </SiteShell>,
     );
@@ -249,20 +256,73 @@ describe("site shell", () => {
     expect(nav.textContent).toBe("Account");
   });
 
-  it("[FR-CAT-01] puts the site's own pages in a main navigation landmark after the wordmark", () => {
+  // docs/spec/15-leaderboard-and-frames-plan.md section 2.2: two links, Courses then Leaderboard.
+  it("[FR-CAT-01] [FR-LDB-01] puts the site's own pages in a main navigation landmark after the wordmark", () => {
     render(
-      <SiteShell
-        bar={<SiteBar navigation={<a href="/courses">Courses</a>} />}
-        account={<a href="/sign-in">Account</a>}
-      >
+      <SiteShell bar={<SiteBar />} account={<a href="/sign-in">Account</a>}>
         <p>Content</p>
       </SiteShell>,
     );
     const nav = screen.getByRole("navigation", { name: shell.mainNavigation });
     expect(screen.getByRole("banner").contains(nav)).toBe(true);
-    expect(nav.textContent).toBe("Courses");
+    const inNav = within(nav).getAllByRole("link");
+    expect(inNav.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      [catalogs.en.catalog.common.coursesLink, "/courses"],
+      [shell.leaderboardLink, "/leaderboard"],
+    ]);
     const links = screen.getAllByRole("link").map((link) => link.textContent);
-    expect(links.indexOf("Courses")).toBe(links.indexOf(shell.productName) + 1);
+    expect(links.indexOf(catalogs.en.catalog.common.coursesLink)).toBe(
+      links.indexOf(shell.productName) + 1,
+    );
+  });
+});
+
+// Moved from the catalog's tests with CoursesNavLink, which this replaced
+// (docs/spec/15-leaderboard-and-frames-plan.md section 2.2).
+describe("the main navigation", () => {
+  const current = () =>
+    screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page")
+      .map((link) => link.textContent);
+
+  it("[FR-CAT-01] marks Courses as the current page on the course list only", () => {
+    navigation.pathname = "/courses";
+    render(<MainNavigation />);
+    expect(current()).toEqual([catalogs.en.catalog.common.coursesLink]);
+    cleanup();
+    navigation.pathname = "/courses/python-basics";
+    render(<MainNavigation />);
+    expect(current()).toEqual([]);
+  });
+
+  it("[FR-LDB-01] marks Leaderboard as the current page on the leaderboard only", () => {
+    navigation.pathname = "/leaderboard";
+    render(<MainNavigation />);
+    expect(current()).toEqual([shell.leaderboardLink]);
+    cleanup();
+    navigation.pathname = "/profile";
+    render(<MainNavigation />);
+    expect(current()).toEqual([]);
+  });
+
+  it("[NFR-I18N-03] links to the Arabic pages, and marks the current one", () => {
+    navigation.pathname = "/ar/leaderboard";
+    renderArabic(<MainNavigation />);
+    expect(
+      screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      [arabic.catalog.common.coursesLink, "/ar/courses"],
+      [arabic.shell.leaderboardLink, "/ar/leaderboard"],
+    ]);
+    expect(current()).toEqual([arabic.shell.leaderboardLink]);
+  });
+
+  it("[FR-CAT-01] [FR-LDB-01] uses the same addresses as the catalog and the leaderboard", async () => {
+    const catalog = await import("@/features/catalog");
+    const leaderboard = await import("@/features/leaderboard");
+    expect(COURSES_PATH).toBe(catalog.COURSES_PATH);
+    expect(LEADERBOARD_PATH).toBe(leaderboard.LEADERBOARD_PATH);
   });
 });
 
@@ -329,7 +389,7 @@ describe("lesson bar", () => {
 describe("site footer", () => {
   it("[FR-SYS-03] is the contentinfo landmark, after main, with the privacy and terms links", () => {
     render(
-      <SiteShell bar={<SiteBar navigation={null} />} account={null}>
+      <SiteShell bar={<SiteBar />} account={null}>
         <p>Content</p>
       </SiteShell>,
     );
@@ -471,7 +531,7 @@ describe("site footer", () => {
   // section 2.7; src/app/footer-slot.test.tsx covers which pages do).
   it("[FR-SYS-03] draws no footer when the page's footer slot gives none", () => {
     render(
-      <SiteShell bar={<SiteBar navigation={null} />} account={null} footer={null}>
+      <SiteShell bar={<SiteBar />} account={null} footer={null}>
         <p>Content</p>
       </SiteShell>,
     );
@@ -540,7 +600,8 @@ describe("legal pages in Arabic", () => {
     navigation.pathname = "/ar/privacy";
     const { container } = renderArabic(<LegalPage content={privacy} />);
     const line = container.querySelector("time")?.closest("p");
-    expect(line?.textContent).toBe("Last updated 6 December 2026");
+    // The date of docs/spec/15-leaderboard-and-frames-plan.md section 2.8's change.
+    expect(line?.textContent).toBe("Last updated 9 December 2026");
     expect(line?.closest("[lang]")?.getAttribute("lang")).toBe("en");
   });
 

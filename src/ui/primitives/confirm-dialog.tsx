@@ -9,6 +9,11 @@ type BaseProps = {
   title: string;
   /** What happens if the reader confirms, and what cannot be undone. */
   body: string;
+  /**
+   * What the reader should see before deciding, after the body: such as the
+   * name and picture that joining the leaderboard makes public.
+   */
+  details?: ReactNode;
   confirmLabel: string;
   cancelLabel: string;
   /** For archiving and deleting: the confirm button is the destructive one. */
@@ -42,6 +47,7 @@ export type ConfirmDialogProps = BaseProps &
 export function ConfirmDialog({
   title,
   body,
+  details,
   confirmLabel,
   cancelLabel,
   destructive = false,
@@ -64,6 +70,7 @@ export function ConfirmDialog({
                 {title}
               </Heading>
               <p className="text-md text-text-muted">{body}</p>
+              {details}
               <DialogActions>
                 <Button variant="secondary" surface="raised" autoFocus onPress={close}>
                   {cancelLabel}
