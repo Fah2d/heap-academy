@@ -133,7 +133,7 @@ Use these words in code, copy, and documents. Do not introduce synonyms.
 | XP earned | The sum of a learner's completions. It never goes down, and it is the leaderboard's number. Shown as XP. Also stored for ranking (ADR-0037). |
 | XP to spend | XP earned minus the prices of what the learner bought. Buying changes only this number (WP-15.3). |
 | Frame | A ring drawn around a learner's profile picture, bought with XP to spend (WP-15.3). |
-| Listed | On the leaderboard: the learner joined it, the owner has not removed them, and their XP earned is above 0 (ADR-0036). |
+| Listed | On the leaderboard: the learner joined it, the owner has not removed them, and their XP earned is above 0 (ADR-0036). Proposed in WP-15.1, awaiting the owner: and their display name can be shown to everyone. |
 | Streak | Count of consecutive local calendar days with at least one completion. |
 | Runtime | The in-browser engine that executes Python: Pyodide in a worker. |
 | Harness | The trusted Python code that runs test cases inside the runtime. |

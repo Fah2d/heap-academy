@@ -310,7 +310,7 @@ ADR-0012, ADR-0027. Postgres via Supabase. All timestamps are `timestamptz`. Mig
 > | `profiles.on_leaderboard` | boolean, default false | The learner joined the leaderboard. Learners update it on their own row. |
 > | `profiles.leaderboard_blocked` | boolean, default false | The owner removed the learner. No grant to any client role; only `public.set_leaderboard_block()` writes it. |
 > | `private.leaderboard_changes` | `user_id` fk (cascade), `window_start`, `hits` | Joins per learner and hour. Closed like `avatar_changes`. |
-> | `private.listed_learners`, `private.leaderboard_ranking` | views | "Listed" (joined, not removed, a row in `xp_totals`), written once, and every listed learner with their place. Closed to every client role. |
+> | `private.listed_learners`, `private.leaderboard_ranking` | views | "Listed" (joined, not removed, a row in `xp_totals`, and (proposed in WP-15.1, awaiting the owner) a display name `private.is_public_name()` accepts), written once, and every listed learner with their place. Closed to every client role. |
 
 ### 8.1 Derived values
 
@@ -351,11 +351,11 @@ Enabled on every table. Default deny. Every policy has a test.
 | `public.lesson_completion_counts()` | Security definer, admin only inside the function. Returns counts per lesson for the dashboard (FR-ADM-13). |
 | Trigger: XP total | After insert on `completions`, for each row: adds the XP to the learner's `private.xp_totals` row and sets `reached_at` to `now()` (ADR-0037). |
 | `public.leaderboard()` | Security definer, stable. The first 50 listed learners in order: place, user ID, display name, XP, picture path. Granted to `anon` and `authenticated`; the server keeps the user ID and the path (ADR-0036). |
-| `public.leaderboard_standing()` | Security definer. The caller's own: joined, removed, XP, and place among every listed learner. Granted to `authenticated`. |
+| `public.leaderboard_standing()` | Security definer. The caller's own: joined, removed, XP, place among every listed learner, and (proposed in WP-15.1, awaiting the owner) whether their name can be shown. Granted to `authenticated`. |
 | `public.admin_leaderboard()` | Security definer, admin only inside the function. The first 50 listed learners and every removed learner. |
 | `public.set_leaderboard_block(target, blocked)` | Security definer, admin only inside the function. Removes a learner from the leaderboard or allows them again. |
 | `listing.is_listed_picture(name)` | Security definer, in the schema `listing`, which the Data API does not expose. Whether an `avatars` object is a listed learner's current picture; the bucket's public select policy calls it (ADR-0038). |
-| `public.count_leaderboard_change()` | Security definer. Counts one join for the caller against ten an hour. Leaving is not limited per hour. |
+| `public.count_leaderboard_change()` | Security definer. Counts one join for the caller against ten an hour. Leaving is not limited per hour (proposed in WP-15.1, awaiting the owner). |
 
 > **Approved by the owner on 2026-11-24 (proposed in WP-4.3):** the publish guard also refuses to unpublish or archive the last published lesson of a published course, so a published course never has nothing to show. Not built yet: it needs a new migration with a trigger test, after WP-4.3. Until then the database allows it and the course page shows its empty state.
 
