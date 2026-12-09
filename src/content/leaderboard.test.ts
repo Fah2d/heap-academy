@@ -59,6 +59,12 @@ describe("publicLeaderboard [T-25, T-08]", () => {
     expect(state.cacheOptions[index]).toEqual({ tags: ["leaderboard"], revalidate: 60 });
   });
 
+  it("[FR-FRM-03] keeps a frame the code can draw, and makes one it does not know none", async () => {
+    state.db.answer({ data: [row(1, A), { ...row(2, B), frame: "ring-gold" }] });
+    const result = await content.publicLeaderboard();
+    expect(result.ok && result.value.map((entry) => entry.frame)).toEqual(["ring-sky", null]);
+  });
+
   it("[T-08] reads public.leaderboard() and gives the rows in place order", async () => {
     state.db.answer({
       data: [row(2, B), row(1, A, `${A}/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp`)],

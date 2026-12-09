@@ -8,7 +8,6 @@ vi.mock("server-only", () => ({}));
 
 function store(overrides: Partial<Parameters<typeof buyFrame>[1]> = {}) {
   return {
-    countChange: vi.fn(async () => "allowed" as const),
     buy: vi.fn(async () => "bought" as const),
     wear: vi.fn(async () => "wearing" as const),
     ...overrides,
@@ -32,27 +31,18 @@ describe("buyFrameInput and wearFrameInput", () => {
 });
 
 describe("buyFrame", () => {
-  it("[FR-FRM-02] counts the change, then buys", async () => {
+  it("[FR-FRM-02] buys through the database, which counts the change", async () => {
     const frames = store();
     expect(await buyFrame({ frame: "ring-sky" }, frames)).toEqual({
       ok: true,
       value: { outcome: "bought" },
     });
-    expect(frames.countChange).toHaveBeenCalledOnce();
     expect(frames.buy).toHaveBeenCalledWith("ring-sky");
   });
 
   it.each([
-    ["refused", "rate_limited"],
-    ["unavailable", "unavailable"],
-  ] as const)("[T-14] a counter that says %s buys nothing: %s", async (count, error) => {
-    const frames = store({ countChange: vi.fn(async () => count) });
-    expect(await buyFrame({ frame: "ring-sky" }, frames)).toEqual({ ok: false, error });
-    expect(frames.buy).not.toHaveBeenCalled();
-  });
-
-  it.each([
     ["not_enough_xp", "not_enough_xp"],
+    ["rate_limited", "rate_limited"],
     ["already_owned", "stale"],
     ["not_found", "stale"],
     ["unavailable", "unavailable"],
@@ -69,18 +59,12 @@ describe("wearFrame", () => {
   ] as const)("[FR-FRM-03] wears %s: %s", async (frame, outcome) => {
     const frames = store({ wear: vi.fn(async () => outcome) });
     expect(await wearFrame({ frame }, frames)).toEqual({ ok: true, value: { outcome } });
-    expect(frames.countChange).toHaveBeenCalledOnce();
     expect(frames.wear).toHaveBeenCalledWith(frame);
-  });
-
-  it("[T-14] a refused count wears nothing", async () => {
-    const frames = store({ countChange: vi.fn(async () => "refused" as const) });
-    expect(await wearFrame({ frame: null }, frames)).toEqual({ ok: false, error: "rate_limited" });
-    expect(frames.wear).not.toHaveBeenCalled();
   });
 
   it.each([
     ["not_owned", "stale"],
+    ["rate_limited", "rate_limited"],
     ["unavailable", "unavailable"],
   ] as const)("[FR-FRM-03] [T-30] the database's %s is %s", async (answer, error) => {
     const frames = store({ wear: vi.fn(async () => answer) });
@@ -136,5 +120,23 @@ describe("shopModel", () => {
       null,
     );
     expect(model.toSpend).toBe(90);
+    // A frame the code cannot draw gets no card.
+    expect(model.frames.map((frame) => frame.id)).toEqual([
+      "ring-sky",
+      "double-silver",
+      "split-sky-rose",
+    ]);
+  });
+
+  it("[FR-FRM-03] keeps a card for a worn frame the catalog no longer sells, after those on sale, so it can be taken off", () => {
+    const model = shopModel(
+      100,
+      { catalog: [{ id: "ring-sky", price: 30 }], purchases: [{ id: "dash-lime", price: 50 }] },
+      "dash-lime",
+    );
+    expect(model.frames).toEqual([
+      { id: "ring-sky", price: 30, offer: { kind: "can-buy", left: 20 } },
+      { id: "dash-lime", price: 50, offer: { kind: "wearing" } },
+    ]);
   });
 });

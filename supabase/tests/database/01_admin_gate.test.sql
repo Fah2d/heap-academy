@@ -51,8 +51,7 @@ select set_eq(
         'public.admin_leaderboard', 'public.set_leaderboard_block', 'listing.is_listed_picture',
         'private.count_leaderboard_change', 'public.count_leaderboard_change',
         -- Frames (docs/spec/15-leaderboard-and-frames-plan.md section 3.1).
-        'public.buy_cosmetic', 'public.wear_frame',
-        'private.count_frame_change', 'public.count_frame_change'],
+        'public.buy_cosmetic', 'public.wear_frame', 'private.count_frame_change'],
   '[T-20] only is_admin, is_on_admin_list, create_profile, lesson_completion_counts, count_action, count_avatar_change, own_avatar_count, avatars_folder_guard, the leaderboard''s functions and the frames'' functions run with the owner''s rights'
 );
 select ok(

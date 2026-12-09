@@ -368,9 +368,9 @@ Enabled on every table. Default deny. Every policy has a test.
 | `public.set_leaderboard_block(target, blocked)` | Security definer, admin only inside the function. Removes a learner from the leaderboard or allows them again. |
 | `listing.is_listed_picture(name)` | Security definer, in the schema `listing`, which the Data API does not expose. Whether an `avatars` object is a listed learner's current picture; the bucket's public select policy calls it (ADR-0038). |
 | `public.count_leaderboard_change()` | Security definer. Counts one join for the caller against ten an hour. Leaving is not limited per hour (proposed in WP-15.1, awaiting the owner). |
-| `public.buy_cosmetic(cosmetic)` | Security definer, for the caller only. Locks the caller's `xp_totals` row, then answers `not_found`, `already_owned`, `not_enough_xp` or `bought`; on `bought` inserts the purchase at the catalog's price and wears it (ADR-0039). |
-| `public.wear_frame(cosmetic)` | Security definer, for the caller only. Wears an owned frame (`wearing`), takes the frame off given null or nothing (`taken_off`), or refuses (`not_owned`). |
-| `public.count_frame_change()` | Security definer. Counts one buy or wear for the caller against thirty an hour. |
+| `public.buy_cosmetic(cosmetic)` | Security definer, for the caller only. Counts the change against thirty an hour (`rate_limited` past it), locks the caller's `xp_totals` row, then answers `not_found`, `already_owned`, `not_enough_xp` or `bought`; on `bought` inserts the purchase at the catalog's price and wears it (ADR-0039). Runs only under Read Committed, where the lock serializes a learner's purchases. |
+| `public.wear_frame(cosmetic)` | Security definer, for the caller only. Counts the change likewise, then wears an owned frame (`wearing`), takes the frame off given null or nothing (`taken_off`), or refuses (`not_owned`). |
+| `private.count_frame_change()` | Security definer, not callable by any client role. Counts one buy or wear for the caller against thirty an hour; the two functions above call it. |
 
 > **Approved by the owner on 2026-11-24 (proposed in WP-4.3):** the publish guard also refuses to unpublish or archive the last published lesson of a published course, so a published course never has nothing to show. Not built yet: it needs a new migration with a trigger test, after WP-4.3. Until then the database allows it and the course page shows its empty state.
 

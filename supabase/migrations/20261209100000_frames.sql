@@ -7,9 +7,11 @@
 --    learner reads their own rows; no client role writes.
 -- 3. `profiles.frame`: the frame the learner wears. No client role writes it.
 -- 4. Two functions, the only writers of purchases and of the worn frame:
---    `buy_cosmetic` and `wear_frame`, for the caller only.
+--    `buy_cosmetic` and `wear_frame`, for the caller only. Each counts the
+--    change against thirty an hour per learner itself, so a call straight to
+--    the Data API is counted as one through the app is.
 -- 5. The public list and the owner's list return the worn frame too.
--- 6. A counter of frame changes per learner and hour (30 an hour).
+-- 6. The counter of frame changes per learner and hour.
 --
 -- XP earned (`private.xp_totals`) is never written here: buying lowers XP to
 -- spend only, which is XP earned minus the prices of the caller's purchases.
@@ -78,8 +80,13 @@ alter table public.profiles
 -- the caller's XP earned row is locked, so two purchases sent together run
 -- one after the other and the second sees the first; XP to spend is XP
 -- earned minus the sum of the caller's purchase prices; the purchase stores
--- the catalog's price. Answers 'not_found', 'already_owned', 'not_enough_xp'
--- or 'bought'.
+-- the catalog's price. Answers 'rate_limited' (past thirty changes this
+-- hour), 'not_found', 'already_owned', 'not_enough_xp' or 'bought'.
+--
+-- The lock serializes purchases only under Read Committed, where the waiting
+-- call's next statement sees the first purchase. Under a stricter level it
+-- would sum purchases from an older snapshot, so it refuses to run there. No
+-- client can choose the level today (WP-15.3 security review 1).
 create function public.buy_cosmetic(cosmetic text)
 returns text
 language plpgsql
@@ -90,14 +97,21 @@ as $$
 declare
   caller uuid := (select auth.uid());
   item_price integer;
+  item_kind text;
   earned integer;
   spent integer;
 begin
   if caller is null then
     raise exception 'not_signed_in' using errcode = '42501';
   end if;
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'buy_cosmetic needs read committed' using errcode = '25000';
+  end if;
+  if not private.count_frame_change() then
+    return 'rate_limited';
+  end if;
 
-  select item.price into item_price
+  select item.price, item.kind into item_price, item_kind
   from public.cosmetics as item
   where item.id = cosmetic and item.active;
   if not found then
@@ -129,7 +143,14 @@ begin
 
   insert into public.purchases (user_id, cosmetic_id, price)
   values (caller, cosmetic, item_price);
-  update public.profiles set frame = cosmetic where user_id = caller;
+  -- Only a frame is worn on buying; another kind will need its own place.
+  if item_kind = 'frame' then
+    update public.profiles set frame = cosmetic where user_id = caller;
+    -- No profile row: undo the purchase with the rest of the call.
+    if not found then
+      raise exception 'no_profile' using errcode = 'P0002';
+    end if;
+  end if;
   return 'bought';
 end;
 $$;
@@ -139,8 +160,9 @@ grant execute on function public.buy_cosmetic(text) to authenticated;
 
 -- Wears a frame the caller owns, or takes the frame off when given null or
 -- nothing.
--- Answers 'wearing', 'taken_off' or 'not_owned'. An owned frame stays
--- wearable after the catalog stops selling it.
+-- Answers 'rate_limited' (past thirty changes this hour), 'wearing',
+-- 'taken_off' or 'not_owned'. An owned frame stays wearable after the
+-- catalog stops selling it.
 create function public.wear_frame(cosmetic text default null)
 returns text
 language plpgsql
@@ -155,8 +177,15 @@ begin
     raise exception 'not_signed_in' using errcode = '42501';
   end if;
 
+  if not private.count_frame_change() then
+    return 'rate_limited';
+  end if;
+
   if cosmetic is null then
     update public.profiles set frame = null where user_id = caller;
+    if not found then
+      raise exception 'no_profile' using errcode = 'P0002';
+    end if;
     return 'taken_off';
   end if;
 
@@ -170,6 +199,9 @@ begin
   end if;
 
   update public.profiles set frame = cosmetic where user_id = caller;
+  if not found then
+    raise exception 'no_profile' using errcode = 'P0002';
+  end if;
   return 'wearing';
 end;
 $$;
@@ -271,7 +303,8 @@ $$;
 revoke all on function public.admin_leaderboard() from public, anon, authenticated, service_role;
 grant execute on function public.admin_leaderboard() to authenticated;
 
--- 6. Frame changes, thirty an hour per learner.
+-- 6. Frame changes, thirty an hour per learner, counted by the two
+-- functions above. Not callable by any client role.
 
 create table private.frame_changes (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -286,7 +319,8 @@ alter table private.frame_changes enable row level security;
 revoke all on table private.frame_changes from public, anon, authenticated, service_role;
 
 -- Counts one buy or wear for the caller and says whether it is within thirty
--- this hour, as count_leaderboard_change does for joins.
+-- this hour, as count_leaderboard_change does for joins. A refused change
+-- still counts, as a refused join does.
 create function private.count_frame_change()
 returns boolean
 language plpgsql
@@ -322,16 +356,3 @@ end;
 $$;
 
 revoke all on function private.count_frame_change() from public, anon, authenticated, service_role;
-
-create function public.count_frame_change()
-returns boolean
-language sql
-volatile
-security definer
-set search_path = ''
-as $$
-  select private.count_frame_change();
-$$;
-
-revoke all on function public.count_frame_change() from public, anon, authenticated, service_role;
-grant execute on function public.count_frame_change() to authenticated;

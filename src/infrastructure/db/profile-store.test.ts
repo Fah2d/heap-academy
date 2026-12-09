@@ -133,6 +133,13 @@ describe("[FR-PRF-02] the profile store's picture", () => {
     expect(seen.filters).toEqual([["profiles", "user_id", "u1"]]);
   });
 
+  it("[FR-FRM-03] reads a worn frame the code does not know as none", async () => {
+    const { db } = fakeDb({
+      profile: ok({ display_name: "Sam", avatar_path: null, frame: "ring-gold" }),
+    });
+    expect((await supabaseProfileStore(db).readIdentity("u1"))?.frame).toBeNull();
+  });
+
   it.each([
     ["the read fails", failed],
     ["there is no row", ok(null)],

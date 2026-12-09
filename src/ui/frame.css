@@ -38,11 +38,14 @@
 }
 
 /* The ring: a border on a layer over the box, so the picture inside is
-   never cut by what shapes the ring. */
+   never cut by what shapes the ring. No border style here: under forced
+   colours a transparent border is drawn in a system colour, so a box with no
+   frame, or one this file does not name, must have no border at all (WP-15.3
+   code review 1). Each frame below sets its own style. */
 .avatar-frame::before {
   position: absolute;
   inset: 0;
-  border: var(--frame-ring) solid transparent;
+  border: var(--frame-ring) none transparent;
   border-radius: inherit;
   content: "";
   pointer-events: none;
@@ -50,18 +53,22 @@
 
 /* One solid ring. */
 .avatar-frame[data-frame="ring-sky"]::before {
+  border-style: solid;
   border-color: var(--frame-sky);
 }
 
 .avatar-frame[data-frame="ring-mint"]::before {
+  border-style: solid;
   border-color: var(--frame-mint);
 }
 
 .avatar-frame[data-frame="ring-rose"]::before {
+  border-style: solid;
   border-color: var(--frame-rose);
 }
 
 .avatar-frame[data-frame="ring-violet"]::before {
+  border-style: solid;
   border-color: var(--frame-violet);
 }
 
@@ -77,13 +84,16 @@
    degrees of ring and 12 of nothing, with hard edges. The first dash is
    centred at the top. */
 .avatar-frame[data-frame="dash-lime"]::before {
+  border-style: solid;
   border-color: var(--frame-lime);
   mask: repeating-conic-gradient(from -9deg, var(--bg) 0 18deg, transparent 18deg 30deg);
 }
 
 /* Two halves with a hard edge between them: the border's four sides in two
-   colours, which meet at the corners on a straight line. */
+   colours, which meet at the corners on a straight line. The sides are
+   logical, so on an Arabic page the halves trade sides with the layout. */
 .avatar-frame[data-frame="split-sky-rose"]::before {
+  border-style: solid;
   border-block-start-color: var(--frame-sky);
   border-inline-end-color: var(--frame-sky);
   border-block-end-color: var(--frame-rose);
@@ -91,6 +101,7 @@
 }
 
 .avatar-frame[data-frame="split-mint-violet"]::before {
+  border-style: solid;
   border-block-start-color: var(--frame-mint);
   border-inline-end-color: var(--frame-mint);
   border-block-end-color: var(--frame-violet);

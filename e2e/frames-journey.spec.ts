@@ -88,6 +88,33 @@ const card = (page: Page, heading: string, name: string) =>
     .filter({ has: page.getByText(name, { exact: true }) });
 const ownRow = (page: Page) => main(page).locator("li[aria-current=true]");
 
+/**
+ * Waits, on the learner's own page, until the list holds each of the three
+ * learners once with the seeded learners' XP: the cached list read again
+ * since earlier runs' learners were deleted, as J-10 waits for its learner.
+ * The learner's own row is always fresh; their neighbours come from the cache,
+ * which lives a minute (plan section 0, Freshness).
+ */
+async function freshNeighbours(page: Page, path: string) {
+  await expect
+    .poll(
+      async () => {
+        await page.goto(path);
+        const rows = await main(page).getByRole("listitem").allInnerTexts();
+        const count = (name: string) => rows.filter((row) => row.includes(name)).length;
+        const ahead = rows.find((row) => row.includes("Omar Farouk")) ?? "";
+        return (
+          count(LEARNER_NAME) === 1 &&
+          count("Omar Farouk") === 1 &&
+          count("Lina Haddad") === 1 &&
+          ahead.includes("40")
+        );
+      },
+      { timeout: 90_000, intervals: [5_000] },
+    )
+    .toBe(true);
+}
+
 /** The section's screens at each width: no sideways scroll, axe, every button 44 px. */
 async function screens(page: Page, label: string, element: Locator) {
   for (const width of WIDTHS) {
@@ -249,7 +276,7 @@ where user_id = '${id}';`);
   await screens(page, "profile-wearing-en", main(page));
 
   // The learner's own leaderboard row: framed, and the same place and XP.
-  await page.goto("/leaderboard");
+  await freshNeighbours(page, "/leaderboard");
   await expect(main(page).getByText(words.leaderboard.ledeSpend, { exact: false })).toBeVisible();
   await expect(ownRow(page).locator(".avatar-frame")).toHaveAttribute("data-frame", "ring-sky");
   expect(await ownRow(page).innerText()).toBe(rowBefore);
@@ -278,7 +305,7 @@ where user_id = '${id}';`);
     });
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/ar/leaderboard");
+  await freshNeighbours(page, "/ar/leaderboard");
   await expect(ownRow(page).locator(".avatar-frame")).toHaveAttribute("data-frame", "ring-sky");
   await screens(page, "leaderboard-framed-ar", main(page));
   await page.context().clearCookies({ name: "NEXT_LOCALE" });
@@ -299,6 +326,32 @@ test("[FR-FRM-04] [T-30] two purchases sent at once by a learner who can afford 
   await signInWithCode(page, request, pairAddress);
   const id = userId(pairAddress);
   complete(id, 3);
+  // In Arabic, before anything is bought: the four numbers, and the buy
+  // dialog with the price and the XP that would be left.
+  await page.goto("/ar/profile");
+  const numbersPanel = main(page).locator("dl").locator("..");
+  await expect(main(page).locator("dl dt").nth(1)).toHaveText(arWords.profile.xpToSpend);
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await noSidewaysScroll(page);
+    await noAxeViolations(page);
+    await saveScreen(page, "profile-four-numbers-ar", width, {
+      workPackage: WORK_PACKAGE,
+      element: numbersPanel,
+    });
+  }
+  const arSky = card(page, arFr.heading, arFr.name["ring-sky"]);
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await arSky.getByRole("button", { name: arFr.buy }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText(arFr.name["ring-sky"]);
+    await noAxeViolations(page);
+    await saveScreen(page, "buy-dialog-ar", width, { workPackage: WORK_PACKAGE, fullPage: false });
+    await dialog.getByRole("button", { name: arFr.cancel }).click();
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.context().clearCookies({ name: "NEXT_LOCALE" });
   const answers = await Promise.all(
     ["ring-sky", "ring-mint", "ring-rose", "ring-violet"].map((cosmetic) =>
       asLearner(page, "POST", "rpc/buy_cosmetic", { cosmetic }),
@@ -354,8 +407,8 @@ class Session {
   }
 
   /** Opens a transaction as the learner, as the Data API does for one call. */
-  asLearner(id: string) {
-    this.send("begin;");
+  asLearner(id: string, begin = "begin;") {
+    this.send(begin);
     this.send("set local role authenticated;");
     this.send(
       `select set_config('request.jwt.claims', '{"sub":"${id}","role":"authenticated"}', true) is not null;`,
@@ -422,5 +475,18 @@ insert into auth.users (id, email) values ('${id}', 'frames-e2e-sessions-${stamp
     expect(
       sqlRows(`select cosmetic_id, price from public.purchases where user_id = '${id}';`),
     ).toEqual([["ring-sky", "30"]]);
+  });
+
+  test("[T-30] a purchase refuses to run under an isolation level where the lock would not see the first purchase", async () => {
+    const session = new Session();
+    try {
+      session.asLearner(id, "begin isolation level repeatable read;");
+      session.send("select 'buy:' || public.buy_cosmetic('ring-mint');");
+      await expect.poll(() => session.output).toContain("buy_cosmetic needs read committed");
+      expect(session.output).not.toContain("buy:");
+      session.send("rollback;");
+    } finally {
+      await session.close();
+    }
   });
 });

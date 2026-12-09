@@ -3,6 +3,7 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 import { parseUserId, type UserId } from "@/domain/auth/identity";
 import { AVATAR_SIZE, MAX_AVATAR_BYTES, readWebpSize } from "@/domain/avatar";
+import { parseFrameId } from "@/domain/frames";
 import { LEADERBOARD_SIZE, type LeaderboardRow } from "@/domain/leaderboard";
 import {
   createPublicClient,
@@ -43,7 +44,8 @@ const leaderboardRow = z
     display_name: z.string().min(1).max(40),
     xp: z.number().int().positive(),
     picture_path: z.string().nullable(),
-    frame: z.string().nullable(),
+    // An ID the code does not know draws nothing, so it becomes none here.
+    frame: z.string().nullable().transform(parseFrameId),
   })
   // The database holds a picture path to the learner's own folder; a path
   // that is not exactly that is never served.

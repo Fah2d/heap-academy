@@ -8,14 +8,16 @@
 -- runs in one transaction and cannot hold a second one open.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(74);
+select plan(83);
 
 -- Learners: S is short (25 XP), R is rich (95 XP) and listed, O owns a frame
--- already (50 XP) and is listed, and an admin with no XP.
+-- already (50 XP) and is listed, N has XP (50) but no profile row, and an
+-- admin with no XP.
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000004001', 'frames-s@example.test'),
   ('00000000-0000-4000-8000-000000004003', 'frames-r@example.test'),
   ('00000000-0000-4000-8000-000000004004', 'frames-o@example.test'),
+  ('00000000-0000-4000-8000-000000004005', 'frames-n@example.test'),
   ('00000000-0000-4000-8000-000000004009', 'frames-admin@example.test');
 insert into public.admins (user_id) values ('00000000-0000-4000-8000-000000004009');
 
@@ -45,7 +47,9 @@ insert into public.completions (user_id, lesson_id) values
   ('00000000-0000-4000-8000-000000004003', '30000000-0000-4000-8000-000000004002'),
   ('00000000-0000-4000-8000-000000004003', '30000000-0000-4000-8000-000000004003'),
   ('00000000-0000-4000-8000-000000004003', '30000000-0000-4000-8000-000000004004'),
-  ('00000000-0000-4000-8000-000000004004', '30000000-0000-4000-8000-000000004004');
+  ('00000000-0000-4000-8000-000000004004', '30000000-0000-4000-8000-000000004004'),
+  ('00000000-0000-4000-8000-000000004005', '30000000-0000-4000-8000-000000004004');
+delete from public.profiles where user_id = '00000000-0000-4000-8000-000000004005';
 update public.profiles set on_leaderboard = true
 where user_id in ('00000000-0000-4000-8000-000000004003', '00000000-0000-4000-8000-000000004004');
 
@@ -136,7 +140,7 @@ select throws_ok($$ select public.buy_cosmetic('ring-sky') $$, '42501', null,
   '[T-30] anonymous cannot buy');
 select throws_ok($$ select public.wear_frame('ring-sky') $$, '42501', null,
   '[T-30] anonymous cannot wear a frame');
-select throws_ok($$ select public.count_frame_change() $$, '42501', null,
+select throws_ok($$ select private.count_frame_change() $$, '42501', null,
   '[T-14] anonymous cannot call the frame counter');
 select throws_ok($$ insert into public.cosmetics (id, kind, price, position) values ('mine', 'frame', 1, 60) $$,
   '42501', null, '[T-30] anonymous cannot add to the catalog');
@@ -186,15 +190,40 @@ select is(
   (select frame from public.profiles where user_id = '00000000-0000-4000-8000-000000004001'),
   null, '[FR-FRM-03] a refused purchase wears nothing');
 
--- The counter: thirty an hour.
+-- The counter: thirty changes an hour, counted by the functions themselves,
+-- so these calls straight to them are counted. S has made six above.
+select is(
+  (select hits from private.frame_changes where user_id = '00000000-0000-4000-8000-000000004001'),
+  6, '[T-14] each buy and wear called straight to the database is counted, refused or not');
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-4000-8000-000000004001","role":"authenticated","aal":"aal1"}', true);
 set local role authenticated;
-select is((select bool_and(public.count_frame_change()) from generate_series(1, 30)), true,
-  '[T-14] thirty frame changes in an hour are counted and allowed');
-select is(public.count_frame_change(), false,
-  '[T-14] the thirty-first frame change in an hour is refused');
+select is(
+  (select bool_and(public.wear_frame(null) = 'taken_off') from generate_series(1, 24)),
+  true, '[T-14] up to thirty frame changes in an hour go through');
+select is(public.wear_frame(null), 'rate_limited',
+  '[T-14] the thirty-first frame change in an hour is refused: wearing');
+select is(public.buy_cosmetic('ring-sky'), 'rate_limited',
+  '[T-14] the thirty-first frame change in an hour is refused: buying');
+select throws_ok($$ select private.count_frame_change() $$, '42501', null,
+  '[T-14] a learner cannot call the frame counter to spend another learner''s changes or their own');
+select results_eq(
+  $$ select count(*)::int from public.cosmetics $$, $$ values (8) $$,
+  '[FR-FRM-01] a learner reads the active catalog, not an item it no longer sells');
 reset role;
+
+-- Learner N has XP but no profile row: nothing is bought or worn.
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-000000004005","role":"authenticated","aal":"aal1"}', true);
+set local role authenticated;
+select throws_ok($$ select public.buy_cosmetic('ring-sky') $$, 'P0002', null,
+  '[T-30] a learner with no profile row cannot buy: nothing to wear it on');
+select throws_ok($$ select public.wear_frame(null) $$, 'P0002', null,
+  '[T-30] a learner with no profile row is told nothing changed, not taken off');
+reset role;
+select is_empty(
+  $$ select 1 from public.purchases where user_id = '00000000-0000-4000-8000-000000004005' $$,
+  '[T-30] a refused purchase with no profile row is undone');
 
 -- Learner R: 95 XP, listed.
 select set_config('request.jwt.claims',
@@ -306,6 +335,9 @@ select set_config('request.jwt.claims',
 set local role authenticated;
 select throws_ok($$ select * from public.admin_leaderboard() $$, '42501', null,
   '[T-19] an admin at aal1 cannot read the owner''s list');
+select results_eq(
+  $$ select count(*)::int from public.cosmetics $$, $$ values (8) $$,
+  '[FR-FRM-01] an admin at aal1 reads the active catalog');
 select is_empty($$ select 1 from public.purchases $$,
   '[T-08] an admin at aal1 reads no learner''s purchases');
 select throws_ok(
@@ -324,6 +356,9 @@ select results_eq(
   '[FR-LDB-04] [FR-FRM-03] the owner''s list carries the worn frame');
 select is_empty($$ select 1 from public.purchases $$,
   '[T-08] an admin at aal2 reads no learner''s purchases either');
+select results_eq(
+  $$ select count(*)::int from public.cosmetics $$, $$ values (8) $$,
+  '[FR-FRM-01] an admin at aal2 reads the active catalog, not an item it no longer sells');
 select is(public.buy_cosmetic('ring-sky'), 'not_enough_xp',
   '[T-30] an admin at aal2 buys with their own XP, like anyone: none');
 select throws_ok(

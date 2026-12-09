@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
   setAvatarPath: vi.fn(),
   leaderboardChanged: vi.fn(),
-  frameCount: vi.fn(),
   buy: vi.fn(),
   wear: vi.fn(),
 }));
@@ -40,7 +39,7 @@ vi.mock("@/infrastructure/actions/server-action", async () => {
             countChange: mocks.countChange,
             upload: mocks.upload,
           },
-          frames: { countChange: mocks.frameCount, buy: mocks.buy, wear: mocks.wear },
+          frames: { buy: mocks.buy, wear: mocks.wear },
           profiles: {
             setAvatarPath: mocks.setAvatarPath,
             readIdentity: async (userId: string) => ({
@@ -87,20 +86,18 @@ beforeEach(() => {
   mocks.countChange.mockResolvedValue("allowed");
   mocks.upload.mockResolvedValue("uploaded");
   mocks.setAvatarPath.mockResolvedValue("saved");
-  mocks.frameCount.mockResolvedValue("allowed");
   mocks.buy.mockResolvedValue("bought");
   mocks.wear.mockResolvedValue("wearing");
 });
 
 // docs/spec/15-leaderboard-and-frames-plan.md section 3.4.
 describe("the buyFrame and wearFrame actions", () => {
-  it("[FR-FRM-02] buys for the signed-in caller, counted per address and per hour", async () => {
+  it("[FR-FRM-02] buys for the signed-in caller, counted per address here and per hour by the database", async () => {
     await expect(buyFrame({ frame: "ring-sky" })).resolves.toEqual({
       ok: true,
       value: { outcome: "bought" },
     });
     expect(mocks.count.mock.calls).toEqual([["buy-frame", DEFAULT_PER_MINUTE]]);
-    expect(mocks.frameCount).toHaveBeenCalledOnce();
     expect(mocks.buy.mock.calls).toEqual([["ring-sky"]]);
   });
 
@@ -127,7 +124,6 @@ describe("the buyFrame and wearFrame actions", () => {
       ok: false,
       error: "not_signed_in",
     });
-    expect(mocks.frameCount).not.toHaveBeenCalled();
     expect(mocks.buy).not.toHaveBeenCalled();
     expect(mocks.wear).not.toHaveBeenCalled();
   });

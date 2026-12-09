@@ -389,7 +389,6 @@ export type Database = {
         Returns: boolean;
       };
       count_avatar_change: { Args: Record<PropertyKey, never>; Returns: boolean };
-      count_frame_change: { Args: Record<PropertyKey, never>; Returns: boolean };
       count_leaderboard_change: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_on_admin_list: { Args: Record<PropertyKey, never>; Returns: boolean };

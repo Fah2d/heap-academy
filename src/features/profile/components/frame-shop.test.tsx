@@ -90,6 +90,17 @@ describe("[FR-FRM-01] the shop", () => {
     expect(wear.className).toContain("border-border-control");
   });
 
+  it("[FR-FRM-03] each button is described by its card's frame name", () => {
+    render(shop());
+    const buy = within(card(words.name["double-silver"])).getByRole("button", { name: words.buy });
+    const described = document.getElementById(buy.getAttribute("aria-describedby") ?? "");
+    expect(described?.textContent).toBe(words.name["double-silver"]);
+    const wear = within(card(words.name["ring-mint"])).getByRole("button", { name: words.wear });
+    expect(document.getElementById(wear.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      words.name["ring-mint"],
+    );
+  });
+
   it("[FR-FRM-02] can buy: a secondary Buy", () => {
     render(shop());
     const buy = within(card(words.name["double-silver"])).getByRole("button", { name: words.buy });
@@ -217,6 +228,10 @@ describe("[FR-FRM-02] buying", () => {
         within(card(words.name["double-silver"])).getByRole("button").getAttribute("data-pending"),
       ).toBe("true");
     });
+    // The pressed button says it is saving; the others wait, faint.
+    expect(within(card(words.name["double-silver"])).getByRole("button").textContent).toBe(
+      words.saving,
+    );
     expect(
       within(card(words.name["ring-mint"]))
         .getByRole("button", { name: words.wear })

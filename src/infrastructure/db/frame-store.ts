@@ -2,14 +2,14 @@ import "server-only";
 import { z } from "zod";
 import type { FrameId } from "@/domain/frames";
 import { FRAME_IDS } from "@/domain/frames";
-import type { CountResult } from "@/infrastructure/actions/action-counter";
 import type { SessionClient } from "./session-client";
 
 // The frames on sale, the caller's purchases, and buying and wearing
 // (docs/spec/15-leaderboard-and-frames-plan.md sections 3.1 and 3.4;
 // ADR-0039). Every call runs with the caller's own session: the catalog's and
 // purchases' policies decide what is read, and `buy_cosmetic()` and
-// `wear_frame()` act for the session's user only.
+// `wear_frame()` act for the session's user only. Both count the change
+// against thirty an hour themselves.
 
 /** The frames on sale, in order, and what the caller bought. */
 export type Wardrobe = {
@@ -17,8 +17,9 @@ export type Wardrobe = {
   purchases: { id: string; price: number }[];
 };
 
-export type BuyOutcome = "bought" | "already_owned" | "not_enough_xp" | "not_found" | "unavailable";
-export type WearOutcome = "wearing" | "taken_off" | "not_owned" | "unavailable";
+export type BuyOutcome =
+  "bought" | "already_owned" | "not_enough_xp" | "not_found" | "rate_limited" | "unavailable";
+export type WearOutcome = "wearing" | "taken_off" | "not_owned" | "rate_limited" | "unavailable";
 
 export type FrameStore = {
   /** The catalog and the caller's purchases, or null when they cannot be read. */
@@ -27,8 +28,6 @@ export type FrameStore = {
   buy: (frame: FrameId) => Promise<BuyOutcome>;
   /** Wears a frame the caller owns, or takes it off (null). */
   wear: (frame: FrameId | null) => Promise<WearOutcome>;
-  /** Counts one buy or wear against thirty an hour for the caller. */
-  countChange: () => Promise<CountResult>;
 };
 
 type Db = Pick<SessionClient, "from" | "rpc">;
@@ -39,8 +38,8 @@ const catalogRows = z.array(
 const purchaseRows = z.array(
   z.object({ cosmetic_id: z.string(), price: z.number().int().positive() }),
 );
-const buyAnswer = z.enum(["bought", "already_owned", "not_enough_xp", "not_found"]);
-const wearAnswer = z.enum(["wearing", "taken_off", "not_owned"]);
+const buyAnswer = z.enum(["bought", "already_owned", "not_enough_xp", "not_found", "rate_limited"]);
+const wearAnswer = z.enum(["wearing", "taken_off", "not_owned", "rate_limited"]);
 const known: ReadonlySet<string> = new Set(FRAME_IDS);
 
 export function supabaseFrameStore(db: Db): FrameStore {
@@ -80,12 +79,6 @@ export function supabaseFrameStore(db: Db): FrameStore {
       if (error !== null) return "unavailable";
       const answer = wearAnswer.safeParse(data);
       return answer.success ? answer.data : "unavailable";
-    },
-
-    async countChange() {
-      const { data, error } = await db.rpc("count_frame_change");
-      if (error !== null || typeof data !== "boolean") return "unavailable";
-      return data ? "allowed" : "refused";
     },
   };
 }

@@ -1,3 +1,4 @@
+import type { FrameId } from "@/domain/frames";
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { parseUserId, type UserId } from "@/domain/auth/identity";
@@ -25,7 +26,7 @@ const publicPicture = (n: number) =>
 const VIEWER = id(900);
 const LINKS = { signIn: "/sign-in?returnTo=%2Fleaderboard", profile: "/profile" };
 
-const row = (place: number, picture = true, frame: string | null = null): LeaderboardRow => ({
+const row = (place: number, picture = true, frame: FrameId | null = null): LeaderboardRow => ({
   place,
   userId: id(place),
   displayName: `Learner ${place}`,

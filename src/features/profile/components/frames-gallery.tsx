@@ -110,10 +110,15 @@ function Grid({
             </tr>
           </thead>
           <tbody>
-            {FRAME_IDS.map((id) => (
-              <tr key={id}>
+            {[
+              ...FRAME_IDS.map((id) => ({ key: id, label: name(`name.${id}`), frame: id })),
+              { key: "none", label: words.noFrame, frame: null },
+              // As if a later migration added a frame this code has no look for.
+              { key: "unknown", label: words.unknownFrame, frame: "ring-gold" },
+            ].map((row) => (
+              <tr key={row.key} data-row={row.key}>
                 <th scope="row" className="text-start text-sm font-normal text-text">
-                  {name(`name.${id}`)}
+                  {row.label}
                 </th>
                 {SIZES.map(([size]) => (
                   <td key={size} className="text-center align-middle">
@@ -122,7 +127,7 @@ function Grid({
                       src={picture}
                       size={size}
                       alt=""
-                      frame={id}
+                      frame={row.frame}
                       eager
                     />
                   </td>

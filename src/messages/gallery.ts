@@ -377,6 +377,9 @@ export const framesGallery = {
   onPicture: "On a picture",
   onInitial: "On an initial",
   frameColumn: "Frame",
+  /** A box with the room of a ring and no frame, and one with an ID the code does not know: both draw no ring. */
+  noFrame: "No frame",
+  unknownFrame: "A frame the code does not know",
   sizeColumn: (pixels: number) => `${String(pixels)} px`,
   sampleName: "Sara",
 } as const;

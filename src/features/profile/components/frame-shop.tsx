@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState, useTransition } from "react";
+import { type ReactNode, useId, useState, useTransition } from "react";
 import type { FrameId, FrameOffer } from "@/domain/frames";
 import type { Translator } from "@/messages/translator";
 import { Avatar, Button, ConfirmDialog, Link, Notice, Status } from "@/ui";
@@ -57,6 +57,10 @@ export function FrameShop({
   const [message, setMessage] = useState<Message | null>(null);
   const [pendingId, setPendingId] = useState<FrameId | null>(null);
   const [pending, startTransition] = useTransition();
+  // Each card's controls are described by its frame's name, so eight buttons
+  // called Buy or Wear each say which frame they act on.
+  const idPrefix = useId();
+  const nameId = (id: FrameId) => `${idPrefix}-${id}`;
 
   function run(id: FrameId, call: () => Promise<Answer>, success: string) {
     setMessage(null);
@@ -88,6 +92,9 @@ export function FrameShop({
   function control(card: ShopCard): ReactNode {
     const busy = pending && pendingId === card.id;
     const locked = pending || message?.signIn === true;
+    // The button being pressed says so in words; the others wait, faint.
+    const label = (rest: string) => (busy ? t("saving") : rest);
+    const described = { "aria-describedby": nameId(card.id) };
     switch (card.offer.kind) {
       case "wearing":
         return (
@@ -99,11 +106,12 @@ export function FrameShop({
                 variant="ghost"
                 isPending={busy}
                 isDisabled={locked && !busy}
+                {...described}
                 onPress={() => {
                   run(card.id, () => actions.wearFrame({ frame: null }), t("tookOff"));
                 }}
               >
-                {t("takeOff")}
+                {label(t("takeOff"))}
               </Button>
             </div>
           </>
@@ -114,6 +122,7 @@ export function FrameShop({
             variant="secondary"
             isPending={busy}
             isDisabled={locked && !busy}
+            {...described}
             onPress={() => {
               run(
                 card.id,
@@ -122,15 +131,20 @@ export function FrameShop({
               );
             }}
           >
-            {t("wear")}
+            {label(t("wear"))}
           </Button>
         );
       case "can-buy":
         return (
           <ConfirmDialog
             trigger={
-              <Button variant="secondary" isPending={busy} isDisabled={locked && !busy}>
-                {t("buy")}
+              <Button
+                variant="secondary"
+                isPending={busy}
+                isDisabled={locked && !busy}
+                {...described}
+              >
+                {label(t("buy"))}
               </Button>
             }
             title={t("buyTitle", { frame: frameName(card.id), price: card.price })}
@@ -179,7 +193,9 @@ export function FrameShop({
               {/* The learner's own picture in the frame; the card's words name it. */}
               <Avatar name={name} src={picture} size="shop" alt="" frame={card.id} />
               <div className="flex flex-col gap-1">
-                <p className="text-base font-medium text-text">{frameName(card.id)}</p>
+                <p id={nameId(card.id)} className="text-base font-medium text-text">
+                  {frameName(card.id)}
+                </p>
                 <p className="text-sm text-text-dim tabular-nums">
                   {t("price", { price: card.price })}
                 </p>

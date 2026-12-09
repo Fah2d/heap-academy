@@ -4,7 +4,8 @@ import { supabaseFrameStore } from "./frame-store";
 vi.mock("server-only", () => ({}));
 
 // docs/spec/15-leaderboard-and-frames-plan.md sections 3.1 and 3.4: the
-// catalog and the caller's purchases, buying, wearing, and the counter, over
+// catalog and the caller's purchases, buying and wearing (each counted by the
+// database itself), over
 // the caller's own session.
 
 type Answer = { data: unknown; error: { code: string } | null };
@@ -69,7 +70,7 @@ describe("the frame store", () => {
     expect(await supabaseFrameStore(db).wardrobe()).toBeNull();
   });
 
-  it.each(["bought", "already_owned", "not_enough_xp", "not_found"])(
+  it.each(["bought", "already_owned", "not_enough_xp", "not_found", "rate_limited"])(
     "[FR-FRM-02] buys through buy_cosmetic() and passes on %s",
     async (answer) => {
       const { db, seen } = fakeDb({ rpc: ok(answer) });
@@ -100,21 +101,11 @@ describe("the frame store", () => {
 
   it.each([
     ["not_owned", ok("not_owned"), "not_owned"],
+    ["rate_limited", ok("rate_limited"), "rate_limited"],
     ["a failed call", failed, "unavailable"],
     ["an unknown answer", ok("bought"), "unavailable"],
   ])("[FR-FRM-03] passes on %s", async (_, answer, outcome) => {
     const { db } = fakeDb({ rpc: answer });
     expect(await supabaseFrameStore(db).wear("ring-sky")).toBe(outcome);
-  });
-
-  it.each([
-    [ok(true), "allowed"],
-    [ok(false), "refused"],
-    [failed, "unavailable"],
-    [ok("yes"), "unavailable"],
-  ])("[T-14] counts a change through count_frame_change(): %j is %s", async (answer, result) => {
-    const { db, seen } = fakeDb({ rpc: answer });
-    expect(await supabaseFrameStore(db).countChange()).toBe(result);
-    expect(seen.rpc).toEqual([["count_frame_change", undefined]]);
   });
 });

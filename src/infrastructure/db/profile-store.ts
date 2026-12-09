@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { type FrameId, parseFrameId } from "@/domain/frames";
 import type { SessionClient } from "./session-client";
 
 // The caller's profile, their picture's path, and the lesson, XP and time of each completion (FR-PRF-01;
@@ -11,8 +12,8 @@ export type ProfileRecord = {
   timeZone: string;
   /** The caller's picture in the `avatars` bucket, or null when they have none. */
   avatarPath: string | null;
-  /** The frame the caller wears, as the database names it, or null. */
-  frame: string | null;
+  /** The frame the caller wears, or null: an ID the code does not know is null. */
+  frame: FrameId | null;
   completions: { lessonId: string; xp: number; completedAt: number }[];
 };
 
@@ -32,8 +33,8 @@ export type ProfileStore = {
 export type ProfileIdentity = {
   displayName: string;
   avatarPath: string | null;
-  /** The frame the caller wears, as the database names it, or null. */
-  frame: string | null;
+  /** The frame the caller wears, or null: an ID the code does not know is null. */
+  frame: FrameId | null;
 };
 
 export type ChangeOutcome = "changed" | "unchanged" | "unavailable";
@@ -43,7 +44,7 @@ type Db = Pick<SessionClient, "from">;
 const identityRow = z.object({
   display_name: z.string(),
   avatar_path: z.string().nullable(),
-  frame: z.string().nullable(),
+  frame: z.string().nullable().transform(parseFrameId),
 });
 const profileRow = identityRow.extend({ time_zone: z.string() });
 const completionRows = z.array(

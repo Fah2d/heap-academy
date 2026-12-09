@@ -2,6 +2,7 @@ import "server-only";
 import { pictureKey } from "@/content/picture-key";
 import { avatarSource } from "@/domain/avatar";
 import type { UserId } from "@/domain/auth/identity";
+import type { FrameId } from "@/domain/frames";
 import {
   isListed,
   type LeaderboardRow,
@@ -28,7 +29,7 @@ export type SignedInViewer = {
   /** The viewer's own fresh standing, or null when it cannot be read. */
   standing: Standing | null;
   /** The viewer's own name and picture, or null when they cannot be read. */
-  identity: { displayName: string; avatarPath: string | null; frame: string | null } | null;
+  identity: { displayName: string; avatarPath: string | null; frame: FrameId | null } | null;
 };
 
 export type ModelLinks = {

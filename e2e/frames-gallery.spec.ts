@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { framesGallery } from "../src/messages/gallery";
+import { adminGallery, framesGallery } from "../src/messages/gallery";
 import { t, words } from "./messages";
 import { hideDevelopmentOverlay, noAxeViolations, noSidewaysScroll } from "./journeys";
 import { saveScreen } from "./screens";
@@ -61,7 +61,8 @@ test("[FR-FRM-03] each frame at 28, 40, 56 and 96 px, on a picture and on an ini
   for (const width of WIDTHS) {
     await open(page, width, "/dev/frames", framesGallery.heading);
     // The test pattern is drawn in the browser, then every picture loads.
-    await expect(page.locator("img")).toHaveCount(32);
+    // Eight frames, a box with no frame and one with an unknown ID, at four sizes.
+    await expect(page.locator("img")).toHaveCount(40);
     await expect
       .poll(() =>
         page
@@ -74,7 +75,7 @@ test("[FR-FRM-03] each frame at 28, 40, 56 and 96 px, on a picture and on an ini
               ).length,
           ),
       )
-      .toBe(32);
+      .toBe(40);
     for (const [size, pixels] of [
       ["header", 28],
       ["row", 40],
@@ -82,7 +83,7 @@ test("[FR-FRM-03] each frame at 28, 40, 56 and 96 px, on a picture and on an ini
       ["profile", 96],
     ] as const) {
       const boxes = page.locator(`.avatar-frame[data-size="${size}"]`);
-      await expect(boxes).toHaveCount(16);
+      await expect(boxes).toHaveCount(20);
       // The picture keeps its size; the ring and its gap sit outside it.
       const picture = await boxes.first().locator("img, [aria-hidden]").first().boundingBox();
       expect(Math.round(picture?.width ?? 0)).toBe(pixels);
@@ -106,16 +107,52 @@ test("[FR-FRM-03] each frame at 28, 40, 56 and 96 px, on a picture and on an ini
   }
 });
 
+/** Each box's ring as drawn: its border style and colour, per row of /dev/frames. */
+function rings(page: Page, row: string) {
+  return page.locator(`tr[data-row="${row}"] .avatar-frame`).evaluateAll((boxes) =>
+    boxes.map((box) => {
+      const ring = getComputedStyle(box, "::before");
+      return { style: ring.borderBlockStartStyle, colour: ring.borderBlockStartColor };
+    }),
+  );
+}
+
+const FRAMES = [
+  "ring-sky",
+  "ring-mint",
+  "ring-rose",
+  "ring-violet",
+  "double-silver",
+  "dash-lime",
+  "split-sky-rose",
+  "split-mint-violet",
+];
+
+test("[FR-FRM-03] a box with no frame, or a frame the code does not know, draws no ring", async ({
+  page,
+}) => {
+  await open(page, 1280, "/dev/frames", framesGallery.heading);
+  for (const row of ["none", "unknown"]) {
+    for (const ring of await rings(page, row)) expect(ring.style, row).toBe("none");
+  }
+  for (const row of FRAMES) {
+    for (const ring of await rings(page, row)) expect(ring.style, row).not.toBe("none");
+  }
+});
+
 test("[FR-FRM-03] under forced colours each ring is drawn in the text colour, and a bare box keeps none", async ({
   page,
 }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await open(page, 1280, "/dev/frames", framesGallery.heading);
-  const colours = await page
-    .locator(".avatar-frame")
-    .evaluateAll((boxes) =>
-      boxes.map((box) => getComputedStyle(box, "::before").borderBlockStartColor),
-    );
+  // A transparent border is drawn under forced colours; a box with no ring
+  // has no border at all (WP-15.3 code review 1).
+  for (const row of ["none", "unknown"]) {
+    for (const ring of await rings(page, row)) expect(ring.style, row).toBe("none");
+  }
+  const colours = (await Promise.all(FRAMES.map((row) => rings(page, row))))
+    .flat()
+    .map((ring) => ring.colour);
   expect(new Set(colours).size).toBe(1);
   expect(colours[0]).not.toBe("rgba(0, 0, 0, 0)");
   await saveScreen(page, "frames-forced-colors", 1280, {
@@ -186,6 +223,13 @@ for (const state of states) {
         expect(firstRow).toBe(width >= 768 ? 4 : 2);
       }
       await check(page, state.name, width, shop(page));
+      if (state.name === "shop-unreadable" && width !== 320) {
+        // The numbers panel with XP to spend left out.
+        await saveScreen(page, "profile-numbers-unreadable", width, {
+          workPackage: WORK_PACKAGE,
+          element: main(page).locator("dl").locator(".."),
+        });
+      }
       if (state.name === "shop-every-state" && width !== 320) {
         await saveScreen(page, "profile-four-numbers", width, {
           workPackage: WORK_PACKAGE,
@@ -259,7 +303,9 @@ for (const answer of answers) {
 test("[FR-FRM-03] a change that does not answer stays pending", async ({ page }) => {
   await open(page, 1280, "/dev/profile?frames=hangs", words.profile.heading);
   await card(page, "ring-mint").getByRole("button", { name: fr.wear }).click();
+  // The pressed button says it is saving; the others wait.
   await expect(card(page, "ring-mint").getByRole("button")).toHaveAttribute("data-pending", "true");
+  await expect(card(page, "ring-mint").getByRole("button")).toHaveText(fr.saving);
   await expect(card(page, "ring-rose").getByRole("button", { name: fr.buy })).toBeDisabled();
   await check(page, "shop-pending", 1280, shop(page));
 });
@@ -278,4 +324,52 @@ test("[FR-FRM-03] [FR-LDB-01] framed leaderboard rows line up with bare ones", a
     expect(new Set(names.map((left) => Math.round(left))).size).toBe(1);
     await check(page, "leaderboard-framed-rows", width);
   }
+});
+
+test("[FR-FRM-03] each card's button is described by its frame's name", async ({ page }) => {
+  await open(page, 1280, "/dev/profile", words.profile.heading);
+  await expect(
+    card(page, "ring-rose").getByRole("button", { name: fr.buy }),
+  ).toHaveAccessibleDescription(fr.name["ring-rose"]);
+  await expect(
+    card(page, "ring-mint").getByRole("button", { name: fr.wear }),
+  ).toHaveAccessibleDescription(fr.name["ring-mint"]);
+});
+
+test("[FR-FRM-03] the join dialog shows the learner in the frame they wear", async ({ page }) => {
+  for (const width of DIALOG_WIDTHS) {
+    await open(
+      page,
+      width,
+      "/dev/leaderboard?list=one&panel=not-joined",
+      words.leaderboard.heading,
+    );
+    await page.getByRole("button", { name: words.leaderboard.join.action }).click();
+    const dialog = page.getByRole("alertdialog", { name: words.leaderboard.join.title });
+    await expect(dialog.locator(".avatar-frame")).toHaveAttribute(
+      "data-frame",
+      "split-mint-violet",
+    );
+    await noAxeViolations(page);
+    await saveScreen(page, "join-dialog-framed", width, {
+      workPackage: WORK_PACKAGE,
+      fullPage: false,
+    });
+    await dialog.getByRole("button", { name: words.leaderboard.cancel }).click();
+  }
+});
+
+test("[FR-FRM-03] [FR-LDB-04] the owner's table shows each listed learner's frame", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/dev/admin?example=gallery-leaderboard-rows");
+  await page.waitForLoadState("networkidle");
+  const section = page.getByRole("region", { name: adminGallery.leaderboardRows });
+  await expect(section.locator(".avatar-frame[data-frame]")).toHaveCount(2);
+  await noAxeViolations(page);
+  await saveScreen(page, "admin-leaderboard-framed", 1280, {
+    workPackage: WORK_PACKAGE,
+    element: section,
+  });
 });

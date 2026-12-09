@@ -48,6 +48,13 @@ describe("adminLeaderboard [T-26]", () => {
     expect(db.calls.map((call) => call.target)).toEqual(["rpc:admin_leaderboard"]);
   });
 
+  it("[FR-FRM-03] reads a worn frame the code does not know as none", async () => {
+    const db = fakeDb();
+    db.answer({ data: [row({ frame: "ring-gold" })] });
+    const board = await adminLeaderboard(db as never);
+    expect(board.ok && board.listed[0]?.frame).toBeNull();
+  });
+
   it.each([
     ["a refusal", { error: { code: "42501" } }],
     ["a row of the wrong shape", { data: [row({ xp: "75" })] }],
