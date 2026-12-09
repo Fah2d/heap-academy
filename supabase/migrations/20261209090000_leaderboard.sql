@@ -85,24 +85,28 @@ grant update (on_leaderboard) on table public.profiles to authenticated;
 -- Whether a display name is safe to show to everyone: no control character,
 -- line break or character that reorders text, and something left once every
 -- character that draws nothing on its own is taken out: spaces, zero-width
--- and format characters, blank fillers, variation selectors, tags, and
--- combining marks (a mark on a letter leaves the letter). The ranges are
--- written out, so the rule does not depend on the database's locale. The app
--- refuses the same names on every change (src/domain/display-name.ts, which
--- reads Unicode categories); a direct write through the Data API skips the
--- app, so the list applies this again. It is not a check on the column: a
--- name the sign-in provider gives at sign-up must never stop an account from
--- being created.
+-- and format characters, blank fillers, variation selectors, tags (Unicode's
+-- default-ignorable code points), and the common combining marks (a mark on
+-- a letter leaves the letter). Every character is written as an escape, and
+-- the rule does not depend on the database's locale.
+--
+-- The app's rule (src/domain/display-name.ts) reads Unicode categories and
+-- refuses more: lone marks outside these ranges, private-use and unassigned
+-- characters. This one refuses a subset of what the app refuses, enough that
+-- a name it lets through draws something. The app applies its rule on every
+-- change; a direct write through the Data API skips the app, so the list
+-- applies this one. It is not a check on the column: a name the sign-in
+-- provider gives at sign-up must never stop an account from being created.
 create function private.is_public_name(name text)
 returns boolean
 language sql
 immutable
 set search_path = ''
 as $$
-  select name !~ '[\x01-\x1f\x7f-\x9f  ؜‎‏‪-‮⁦-⁩]'
+  select name !~ '[\x01-\x1f\x7f-\x9f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]'
     and pg_catalog.regexp_replace(
       name,
-      '[  ­͏ᅟᅠ ឴឵᠋-᠏ -‏  -⁯⠀　ㅤ︀-️﻿ﾠ￹-￻\U0001d173-\U0001d17a\U000e0000-\U000e007f\U000e0100-\U000e01ef̀-ͯ҃-҉֑-ׇֽֿׁׂׅׄؐ-ًؚ-ٰٟۖ-ۜ۟-۪ۤۧۨ-ۭ᪰-᫿᷀-᷿⃐-⃿︠-︯]',
+      '[\u0020\u00a0\u00ad\u034f\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200f\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufffb\u0600-\u0605\u06dd\u070f\u0890\u0891\u08e2\U000110bd\U000110cd\U00013430-\U0001343f\U00016fe4\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0000-\U000e0fff\u0300-\u036f\u0483-\u0489\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06dc\u06df-\u06e4\u06e7\u06e8\u06ea-\u06ed\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]',
       '', 'g'
     ) <> '';
 $$;

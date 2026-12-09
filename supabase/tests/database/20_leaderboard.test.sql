@@ -302,8 +302,10 @@ select is(
   (select array_agg(private.is_public_name(name) order by n)
    from (values (1, E'\u00AD'), (2, E'\u2062'), (3, E'\u034F'), (4, E'\uFE0F'), (5, E'\U000E0020'),
                 (6, E'\u180E'), (7, E'\u0301\u0301'), (8, E'\u064E\u0650'), (9, E'\u200B \u3000'),
-                (10, E'Ann\u202EMarie'), (11, E'a\nb')) as names (n, name)),
-  array[false, false, false, false, false, false, false, false, false, false, false],
+                (10, E'Ann\u202EMarie'), (11, E'a\nb'), (12, E'\U0001BCA0\U0001BCA0'), (13, E'\uFFF0'),
+                (14, E'\U000E0080'), (15, E'\U00013430'), (16, E'\u0600')) as names (n, name)),
+  array[false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+        false, false],
   '[T-07] [T-26] names that draw nothing (format characters, tags, variation selectors, lone marks, blanks) or reorder text are not public');
 select is(
   (select array_agg(private.is_public_name(name) order by n)
