@@ -15,7 +15,7 @@ import { defineAction } from "@/infrastructure/actions/server-action";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export const setLeaderboardBlockInput = z.strictObject({
+const setLeaderboardBlockInput = z.strictObject({
   target: z.string().regex(UUID),
   blocked: z.boolean(),
 });
