@@ -107,6 +107,17 @@ begin
   if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
     raise exception 'buy_cosmetic needs read committed' using errcode = '25000';
   end if;
+
+  -- The lock that serializes a learner's purchases, taken first, before the
+  -- counter's row, so it is what a second purchase waits on (WP-15.3 code
+  -- review 2). A learner with no row has no XP, and every price is at least
+  -- 1, so nothing is bought without it.
+  select total.xp into earned
+  from private.xp_totals as total
+  where total.user_id = caller
+  for update;
+  earned := coalesce(earned, 0);
+
   if not private.count_frame_change() then
     return 'rate_limited';
   end if;
@@ -117,14 +128,6 @@ begin
   if not found then
     return 'not_found';
   end if;
-
-  -- The lock that serializes a learner's purchases. A learner with no row has
-  -- no XP, and every price is at least 1, so nothing is bought without it.
-  select total.xp into earned
-  from private.xp_totals as total
-  where total.user_id = caller
-  for update;
-  earned := coalesce(earned, 0);
 
   if exists (
     select 1 from public.purchases as owned

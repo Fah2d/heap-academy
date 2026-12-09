@@ -88,33 +88,6 @@ const card = (page: Page, heading: string, name: string) =>
     .filter({ has: page.getByText(name, { exact: true }) });
 const ownRow = (page: Page) => main(page).locator("li[aria-current=true]");
 
-/**
- * Waits, on the learner's own page, until the list holds each of the three
- * learners once with the seeded learners' XP: the cached list read again
- * since earlier runs' learners were deleted, as J-10 waits for its learner.
- * The learner's own row is always fresh; their neighbours come from the cache,
- * which lives a minute (plan section 0, Freshness).
- */
-async function freshNeighbours(page: Page, path: string) {
-  await expect
-    .poll(
-      async () => {
-        await page.goto(path);
-        const rows = await main(page).getByRole("listitem").allInnerTexts();
-        const count = (name: string) => rows.filter((row) => row.includes(name)).length;
-        const ahead = rows.find((row) => row.includes("Omar Farouk")) ?? "";
-        return (
-          count(LEARNER_NAME) === 1 &&
-          count("Omar Farouk") === 1 &&
-          count("Lina Haddad") === 1 &&
-          ahead.includes("40")
-        );
-      },
-      { timeout: 90_000, intervals: [5_000] },
-    )
-    .toBe(true);
-}
-
 /** The section's screens at each width: no sideways scroll, axe, every button 44 px. */
 async function screens(page: Page, label: string, element: Locator) {
   for (const width of WIDTHS) {
@@ -276,13 +249,16 @@ where user_id = '${id}';`);
   await screens(page, "profile-wearing-en", main(page));
 
   // The learner's own leaderboard row: framed, and the same place and XP.
-  await freshNeighbours(page, "/leaderboard");
+  // Its neighbours come from the cached list, which may still hold earlier
+  // runs' learners for a minute, so the captures are of the learner's own row;
+  // the framed list is captured from the gallery (leaderboard-framed-rows).
+  await page.goto("/leaderboard");
   await expect(main(page).getByText(words.leaderboard.ledeSpend, { exact: false })).toBeVisible();
   await expect(ownRow(page).locator(".avatar-frame")).toHaveAttribute("data-frame", "ring-sky");
   expect(await ownRow(page).innerText()).toBe(rowBefore);
   expect(place(id)).toBe(placeBefore);
   expect(xpEarned(id)).toBe("30");
-  await screens(page, "leaderboard-framed-en", main(page));
+  await screens(page, "leaderboard-own-row-framed-en", ownRow(page));
 
   // In Arabic: take it off, then put it back on.
   await page.goto("/ar/profile");
@@ -305,9 +281,9 @@ where user_id = '${id}';`);
     });
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-  await freshNeighbours(page, "/ar/leaderboard");
+  await page.goto("/ar/leaderboard");
   await expect(ownRow(page).locator(".avatar-frame")).toHaveAttribute("data-frame", "ring-sky");
-  await screens(page, "leaderboard-framed-ar", main(page));
+  await screens(page, "leaderboard-own-row-framed-ar", ownRow(page));
   await page.context().clearCookies({ name: "NEXT_LOCALE" });
 
   // The brief's rule: one purchase, at the catalog's price; XP earned and the
@@ -462,6 +438,12 @@ insert into auth.users (id, email) values ('${id}', 'frames-e2e-sessions-${stamp
       expect(second.output, "the second purchase ran without waiting for the first").not.toContain(
         "second:",
       );
+      // It waits on the learner's XP earned row, the lock the purchase takes
+      // first, not on anything taken after it.
+      expect(
+        sqlRows(`select relation::regclass::text from pg_locks
+where pid = ${secondBackend} and locktype = 'tuple';`),
+      ).toEqual([["private.xp_totals"]]);
 
       first.send("commit;");
       await expect.poll(() => second.output).toContain("second:not_enough_xp");
