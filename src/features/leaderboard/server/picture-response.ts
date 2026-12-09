@@ -1,4 +1,5 @@
 import "server-only";
+import { pictureAddress } from "../paths";
 
 // `GET /api/leaderboard/picture/<name>` (docs/spec/15-leaderboard-and-frames-
 // plan.md section 2.5; ADR-0038): the current picture of a learner in the
@@ -21,17 +22,20 @@ const NOT_FOUND_HEADERS = {
 };
 
 /**
- * `key` is the address's last segment; `search` its query string, which must
- * be empty: the host's cache keys on it, so each new query would reach Storage
- * (WP-15.2 security review 1).
+ * `key` is the address's last segment as the router decoded it; `address`
+ * the path and query exactly as the client wrote them, which must be the
+ * canonical address of that key and nothing else. The host's cache keys on
+ * the raw address, so a query string, or a key spelled with percent escapes
+ * (`%30` for `0`), would each miss it and reach Storage (WP-15.2 security
+ * reviews 1 and 2).
  */
 export async function pictureResponse(
   key: string,
-  search: string,
+  address: string,
   ports: PictureResponsePorts,
 ): Promise<Response> {
   const notFound = () => new Response(null, { status: 404, headers: NOT_FOUND_HEADERS });
-  if (search !== "") return notFound();
+  if (address !== pictureAddress(key)) return notFound();
   const bytes = await ports.picture(key);
   if (bytes === null) return notFound();
   return new Response(new Blob([bytes]), {

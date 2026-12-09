@@ -409,6 +409,13 @@ test("[FR-LDB-01] [FR-LDB-02] [FR-LDB-04] [FR-LDB-05] [T-26] guests, a learner w
   expect(await picture(guestRequest, listed.id)).toMatchObject(NO_PICTURE);
   expect(await picture(guestRequest, objectName(listed.picture))).toMatchObject(NO_PICTURE);
   expect(await picture(guestRequest, `${key(listed.picture)}?r=1`)).toMatchObject(NO_PICTURE);
+  // Nor another spelling of the same key: each would be a new entry in the host's cache.
+  expect(
+    await picture(
+      guestRequest,
+      `%${key(listed.picture).charCodeAt(0).toString(16)}${key(listed.picture).slice(1)}`,
+    ),
+  ).toMatchObject(NO_PICTURE);
   expect((await picture(guestRequest, key(listed.picture))).status).toBe(200);
   // The headers, printed for the pull request's evidence.
   const shown = await guestRequest.get(`/api/leaderboard/picture/${key(listed.picture)}`);

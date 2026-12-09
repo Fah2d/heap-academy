@@ -5,5 +5,7 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ name: string }> },
 ): Promise<Response> {
-  return handleLeaderboardPicture((await params).name, new URL(request.url).search);
+  // The path and query as the client wrote them: everything after the origin.
+  const address = request.url.slice(new URL(request.url).origin.length);
+  return handleLeaderboardPicture((await params).name, address);
 }
