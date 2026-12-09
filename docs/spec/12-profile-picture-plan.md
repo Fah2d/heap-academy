@@ -10,6 +10,8 @@ Owner decision for `CLAUDE.md` rule 6: a picture a learner uploads is their own 
 
 Only its owner. There are no public profiles, so a picture appears only in the signed-in learner's own header and profile page. This keeps a young audience's photos private and needs no moderation tool. If public profiles come later, visibility and moderation are a new decision.
 
+> **Amended by the owner on 2026-12-09 (ADR-0038, `15-leaderboard-and-frames-plan.md` sections 0 and 1.1):** the current picture of a listed learner, one who joined the leaderboard, was not removed by the owner, and has XP, is public: anyone who opens the leaderboard sees it. Every other picture, and every older object in a listed learner's folder, stays seen only by its owner. The owner can remove a learner from the leaderboard, which takes the picture out of every public place.
+
 ## 2. Storage
 
 - One private Supabase Storage bucket, `avatars`, created by a migration (`insert into storage.buckets ... on conflict do nothing`) with `public = false`, `file_size_limit = 262144` (256 KB), `allowed_mime_types = '{image/webp}'`.

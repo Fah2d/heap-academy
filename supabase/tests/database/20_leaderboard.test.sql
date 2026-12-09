@@ -94,7 +94,7 @@ insert into public.completions (user_id, lesson_id, completed_at) values
   ('00000000-0000-4000-8000-000000002008', '30000000-0000-4000-8000-000000002004', '2020-01-01T00:00:00Z');
 select is(
   (select reached_at from private.xp_totals where user_id = '00000000-0000-4000-8000-000000002008'),
-  now(), '[T-10] the tie-break time is the database''s clock, not the completed_at a client sends');
+  now(), '[T-10] [T-27] the tie-break time is the database''s clock, not the completed_at a client sends');
 
 select is_empty(
   $$ select 1
@@ -146,7 +146,7 @@ select is(
   array['00000000-0000-4000-8000-000000002001', '00000000-0000-4000-8000-000000002002',
         '00000000-0000-4000-8000-000000002007', '00000000-0000-4000-8000-000000002008',
         '00000000-0000-4000-8000-000000003001']::uuid[],
-  '[T-10] most XP first; on the same XP whoever reached it first by the database''s clock, then the user ID');
+  '[T-10] [T-27] most XP first; on the same XP whoever reached it first by the database''s clock, then the user ID');
 select is(
   (select array_agg(xp order by place) from public.leaderboard() where place <= 6),
   array[75, 50, 15, 15, 10, 10], '[T-10] each row carries its learner''s XP earned');
