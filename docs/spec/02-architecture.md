@@ -80,6 +80,8 @@ brand/               Reserved for brand files the owner may supply later (ADR-00
 
 `features/shell` holds the page frame (skip link, header, and later the header nav and the footer), the not-found and error pages, the fonts, and the development-only primitives page (WP-1.4).
 
+> **Approved by the owner on 2026-12-09 (`15-leaderboard-and-frames-plan.md` section 1.3, built in WP-15.1):** add `features/leaderboard`, which holds joining and leaving the leaderboard and, from WP-15.2, its page (ADR-0036). The `features` line then ends `admin, shell, system, leaderboard`.
+
 > **Approved by the owner on 2026-11-20 (proposed in WP-1.3, pull request #4):** add `features/system`, which holds the platform routes that belong to no learner feature: `/api/health` and `/api/csp-report`. The `features` line would then end `admin, shell, system`.
 
 ### 4.1 Dependency rules
@@ -300,9 +302,19 @@ ADR-0012, ADR-0027. Postgres via Supabase. All timestamps are `timestamptz`. Mig
 | `profiles` | `user_id` pk fk to auth users (cascade), `display_name` (1 to 40 chars), `time_zone`, `created_at`, `updated_at` | Created by a trigger when a user is created. |
 | `completions` | `user_id` fk (cascade), `lesson_id` fk (restrict), `completed_at`, `xp`, `code` (at most 20,000 chars) | Primary key (`user_id`, `lesson_id`). Insert only. `xp` is copied from the lesson by a trigger. |
 
+> **Approved by the owner on 2026-12-09 (`15-leaderboard-and-frames-plan.md` section 1.1, built in WP-15.1; ADR-0036, ADR-0037, ADR-0038):**
+>
+> | Table or column | Columns | Notes |
+> |---|---|---|
+> | `private.xp_totals` | `user_id` pk fk to auth users (cascade), `xp` (above 0), `reached_at` | XP earned per learner, kept by a trigger on `completions`. `reached_at` is the database's time when the total last rose: the tie-break. Row level security on, no policy, no grant. |
+> | `profiles.on_leaderboard` | boolean, default false | The learner joined the leaderboard. Learners update it on their own row. |
+> | `profiles.leaderboard_blocked` | boolean, default false | The owner removed the learner. No grant to any client role; only `public.set_leaderboard_block()` writes it. |
+> | `private.leaderboard_changes` | `user_id` fk (cascade), `window_start`, `hits` | Joins per learner and hour. Closed like `avatar_changes`. |
+> | `private.listed_learners`, `private.leaderboard_ranking` | views | "Listed" (joined, not removed, a row in `xp_totals`, and (proposed in WP-15.1, awaiting the owner) a display name `private.is_public_name()` accepts), written once, and every listed learner with their place. Closed to every client role. |
+
 ### 8.1 Derived values
 
-- **XP** is `sum(completions.xp)` for a learner. `xp` on a completion is set by the database from the lesson at the moment of completion and is never accepted from a client (FR-PRG-04). Totals are never stored (ADR-0012).
+- **XP** is `sum(completions.xp)` for a learner. `xp` on a completion is set by the database from the lesson at the moment of completion and is never accepted from a client (FR-PRG-04). Every screen derives it from completions (ADR-0012). For ranking and, from WP-15.3, spending, the same sum is also stored in `private.xp_totals` by a trigger, and a database test holds the two equal (ADR-0037, approved by the owner on 2026-12-09).
 - **Streak** is computed by a pure function in `src/domain` from the learner's completion times and time zone. The same function serves guests and accounts.
 
 ### 8.2 Row level security
@@ -318,6 +330,10 @@ Enabled on every table. Default deny. Every policy has a test.
 | `admins` | Nothing | Nothing | Nothing |
 | `profiles` | Nothing | Select and update own row | Own row |
 | `completions` | Nothing | Select own rows; insert own row for a published lesson | Own rows, plus counts through a function |
+| `private.xp_totals`, `private.leaderboard_changes` | Nothing | Nothing | Nothing; read and written only by functions with the owner's rights |
+| `storage.objects`, bucket `avatars` | Select the current picture of a listed learner | Select, insert and delete in their own folder; select the current picture of a listed learner | As a learner |
+
+`profiles`: a learner may also update `on_leaderboard` on their own row, and never `leaderboard_blocked` (WP-15.1).
 
 "Admin" in a policy means `private.is_admin()`: the caller is in `admins` **and** the session token carries assurance level `aal2`, which Supabase sets only after the second sign-in step (E-20). An admin who has not passed the second step is an ordinary learner to the database.
 
@@ -333,6 +349,13 @@ Enabled on every table. Default deny. Every policy has a test.
 | Trigger: completion values | Copies `xp` from the lesson, and clamps `completed_at` so it is never in the future. |
 | Trigger: new user | Creates the `profiles` row. |
 | `public.lesson_completion_counts()` | Security definer, admin only inside the function. Returns counts per lesson for the dashboard (FR-ADM-13). |
+| Trigger: XP total | After insert on `completions`, for each row: adds the XP to the learner's `private.xp_totals` row and sets `reached_at` to `now()` (ADR-0037). |
+| `public.leaderboard()` | Security definer, stable. The first 50 listed learners in order: place, user ID, display name, XP, picture path. Granted to `anon` and `authenticated`; the server keeps the user ID and the path (ADR-0036). |
+| `public.leaderboard_standing()` | Security definer. The caller's own: joined, removed, XP, place among every listed learner, and (proposed in WP-15.1, awaiting the owner) whether their name can be shown. Granted to `authenticated`. |
+| `public.admin_leaderboard()` | Security definer, admin only inside the function. The first 50 listed learners and every removed learner. |
+| `public.set_leaderboard_block(target, blocked)` | Security definer, admin only inside the function. Removes a learner from the leaderboard or allows them again. |
+| `listing.is_listed_picture(name)` | Security definer, in the schema `listing`, which the Data API does not expose. Whether an `avatars` object is a listed learner's current picture; the bucket's public select policy calls it (ADR-0038). |
+| `public.count_leaderboard_change()` | Security definer. Counts one join for the caller against ten an hour. Leaving is not limited per hour (proposed in WP-15.1, awaiting the owner). |
 
 > **Approved by the owner on 2026-11-24 (proposed in WP-4.3):** the publish guard also refuses to unpublish or archive the last published lesson of a published course, so a published course never has nothing to show. Not built yet: it needs a new migration with a trigger test, after WP-4.3. Until then the database allows it and the course page shows its empty state.
 
@@ -475,12 +498,12 @@ Each of these cost time in the prototypes or in reading current documentation. E
 | 0004 | Python runtime: Pyodide in a module worker, self-hosted | Accepted |
 | 0005 | Interactive input by stack switching with a batch fallback | Accepted |
 | 0006 | Web previews in a dedicated sandbox document | Deferred by 0022 |
-| 0007 | Trust model for client-side grading | Accepted |
+| 0007 | Trust model for client-side grading | Accepted; its leaderboard trigger answered by 0036 |
 | 0008 | Content as files with stable IDs and a synced catalog | Superseded by 0024 |
 | 0009 | Supabase; server-mediated writes; deny by default | Superseded by 0027 |
 | 0010 | Explicit versioned HTTP API for mutations | Superseded by 0027 |
 | 0011 | Guest-first progress with merge on sign-in | Accepted |
-| 0012 | Derive XP and streak; store no aggregates | Accepted |
+| 0012 | Derive XP and streak; store no aggregates | Accepted, amended by 0037 |
 | 0013 | CodeMirror 6 as the editor | Accepted |
 | 0014 | UI foundation: tokens, Tailwind CSS, React Aria Components | Accepted |
 | 0015 | Dark theme only, behind a theme contract | Accepted |
@@ -504,3 +527,6 @@ Each of these cost time in the prototypes or in reading current documentation. E
 | 0033 | The Python worker is compiled by the TypeScript compiler, outside the bundler | Accepted |
 | 0034 | A program that yields once can compute while the page waits for its input; the risk is accepted with Stop as the control | Accepted |
 | 0035 | Two interface languages, Arabic content optional per lesson | Accepted |
+| 0036 | A public leaderboard that learners join | Accepted |
+| 0037 | A stored XP total for ranking and spending | Accepted, amends 0012 |
+| 0038 | A listed learner's picture is public | Accepted |

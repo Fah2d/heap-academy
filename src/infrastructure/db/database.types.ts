@@ -271,6 +271,8 @@ export type Database = {
           avatar_path: string | null;
           created_at: string;
           display_name: string;
+          leaderboard_blocked: boolean;
+          on_leaderboard: boolean;
           time_zone: string;
           updated_at: string;
           user_id: string;
@@ -280,6 +282,8 @@ export type Database = {
           avatar_path?: string | null;
           created_at?: string;
           display_name: string;
+          leaderboard_blocked?: boolean;
+          on_leaderboard?: boolean;
           time_zone?: string;
           updated_at?: string;
           user_id: string;
@@ -288,6 +292,8 @@ export type Database = {
           avatar_path?: string | null;
           created_at?: string;
           display_name?: string;
+          leaderboard_blocked?: boolean;
+          on_leaderboard?: boolean;
           time_zone?: string;
           updated_at?: string;
           user_id?: string;
@@ -299,13 +305,45 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_leaderboard: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          blocked: boolean;
+          display_name: string;
+          picture_path: string;
+          place: number;
+          user_id: string;
+          xp: number;
+        }[];
+      };
       count_action: {
         Args: { action_name: string; client_address: string; max_hits: number; signature: string };
         Returns: boolean;
       };
       count_avatar_change: { Args: Record<PropertyKey, never>; Returns: boolean };
+      count_leaderboard_change: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_on_admin_list: { Args: Record<PropertyKey, never>; Returns: boolean };
+      leaderboard: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          display_name: string;
+          picture_path: string;
+          place: number;
+          user_id: string;
+          xp: number;
+        }[];
+      };
+      leaderboard_standing: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          blocked: boolean;
+          name_shown: boolean;
+          on_leaderboard: boolean;
+          place: number;
+          xp: number;
+        }[];
+      };
       lesson_completion_counts: {
         Args: { p_days?: number };
         Returns: {
@@ -344,6 +382,7 @@ export type Database = {
         };
         Returns: string;
       };
+      set_leaderboard_block: { Args: { blocked: boolean; target: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

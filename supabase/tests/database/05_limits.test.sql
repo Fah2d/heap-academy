@@ -278,7 +278,8 @@ select is(
   array[
     'completions:code', 'completions:completed_at', 'completions:lesson_id', 'completions:user_id',
     'lesson_solutions:lesson_id', 'lesson_solutions:solution_code', 'lesson_solutions:wrong_answers',
-    'profiles:avatar_path', 'profiles:display_name', 'profiles:time_zone'
+    'profiles:avatar_path', 'profiles:display_name', 'profiles:on_leaderboard',
+    'profiles:time_zone'
   ],
   '[NFR-SEC-03] a signed-in caller may write only these columns of profiles, completions and solutions');
 

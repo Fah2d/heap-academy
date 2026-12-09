@@ -76,7 +76,10 @@ describe("published content [FR-ADM-11]", () => {
   it("[NFR-I18N-04] is cached under its language's content tag for at most a minute", () => {
     const en = { tags: ["content:en"], revalidate: 60 };
     const ar = { tags: ["content:ar"], revalidate: 60 };
-    expect(state.cacheOptions).toEqual([en, ar, en, ar, en, ar]);
+    // The leaderboard is the one cached reader that is not per language
+    // (docs/spec/15-leaderboard-and-frames-plan.md section 1.3).
+    const leaderboard = { tags: ["leaderboard"], revalidate: 60 };
+    expect(state.cacheOptions).toEqual([en, ar, en, ar, en, ar, leaderboard]);
   });
 
   // An answer cached by an earlier build, in the old shape, must not be read
@@ -90,6 +93,7 @@ describe("published content [FR-ADM-11]", () => {
       ["published-course-3-ar"],
       ["published-lesson-3-en"],
       ["published-lesson-3-ar"],
+      ["leaderboard-1"],
     ]);
   });
 

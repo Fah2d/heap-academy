@@ -2,7 +2,7 @@
 -- names a user, and nothing of anyone else's (FR-PRF-03, J-10, T-17).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(17);
 
 delete from public.lessons;
 delete from public.chapters;
@@ -50,6 +50,23 @@ select is(
   0,
   'every reference to a user from public cascades'
 );
+-- The same for `private`, where the stored XP total and the counters live
+-- (docs/spec/15-leaderboard-and-frames-plan.md section 1.2).
+select is(
+  (select string_agg(c.relname::text, ',' order by c.relname)
+   from pg_constraint as k join pg_class as c on c.oid = k.conrelid
+   where k.contype = 'f' and k.confrelid = 'auth.users'::regclass
+     and k.connamespace = 'private'::regnamespace),
+  'avatar_changes,leaderboard_changes,xp_totals',
+  'the private tables that name a user are the ones inspected below'
+);
+select is(
+  (select count(*)::int from pg_constraint
+   where contype = 'f' and confrelid = 'auth.users'::regclass
+     and connamespace = 'private'::regnamespace and confdeltype <> 'c'),
+  0,
+  'every reference to a user from private cascades'
+);
 
 -- The auth service's sign-in flow records name a user with no foreign key.
 insert into auth.flow_state (id, user_id, provider_type, authentication_method) values
@@ -72,6 +89,14 @@ select is_empty(
 select is_empty(
   $$ select 1 from public.admins where user_id = '00000000-0000-4000-8000-000000000001' $$,
   'the admin row is gone'
+);
+select is_empty(
+  $$ select 1 from private.xp_totals where user_id = '00000000-0000-4000-8000-000000000001' $$,
+  'the stored XP total is gone'
+);
+select isnt_empty(
+  $$ select 1 from private.xp_totals where user_id = '00000000-0000-4000-8000-000000000002' $$,
+  'another stored XP total stays'
 );
 select isnt_empty(
   $$ select 1 from public.profiles where user_id = '00000000-0000-4000-8000-000000000002' $$,
