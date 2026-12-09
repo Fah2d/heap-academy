@@ -131,7 +131,7 @@ Each journey is an end-to-end test suite in `e2e/`.
 
 | ID | P | Requirement | Acceptance |
 |---|---|---|---|
-| FR-PRF-01 | M | `/profile` shows display name, XP, current and longest streak, and progress per course. | Empty states for a new account. |
+| FR-PRF-01 | M | `/profile` shows display name, XP, current and longest streak, and progress per course. When the learner is listed on the leaderboard, one line under the name and picture says their name and picture show there, with a link to it (`15-leaderboard-and-frames-plan.md` section 2.6). | Empty states for a new account. |
 | FR-PRF-02 | M | The learner can change their display name. Time zone is detected from the browser. | Name is validated and length-limited. |
 | FR-PRF-03 | M | The learner can delete their account. All personal data is erased. | J-10 passes; verified at database level. |
 
@@ -156,7 +156,19 @@ Each journey is an end-to-end test suite in `e2e/`.
 
 > **Approved by the owner on 2026-11-24 (proposed in WP-4.1):** FR-ADM-03 gives only courses a status, as the schema, `02-architecture.md` section 8 and `03-experience.md` section 7.3 do. It said courses and chapters are published, unpublished and archived.
 
-### 3.11 System and discovery (SYS, SEO)
+### 3.11 Leaderboard (LDB)
+
+From the owner's brief of 2026-12-09 (`15-leaderboard-and-frames-plan.md` sections 0 and 2; ADR-0036, ADR-0037, ADR-0038). Built in WP-15.1 (data) and WP-15.2 (page).
+
+| ID | P | Requirement | Acceptance |
+|---|---|---|---|
+| FR-LDB-01 | M | `/leaderboard`, and `/ar/leaderboard`, open to anyone, signed in or not, and kept out of search engines and the sitemap. It shows the first 50 listed learners, each with their place, picture, name and XP earned; a signed-in learner listed outside the 50 also sees their own row with its real place. The header links to it after Courses. | Every state of plan section 2.3 drawn and checked with axe; no response to a guest or a learner holds a user ID (the canary). |
+| FR-LDB-02 | M | A signed-in learner joins the leaderboard in one step, having been shown the name and picture everyone will see, and leaves at any time. Their own join, leave, name, picture and place show to them at once; everyone else sees them within a minute. A guest is asked to sign in and comes back. | e2e: join, own row at once, leave. |
+| FR-LDB-03 | M | The order is XP earned, most first; with the same XP, whoever reached it first by the database's clock; then the user ID. Places are 1, 2, 3 with no shared place. A learner is listed when they joined, the owner has not removed them, their name can be shown, and their XP is above 0. | `20_leaderboard.test.sql`. |
+| FR-LDB-04 | M | The owner removes a learner from the leaderboard from the dashboard's Learners page, behind a confirmation, and can allow them again. A removed learner's name and picture are public nowhere, at once, and they see that they were removed, with the contact address. | e2e: remove, allow again; the removed learner's picture answers 404. |
+| FR-LDB-05 | M | A listed learner's current picture is served at `/api/leaderboard/picture/<name>`, where `name` is the picture's object name, so no address names a user. It answers only for a learner in the cached first 50, as `image/webp` with `nosniff`, cached publicly for an hour, with no session work and no cookie; anything else is 404 and kept nowhere. | Route, content and proxy tests; e2e headers and 404s. |
+
+### 3.12 System and discovery (SYS, SEO)
 
 | ID | P | Requirement | Acceptance |
 |---|---|---|---|
@@ -164,7 +176,7 @@ Each journey is an end-to-end test suite in `e2e/`.
 | FR-SYS-02 | M | A browser below the support floor sees a clear message instead of a broken workspace. | |
 | FR-SYS-03 | M | Privacy policy and terms pages exist, are linked from every page except the lesson workspace (`13-lesson-declutter-plan.md` section 2.7), and carry text the owner approved. The footer's second group, in a `nav` of its own, holds the links out that are set (community, YouTube, TikTok, Instagram, in that order), and the home page ends with a closing section that leads to the first lesson, the community when it is set, and the social links that are set. Every link out comes from one source, goes only to an `https` address on the hosts the owner allowed, opens in a new tab with `rel="noopener noreferrer"`, and says so in its accessible name. A destination that is not set is drawn nowhere (`14-launch-gaps-plan.md` section 3). | |
 | FR-SYS-04 | M | A health endpoint exists for monitoring. | |
-| FR-SEO-01 | M | Every public page has a unique title, description, and canonical address, and is in the sitemap. Sign-in, profile, and admin pages are excluded from indexing. Every public page, in both languages, carries the social preview tags (Open Graph and Twitter card, with one 1200 by 630 image and its alt text), and every page links the site's icons (`14-launch-gaps-plan.md` section 1). A lesson's description comes from the first paragraph of its instructions, in the page's language where the lesson has it. Each published lesson is in the sitemap, and every sitemap entry names its English and Arabic addresses, apart from the legal pages, whose canonical address stays English (ADR-0035). | |
+| FR-SEO-01 | M | Every public page has a unique title, description, and canonical address, and is in the sitemap. Sign-in, profile, leaderboard and admin pages are excluded from indexing (the leaderboard: `15-leaderboard-and-frames-plan.md` section 2.1). Every public page, in both languages, carries the social preview tags (Open Graph and Twitter card, with one 1200 by 630 image and its alt text), and every page links the site's icons (`14-launch-gaps-plan.md` section 1). A lesson's description comes from the first paragraph of its instructions, in the page's language where the lesson has it. Each published lesson is in the sitemap, and every sitemap entry names its English and Arabic addresses, apart from the legal pages, whose canonical address stays English (ADR-0035). | |
 
 ## 4. Non-functional requirements
 

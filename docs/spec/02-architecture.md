@@ -405,6 +405,8 @@ Rules:
 | `POST /api/csp-report` | Receives content security policy reports. Size-capped. |
 | `POST /api/client-error` | Receives client error reports with no personal data. Size-capped. |
 | `GET /auth/callback` | Completes Google sign-in |
+| `GET /api/avatar` | The signed-in learner's own picture (`12-profile-picture-plan.md` section 4) |
+| `GET /api/leaderboard/picture/[name]` | A listed learner's current picture, by its object's name, for anyone; 404 otherwise. Read with no session; `proxy.ts` does no session work and sets no cookie for it, so the host's cache keeps it for an hour (`15-leaderboard-and-frames-plan.md` section 2.5, built in WP-15.2) |
 
 ## 10. Progress and sync
 
@@ -435,7 +437,7 @@ ADR-0017, ADR-0025.
 
 - **Google**: redirect flow with PKCE through Supabase Auth to `/auth/callback`, which exchanges the code, sets session cookies, and redirects to a validated return path.
 - **Email code**: the learner submits an email with a bot challenge token; Supabase sends a six-digit code; the learner types it; the session is created in the same tab. The email template shows the code, not a link.
-- **Session refresh**: handled in `proxy.ts`, following Supabase's server-side guide (E-09). The proxy does no network work for a request without a session cookie, and it fails open: if the auth service cannot be reached, the page is still served and the visitor is treated as signed out.
+- **Session refresh**: handled in `proxy.ts`, following Supabase's server-side guide (E-09). The proxy does no network work for a request without a session cookie, and it fails open: if the auth service cannot be reached, the page is still served and the visitor is treated as signed out. For a listed learner's picture (`/api/leaderboard/picture/...`) it does no session work at all, with or without a cookie, and sets none, because the answer is the same for everyone (WP-15.2).
 - **In-app browsers**: Google refuses sign-in inside embedded webviews (E-10). The sign-in view detects known in-app browser user agents, leads with the email code, and explains why. A manual link shows the Google option anyway.
 - **Return path**: accepted only if it is a relative path that starts with a single `/`. Everything else falls back to `/courses`.
 
