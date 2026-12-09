@@ -36,6 +36,9 @@ export type LegalDocument = {
   readonly sections: readonly LegalSection[];
 };
 
+/** Where a learner writes to Heap Academy: the legal pages and the leaderboard name it. */
+export const CONTACT_ADDRESS = "m3dia.t3ch@gmail.com";
+
 function paragraph(text: string): LegalBlock {
   return { kind: "paragraph", text };
 }
@@ -52,7 +55,7 @@ export const privacy: LegalDocument = {
   title: "Privacy policy",
   description:
     "What Heap Academy keeps about you, why, where, and for how long, and how to delete it.",
-  updated: { label: "Last updated", iso: "2026-12-06", text: "6 December 2026" },
+  updated: { label: "Last updated", iso: "2026-12-09", text: "9 December 2026" },
   intro:
     'This page lists what Heap Academy keeps about you, why we keep it, who holds it, and for how long. In this policy, "we" means Heap Academy.',
   sections: [
@@ -78,8 +81,9 @@ export const privacy: LegalDocument = {
         paragraph("When you create an account, we keep:"),
         list(
           "Your email address, so that you can sign in. Our sign-in provider keeps it.",
-          "Your display name, which you see on your profile and can change.",
-          "Your profile picture, if you add one. We store it privately, and only you see it. We delete it when you remove it or delete your account.",
+          "Your display name, which you see on your profile and can change. If you join the leaderboard, everyone who opens it sees your name.",
+          "Your profile picture, if you add one. We store it privately, and only you see it, unless you join the leaderboard: then everyone who opens the leaderboard sees it. We delete it when you remove it or delete your account.",
+          "Whether you joined the leaderboard. When you have joined and completed a lesson, the leaderboard shows your display name, your picture and your XP to everyone, signed in or not. You can leave at any time, and they stop showing within a minute. A copy of the picture can stay in a browser's cache, or our host's, for up to an hour.",
           "Your time zone, which your browser tells us, so that a streak day starts and ends at midnight where you live.",
           "Each lesson you complete, with the code that passed its tests, so that your progress is the same on every device you use.",
           "The time you last signed in, and the network address of each device where you are signed in. Our sign-in provider keeps these to protect your account.",
@@ -162,7 +166,7 @@ export const privacy: LegalDocument = {
       heading: "Contact",
       blocks: [
         paragraph(
-          "Heap Academy runs this site. For questions about this policy or about your data, write to m3dia.t3ch@gmail.com.",
+          `Heap Academy runs this site. For questions about this policy or about your data, write to ${CONTACT_ADDRESS}.`,
         ),
       ],
     },
@@ -181,7 +185,7 @@ export const privacy: LegalDocument = {
 export const terms: LegalDocument = {
   title: "Terms of use",
   description: "The rules for using Heap Academy, its lessons, and your account.",
-  updated: { label: "Last updated", iso: "2026-11-26", text: "26 November 2026" },
+  updated: { label: "Last updated", iso: "2026-12-09", text: "9 December 2026" },
   intro:
     'These terms apply when you use Heap Academy. By using the site, you agree to them. In these terms, "we" means Heap Academy.',
   sections: [
@@ -237,6 +241,7 @@ export const terms: LegalDocument = {
           "Do not try to get into other people's accounts or into the parts of the site that are not open to you.",
           "Do not try to overload the site, or try to avoid its limits and protections.",
           "Do not use the site to attack other people, other sites, or other systems.",
+          "A name or a picture on the leaderboard must not insult or threaten anyone, and must be suitable for young learners. We can remove a learner from the leaderboard.",
         ),
       ],
     },
@@ -254,7 +259,7 @@ export const terms: LegalDocument = {
       heading: "Contact",
       blocks: [
         paragraph(
-          "Heap Academy runs this site. For questions about these terms, write to m3dia.t3ch@gmail.com.",
+          `Heap Academy runs this site. For questions about these terms, write to ${CONTACT_ADDRESS}.`,
         ),
       ],
     },
