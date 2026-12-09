@@ -47,13 +47,14 @@ const USER = parseUserId("00000000-0000-4000-8000-000000002001")!;
 describe("the leaderboard store [T-08]", () => {
   it("[T-08] reads the caller's standing from leaderboard_standing(), once", async () => {
     const { db, seen } = fakeDb({
-      rpc: ok([{ on_leaderboard: true, blocked: false, xp: 75, place: 3 }]),
+      rpc: ok([{ on_leaderboard: true, blocked: false, xp: 75, place: 3, name_shown: true }]),
     });
     expect(await supabaseLeaderboardStore(db).standing()).toEqual({
       onLeaderboard: true,
       blocked: false,
       xp: 75,
       place: 3,
+      nameShown: true,
     });
     expect(seen.rpc).toEqual(["leaderboard_standing"]);
     expect(seen.retry).toEqual([false]);
@@ -61,13 +62,14 @@ describe("the leaderboard store [T-08]", () => {
 
   it("[T-08] reads a standing with no place", async () => {
     const { db } = fakeDb({
-      rpc: ok([{ on_leaderboard: false, blocked: false, xp: 0, place: null }]),
+      rpc: ok([{ on_leaderboard: false, blocked: false, xp: 0, place: null, name_shown: false }]),
     });
     expect(await supabaseLeaderboardStore(db).standing()).toEqual({
       onLeaderboard: false,
       blocked: false,
       xp: 0,
       place: null,
+      nameShown: false,
     });
   });
 
@@ -75,7 +77,11 @@ describe("the leaderboard store [T-08]", () => {
     ["a failed call", failed],
     ["no row", ok([])],
     ["two rows", ok([{}, {}])],
-    ["a row of the wrong shape", ok([{ on_leaderboard: "yes", blocked: false, xp: 1, place: 1 }])],
+    [
+      "a row of the wrong shape",
+      ok([{ on_leaderboard: "yes", blocked: false, xp: 1, place: 1, name_shown: true }]),
+    ],
+    ["a row with no name_shown", ok([{ on_leaderboard: true, blocked: false, xp: 1, place: 1 }])],
   ])("[T-08] gives null for %s", async (_name, answer) => {
     const { db } = fakeDb({ rpc: answer });
     expect(await supabaseLeaderboardStore(db).standing()).toBeNull();

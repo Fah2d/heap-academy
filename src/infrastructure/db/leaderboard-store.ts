@@ -29,6 +29,7 @@ const standingRows = z
       blocked: z.boolean(),
       xp: z.number().int().nonnegative(),
       place: z.number().int().positive().nullable(),
+      name_shown: z.boolean(),
     }),
   )
   .length(1);
@@ -48,6 +49,7 @@ export function supabaseLeaderboardStore(db: Db): LeaderboardStore {
         blocked: row.blocked,
         xp: row.xp,
         place: row.place,
+        nameShown: row.name_shown,
       };
     },
 

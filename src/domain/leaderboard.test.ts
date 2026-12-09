@@ -28,6 +28,7 @@ const standing = (overrides: Partial<Standing> = {}): Standing => ({
   blocked: false,
   xp: 0,
   place: null,
+  nameShown: true,
   ...overrides,
 });
 
@@ -172,6 +173,7 @@ describe("isListed [T-26]", () => {
     ["removed", standing({ blocked: true, xp: 10, place: 4 }), false],
     ["no XP", standing({ xp: 0, place: null }), false],
     ["no place", standing({ xp: 10, place: null }), false],
+    ["a name that cannot be shown", standing({ xp: 10, place: 4, nameShown: false }), false],
   ])("%s", (_name, given, expected) => {
     expect(isListed(given)).toBe(expected);
   });

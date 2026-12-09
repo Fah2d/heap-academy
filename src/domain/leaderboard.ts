@@ -28,6 +28,12 @@ export type Standing = {
   xp: number;
   /** Among every listed learner, or null when not listed. */
   place: number | null;
+  /**
+   * Whether the display name can be shown to everyone: false for a name with
+   * a control character, a character that reorders text, or nothing that
+   * draws, which keeps the learner off the list.
+   */
+  nameShown: boolean;
 };
 
 /** A signed-in viewer: who they are now, and their fresh standing. */
@@ -48,12 +54,18 @@ export type ViewerList = {
 };
 
 /**
- * Listed: joined, not removed, with XP and a place. The database decides
+ * Listed: joined, not removed, with XP, a name that can be shown, and a place. The database decides
  * this in one place; this repeats it, so a standing that contradicts itself
  * shows nobody.
  */
 export function isListed(standing: Standing): standing is Standing & { place: number } {
-  return standing.onLeaderboard && !standing.blocked && standing.xp > 0 && standing.place !== null;
+  return (
+    standing.onLeaderboard &&
+    !standing.blocked &&
+    standing.nameShown &&
+    standing.xp > 0 &&
+    standing.place !== null
+  );
 }
 
 /**
