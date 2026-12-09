@@ -57,6 +57,19 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   });
   const localized = isLocalizedPath(request.nextUrl.pathname);
 
+  if (isSessionlessPath(request.nextUrl.pathname)) {
+    return finish(
+      NextResponse.next({ request: { headers: ownHeaders(request, requestId, policy) } }),
+      {
+        request,
+        policy,
+        requestId,
+        started,
+        refresh: undefined,
+      },
+    );
+  }
+
   if (localized) {
     const decision = resolveLocale(request);
     if (decision.headers.has("location")) {
@@ -81,13 +94,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // The page reads the refreshed token from the request's cookies.
   for (const { name, value } of refresh.cookies) request.cookies.set(name, value);
 
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set(REQUEST_ID_HEADER, requestId);
-  requestHeaders.set("content-security-policy", policy);
-  // Never the client's values: only this proxy decides them. next-intl sets
-  // the locale again below for a localized address.
-  requestHeaders.delete(AUTH_UNAVAILABLE_HEADER);
-  requestHeaders.delete(LOCALE_HEADER);
+  const requestHeaders = ownHeaders(request, requestId, policy);
   if (refresh.status === "timed-out" || refresh.status === "failed") {
     requestHeaders.set(AUTH_UNAVAILABLE_HEADER, "1");
   }
@@ -110,6 +117,33 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // cookies, so no shared cache keeps one visitor's session.
   for (const [name, value] of Object.entries(refresh.headers)) response.headers.set(name, value);
   return finish(response, { request, policy, requestId, started, refresh: refresh.status });
+}
+
+/**
+ * The request's headers as the app reads them: this request's ID and policy,
+ * and never the client's own auth-unavailable marker or locale. next-intl
+ * sets the locale again for a localized address.
+ */
+function ownHeaders(request: NextRequest, requestId: RequestId, policy: string): Headers {
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(REQUEST_ID_HEADER, requestId);
+  requestHeaders.set("content-security-policy", policy);
+  requestHeaders.delete(AUTH_UNAVAILABLE_HEADER);
+  requestHeaders.delete(LOCALE_HEADER);
+  return requestHeaders;
+}
+
+/**
+ * The addresses everyone gets the same answer from: a listed learner's
+ * picture (docs/spec/15-leaderboard-and-frames-plan.md section 2.5). No
+ * session work and no cookie, or the host's cache would not keep the answer.
+ * The route reads with no session; the leaderboard's PICTURE_ROUTE is the
+ * same address (proxy.test.ts holds them equal).
+ */
+export const SESSIONLESS_PREFIX = "/api/leaderboard/picture/";
+
+function isSessionlessPath(pathname: string): boolean {
+  return pathname.startsWith(SESSIONLESS_PREFIX);
 }
 
 /** The headers every answer carries, and the request's log lines. */

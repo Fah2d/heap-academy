@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { encodeLosslessWebp } from "@/domain/avatar";
 import { fakeDb, type FakeDb } from "../../scripts/testing/fake-db";
 
 // The public leaderboard read (docs/spec/15-leaderboard-and-frames-plan.md
@@ -106,5 +107,77 @@ describe("publicLeaderboard [T-25, T-08]", () => {
   it("[T-26] leaderboardChanged expires the leaderboard tag only", () => {
     content.leaderboardChanged();
     expect(state.updated).toEqual(["leaderboard"]);
+  });
+});
+
+// docs/spec/15-leaderboard-and-frames-plan.md section 2.5.
+describe("listedPicture [FR-LDB-05, T-26]", () => {
+  const NAME = "0123456789abcdef0123456789abcdef";
+  const OTHER = "fedcba9876543210fedcba9876543210";
+  const picture = encodeLosslessWebp(new Uint8Array(256 * 256 * 4).fill(200), 256, 256);
+
+  /** The cached list's answer, and Storage's answer to a download. */
+  function stack(rows: unknown[], stored: Uint8Array | null) {
+    const downloads: string[] = [];
+    state.db = Object.assign(fakeDb(), {
+      storage: {
+        from: (bucket: string) => ({
+          download: (path: string) => {
+            downloads.push(`${bucket}/${path}`);
+            return Promise.resolve(
+              stored === null
+                ? { data: null, error: { message: "Object not found" } }
+                : { data: new Blob([new Uint8Array(stored)]), error: null },
+            );
+          },
+        }),
+      },
+    });
+    state.db.answer({ data: rows });
+    return downloads;
+  }
+
+  it("[FR-LDB-05] gives the current picture of a learner in the first 50, read from the bucket", async () => {
+    const downloads = stack([row(1, A, `${A}/${NAME}.webp`)], picture);
+    expect(await content.listedPicture(NAME)).toEqual(new Uint8Array(picture));
+    expect(downloads).toEqual([`avatars/${A}/${NAME}.webp`]);
+  });
+
+  it("[T-26] gives nothing for a name no listed learner's picture has, and asks Storage nothing", async () => {
+    const downloads = stack([row(1, A, `${A}/${NAME}.webp`), row(2, B)], picture);
+    expect(await content.listedPicture(OTHER)).toBeNull();
+    expect(downloads).toEqual([]);
+  });
+
+  it.each([
+    ["upper case", NAME.toUpperCase()],
+    ["too short", NAME.slice(1)],
+    ["a path", `${A}/${NAME}`],
+    ["with the extension", `${NAME}.webp`],
+    ["a user ID", A],
+  ])("[T-26] refuses a name that is not 32 hexadecimal characters: %s", async (_, name) => {
+    const downloads = stack([row(1, A, `${A}/${NAME}.webp`)], picture);
+    expect(await content.listedPicture(name)).toBeNull();
+    expect(downloads).toEqual([]);
+  });
+
+  it("[T-26] gives nothing when Storage refuses, as it does for a learner no longer listed", async () => {
+    stack([row(1, A, `${A}/${NAME}.webp`)], null);
+    expect(await content.listedPicture(NAME)).toBeNull();
+  });
+
+  it("[T-26] gives nothing when the list cannot be read", async () => {
+    state.db = fakeDb();
+    state.db.answer({ error: { code: "PGRST000", message: "down" } });
+    expect(await content.listedPicture(NAME)).toBeNull();
+  });
+
+  it.each([
+    ["bytes that are not a WebP", new TextEncoder().encode("<svg onload=alert(1)>")],
+    ["a WebP of another size", encodeLosslessWebp(new Uint8Array(4 * 4 * 4), 4, 4)],
+    ["more than 256 KB", new Uint8Array(262_145)],
+  ])("[T-26] gives nothing for %s, though Storage holds it", async (_, stored) => {
+    stack([row(1, A, `${A}/${NAME}.webp`)], stored);
+    expect(await content.listedPicture(NAME)).toBeNull();
   });
 });

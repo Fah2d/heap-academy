@@ -2,7 +2,7 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AUTH_TIMEOUT_MS } from "@/infrastructure/http/fetch-within";
-import { config, proxy } from "./proxy";
+import { config, proxy, SESSIONLESS_PREFIX } from "./proxy";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -243,6 +243,62 @@ describe("proxy session refresh", () => {
     const outcomes = write.mock.calls.map(([line]) => JSON.parse(String(line)).outcome as string);
     expect(outcomes).toContain("session-refresh:timed-out");
     expect(forwarded(response, "x-heap-auth-unavailable")).toBe("1");
+  });
+});
+
+// docs/spec/15-leaderboard-and-frames-plan.md section 2.5: a listed learner's
+// picture is the same answer for everyone, so the host's cache may keep it.
+describe("proxy for a listed learner's picture", () => {
+  const PICTURE = "/api/leaderboard/picture/0123456789abcdef0123456789abcdef";
+
+  it("[FR-LDB-05] [T-25] does no session work and sets no cookie, even with a session and a language cookie", async () => {
+    stubSupabaseEnvironment();
+    const fetchSpy = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchSpy);
+    const response = await run(`https://heap.test${PICTURE}`, {
+      cookie: `${SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(EXPIRED_SESSION))}; NEXT_LOCALE=ar`,
+      "accept-language": "ar",
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(response.headers.get("cache-control")).toBeNull();
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+    expect(response.headers.get("content-security-policy")).toContain("nonce-");
+    expect(response.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("[FR-LDB-05] passes on its own request headers, never the client's markers", async () => {
+    const response = await run(`https://heap.test${PICTURE}`, {
+      "x-heap-auth-unavailable": "1",
+      "x-next-intl-locale": "ar",
+      "x-request-id": "chosen-by-the-client",
+    });
+    expect(forwarded(response, "x-heap-auth-unavailable")).toBeNull();
+    expect(forwarded(response, "x-next-intl-locale")).toBeNull();
+    expect(forwarded(response, "x-request-id")).not.toBe("chosen-by-the-client");
+    expect(forwarded(response, "content-security-policy")).toContain("nonce-");
+  });
+
+  it("[FR-AUTH-05] still refreshes the session for every other address under /api", async () => {
+    stubSupabaseEnvironment();
+    const fetchSpy = vi.fn<typeof fetch>(() =>
+      Promise.resolve(new Response(JSON.stringify({ code: 500 }), { status: 500 })),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+    for (const path of ["/api/avatar", "/api/leaderboard/picture", "/api/leaderboardpicture/x"]) {
+      fetchSpy.mockClear();
+      await run(`https://heap.test${path}`, {
+        cookie: `${SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(EXPIRED_SESSION))}`,
+      });
+      expect(fetchSpy, path).toHaveBeenCalled();
+    }
+  });
+
+  it("[FR-LDB-05] names the leaderboard's own picture address", async () => {
+    vi.doMock("server-only", () => ({}));
+    const { PICTURE_ROUTE } = await import("@/features/leaderboard");
+    expect(SESSIONLESS_PREFIX).toBe(`${PICTURE_ROUTE}/`);
   });
 });
 

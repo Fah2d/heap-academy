@@ -2,8 +2,13 @@ import "server-only";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { parseUserId, type UserId } from "@/domain/auth/identity";
+import { AVATAR_SIZE, MAX_AVATAR_BYTES, pictureName, readWebpSize } from "@/domain/avatar";
 import { LEADERBOARD_SIZE, type LeaderboardRow } from "@/domain/leaderboard";
-import type { PublicClient } from "@/infrastructure/db/public-client";
+import {
+  createPublicClient,
+  type PublicClient,
+  publicDatabaseAddress,
+} from "@/infrastructure/db/public-client";
 import { log } from "@/infrastructure/logging/logger";
 import { contentLogRoute } from "@/infrastructure/logging/route";
 import { cachedReader, type ContentResult } from "./published";
@@ -90,4 +95,46 @@ export async function publicLeaderboard(): Promise<ContentResult<LeaderboardRow[
  */
 export function leaderboardChanged(): void {
   updateTag(LEADERBOARD_TAG);
+}
+
+// ---------------------------------------------------------------------------
+// The pictures of listed learners (docs/spec/15-leaderboard-and-frames-plan.md
+// section 2.5; ADR-0038): `GET /api/leaderboard/picture/<name>` serves the
+// picture whose object name is `name`, only when it is the current picture of
+// a learner in the cached first 50, so no user ID is in any address. Storage
+// is read with the session-less client, so its policy, which reads "listed"
+// from the one definition, decides again.
+
+/** The private bucket of profile pictures (supabase/migrations/20261206090000_avatars.sql). */
+const AVATAR_BUCKET = "avatars";
+
+/** An object's name: 32 lower-case hexadecimal characters. */
+const PICTURE_NAME = /^[0-9a-f]{32}$/;
+
+/** Reads one object with the session-less client, or null. */
+async function downloadPicture(db: PublicClient, path: string): Promise<Uint8Array | null> {
+  const { data, error } = await db.storage.from(AVATAR_BUCKET).download(path);
+  if (error !== null) return null;
+  return new Uint8Array(await data.arrayBuffer());
+}
+
+/**
+ * The picture named `name`, when it is the current picture of a learner in
+ * the cached first 50 and Storage gives it to anyone; otherwise null. Only a
+ * still 256 by 256 WebP of at most 256 KB is given back: the bucket takes any
+ * bytes declared as WebP, and these are sent to everyone.
+ */
+export async function listedPicture(name: string): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (!PICTURE_NAME.test(name)) return null;
+  const list = await publicLeaderboard();
+  if (!list.ok) return null;
+  const path = list.value.find(
+    (row) => row.picturePath !== null && pictureName(row.picturePath) === name,
+  )?.picturePath;
+  if (path === undefined || path === null) return null;
+  const bytes = await downloadPicture(createPublicClient(publicDatabaseAddress()), path);
+  if (bytes === null || bytes.length > MAX_AVATAR_BYTES) return null;
+  const size = readWebpSize(bytes);
+  if (size?.width !== AVATAR_SIZE || size.height !== AVATAR_SIZE) return null;
+  return new Uint8Array(bytes);
 }

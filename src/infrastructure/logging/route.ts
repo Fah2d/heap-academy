@@ -24,7 +24,8 @@ const METHODS: ReadonlySet<string> = new Set([
  * WP-1.4's development routes; `catalog` is WP-5.1's; `privacy` and `terms`
  * are WP-6.3's legal pages; `learners` is the dashboard's Learners page (WP-10.4);
  * `avatar` is the learner's own picture (WP-12.1); `links` is the links-out
- * development gallery (WP-14.3).
+ * development gallery (WP-14.3); `leaderboard` is the leaderboard page, its
+ * development gallery, and with `picture` its pictures' address (WP-15.2).
  */
 export const ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "api",
@@ -56,6 +57,8 @@ export const ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "learners",
   "share",
   "links",
+  "leaderboard",
+  "picture",
 ]);
 
 /** Segments past this many are folded into one `*`, so a line stays short. */
