@@ -94,6 +94,10 @@ One column. Google button and an email field with a "Send code" action. After "S
 
 Display name (editable in place), XP, current and longest streak, per-course progress. When the learner is listed on the leaderboard, one line under the name and picture: their name and picture show on the leaderboard, with a link to it (`15-leaderboard-and-frames-plan.md` section 2.6). Account section: sign out, delete my account.
 
+The picture is drawn in the frame the learner wears. The numbers panel holds four numbers: XP earned, XP to spend, current and longest streak, two to a row below 768 px (`15-leaderboard-and-frames-plan.md` section 3.4; FR-PRF-01). When the purchases cannot be read, XP to spend is left out.
+
+**Frames** (section 3.4; FR-FRM-01 to FR-FRM-04), between the numbers panel and the courses: an `h2`, one line saying a frame does not lower XP earned or the place on the leaderboard, and a grid of cards, two columns below 768 px and four from 768 px. Each card: the learner's own picture or initial at 56 px inside the frame, the frame's name, its price, and one state: wearing (the word with the pass icon, and a quiet Take off), owned (a secondary Wear), can buy (a secondary Buy, behind a confirmation with the price and the XP left; buying wears it), or short (the missing XP in `--text-dim`, no button). No primary button in the section. Results are announced under the grid: bought and wearing, wearing, taken off, could not save, not enough XP, too many changes, the sign-in has ended (with Sign in back to the profile). After each, the numbers, the cards and the header's picture are right without a reload.
+
 ### 5.5.1 Leaderboard
 
 `15-leaderboard-and-frames-plan.md` sections 2.3 and 2.4; FR-LDB-01, FR-LDB-02. Open to anyone; not indexed.
@@ -289,7 +293,7 @@ Every data-bearing view implements all applicable states.
 | Course page | Server-rendered | New learner: nothing completed | Could not load | |
 | Workspace | Python loading | Console empty; tests not run | Python failed; learner errors; server unreachable | Unsynced completion; saved code restored; unsupported browser |
 | Sign-in | Sending code; verifying | | Code not accepted; too many attempts; provider down | In-app browser |
-| Profile | Server-rendered | No completions yet | Could not load | Deleting; deleted |
+| Profile | Server-rendered | No completions yet; frames all short | Could not load; frames could not load | Deleting; deleted; frame wearing, owned, can buy, short; buying (confirmation); buying, wearing or taking off pending; could not save; not enough XP; too many changes; signed out |
 | Leaderboard | Server-rendered | Nobody has joined | Could not load (the list); your place could not load (the panel) | Guest; not joined; joined with no XP; name cannot be shown; listed in the 50; listed below the 50; removed; joining or leaving; could not save; too many changes; signed out |
 | Dashboard: Learners, Leaderboard section | Server-rendered | Nobody listed; nobody removed | Could not load; could not save; learner gone | Removing (confirmation) |
 | Dashboard: courses | Server-rendered | No course yet | Could not load | |

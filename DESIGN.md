@@ -70,6 +70,19 @@ Professional and simple. A tool that respects the learner's time. Hierarchy come
 
 Amber is the single accent. It marks action, focus, progress, and the current item, and it is never decoration.
 
+**The one exception: frame colours** (owner, 2026-12-09, `docs/spec/15-leaderboard-and-frames-plan.md` sections 0 and 3.2). Six colours drawn only as the ring around a learner's picture, never on text, a control, a surface or a border elsewhere. Amber is not one of them: amber is the focus ring. A ring is not an illustration and not a brand asset (owner decision for `CLAUDE.md` rule 6). Each measures 5.5 to 1 or more on the ground and the three surfaces a picture sits on; `src/ui/tokens-contrast.test.ts` holds each at 3 to 1 or more.
+
+| Token | Value | `--bg` | `--surface` | `--surface-2` | `--surface-3` |
+|---|---|---|---|---|---|
+| `--frame-sky` | `#5AA7E0` | 7.23 | 6.94 | 6.67 | 6.10 |
+| `--frame-mint` | `#5FC7A6` | 9.18 | 8.81 | 8.47 | 7.75 |
+| `--frame-rose` | `#E58AA6` | 7.66 | 7.35 | 7.07 | 6.47 |
+| `--frame-violet` | `#A48BE0` | 6.61 | 6.34 | 6.10 | 5.58 |
+| `--frame-lime` | `#B5CC5A` | 10.57 | 10.14 | 9.75 | 8.92 |
+| `--frame-silver` | `#C9CED6` | 11.95 | 11.47 | 11.02 | 10.08 |
+
+Ratios computed from the token values with the WCAG 2 formula on 2026-12-09, the same formula the test uses.
+
 Pass, fail, and warning always carry a word, and an icon where the plan gives one. Color is never the only signal.
 
 Links in running text are underlined (`text-underline-offset: 0.15em`). On hover the underline thickens from 1 px to 2 px. Header links are `--text-muted` without an underline, and turn `--text` on hover.
@@ -161,7 +174,7 @@ Hover is one step above the surface a control sits on.
 | Progress bar | Track `--surface-3`, fill `--accent`, 4 px tall | | | | Width eases over 500 ms; always with a text value |
 | Badge | 1 px border, 4 px radius, 12 px text | | | | Level: `--success-border` and `--success`. Status: a dot and a word. Soon: `--border-hover` and `--text-muted`, in the level's place on a soon card. Tag: as Soon, a word that marks one item among like items, such as "You" on the viewer's own leaderboard row. |
 | Switch | Track `--surface-3`, 1 px `--border-field`, thumb `--text-muted`, 44 px tall with its label | Border `--text-dim` | | `--bg` track, `--border`, thumb `--text-ghost`, label `--text-faint` | On: `--accent` track, `--accent-fg` thumb at the inline end. Focus ring on the track. |
-| Avatar | A circle, 28 px in the header, 40 px in a leaderboard row (`row`, `--spacing-avatar-row`), or 96 px on the profile: the learner's own picture, or the first letter of their name, 600, `--text` on `--surface-3` | | | | The initial is the default picture (owner decision, `docs/spec/12-profile-picture-plan.md`), not an illustration. Placing a picture: a 192 px circle, 1 px `--border-field`, on `--surface-3`. Every picture has a fixed width and height. The `shop` size (56 px) comes with WP-15.3. |
+| Avatar | A circle, 28 px in the header, 40 px in a leaderboard row (`row`, `--spacing-avatar-row`), or 96 px on the profile: the learner's own picture, or the first letter of their name, 600, `--text` on `--surface-3` | | | | The initial is the default picture (owner decision, `docs/spec/12-profile-picture-plan.md`), not an illustration. Placing a picture: a 192 px circle, 1 px `--border-field`, on `--surface-3`. Every picture has a fixed width and height. On a frame's card in the shop the avatar is 56 px (`shop`, `--spacing-avatar-shop`). **Frame:** where frames show (the header, the profile, every leaderboard row, the join dialog, the owner's table, the shop), the avatar keeps the room of a ring around the picture, worn or not, so pictures line up and putting a frame on moves nothing; the picture keeps its size. Ring and gap by size, as tokens (`--frame-ring-*`, `--frame-gap-*`): 28 and 40 px, 2 and 2; 56 px, 3 and 3; 96 px, 4 and 4. The ring is a border on a layer over the picture's box (`src/ui/frame.css`): one solid ring; two thin rings (a double border one pixel wider than the ring, which takes that pixel from the gap); twelve dashes (the ring cut by a mask of twelve equal turns with hard edges, the only use of a gradient function besides the card fade, and it never blends a colour); or two halves meeting at the corners on a straight, hard edge. An ID the code does not know draws no ring. Under forced colours every ring is `CanvasText`. The ring has no text alternative: the name beside it or the card's words say it. The focus ring stays on the link around the avatar. |
 | Notice | `--surface`, 1 px `--border-strong`, `--text-muted` text | | | | No icon. The kind is a word in `--text`, or `--danger` / `--success`. |
 | Confirm dialog | `--surface-2`, 1 px `--border-strong`, 8 px radius, `--backdrop` behind | | | | An `alertdialog` |
 | Leaderboard row | In one `--surface` panel with 1 px `--border-strong` and 8 px radius, a 1 px `--border` hairline between rows, each at least 56 px tall (`--spacing-leaderboard-row`): the place in tabular `--text-dim` (the first three `--text` at 600), the 40 px avatar, the name in a `bdi` cut with an ellipsis, the XP tabular at the inline end | | | | The viewer's own row: `--surface-2`, the 2 px amber current-item marker at the inline start, the Tag badge "You", `aria-current="true"`. No medals, crowns, cups or emoji (`docs/spec/15-leaderboard-and-frames-plan.md` section 2.3). |
@@ -243,7 +256,8 @@ Everything in `docs/spec/03-experience.md` section 10.9, plus:
 - No illustration, mascot, or generated imagery. No mark beyond those section 1 names.
 - No emoji in the interface.
 - No shadows, no gradients except the card fade, no `backdrop-filter`.
-- No second accent color, and no amber used as decoration.
+- No second accent color, and no amber used as decoration. The frame colours are the one named exception, and only as a ring (section 4.1).
+- No frame that moves, glows, or fades between colours.
 - No "Coming soon" or "Next course" cards, except a course the owner announces from the dashboard: it shows after the published courses as a soon card, with its title, summary and a "Soon" badge, and leads nowhere (`docs/spec/11-arabic-and-catalog-plan.md` section 5.2). Nothing else is a placeholder.
 
 ## 11. Signature

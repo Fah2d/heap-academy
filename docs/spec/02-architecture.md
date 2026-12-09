@@ -312,9 +312,19 @@ ADR-0012, ADR-0027. Postgres via Supabase. All timestamps are `timestamptz`. Mig
 > | `private.leaderboard_changes` | `user_id` fk (cascade), `window_start`, `hits` | Joins per learner and hour. Closed like `avatar_changes`. |
 > | `private.listed_learners`, `private.leaderboard_ranking` | views | "Listed" (joined, not removed, a row in `xp_totals`, and (proposed in WP-15.1, awaiting the owner) a display name `private.is_public_name()` accepts), written once, and every listed learner with their place. Closed to every client role. |
 
+> **Approved by the owner on 2026-12-09 (`15-leaderboard-and-frames-plan.md` section 3.1, built in WP-15.3; ADR-0039):**
+>
+> | Table or column | Columns | Notes |
+> |---|---|---|
+> | `cosmetics` | `id` pk (lower-case letters, digits and hyphens, 2 to 40), `kind` (`'frame'` only), `price` (1 to 100,000), `position` (unique), `active` | The catalog, added by migration. The look lives in code (`src/ui/frame.css`). |
+> | `purchases` | `user_id` fk to auth users (cascade), `cosmetic_id` fk (restrict), `price` (above 0), `purchased_at` | Primary key (`user_id`, `cosmetic_id`). The price is copied from the catalog when bought. Written only by `buy_cosmetic()`. |
+> | `profiles.frame` | text, null, fk to `cosmetics` | The frame the learner wears. No client role writes it; only `buy_cosmetic()` and `wear_frame()`. |
+> | `private.frame_changes` | `user_id` fk (cascade), `window_start`, `hits` | Buys and wears per learner and hour. Closed like `avatar_changes`. |
+
 ### 8.1 Derived values
 
 - **XP** is `sum(completions.xp)` for a learner. `xp` on a completion is set by the database from the lesson at the moment of completion and is never accepted from a client (FR-PRG-04). Every screen derives it from completions (ADR-0012). For ranking and, from WP-15.3, spending, the same sum is also stored in `private.xp_totals` by a trigger, and a database test holds the two equal (ADR-0037, approved by the owner on 2026-12-09).
+- **XP to spend** is XP earned minus the sum of the prices of the learner's purchases, computed on each read and never stored. Buying never writes XP earned, so it never moves a learner on the leaderboard (ADR-0039).
 - **Streak** is computed by a pure function in `src/domain` from the learner's completion times and time zone. The same function serves guests and accounts.
 
 ### 8.2 Row level security
@@ -330,10 +340,12 @@ Enabled on every table. Default deny. Every policy has a test.
 | `admins` | Nothing | Nothing | Nothing |
 | `profiles` | Nothing | Select and update own row | Own row |
 | `completions` | Nothing | Select own rows; insert own row for a published lesson | Own rows, plus counts through a function |
-| `private.xp_totals`, `private.leaderboard_changes` | Nothing | Nothing | Nothing; read and written only by functions with the owner's rights |
+| `private.xp_totals`, `private.leaderboard_changes`, `private.frame_changes` | Nothing | Nothing | Nothing; read and written only by functions with the owner's rights |
+| `cosmetics` | Select active | Select active | Select active; changed by migration only |
+| `purchases` | Nothing | Select own rows; written only through `buy_cosmetic()` | Own rows |
 | `storage.objects`, bucket `avatars` | Select the current picture of a listed learner | Select, insert and delete in their own folder; select the current picture of a listed learner | As a learner |
 
-`profiles`: a learner may also update `on_leaderboard` on their own row, and never `leaderboard_blocked` (WP-15.1).
+`profiles`: a learner may also update `on_leaderboard` on their own row, and never `leaderboard_blocked` (WP-15.1) or `frame` (WP-15.3).
 
 "Admin" in a policy means `private.is_admin()`: the caller is in `admins` **and** the session token carries assurance level `aal2`, which Supabase sets only after the second sign-in step (E-20). An admin who has not passed the second step is an ordinary learner to the database.
 
@@ -350,12 +362,15 @@ Enabled on every table. Default deny. Every policy has a test.
 | Trigger: new user | Creates the `profiles` row. |
 | `public.lesson_completion_counts()` | Security definer, admin only inside the function. Returns counts per lesson for the dashboard (FR-ADM-13). |
 | Trigger: XP total | After insert on `completions`, for each row: adds the XP to the learner's `private.xp_totals` row and sets `reached_at` to `now()` (ADR-0037). |
-| `public.leaderboard()` | Security definer, stable. The first 50 listed learners in order: place, user ID, display name, XP, picture path. Granted to `anon` and `authenticated`; the server keeps the user ID and the path (ADR-0036). |
+| `public.leaderboard()` | Security definer, stable. The first 50 listed learners in order: place, user ID, display name, XP, picture path and, from WP-15.3, the worn frame. Granted to `anon` and `authenticated`; the server keeps the user ID and the path (ADR-0036). |
 | `public.leaderboard_standing()` | Security definer. The caller's own: joined, removed, XP, place among every listed learner, and (proposed in WP-15.1, awaiting the owner) whether their name can be shown. Granted to `authenticated`. |
-| `public.admin_leaderboard()` | Security definer, admin only inside the function. The first 50 listed learners and every removed learner. |
+| `public.admin_leaderboard()` | Security definer, admin only inside the function. The first 50 listed learners and every removed learner, each with their worn frame (WP-15.3). |
 | `public.set_leaderboard_block(target, blocked)` | Security definer, admin only inside the function. Removes a learner from the leaderboard or allows them again. |
 | `listing.is_listed_picture(name)` | Security definer, in the schema `listing`, which the Data API does not expose. Whether an `avatars` object is a listed learner's current picture; the bucket's public select policy calls it (ADR-0038). |
 | `public.count_leaderboard_change()` | Security definer. Counts one join for the caller against ten an hour. Leaving is not limited per hour (proposed in WP-15.1, awaiting the owner). |
+| `public.buy_cosmetic(cosmetic)` | Security definer, for the caller only. Locks the caller's `xp_totals` row, then answers `not_found`, `already_owned`, `not_enough_xp` or `bought`; on `bought` inserts the purchase at the catalog's price and wears it (ADR-0039). |
+| `public.wear_frame(cosmetic)` | Security definer, for the caller only. Wears an owned frame (`wearing`), takes the frame off given null or nothing (`taken_off`), or refuses (`not_owned`). |
+| `public.count_frame_change()` | Security definer. Counts one buy or wear for the caller against thirty an hour. |
 
 > **Approved by the owner on 2026-11-24 (proposed in WP-4.3):** the publish guard also refuses to unpublish or archive the last published lesson of a published course, so a published course never has nothing to show. Not built yet: it needs a new migration with a trigger test, after WP-4.3. Until then the database allows it and the course page shows its empty state.
 
@@ -379,6 +394,7 @@ Every mutation is a server action built with one wrapper. The wrapper provides, 
 | `recordCompletion` | Store a completion (idempotent) | Signed in |
 | `mergeProgress` | Merge completions from the device (idempotent) | Signed in |
 | `updateProfile` | Display name, time zone | Signed in |
+| `buyFrame`, `wearFrame` | Buy a frame with XP to spend and wear it; wear or take off an owned frame (ADR-0039) | Signed in |
 | `deleteAccount` | Delete the account | Signed in, recent sign-in |
 | `saveCourse`, `setCourseStatus`, `saveChapter`, `deleteChapter`, `reorder` | Course structure | Admin |
 | `createLesson`, `saveLesson`, `setLessonStatus`, `deleteLesson` | Lessons | Admin |
@@ -532,3 +548,4 @@ Each of these cost time in the prototypes or in reading current documentation. E
 | 0036 | A public leaderboard that learners join | Accepted |
 | 0037 | A stored XP total for ranking and spending | Accepted, amends 0012 |
 | 0038 | A listed learner's picture is public | Accepted |
+| 0039 | XP is earned once and spent separately | Accepted |
