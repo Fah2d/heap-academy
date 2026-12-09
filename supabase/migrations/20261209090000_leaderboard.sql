@@ -83,21 +83,27 @@ grant update (on_leaderboard) on table public.profiles to authenticated;
 -- 3. Listed, and the order.
 
 -- Whether a display name is safe to show to everyone: no control character,
--- line break or character that reorders text, and something that draws once
--- spaces, zero-width characters and blank fillers are taken out. The same
--- rule as src/domain/display-name.ts, which the app applies on every change;
--- a direct write through the Data API skips the app, so the list applies it
--- again. It is not a check on the column: a name the sign-in provider gives
--- at sign-up must never stop an account from being created.
+-- line break or character that reorders text, and something left once every
+-- character that draws nothing on its own is taken out: spaces, zero-width
+-- and format characters, blank fillers, variation selectors, tags, and
+-- combining marks (a mark on a letter leaves the letter). The ranges are
+-- written out, so the rule does not depend on the database's locale. The app
+-- refuses the same names on every change (src/domain/display-name.ts, which
+-- reads Unicode categories); a direct write through the Data API skips the
+-- app, so the list applies this again. It is not a check on the column: a
+-- name the sign-in provider gives at sign-up must never stop an account from
+-- being created.
 create function private.is_public_name(name text)
 returns boolean
 language sql
 immutable
 set search_path = ''
 as $$
-  select name !~ '[\x01-\x1f\x7f-\x9f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]'
+  select name !~ '[\x01-\x1f\x7f-\x9f  ؜‎‏‪-‮⁦-⁩]'
     and pg_catalog.regexp_replace(
-      name, '[[:space:]\u00a0\u115f\u1160\u2000-\u200d\u2060\u2800\u3000\u3164\ufeff\uffa0]', '', 'g'
+      name,
+      '[  ­͏ᅟᅠ ឴឵᠋-᠏ -‏  -⁯⠀　ㅤ︀-️﻿ﾠ￹-￻\U0001d173-\U0001d17a\U000e0000-\U000e007f\U000e0100-\U000e01ef̀-ͯ҃-҉֑-ׇֽֿׁׂׅׄؐ-ًؚ-ٰٟۖ-ۜ۟-۪ۤۧۨ-ۭ᪰-᫿᷀-᷿⃐-⃿︠-︯]',
+      '', 'g'
     ) <> '';
 $$;
 
@@ -151,10 +157,18 @@ revoke all on function public.leaderboard() from public, anon, authenticated, se
 grant execute on function public.leaderboard() to anon, authenticated;
 
 -- The caller's own standing, fresh: whether they joined, whether the owner
--- removed them, their XP earned, and their place among every listed learner
--- (null unless listed). One row, or none for a caller with no profile.
+-- removed them, their XP earned, their place among every listed learner
+-- (null unless listed), and whether their display name can be shown, so a
+-- learner kept off the list by their name can be told why. One row, or none
+-- for a caller with no profile.
 create function public.leaderboard_standing()
-returns table (on_leaderboard boolean, blocked boolean, xp integer, place integer)
+returns table (
+  on_leaderboard boolean,
+  blocked boolean,
+  xp integer,
+  place integer,
+  name_shown boolean
+)
 language sql
 stable
 security definer
@@ -164,7 +178,8 @@ as $$
     profile.on_leaderboard,
     profile.leaderboard_blocked,
     coalesce(total.xp, 0),
-    ranked.place
+    ranked.place,
+    private.is_public_name(profile.display_name)
   from public.profiles as profile
   left join private.xp_totals as total on total.user_id = profile.user_id
   left join private.leaderboard_ranking as ranked on ranked.user_id = profile.user_id

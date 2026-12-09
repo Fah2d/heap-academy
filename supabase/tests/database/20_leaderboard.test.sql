@@ -5,7 +5,7 @@
 -- aal1 and an admin at aal2.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(94);
+select plan(100);
 
 -- Learners: A and B listed, C has not joined, D was removed, E joined with no
 -- XP, G and H tie on XP, 60 more listed below them, and an admin.
@@ -193,8 +193,8 @@ select throws_ok(
 select is((select count(*)::int from public.leaderboard()), 50,
   '[T-08] a learner reads the same first 50 as anyone');
 select results_eq(
-  $$ select on_leaderboard, blocked, xp, place from public.leaderboard_standing() $$,
-  $$ values (true, false, 75, 1) $$,
+  $$ select on_leaderboard, blocked, xp, place, name_shown from public.leaderboard_standing() $$,
+  $$ values (true, false, 75, 1, true) $$,
   '[T-10] a listed learner''s standing: joined, not removed, their XP and their place');
 select is(
   (select sum(xp)::integer from public.completions),
@@ -232,16 +232,16 @@ select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-4000-8000-000000002003","role":"authenticated","aal":"aal1"}', true);
 set local role authenticated;
 select results_eq(
-  $$ select on_leaderboard, blocked, xp, place from public.leaderboard_standing() $$,
-  $$ values (false, false, 20, null::integer) $$,
+  $$ select on_leaderboard, blocked, xp, place, name_shown from public.leaderboard_standing() $$,
+  $$ values (false, false, 20, null::integer, true) $$,
   '[T-08] a learner who has not joined has XP and no place');
 select is(public.count_leaderboard_change(), true,
   '[T-14] another learner''s joins do not use up this learner''s allowance');
 with changed as (update public.profiles set on_leaderboard = true returning 1)
 select is(count(*)::int, 1, '[T-26] a learner joins by setting on_leaderboard on their own row') from changed;
 select results_eq(
-  $$ select on_leaderboard, blocked, xp, place from public.leaderboard_standing() $$,
-  $$ values (true, false, 20, 3) $$,
+  $$ select on_leaderboard, blocked, xp, place, name_shown from public.leaderboard_standing() $$,
+  $$ values (true, false, 20, 3, true) $$,
   '[T-10] a learner who just joined has their place among every listed learner at once');
 reset role;
 update public.profiles set on_leaderboard = false where user_id = '00000000-0000-4000-8000-000000002003';
@@ -250,8 +250,8 @@ select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-4000-8000-000000002004","role":"authenticated","aal":"aal1"}', true);
 set local role authenticated;
 select results_eq(
-  $$ select on_leaderboard, blocked, xp, place from public.leaderboard_standing() $$,
-  $$ values (true, true, 30, null::integer) $$,
+  $$ select on_leaderboard, blocked, xp, place, name_shown from public.leaderboard_standing() $$,
+  $$ values (true, true, 30, null::integer, true) $$,
   '[T-26] a removed learner who joined has no place, and is told they were removed');
 reset role;
 
@@ -259,8 +259,8 @@ select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-4000-8000-000000002005","role":"authenticated","aal":"aal1"}', true);
 set local role authenticated;
 select results_eq(
-  $$ select on_leaderboard, blocked, xp, place from public.leaderboard_standing() $$,
-  $$ values (true, false, 0, null::integer) $$,
+  $$ select on_leaderboard, blocked, xp, place, name_shown from public.leaderboard_standing() $$,
+  $$ values (true, false, 0, null::integer, true) $$,
   '[T-08] a learner who joined with no XP has no place yet');
 reset role;
 
@@ -268,9 +268,18 @@ select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-4000-8000-000000003058","role":"authenticated","aal":"aal1"}', true);
 set local role authenticated;
 select results_eq(
-  $$ select on_leaderboard, blocked, xp, place from public.leaderboard_standing() $$,
-  $$ values (true, false, 10, 62) $$,
+  $$ select on_leaderboard, blocked, xp, place, name_shown from public.leaderboard_standing() $$,
+  $$ values (true, false, 10, 62, true) $$,
   '[T-10] a learner outside the first 50 gets their real place, counted over every listed learner');
+reset role;
+
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-000000003059","role":"authenticated","aal":"aal1"}', true);
+set local role authenticated;
+select results_eq(
+  $$ select on_leaderboard, blocked, xp, place, name_shown from public.leaderboard_standing() $$,
+  $$ values (true, false, 10, null::integer, false) $$,
+  '[T-26] a learner kept off the list by their name has no place, and is told their name cannot be shown');
 reset role;
 
 -- A removed learner is absent whatever on_leaderboard says.
@@ -289,6 +298,19 @@ select is_empty(
 select is(
   (select display_name from private.leaderboard_ranking where user_id = '00000000-0000-4000-8000-000000003057'),
   'سارة', '[T-26] an Arabic name is listed as it is');
+select is(
+  (select array_agg(private.is_public_name(name) order by n)
+   from (values (1, E'\u00AD'), (2, E'\u2062'), (3, E'\u034F'), (4, E'\uFE0F'), (5, E'\U000E0020'),
+                (6, E'\u180E'), (7, E'\u0301\u0301'), (8, E'\u064E\u0650'), (9, E'\u200B \u3000'),
+                (10, E'Ann\u202EMarie'), (11, E'a\nb')) as names (n, name)),
+  array[false, false, false, false, false, false, false, false, false, false, false],
+  '[T-07] [T-26] names that draw nothing (format characters, tags, variation selectors, lone marks, blanks) or reorder text are not public');
+select is(
+  (select array_agg(private.is_public_name(name) order by n)
+   from (values (1, 'Ann-Marie'), (2, E'e\u0301'), (3, 'سَارَة'), (4, E'\U0001F600'), (5, '李'),
+                (6, '.')) as names (n, name)),
+  array[true, true, true, true, true, true],
+  '[T-26] names in any script, with marks on letters, emoji or punctuation alone, are public');
 select is(
   (select count(*)::int from private.leaderboard_ranking), 62,
   '[T-26] every listed learner, and only they, has a place');
@@ -360,7 +382,12 @@ insert into storage.objects (bucket_id, name) values
   ('avatars', '00000000-0000-4000-8000-000000002002/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.webp'),
   ('avatars', '00000000-0000-4000-8000-000000002003/cccccccccccccccccccccccccccccccc.webp'),
   ('avatars', '00000000-0000-4000-8000-000000002004/dddddddddddddddddddddddddddddddd.webp'),
-  ('avatars', '00000000-0000-4000-8000-000000003058/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.webp');
+  ('avatars', '00000000-0000-4000-8000-000000003058/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.webp'),
+  ('avatars', '00000000-0000-4000-8000-000000003059/99999999999999999999999999999999.webp');
+-- 3059 joined and has XP, but their name reverses text, so they are not listed.
+update public.profiles
+set avatar_path = '00000000-0000-4000-8000-000000003059/99999999999999999999999999999999.webp'
+where user_id = '00000000-0000-4000-8000-000000003059';
 update public.profiles set avatar_path = user_id::text || '/' || repeat(
   case user_id
     when '00000000-0000-4000-8000-000000002001' then 'a'
@@ -402,6 +429,10 @@ select is_empty(
   $$ select 1 from storage.objects
      where name = '00000000-0000-4000-8000-000000002001/a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0.webp' $$,
   '[T-08] anonymous cannot read an older object in a listed learner''s folder');
+select is_empty(
+  $$ select 1 from storage.objects
+     where name = '00000000-0000-4000-8000-000000003059/99999999999999999999999999999999.webp' $$,
+  '[T-07] [T-26] anonymous cannot read the picture of a learner kept off the list by their name');
 select set_config('storage.operation', 'storage.object.sign', true);
 select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
   '[T-26] [T-08] anonymous cannot sign a URL for a listed learner''s picture');
@@ -411,9 +442,15 @@ select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
 select set_config('storage.operation', 'storage.object.list', true);
 select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
   '[T-26] [T-08] anonymous cannot list a listed learner''s picture');
-select set_config('storage.operation', 'storage.object.get_authenticated_info', true);
+select set_config('storage.operation', 'object.get_authenticated_info', true);
 select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
   '[T-26] [T-08] anonymous cannot read the details of a listed learner''s picture');
+select set_config('storage.operation', 'object.head_authenticated_info', true);
+select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
+  '[T-26] [T-08] anonymous cannot ask for the headers of a listed learner''s picture');
+select set_config('storage.operation', 'storage.object.info_authenticated', true);
+select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
+  '[T-26] [T-08] anonymous cannot read the stored details of a listed learner''s picture');
 select set_config('storage.operation', 'storage.object.copy', true);
 select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
   '[T-26] [T-08] anonymous cannot copy a listed learner''s picture');

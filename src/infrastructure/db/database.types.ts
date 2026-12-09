@@ -338,6 +338,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           blocked: boolean;
+          name_shown: boolean;
           on_leaderboard: boolean;
           place: number;
           xp: number;
