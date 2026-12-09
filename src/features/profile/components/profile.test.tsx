@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   publishedCourses: vi.fn(),
   deletion: vi.fn(() => false),
+  standing: vi.fn(async (): Promise<unknown> => null),
   /** The locale of the request the page is rendered for. */
   locale: "en" as Locale,
 }));
@@ -48,6 +49,10 @@ vi.mock("@/features/auth", () => ({
   signOut: vi.fn(),
 }));
 vi.mock("@/features/catalog", () => ({ coursePath: (slug: string) => `/courses/${slug}` }));
+vi.mock("@/features/leaderboard", () => ({ LEADERBOARD_PATH: "/leaderboard" }));
+vi.mock("@/infrastructure/db/leaderboard-store", () => ({
+  supabaseLeaderboardStore: () => ({ standing: mocks.standing }),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   redirect: mocks.redirect,
@@ -68,6 +73,7 @@ vi.mock("../server/actions", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.locale = "en";
+  mocks.standing.mockResolvedValue(null);
 });
 afterEach(cleanup);
 
@@ -181,6 +187,68 @@ describe("[FR-PRF-01] the profile", () => {
     expect(screen.getByRole("link", { name: "Basics" })).toBeTruthy();
     expect(screen.getByText(t("catalog.common.progress", { completed: 1, total: 2 }))).toBeTruthy();
     expect(screen.getByRole("button", { name: "sign-out-form" })).toBeTruthy();
+  });
+
+  // docs/spec/15-leaderboard-and-frames-plan.md section 2.6.
+  it.each([
+    ["listed", { onLeaderboard: true, blocked: false, xp: 10, place: 4, nameShown: true }, true],
+    [
+      "joined with no XP",
+      { onLeaderboard: true, blocked: false, xp: 0, place: null, nameShown: true },
+      false,
+    ],
+    [
+      "not joined",
+      { onLeaderboard: false, blocked: false, xp: 10, place: null, nameShown: true },
+      false,
+    ],
+    [
+      "removed",
+      { onLeaderboard: true, blocked: true, xp: 10, place: null, nameShown: true },
+      false,
+    ],
+    ["unreadable", null, false],
+  ])(
+    "[FR-PRF-01] [FR-LDB-02] says the name and picture show on the leaderboard only when they do: %s",
+    async (_, standing, shown) => {
+      mocks.pageIdentity.mockResolvedValue({ userId: "u1" });
+      mocks.read.mockResolvedValue({
+        displayName: "Sam",
+        timeZone: "UTC",
+        avatarPath: null,
+        completions: [],
+      });
+      mocks.publishedCourses.mockResolvedValue({ ok: true, value: [] });
+      mocks.standing.mockResolvedValue(standing);
+      render(await ProfilePage());
+      const link = screen.queryByRole("link", {
+        name: catalogs.en.leaderboard.heading.toLowerCase(),
+      });
+      expect(link !== null).toBe(shown);
+      if (link !== null) {
+        expect(link.getAttribute("href")).toBe("/leaderboard");
+        expect(link.closest("p")?.textContent).toBe(
+          "Your name and picture show on the leaderboard.",
+        );
+      }
+    },
+  );
+
+  it("[FR-LDB-02] [NFR-I18N-03] the leaderboard line keeps the Arabic prefix", () => {
+    renderArabic(
+      <ProfileView
+        summary={summary}
+        courses={[]}
+        coursePath={(slug) => `/courses/${slug}`}
+        updateProfile={vi.fn()}
+        pictureActions={{ updateAvatar: vi.fn(), removeAvatar: vi.fn() }}
+        signOut={<button type="submit">out</button>}
+        leaderboardPath="/leaderboard"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "لوحة المتصدرين" }).getAttribute("href")).toBe(
+      "/ar/leaderboard",
+    );
   });
 
   it.each([true, false])(

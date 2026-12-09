@@ -16,6 +16,21 @@ const state = vi.hoisted(() => ({
   result: { ok: false } as LearnerCounts,
 }));
 
+// The Leaderboard section reads with the same session after the guard
+// (docs/spec/15-leaderboard-and-frames-plan.md section 2.7); its states are
+// in leaderboard-admin.test.tsx.
+vi.mock("../server/leaderboard", () => ({
+  adminLeaderboard: () => {
+    state.calls.push("leaderboard");
+    return Promise.resolve({ ok: true, listed: [], removed: [] });
+  },
+}));
+vi.mock("../server/leaderboard-actions", () => ({ setLeaderboardBlock: vi.fn() }));
+vi.mock("@/features/leaderboard", () => ({
+  pictureAddress: (name: string) => `/api/leaderboard/picture/${name}`,
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 vi.mock("../server/gate", () => ({
   requireAdminStage: (stage: string) => {
     state.calls.push(`guard:${stage}`);
@@ -91,7 +106,7 @@ describe("LearnersPage [FR-ADM-13]", () => {
   it("runs the guard before it reads, through the admin's own session", async () => {
     state.result = counts;
     render(await LearnersPage());
-    expect(state.calls).toEqual(["guard:allow", "client:read-only", "read"]);
+    expect(state.calls).toEqual(["guard:allow", "client:read-only", "read", "leaderboard"]);
   });
 
   it("shows each lesson's completions in all and in the last seven days, and the course total", async () => {

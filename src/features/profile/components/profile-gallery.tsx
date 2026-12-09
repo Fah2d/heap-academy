@@ -96,11 +96,14 @@ function picture(outcome: GalleryPicture): PictureActions {
  */
 export function ProfileGallery({
   empty,
+  listed = false,
   outcome,
   pictureOutcome,
   signOut,
 }: {
   empty: boolean;
+  /** The sample learner is listed on the leaderboard (docs/spec/15-leaderboard-and-frames-plan.md section 2.6). */
+  listed?: boolean;
   outcome: GalleryDeletion;
   pictureOutcome: GalleryPicture;
   signOut: ReactNode;
@@ -125,6 +128,7 @@ export function ProfileGallery({
             ]
       }
       coursePath={(slug) => `/courses/${slug}`}
+      leaderboardPath={listed ? "/leaderboard" : undefined}
       updateProfile={() => Promise.resolve({ ok: true })}
       pictureActions={pictureActions}
       signOut={signOut}

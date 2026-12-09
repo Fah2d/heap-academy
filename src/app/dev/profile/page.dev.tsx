@@ -27,14 +27,16 @@ export default async function ProfileStatesPage({
     state?: string | string[];
     deletion?: string | string[];
     picture?: string | string[];
+    leaderboard?: string | string[];
   }>;
 }) {
-  const { state, deletion, picture } = await searchParams;
+  const { state, deletion, picture, leaderboard } = await searchParams;
   const outcome = OUTCOMES.find((value) => value === deletion) ?? "succeeds";
   const pictureOutcome = PICTURE_OUTCOMES.find((value) => value === picture) ?? "succeeds";
   return (
     <ProfileGallery
       empty={state === "empty"}
+      listed={leaderboard === "listed"}
       outcome={outcome}
       pictureOutcome={pictureOutcome}
       signOut={<SignOutForm />}

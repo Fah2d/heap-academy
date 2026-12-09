@@ -361,6 +361,23 @@ export const profileGallery = {
   sampleCourse: "Python basics",
 } as const;
 
+// The development-only leaderboard page (/dev/leaderboard,
+// docs/spec/15-leaderboard-and-frames-plan.md section 5): the page's states
+// with sample learners and answers that never reach a server. Sample
+// learners have no picture: a picture is a person's own.
+export const leaderboardGallery = {
+  title: "Leaderboard states",
+  viewerName: "Sara",
+  /** Fifty sample names, cycled from these. */
+  sampleNames: ["Omar", "Lina", "Yusuf", "Maya", "Karim", "Noor", "Adam", "Huda", "Zaid", "Rana"],
+  /** Names of 40 characters: Arabic, Latin, and both. */
+  longNames: [
+    "نورة عبدالرحمن بن سعيد آل الشيخ القحطاني",
+    "Alexandra Montgomery-Wellington Smithers",
+    "Sam سامي Johnson جونسون Abdul-Rahman نور",
+  ],
+} as const;
+
 // The development-only sign-in page (/dev/sign-in, WP-8.2): the sign-in view
 // with answers that never reach the auth service, so the states that wait
 // on it can be checked and seen (docs/spec/03-experience.md section 8).

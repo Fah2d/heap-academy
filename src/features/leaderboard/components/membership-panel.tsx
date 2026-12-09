@@ -1,0 +1,192 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { type ReactNode, useState, useTransition } from "react";
+import { CONTACT_ADDRESS } from "@/messages/legal";
+import type { Translator } from "@/messages/translator";
+import { Avatar, Button, ConfirmDialog, Link, Notice } from "@/ui";
+import type { PanelState } from "../types";
+import { leftToRight } from "./left-to-right";
+
+/** What a join or a leave answers: the action wrapper's result. */
+type Answer = { ok: true; value: null } | { ok: false; error: string };
+
+export type MembershipActions = {
+  join: (input: Record<string, never>) => Promise<Answer>;
+  leave: (input: Record<string, never>) => Promise<Answer>;
+};
+
+type Message = { kind: "success" | "error"; text: string };
+
+function failureWords(t: Translator<"leaderboard">, error: string): string {
+  if (error === "rate_limited") return t("rateLimited");
+  if (error === "not_signed_in") return t("signedOut");
+  return t("saveFailed");
+}
+
+const panelBox =
+  "flex flex-col items-start gap-4 rounded-panel border border-border-strong bg-surface p-5";
+
+/**
+ * The join panel (docs/spec/15-leaderboard-and-frames-plan.md section 2.4):
+ * what a viewer sees about their own place, by who they are, and the one
+ * step that joins or leaves. After a join or a leave the page is read again,
+ * so the viewer's own row shows at once from their fresh standing. The
+ * sentence that says where the viewer stands is a live region, so the new
+ * state is announced; failures and leaving are announced as notices.
+ */
+export function MembershipPanel({
+  state,
+  actions,
+}: {
+  state: PanelState;
+  actions: MembershipActions;
+}) {
+  const t = useTranslations("leaderboard");
+  const account = useTranslations("account");
+  const router = useRouter();
+  const [message, setMessage] = useState<Message | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function run(action: "join" | "leave") {
+    setMessage(null);
+    startTransition(async () => {
+      let answer: Answer;
+      try {
+        answer = await actions[action]({});
+      } catch {
+        answer = { ok: false, error: "unavailable" };
+      }
+      if (!answer.ok) {
+        setMessage({ kind: "error", text: failureWords(t, answer.error) });
+        return;
+      }
+      if (action === "leave") setMessage({ kind: "success", text: t("leave.done") });
+      router.refresh();
+    });
+  }
+
+  const leaveControl = (
+    <ConfirmDialog
+      trigger={
+        <Button variant="ghost" isPending={pending}>
+          {t("leave.action")}
+        </Button>
+      }
+      title={t("leave.title")}
+      body={t("leave.body")}
+      confirmLabel={t("leave.action")}
+      cancelLabel={t("cancel")}
+      onConfirm={() => {
+        run("leave");
+      }}
+    />
+  );
+
+  let sentence: ReactNode = null;
+  let control: ReactNode = null;
+  switch (state.kind) {
+    case "guest":
+      sentence = t("guest");
+      control = (
+        <Link href={state.signInHref} variant="standalone" fullLoad>
+          {account("signIn")}
+        </Link>
+      );
+      break;
+    case "not-joined": {
+      const preview = <Identity name={state.name} picture={state.picture} />;
+      sentence = preview;
+      control = (
+        <ConfirmDialog
+          trigger={
+            <Button variant="primary" isPending={pending}>
+              {t("join.action")}
+            </Button>
+          }
+          title={t("join.title")}
+          body={t("join.body")}
+          details={
+            <div className="flex flex-col items-start gap-3">
+              {/* Exactly as a row shows it to everyone. */}
+              <div className="flex min-h-leaderboard-row w-full items-center rounded-panel border border-border-strong bg-surface px-4">
+                <Identity name={state.name} picture={state.picture} />
+              </div>
+              <Link href={state.profileHref} variant="muted">
+                {t("join.edit")}
+              </Link>
+            </div>
+          }
+          confirmLabel={t("join.action")}
+          cancelLabel={t("cancel")}
+          onConfirm={() => {
+            run("join");
+          }}
+        />
+      );
+      break;
+    }
+    case "need-xp":
+      sentence = t("join.needXp");
+      control = leaveControl;
+      break;
+    case "name-hidden":
+      sentence = t.rich("nameHidden", {
+        link: (chunks) => (
+          <Link href={state.profileHref} variant="inline">
+            {chunks}
+          </Link>
+        ),
+      });
+      control = leaveControl;
+      break;
+    case "listed":
+      sentence = t.rich("joined", {
+        name: () => <bdi>{state.name}</bdi>,
+        place: state.place,
+      });
+      control = leaveControl;
+      break;
+    case "blocked":
+      sentence = t.rich("blocked", { email: CONTACT_ADDRESS, ltr: leftToRight });
+      break;
+    case "unavailable":
+      sentence = t("standingFailed");
+      break;
+    default: {
+      const unknown: never = state;
+      throw new Error(`unknown panel state ${JSON.stringify(unknown)}`);
+    }
+  }
+
+  return (
+    <div className={panelBox}>
+      {/* Present from the first paint, so a change of state after a join
+          is announced. */}
+      <div role="status" className="text-base text-text">
+        {sentence}
+      </div>
+      {control}
+      {message !== null && (
+        <Notice
+          kind={message.kind}
+          kindLabel={message.kind === "error" ? t("errorLabel") : t("successLabel")}
+          announce={message.kind === "error" ? "assertive" : "polite"}
+        >
+          {message.text}
+        </Notice>
+      )}
+    </div>
+  );
+}
+
+/** The viewer's picture and name, as a leaderboard row draws them. */
+function Identity({ name, picture }: { name: string; picture: string | undefined }) {
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <Avatar name={name} src={picture} size="row" alt="" eager />
+      <bdi className="block min-w-0 truncate text-base text-text">{name}</bdi>
+    </span>
+  );
+}

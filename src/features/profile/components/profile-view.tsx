@@ -16,6 +16,7 @@ export function ProfileView({
   pictureActions,
   signOut,
   deleteAccount,
+  leaderboardPath,
 }: {
   summary: ProfileSummary;
   courses: readonly CourseProgressRow[];
@@ -25,6 +26,12 @@ export function ProfileView({
   deleteAccount?: ReactNode;
   updateProfile: ComponentProps<typeof DisplayName>["updateProfile"];
   pictureActions: PictureActions;
+  /**
+   * The leaderboard's address when the learner is listed on it, so their name
+   * and picture show there (docs/spec/15-leaderboard-and-frames-plan.md
+   * section 2.6); otherwise nothing, and no line.
+   */
+  leaderboardPath?: string | undefined;
 }) {
   const t = useTranslations("profile");
   const tc = useTranslations("catalog.common");
@@ -50,6 +57,17 @@ export function ProfileView({
           >
             <DisplayName name={summary.displayName} updateProfile={updateProfile} />
           </ProfilePicture>
+          {leaderboardPath !== undefined && (
+            <p className="text-sm text-text-dim">
+              {t.rich("onLeaderboard", {
+                link: (chunks) => (
+                  <Link href={localizedPath(locale, leaderboardPath)} variant="inline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          )}
         </div>
         {/* DESIGN.md: XP and streak numerals at --text-2xl, tabular, in one
             panel. Below 768 px two to a row whatever the numbers, so every

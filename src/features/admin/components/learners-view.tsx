@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { learners as words } from "@/messages/admin";
 import { Badge, Notice } from "@/ui";
 import type { LearnerCounts, LearnerCourse } from "../types";
@@ -7,7 +8,14 @@ import type { LearnerCounts, LearnerCourse } from "../types";
  * section 5.3; FR-ADM-13): per course, each lesson's completions in all and
  * in the last seven days, and the course's totals; or why there are none.
  */
-export function LearnersView({ result }: { result: LearnerCounts }) {
+export function LearnersView({
+  result,
+  leaderboard,
+}: {
+  result: LearnerCounts;
+  /** The Leaderboard section (docs/spec/15-leaderboard-and-frames-plan.md section 2.7), after the counts. */
+  leaderboard?: ReactNode;
+}) {
   return (
     <section aria-labelledby="admin-learners" className="flex flex-col gap-5">
       <h1 id="admin-learners" className="text-xl font-semibold text-text">
@@ -27,6 +35,7 @@ export function LearnersView({ result }: { result: LearnerCounts }) {
           ))}
         </>
       )}
+      {leaderboard}
     </section>
   );
 }
