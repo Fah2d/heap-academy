@@ -83,6 +83,18 @@ function panelOf(state: GalleryPanel): PanelState {
 
 const SIGN_IN = "/sign-in?returnTo=%2Fleaderboard";
 
+/** The list without the viewer's row, numbered again from 1. */
+function withoutViewer(shown: ShownList): ShownList {
+  if (!shown.ok) return shown;
+  return {
+    ok: true,
+    rows: shown.rows
+      .filter((row) => !row.isViewer)
+      .map((row, index) => ({ ...row, place: index + 1 })),
+    own: null,
+  };
+}
+
 /**
  * The gallery's answers. One that succeeds moves the panel on as the real
  * page's fresh standing would: a join to listed, a leave to not joined.
@@ -118,10 +130,17 @@ export function LeaderboardGallery({
   answer: GalleryAnswer;
 }) {
   const [state, setState] = useState(() => panelOf(panel));
-  const [actions] = useState(() => actionsFor(answer, setState));
+  const [rows, setRows] = useState(() => listOf(list));
+  const [actions] = useState(() =>
+    actionsFor(answer, (next) => {
+      setState(next);
+      // A learner who left is not in the list they see.
+      if (next.kind === "not-joined") setRows(withoutViewer);
+    }),
+  );
   return (
     <LeaderboardView
-      list={listOf(list)}
+      list={rows}
       panel={<MembershipPanel state={state} actions={actions} signInHref={SIGN_IN} />}
     />
   );

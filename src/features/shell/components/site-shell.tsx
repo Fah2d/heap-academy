@@ -41,11 +41,22 @@ export function SiteShell({
         {t("skipLink")}
       </a>
       <header className="border-be border-border">
-        <div className="mx-auto flex min-h-target max-w-page flex-wrap items-center gap-x-2 gap-y-1 px-gutter py-3 sm:gap-x-5 has-[[data-lesson-bar]]:max-w-none has-[[data-lesson-bar]]:py-1">
+        <div className="group/header mx-auto flex min-h-target max-w-page flex-wrap items-center gap-x-2 gap-y-1 px-gutter py-3 sm:gap-x-5 has-[[data-lesson-bar]]:max-w-none has-[[data-lesson-bar]]:py-1">
           {bar}
-          <div className="ms-auto flex items-center gap-x-2 sm:gap-x-5">
-            {languageSwitch}
-            <nav aria-label={t("accountNavigation")}>{account}</nav>
+          {/* With the site's bar, below 640 px: the account control stays on
+              the first row with the wordmark, and the language switch goes
+              to the second, after the site's pages (SiteBar; WP-15.2 design
+              review 2). The workspace's bar keeps its own layout. */}
+          <div className="ms-auto flex items-center gap-x-2 sm:gap-x-5 max-sm:group-has-[[data-site-bar]]/header:contents">
+            <div className="flex max-sm:group-has-[[data-site-bar]]/header:order-3">
+              {languageSwitch}
+            </div>
+            <nav
+              aria-label={t("accountNavigation")}
+              className="max-sm:group-has-[[data-site-bar]]/header:ms-auto"
+            >
+              {account}
+            </nav>
           </div>
         </div>
       </header>
@@ -72,11 +83,17 @@ export function SiteBar() {
         <span aria-hidden="true" className="size-icon shrink-0 rounded-chip bg-accent" />
         {t("productName")}
       </NextLink>
-      {/* Below 640 px the site's pages take a row of their own under the
-          wordmark and the account control, from the inline start
-          (docs/spec/15-leaderboard-and-frames-plan.md section 2.2; WP-15.2
-          design review 1). The keyboard still reaches them after the wordmark. */}
-      <nav aria-label={t("mainNavigation")} className="me-auto max-sm:order-last max-sm:w-full">
+      {/* Below 640 px two rows: the wordmark and the account control, then
+          the site's pages from the inline start with the language switch at
+          the end (docs/spec/15-leaderboard-and-frames-plan.md section 2.2;
+          WP-15.2 design reviews 1 and 2). The empty element breaks the row.
+          The keyboard reaches the pages right after the wordmark. */}
+      <span
+        data-site-bar
+        aria-hidden="true"
+        className="hidden max-sm:order-1 max-sm:block max-sm:basis-full"
+      />
+      <nav aria-label={t("mainNavigation")} className="me-auto max-sm:order-2">
         <MainNavigation />
       </nav>
     </>

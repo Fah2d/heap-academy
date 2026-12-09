@@ -59,7 +59,10 @@ async function headerOnOneRow(page: Page): Promise<boolean> {
     .getByRole("banner")
     .locator(":scope > div")
     .evaluate((row) => {
-      const tops = [...row.children].map((part) => Math.round(part.getBoundingClientRect().top));
+      // Parts that are not drawn, such as the phone row's break, do not count.
+      const tops = [...row.children]
+        .filter((part) => part.getBoundingClientRect().width > 0)
+        .map((part) => Math.round(part.getBoundingClientRect().top));
       return new Set(tops).size === 1;
     });
 }

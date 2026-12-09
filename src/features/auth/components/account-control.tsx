@@ -18,7 +18,9 @@ export async function AccountControl() {
   if (identity === null) return <SignInLink label={t("signIn")} />;
   const profile = await headerProfile(identity.userId);
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+    // 8 px between the picture and Sign out on a phone, so they share the
+    // header's first row with the wordmark (WP-15.2 design review 2).
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-4">
       <SignedInProgressSync />
       <ProfileNavLink profile={profile} />
       <SignOutForm />

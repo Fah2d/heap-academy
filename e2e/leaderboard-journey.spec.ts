@@ -259,6 +259,27 @@ async function headerScreens(page: Page, label: string, leaderboardLink: string)
       "aria-current",
       "page",
     );
+    // Below 640 px, two rows by design: the wordmark and the account control
+    // share the first, the site's pages and the language switch the second.
+    if (width < 640) {
+      const top = async (locator: Locator) => Math.round((await locator.boundingBox())?.y ?? -1);
+      const wordmark = await top(banner.getByRole("link").first());
+      const account = await top(banner.getByRole("navigation").last());
+      const pages = await top(banner.getByRole("navigation").first());
+      if (label === "header-learner-ar" && width === 320) {
+        // The one exception, for the owner to accept (decision 5): the
+        // Arabic Sign out is too wide to share 288 px with the wordmark.
+        expect(account, `${label} ${String(width)}: account on a row of its own`).toBeGreaterThan(
+          wordmark,
+        );
+        expect(pages, `${label} ${String(width)}: pages last`).toBeGreaterThan(account);
+      } else {
+        expect(account, `${label} ${String(width)}: account on the first row`).toBe(wordmark);
+        expect(pages, `${label} ${String(width)}: pages on the second row`).toBeGreaterThan(
+          wordmark,
+        );
+      }
+    }
     await noAxeViolations(page);
     await saveScreen(page, label, width, { workPackage: WORK_PACKAGE, element: banner });
   }

@@ -178,6 +178,10 @@ export function MembershipPanel({
     }
   }
 
+  // A standing that cannot be read is the notice alone, as a list that
+  // cannot be read is (WP-15.2 design review 2).
+  if (failure !== null) return failure;
+
   return (
     <div className={panelBox}>
       {identity}
@@ -187,8 +191,8 @@ export function MembershipPanel({
       <div role="status" className="text-base text-text empty:sr-only">
         {sentence}
       </div>
-      {failure}
-      {control}
+      {/* After the sign-in ended, Sign in is the one way on. */}
+      {message?.signIn === true ? null : control}
       {message !== null && (
         <Notice
           kind={message.kind}
