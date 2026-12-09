@@ -130,7 +130,10 @@ export function LeaderboardAdmin({
                       <Avatar name={learner.name} src={learner.picture} size="header" alt="" />
                     </td>
                     <th scope="row" className={`${cell} font-normal`}>
-                      <bdi className="block truncate">{learner.name}</bdi>
+                      {/* Inline, so a right-to-left name starts where the column starts. */}
+                      <bdi className="inline-block max-w-full truncate align-bottom">
+                        {learner.name}
+                      </bdi>
                     </th>
                     <td className={number}>{words.xp(learner.xp)}</td>
                     <td className={cell}>

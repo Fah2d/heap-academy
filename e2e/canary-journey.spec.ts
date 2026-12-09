@@ -29,6 +29,10 @@ import { ON_SITE_MS } from "./stack-course";
 // bundles must not hold the seed lesson's wrong answer, which the source
 // knows (the fixture tokens are written after the build, so only a response
 // can carry them). Runs in the stack project.
+//
+// WP-15.2 (docs/spec/15-leaderboard-and-frames-plan.md sections 0 and 8): a
+// listed learner, with a picture, is on the leaderboard the walk opens, and
+// their user ID is one more needle: no page sends a user ID to a browser.
 test.describe.configure({ timeout: 180_000 });
 
 /** The client files every visitor can download: the app's and the Python worker's. */
@@ -90,6 +94,11 @@ test.describe("with the canary content in the database", () => {
     draftCourse: token("draftcourse"),
   } as const;
   const tokens = Object.values(TOKENS);
+  // A listed learner (WP-15.2): their name must show on the leaderboard, and
+  // their user ID must reach no guest and no learner.
+  const LISTED_ID = randomUUID();
+  const LISTED_NAME = `Canary learner ${stamp.slice(0, 8)}`;
+  const needles = [...tokens, LISTED_ID];
 
   const SLUG = `canary-${stamp.slice(0, 12)}`;
   const COURSE_TITLE = `Canary ${stamp.slice(0, 12)}`;
@@ -189,6 +198,15 @@ begin
   ${hiddenLesson(DRAFT, TOKENS.draftCourse, 0, DRAFT)}
 end;
 $canary$;`);
+    sql(`insert into auth.users (id, email) values ('${LISTED_ID}', 'canary-listed-${stamp.slice(0, 12)}@example.test');
+update public.profiles
+  set display_name = '${LISTED_NAME}', on_leaderboard = true,
+    avatar_path = '${LISTED_ID}/${stamp}.webp'
+  where user_id = '${LISTED_ID}';
+insert into public.completions (user_id, lesson_id)
+  select '${LISTED_ID}', l.id from public.lessons l
+  join public.courses c on c.id = l.course_id
+  where c.slug = '${SLUG}' and l.slug = '${PUBLISHED}';`);
   });
 
   // The cached course list lacks the new course for up to a minute, and the
@@ -225,13 +243,24 @@ $canary$;`);
         { timeout: ON_SITE_MS, intervals: [1_000] },
       )
       .toEqual([200, 200, 200, 200]);
+    // The cached leaderboard lacks the listed learner for up to a minute too.
+    const leaderboard = async () => {
+      const request = await playwright.request.newContext(baseURL === undefined ? {} : { baseURL });
+      try {
+        return (await (await request.get("/leaderboard")).text()).includes(LISTED_NAME);
+      } finally {
+        await request.dispose();
+      }
+    };
+    await expect.poll(leaderboard, { timeout: ON_SITE_MS, intervals: [1_000] }).toBe(true);
   });
 
   test.afterAll(() => {
     const courses = `(select id from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}'))`;
     sql(`delete from public.lessons where course_id in ${courses};
 delete from public.chapters where course_id in ${courses};
-delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
+delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');
+delete from auth.users where id = '${LISTED_ID}';`);
   });
 
   function ids(table: "courses" | "lessons"): string[] {
@@ -265,7 +294,9 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
     expect(courses, "the canary courses").toHaveLength(2);
     expect(lessons, "the canary lessons").toHaveLength(4);
     return [
-      ...["/", "/courses", SHOWN_COURSE(), SHOWN_LESSON(), "/sign-in"].flatMap(inBothLanguages),
+      ...["/", "/courses", SHOWN_COURSE(), SHOWN_LESSON(), "/sign-in", "/leaderboard"].flatMap(
+        inBothLanguages,
+      ),
       ...HIDDEN(),
       "/admin",
       "/admin/setup",
@@ -308,7 +339,7 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
 
   function leaks(bodies: string[]): string[] {
     return bodies.flatMap((body) =>
-      tokens
+      needles
         .filter((secret) => body.includes(secret))
         .map((secret) => `${body.slice(0, body.indexOf("\n"))}: ${secret}`),
     );
@@ -340,6 +371,11 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
       bodies.push(`${path} payload\n${data}`);
       if (HIDDEN().includes(path)) {
         expect(document.status(), path).toBe(404);
+      }
+      if (inBothLanguages("/leaderboard").includes(path)) {
+        expect(document.status(), path).toBe(200);
+        expect(html, path).toContain(LISTED_NAME);
+        expect(data, `${path} payload`).toContain(LISTED_NAME);
       }
       if (isShownCourse(path) || isShownLesson(path)) {
         expect(document.status(), path).toBe(200);
@@ -386,6 +422,9 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
       if (isShownCourse(path)) {
         await expect(page.locator("main")).toContainText(COURSE_TITLE);
       }
+      if (inBothLanguages("/leaderboard").includes(path)) {
+        await expect(page.locator("main")).toContainText(LISTED_NAME);
+      }
       if (isShownLesson(path)) {
         // The workspace's compact bar names the course and the lesson.
         await expect(page.getByRole("banner")).toContainText(COURSE_TITLE);
@@ -399,7 +438,7 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
     return [...seen, ...(await fetchEvery(page.request, page.context(), paths))];
   }
 
-  test("[T-21] [NFR-SEC-03] a guest receives no solution, wrong answer, draft or archived content", async ({
+  test("[T-21] [NFR-SEC-03] [T-26] a guest receives no solution, wrong answer, draft or archived content, and no user ID", async ({
     page,
     request,
   }) => {
@@ -407,7 +446,7 @@ delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
     expect(leaks(bodies)).toEqual([]);
   });
 
-  test("[T-21] [NFR-SEC-03] a signed-in learner receives no solution, wrong answer, draft or archived content", async ({
+  test("[T-21] [NFR-SEC-03] [T-26] a signed-in learner receives no solution, wrong answer, draft or archived content, and no user ID", async ({
     page,
     request,
   }) => {

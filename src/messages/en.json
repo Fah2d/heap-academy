@@ -215,7 +215,7 @@
       "edit": "Change your name or picture first",
       "needXp": "You joined. Complete a lesson to appear on the leaderboard."
     },
-    "joined": "You are on the leaderboard as <name>{name}</name>, in place {place, number}.",
+    "joined": "You are on the leaderboard as <bdi>{name}</bdi>, in place {place, number}.",
     "nameHidden": "You joined, but your display name cannot be shown on the leaderboard. Change it on your <link>profile</link> to appear.",
     "leave": {
       "action": "Leave the leaderboard",

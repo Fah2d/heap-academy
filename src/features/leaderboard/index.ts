@@ -7,9 +7,5 @@ export { joinLeaderboard, leaveLeaderboard } from "./server/actions";
 export { handleLeaderboardPicture } from "./server/picture-route";
 export { LEADERBOARD_PATH, PICTURE_ROUTE, pictureAddress } from "./paths";
 // Development only: the page's states with sample learners (/dev/leaderboard).
-export {
-  GALLERY_ANSWERS,
-  GALLERY_LISTS,
-  GALLERY_PANELS,
-  LeaderboardGallery,
-} from "./components/leaderboard-gallery";
+export { LeaderboardGallery } from "./components/leaderboard-gallery";
+export { GALLERY_ANSWERS, GALLERY_LISTS, GALLERY_PANELS } from "./components/gallery-states";

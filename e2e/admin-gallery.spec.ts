@@ -9,6 +9,7 @@ import {
   courseEditor,
   dashboard,
   editorFrame,
+  leaderboardAdmin,
   learners,
   lessonEditor,
   lessonSettings,
@@ -1146,4 +1147,51 @@ test("[FR-ADM-03] [FR-ADM-13] the content tree and the Learners page when they c
   ).toBeVisible();
   await noAxeViolations(page);
   await shot("admin-learners-rows", counts);
+
+  // docs/spec/15-leaderboard-and-frames-plan.md sections 2.7 and 5.
+  const board = (name: string, element: Locator) =>
+    saveScreen(page, name, 1280, { workPackage: "WP-15.2", element });
+  const listed = await openExample(
+    page,
+    "/dev/admin?example=gallery-leaderboard-rows",
+    adminGallery.leaderboardRows,
+  );
+  await expect(listed.getByRole("table", { name: leaderboardAdmin.listedCaption })).toBeVisible();
+  const removed = listed.getByRole("table", { name: leaderboardAdmin.removedCaption });
+  await expect(removed.getByText(adminGallery.leaderboardRemoved)).toBeVisible();
+  await expect(removed.locator("img")).toHaveCount(0);
+  await noAxeViolations(page);
+  await board("admin-leaderboard-rows", listed);
+  await listed
+    .getByRole("button", { name: leaderboardAdmin.removeLabel(adminGallery.leaderboardNames[0]) })
+    .click();
+  const question = page.getByRole("alertdialog", {
+    name: leaderboardAdmin.removeTitle(adminGallery.leaderboardNames[0]),
+  });
+  await expect(question).toBeVisible();
+  await noAxeViolations(page);
+  await saveScreen(page, "admin-leaderboard-remove-question", 1280, { workPackage: "WP-15.2" });
+  await question.getByRole("button", { name: leaderboardAdmin.remove }).click();
+  await expect(listed.getByRole("alert")).toContainText(leaderboardAdmin.saveFailed);
+  await noAxeViolations(page);
+  await board("admin-leaderboard-refused", listed);
+
+  const none = await openExample(
+    page,
+    "/dev/admin?example=gallery-leaderboard-none",
+    adminGallery.leaderboardNone,
+  );
+  await expect(none.getByText(leaderboardAdmin.noneListed)).toBeVisible();
+  await expect(none.getByText(leaderboardAdmin.noneRemoved)).toBeVisible();
+  await noAxeViolations(page);
+  await board("admin-leaderboard-none", none);
+
+  const boardFailed = await openExample(
+    page,
+    "/dev/admin?example=gallery-leaderboard-failed",
+    adminGallery.leaderboardFailed,
+  );
+  await expect(boardFailed.getByText(leaderboardAdmin.loadFailed)).toBeVisible();
+  await noAxeViolations(page);
+  await board("admin-leaderboard-failed", boardFailed);
 });

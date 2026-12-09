@@ -143,8 +143,9 @@ export function MembershipPanel({
       break;
     case "listed":
       sentence = t.rich("joined", {
-        name: () => <bdi>{state.name}</bdi>,
+        name: state.name,
         place: state.place,
+        bdi: (chunks) => <bdi>{chunks}</bdi>,
       });
       control = leaveControl;
       break;

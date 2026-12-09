@@ -12,6 +12,7 @@ import { CourseEditor } from "./course-editor";
 import { CourseEditorFailed } from "./course-editor-failed";
 import { ContentTree } from "./content-tree";
 import { CourseList } from "./course-list";
+import { LeaderboardAdmin } from "./leaderboard-admin";
 import { LearnersView } from "./learners-view";
 import { CourseTransfer } from "./course-transfer";
 import { fixedResultsRuntime, scriptedRuntime, stuckRuntime } from "./gallery-runtimes";
@@ -546,6 +547,37 @@ function CourseStates() {
             ],
           }}
         />
+      </Example>
+      {/* The Learners page's Leaderboard section (docs/spec/15-leaderboard-and-frames-plan.md
+          section 2.7). Sample learners have no picture: a picture is a person's own. */}
+      <Example id="gallery-leaderboard-rows" title={m.leaderboardRows}>
+        <LeaderboardAdmin
+          view={{
+            ok: true,
+            listed: m.leaderboardNames.map((name, index) => ({
+              userId: `00000000-0000-4000-8000-00000000150${String(index)}`,
+              name,
+              xp: 40 - index * 10,
+              place: index + 1,
+              picture: undefined,
+            })),
+            removed: [
+              {
+                userId: "00000000-0000-4000-8000-000000001509",
+                name: m.leaderboardRemoved,
+                xp: 20,
+                picture: undefined,
+              },
+            ],
+          }}
+          setBlock={refuse("unavailable")}
+        />
+      </Example>
+      <Example id="gallery-leaderboard-none" title={m.leaderboardNone}>
+        <LeaderboardAdmin view={{ ok: true, listed: [], removed: [] }} setBlock={never} />
+      </Example>
+      <Example id="gallery-leaderboard-failed" title={m.leaderboardFailed}>
+        <LeaderboardAdmin view={{ ok: false }} setBlock={never} />
       </Example>
       <Example id="gallery-empty" title={m.courseListEmpty}>
         <CourseList result={{ ok: true, courses: [] }} reorder={never} refresh={stay} />

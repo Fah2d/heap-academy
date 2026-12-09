@@ -2,39 +2,9 @@
 
 import { leaderboardGallery as words } from "@/messages/gallery";
 import type { PanelState, ShownList, ShownRow } from "../types";
+import type { GalleryAnswer, GalleryList, GalleryPanel } from "./gallery-states";
 import { LeaderboardView } from "./leaderboard-view";
 import { type MembershipActions, MembershipPanel } from "./membership-panel";
-
-export const GALLERY_LISTS = [
-  "fifty",
-  "one",
-  "empty",
-  "failed",
-  "long-names",
-  "viewer-in",
-  "viewer-below",
-] as const;
-export type GalleryList = (typeof GALLERY_LISTS)[number];
-
-export const GALLERY_PANELS = [
-  "guest",
-  "not-joined",
-  "need-xp",
-  "name-hidden",
-  "listed",
-  "blocked",
-  "unavailable",
-] as const;
-export type GalleryPanel = (typeof GALLERY_PANELS)[number];
-
-export const GALLERY_ANSWERS = [
-  "succeeds",
-  "fails",
-  "rate_limited",
-  "not_signed_in",
-  "hangs",
-] as const;
-export type GalleryAnswer = (typeof GALLERY_ANSWERS)[number];
 
 const sample = (place: number, over: Partial<ShownRow> = {}): ShownRow => ({
   place,
@@ -99,6 +69,8 @@ function panelOf(state: GalleryPanel): PanelState {
       return { kind: "name-hidden", profileHref: "/dev/profile" };
     case "listed":
       return { kind: "listed", name: words.viewerName, place: 4 };
+    case "listed-below":
+      return { kind: "listed", name: words.viewerName, place: 73 };
     case "blocked":
       return { kind: "blocked" };
     case "unavailable":
