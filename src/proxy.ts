@@ -57,9 +57,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   });
   const localized = isLocalizedPath(request.nextUrl.pathname);
 
-  // A listed learner's picture: only the canonical address, as the client
-  // wrote it, reaches the route, with no session work; any other address
-  // under the prefix is answered 404 here, kept nowhere.
+  // A listed learner's picture: only the canonical address reaches the
+  // route, with no session work; any other address under the prefix is
+  // answered 404 here, kept nowhere.
   if (request.nextUrl.pathname.startsWith(SESSIONLESS_PREFIX)) {
     if (!isCanonicalPicture(request)) {
       return finish(
@@ -150,13 +150,14 @@ function ownHeaders(request: NextRequest, requestId: RequestId, policy: string):
  * the prefix and one 32-hex key, nothing more
  * (docs/spec/15-leaderboard-and-frames-plan.md section 2.5). No session work
  * and no cookie, or the host's cache would not keep the answer. The check is
- * on the address exactly as the client wrote it, before routing: Next.js
+ * on the address as this proxy receives it, before routing: Next.js
  * rebuilds the URL a route handler sees from the decoded key and drops an
  * empty query, so a query string or a percent escape (`%30` for `0`) would
  * otherwise reach the route as the canonical address, each a new entry in the
- * host's cache (WP-15.2 code review 2). An empty query is dropped from the
- * request's URL here too, so `…?` passes as the canonical address: one more
- * spelling at most. Any other address under the prefix is 404,
+ * host's cache (WP-15.2 code review 2). Two spellings are tidied before this
+ * proxy runs, so it cannot refuse them: an empty query (`…?`) and dot
+ * segments (`/x/../`); whether the host's cache keys them apart is the host's
+ * question (security review 3). Any other address under the prefix is 404,
  * so no page renders there with an unrefreshed session (code review 1). The
  * leaderboard's PICTURE_ROUTE is the same address (proxy.test.ts and
  * src/features/leaderboard/paths.test.ts pin both).
