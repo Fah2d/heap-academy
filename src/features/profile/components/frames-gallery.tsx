@@ -84,7 +84,12 @@ function Grid({
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold text-text">{title}</h2>
+      {/* Wider than a phone: it scrolls sideways on its own, and the
+          keyboard can reach it to scroll it. */}
       <div
+        role="region"
+        aria-label={title}
+        tabIndex={0}
         className={
           panel
             ? "overflow-x-auto rounded-panel border border-border-strong bg-surface p-4"
