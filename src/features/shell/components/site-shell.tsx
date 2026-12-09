@@ -2,6 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
 import { localizedPath } from "@/messages/routing";
+import { MainNavigation } from "./main-navigation";
 import { SiteFooter } from "./site-footer";
 
 // The frame every page shares (docs/spec/03-experience.md section 4). The
@@ -57,7 +58,7 @@ export function SiteShell({
 }
 
 /** The header's start on every page but the workspace: the wordmark, then the site's pages. */
-export function SiteBar({ navigation }: { navigation: ReactNode }) {
+export function SiteBar() {
   const t = useTranslations("shell");
   const locale = useLocale();
   return (
@@ -72,7 +73,7 @@ export function SiteBar({ navigation }: { navigation: ReactNode }) {
         {t("productName")}
       </NextLink>
       <nav aria-label={t("mainNavigation")} className="me-auto">
-        {navigation}
+        <MainNavigation />
       </nav>
     </>
   );

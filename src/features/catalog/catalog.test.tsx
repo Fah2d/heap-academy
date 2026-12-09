@@ -72,7 +72,6 @@ vi.mock("next/font/local", () => ({ default: () => ({ variable: "", className: "
 const { HomePage, HomeView } = await import("./components/home-page");
 const { CourseListPage } = await import("./components/course-list-page");
 const { CoursePage } = await import("./components/course-page");
-const { CoursesNavLink } = await import("./components/courses-nav-link");
 const { CatalogStateGallery } = await import("./components/catalog-state-gallery");
 const { courseListMetadata, courseMetadata, homeMetadata } = await import("./server/metadata");
 
@@ -949,35 +948,6 @@ describe("lesson addresses", () => {
     const { coursePath } = await import("./paths");
     const workspace = await import("@/features/workspace");
     expect(coursePath("python-basics")).toBe(workspace.coursePath("python-basics"));
-  });
-});
-
-describe("Courses in the header", () => {
-  it("[FR-CAT-01] links to the course list", () => {
-    render(<CoursesNavLink />);
-    const link = screen.getByRole("link", { name: catalogCommon.coursesLink });
-    expect(link.getAttribute("href")).toBe("/courses");
-    expect(link.getAttribute("aria-current")).toBeNull();
-  });
-
-  it("[FR-CAT-01] is marked as the current page on the course list only", () => {
-    state.pathname = "/courses";
-    render(<CoursesNavLink />);
-    expect(screen.getByRole("link").getAttribute("aria-current")).toBe("page");
-    cleanup();
-    state.pathname = "/courses/python-basics";
-    render(<CoursesNavLink />);
-    expect(screen.getByRole("link").getAttribute("aria-current")).toBeNull();
-  });
-});
-
-describe("Courses in the header on an Arabic page", () => {
-  it("[NFR-I18N-03] links to the Arabic course list, and is current on it", () => {
-    state.pathname = "/ar/courses";
-    renderArabic(<CoursesNavLink />);
-    const link = screen.getByRole("link", { name: arabic.common.coursesLink });
-    expect(link.getAttribute("href")).toBe("/ar/courses");
-    expect(link.getAttribute("aria-current")).toBe("page");
   });
 });
 

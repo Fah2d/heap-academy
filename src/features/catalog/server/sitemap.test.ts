@@ -103,6 +103,12 @@ describe("the sitemap [FR-SEO-01]", () => {
     ]);
   });
 
+  // docs/spec/15-leaderboard-and-frames-plan.md section 2.1.
+  it("[FR-LDB-01] leaves out the leaderboard, in both languages", async () => {
+    const urls = JSON.stringify(await catalogSitemap());
+    expect(urls).not.toContain("leaderboard");
+  });
+
   it("fails rather than answer a sitemap without the courses when they cannot be read", async () => {
     state.courses = { ok: false };
     await expect(catalogSitemap()).rejects.toThrow("sitemap");

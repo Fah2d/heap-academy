@@ -5,7 +5,6 @@ export { CatalogStateGallery } from "./components/catalog-state-gallery";
 export { LinksGallery } from "./components/links-gallery";
 export { CourseListPage } from "./components/course-list-page";
 export { CoursePage } from "./components/course-page";
-export { CoursesNavLink } from "./components/courses-nav-link";
 export { HomePage } from "./components/home-page";
 export {
   lessonBar,

@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { AccountControl, accountLessons, guestInvitation } from "@/features/auth";
-import { CoursesNavLink, SITE_ORIGIN } from "@/features/catalog";
+import { SITE_ORIGIN } from "@/features/catalog";
 import { AccountLessonsProvider, GuestInvitationProvider } from "@/features/progress";
 import {
   fontVariables,
@@ -76,7 +76,7 @@ export default async function RootLayout({
           <AccountLessonsProvider lessonIds={lessonIds}>
             <GuestInvitationProvider invitation={invitation}>
               <SiteShell
-                bar={bar ?? <SiteBar navigation={<CoursesNavLink />} />}
+                bar={bar ?? <SiteBar />}
                 footer={footer ?? <SiteFooter />}
                 account={<AccountControl />}
                 languageSwitch={<LanguageSwitchLink />}
