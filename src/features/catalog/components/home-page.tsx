@@ -4,7 +4,7 @@ import { HomeEditor } from "@/features/workspace";
 import { requestNonce } from "@/infrastructure/http/nonce";
 import { useLocale, useTranslations } from "next-intl";
 import { localizedPath } from "@/messages/routing";
-import { ExternalLink, Link } from "@/ui";
+import { ExternalLink, Link, SocialIcon } from "@/ui";
 import { catalogCourses } from "../server/reads";
 import { COURSES_PATH, lessonPath } from "../paths";
 import { CatalogPage } from "./catalog-page";
@@ -131,6 +131,7 @@ export function HomeView({
                       variant="nav"
                       name={tShell("newTab", { label: tShell(`footer.${key}`) })}
                     >
+                      {key !== "community" && <SocialIcon network={key} />}
                       {tShell(`footer.${key}`)}
                     </ExternalLink>
                   </li>

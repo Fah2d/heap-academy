@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "@/messages/navigation";
 import { localizedPath } from "@/messages/routing";
-import { ExternalLink, Link } from "@/ui";
+import { ExternalLink, Link, SocialIcon } from "@/ui";
 import { SITE_LINKS, type SiteLinks, setLinks } from "../site-links";
 
 /** The footer's destinations, in the order they are shown, with their catalog keys. */
@@ -16,7 +16,8 @@ export const FOOTER_LINKS = [
  * The `contentinfo` landmark on every page but the lesson workspace (FR-SYS-03,
  * docs/spec/03-experience.md section 4). At the start, the privacy and terms
  * links; at the end, in a `nav` of its own, the links out that are set
- * (docs/spec/14-launch-gaps-plan.md section 3.2), so the footer of a site
+ * (docs/spec/14-launch-gaps-plan.md section 3.2), each social one with its
+ * network's mark (WP-14.4), so the footer of a site
  * with none set is as it was. Below 640 px the two groups stack, with a gap
  * between them so they do not read as one list (WP-14.3 design review, m3). The links are
  * chrome, so they take the header navigation's muted style rather than the
@@ -55,6 +56,7 @@ export function SiteFooter({ links = SITE_LINKS }: { links?: SiteLinks }) {
                     variant="nav"
                     name={t("newTab", { label: t(`footer.${key}`) })}
                   >
+                    {key !== "community" && <SocialIcon network={key} />}
                     {t(`footer.${key}`)}
                   </ExternalLink>
                 </li>
