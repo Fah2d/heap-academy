@@ -40,6 +40,7 @@ const row = (place: number, over: Partial<ShownRow> = {}): ShownRow => ({
   name: `Learner ${place}`,
   xp: 1000 - place,
   picture: `/api/leaderboard/picture/${place.toString(16).padStart(32, "0")}`,
+  frame: null,
   isViewer: false,
   ...over,
 });
@@ -58,7 +59,7 @@ describe("[FR-LDB-01] the leaderboard page", () => {
   it("[FR-LDB-01] draws the heading, the lede, the panel, the list and the contact line, in that order", () => {
     render(<LeaderboardView list={fifty} panel={<p>panel</p>} />);
     const heading = screen.getByRole("heading", { level: 1, name: words.heading });
-    const lede = screen.getByText(words.lede);
+    const lede = screen.getByText(`${words.lede} ${words.ledeSpend}`);
     const panel = screen.getByText("panel");
     const list = screen.getByRole("list", { name: words.listLabel });
     const contact = screen.getByText(/See a name or a picture/);
@@ -100,6 +101,33 @@ describe("[FR-LDB-01] the leaderboard page", () => {
     expect(items[9]?.querySelector("img")?.getAttribute("loading")).toBe("eager");
     expect(items[10]?.querySelector("img")?.getAttribute("loading")).toBe("lazy");
     expect(first.getAttribute("aria-current")).toBeNull();
+  });
+
+  it("[FR-FRM-03] [FR-FRM-04] the lede says spending XP does not change a place", () => {
+    render(<LeaderboardView list={fifty} panel={null} />);
+    expect(screen.getByText(new RegExp(words.ledeSpend))).toBeTruthy();
+  });
+
+  it("[FR-FRM-03] each row draws the frame its learner wears, and a bare row keeps the ring's room", () => {
+    render(
+      <LeaderboardView
+        list={{
+          ok: true,
+          rows: [row(1, { frame: "dash-lime" }), row(2), row(3, { frame: "ring-gold" })],
+          own: null,
+        }}
+        panel={null}
+      />,
+    );
+    const boxes = within(screen.getByRole("list", { name: words.listLabel }))
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector(".avatar-frame"));
+    expect(boxes.map((box) => box?.getAttribute("data-size"))).toEqual(["row", "row", "row"]);
+    expect(boxes.map((box) => box?.getAttribute("data-frame") ?? null)).toEqual([
+      "dash-lime",
+      null,
+      "ring-gold",
+    ]);
   });
 
   it("[FR-LDB-01] one row, with no picture: the initial", () => {
@@ -211,6 +239,7 @@ describe("[FR-LDB-02] the join panel", () => {
     kind: "not-joined",
     name: "Sam",
     picture: "/api/avatar?v=abc",
+    frame: "ring-violet",
     profileHref: "/profile",
   };
 
@@ -243,6 +272,8 @@ describe("[FR-LDB-02] the join panel", () => {
     expect(dialog.textContent).toContain(words.join.body);
     expect(within(dialog).getByText("Sam").tagName).toBe("BDI");
     expect(dialog.querySelector("img")?.getAttribute("src")).toMatch(/\/api\/avatar\?v=abc$/);
+    // [FR-FRM-03] in the frame the learner wears, as everyone will see it.
+    expect(dialog.querySelector(".avatar-frame")?.getAttribute("data-frame")).toBe("ring-violet");
     expect(within(dialog).getByRole("link", { name: words.join.edit }).getAttribute("href")).toBe(
       "/profile",
     );

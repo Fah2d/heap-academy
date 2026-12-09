@@ -22,6 +22,9 @@ import { NewCourseForm } from "./new-course-form";
 import { SecondStepForm } from "./second-step-form";
 import { SetupFlow } from "./setup-flow";
 
+/** The frames the Leaderboard section's samples wear. */
+const GALLERY_FRAMES = ["ring-sky", "split-sky-rose", null] as const;
+
 // Development only (src/app/dev/admin/page.dev.tsx): each state of the admin
 // views that the J-12 journey cannot reach, with fake actions, so the e2e
 // gallery spec can check and photograph them (WP-2.3 design review 1).
@@ -560,6 +563,8 @@ function CourseStates() {
               xp: 40 - index * 10,
               place: index + 1,
               picture: undefined,
+              // Two samples in a frame, the last bare (plan section 3.3).
+              frame: GALLERY_FRAMES[index] ?? null,
             })),
             removed: [
               {
@@ -567,6 +572,7 @@ function CourseStates() {
                 name: m.leaderboardRemoved,
                 xp: 20,
                 picture: undefined,
+                frame: null,
               },
             ],
           }}

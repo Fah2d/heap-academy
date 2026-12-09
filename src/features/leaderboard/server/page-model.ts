@@ -28,7 +28,7 @@ export type SignedInViewer = {
   /** The viewer's own fresh standing, or null when it cannot be read. */
   standing: Standing | null;
   /** The viewer's own name and picture, or null when they cannot be read. */
-  identity: { displayName: string; avatarPath: string | null } | null;
+  identity: { displayName: string; avatarPath: string | null; frame: string | null } | null;
 };
 
 export type ModelLinks = {
@@ -45,7 +45,14 @@ function shown(row: ViewerRow): ShownRow {
       ? avatarSource(row.picturePath)
       : pictureAddress(pictureKey(row.picturePath));
   }
-  return { place: row.place, name: row.displayName, xp: row.xp, picture, isViewer: row.isViewer };
+  return {
+    place: row.place,
+    name: row.displayName,
+    xp: row.xp,
+    picture,
+    frame: row.frame,
+    isViewer: row.isViewer,
+  };
 }
 
 function panelFor(viewer: SignedInViewer | null, links: ModelLinks): PanelState {
@@ -58,6 +65,7 @@ function panelFor(viewer: SignedInViewer | null, links: ModelLinks): PanelState 
       kind: "not-joined",
       name: identity.displayName,
       picture: avatarSource(identity.avatarPath),
+      frame: identity.frame,
       profileHref: links.profile,
     };
   }
@@ -84,6 +92,7 @@ export async function leaderboardModel(
           userId: viewer.userId,
           displayName: viewer.identity.displayName,
           picturePath: viewer.identity.avatarPath,
+          frame: viewer.identity.frame,
           standing: viewer.standing,
         }
       : null;

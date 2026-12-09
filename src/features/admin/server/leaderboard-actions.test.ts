@@ -55,6 +55,7 @@ const board = (blocked: boolean) => ({
       xp: 30,
       place: blocked ? null : 1,
       blocked,
+      frame: null,
     },
   ],
 });

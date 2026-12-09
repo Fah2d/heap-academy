@@ -93,7 +93,7 @@ describe("published content [FR-ADM-11]", () => {
       ["published-course-3-ar"],
       ["published-lesson-3-en"],
       ["published-lesson-3-ar"],
-      ["leaderboard-1"],
+      ["leaderboard-2"],
     ]);
   });
 

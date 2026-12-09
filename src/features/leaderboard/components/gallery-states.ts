@@ -10,6 +10,7 @@ export const GALLERY_LISTS = [
   "long-names",
   "viewer-in",
   "viewer-below",
+  "framed",
 ] as const;
 export type GalleryList = (typeof GALLERY_LISTS)[number];
 

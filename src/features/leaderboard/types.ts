@@ -9,6 +9,8 @@ export type ShownRow = {
   xp: number;
   /** The picture's address, or nothing for the initial. */
   picture: string | undefined;
+  /** The frame the learner wears, or null. */
+  frame: string | null;
   /** The viewer's own row. */
   isViewer: boolean;
 };
@@ -26,7 +28,13 @@ export type ShownList =
 /** What the join panel shows, by who is looking (section 2.4). */
 export type PanelState =
   | { kind: "guest"; signInHref: string }
-  | { kind: "not-joined"; name: string; picture: string | undefined; profileHref: string }
+  | {
+      kind: "not-joined";
+      name: string;
+      picture: string | undefined;
+      frame: string | null;
+      profileHref: string;
+    }
   | { kind: "need-xp" }
   | { kind: "name-hidden"; profileHref: string }
   | { kind: "listed"; name: string; place: number }

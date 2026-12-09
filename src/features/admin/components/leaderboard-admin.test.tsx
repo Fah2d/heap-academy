@@ -20,10 +20,17 @@ const RAMI = "c".repeat(64);
 const view: AdminLeaderboardView = {
   ok: true,
   listed: [
-    { key: SAM, name: "Sam", xp: 1250, place: 1, picture: "/api/leaderboard/picture/abc" },
-    { key: NOOR, name: "نورة", xp: 30, place: 2, picture: undefined },
+    {
+      key: SAM,
+      name: "Sam",
+      xp: 1250,
+      place: 1,
+      picture: "/api/leaderboard/picture/abc",
+      frame: "split-sky-rose",
+    },
+    { key: NOOR, name: "نورة", xp: 30, place: 2, picture: undefined, frame: null },
   ],
-  removed: [{ key: RAMI, name: "Rami", xp: 90, picture: undefined }],
+  removed: [{ key: RAMI, name: "Rami", xp: 90, picture: undefined, frame: null }],
 };
 
 beforeEach(() => {
@@ -107,7 +114,7 @@ describe("[FR-LDB-04] the owner's leaderboard section", () => {
       <LeaderboardAdmin
         view={{
           ok: true,
-          listed: [{ key: SAM, name: markup, xp: 1, place: 1, picture: undefined }],
+          listed: [{ key: SAM, name: markup, xp: 1, place: 1, picture: undefined, frame: null }],
           removed: [],
         }}
         setBlock={vi.fn()}
@@ -116,5 +123,14 @@ describe("[FR-LDB-04] the owner's leaderboard section", () => {
     const name = screen.getByText(markup);
     expect(name.tagName).toBe("BDI");
     expect(document.querySelector("img")).toBeNull();
+  });
+
+  it("[FR-FRM-03] [FR-LDB-04] draws a listed learner's frame, and a removed learner's initial alone", () => {
+    render(<LeaderboardAdmin view={view} setBlock={vi.fn()} />);
+    const [sam, noor] = screen.getAllByRole("row").slice(1);
+    expect(sam?.querySelector(".avatar-frame")?.getAttribute("data-frame")).toBe("split-sky-rose");
+    expect(noor?.querySelector(".avatar-frame")?.hasAttribute("data-frame")).toBe(false);
+    const rami = screen.getByRole("rowheader", { name: "Rami" }).closest("tr");
+    expect(rami?.querySelector(".avatar-frame")).toBeNull();
   });
 });

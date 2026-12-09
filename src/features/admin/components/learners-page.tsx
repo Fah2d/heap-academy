@@ -64,12 +64,15 @@ function adminView(
         learner.picturePath === null || !served.has(learner.picturePath)
           ? undefined
           : pictureAddress(pictureKey(learner.picturePath)),
+      frame: learner.frame,
     })),
     removed: leaderboard.removed.map((learner) => ({
       key: learnerKey(learner.userId),
       name: learner.displayName,
       xp: learner.xp,
       picture: undefined,
+      // The initial only, as everywhere a removed learner is named (plan section 2.7).
+      frame: null,
     })),
   };
 }

@@ -13,6 +13,8 @@ export type AdminShownLearner = {
   xp: number;
   /** The listed learner's public picture address, or nothing for the initial. */
   picture: string | undefined;
+  /** The frame a listed learner wears, or null; a removed learner shows none. */
+  frame: string | null;
 };
 
 export type AdminLeaderboardView =
@@ -128,7 +130,13 @@ export function LeaderboardAdmin({
                   <tr key={learner.key}>
                     <td className={number}>{learner.place}</td>
                     <td className={cell}>
-                      <Avatar name={learner.name} src={learner.picture} size="header" alt="" />
+                      <Avatar
+                        name={learner.name}
+                        src={learner.picture}
+                        size="header"
+                        alt=""
+                        frame={learner.frame}
+                      />
                     </td>
                     <th scope="row" className={`${cell} font-normal`}>
                       {/* Inline, so a right-to-left name starts where the column starts. */}

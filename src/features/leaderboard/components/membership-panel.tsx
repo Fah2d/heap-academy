@@ -110,7 +110,7 @@ export function MembershipPanel({
       break;
     case "not-joined": {
       // Beside the live region, not in it: a name is not news.
-      identity = <Identity name={state.name} picture={state.picture} />;
+      identity = <Identity name={state.name} picture={state.picture} frame={state.frame} />;
       control = (
         <ConfirmDialog
           trigger={
@@ -124,7 +124,7 @@ export function MembershipPanel({
             <div className="flex flex-col items-start gap-3">
               {/* Exactly as a row shows it to everyone. */}
               <div className="flex min-h-leaderboard-row w-full items-center rounded-panel border border-border-strong bg-surface px-4">
-                <Identity name={state.name} picture={state.picture} />
+                <Identity name={state.name} picture={state.picture} frame={state.frame} />
               </div>
               <Link href={state.profileHref} variant="muted">
                 {t("join.edit")}
@@ -213,11 +213,19 @@ export function MembershipPanel({
   );
 }
 
-/** The viewer's picture and name, as a leaderboard row draws them. */
-function Identity({ name, picture }: { name: string; picture: string | undefined }) {
+/** The viewer's picture, frame and name, as a leaderboard row draws them. */
+function Identity({
+  name,
+  picture,
+  frame,
+}: {
+  name: string;
+  picture: string | undefined;
+  frame: string | null;
+}) {
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <Avatar name={name} src={picture} size="row" alt="" eager />
+      <Avatar name={name} src={picture} size="row" alt="" eager frame={frame} />
       <bdi className="block min-w-0 truncate text-base text-text">{name}</bdi>
     </span>
   );

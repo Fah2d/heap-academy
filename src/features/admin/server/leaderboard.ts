@@ -14,6 +14,8 @@ export type AdminLeaderboardRow = {
   displayName: string;
   picturePath: string | null;
   xp: number;
+  /** The frame the learner wears, as the database names it, or null. */
+  frame: string | null;
 };
 
 export type AdminLeaderboard =
@@ -34,6 +36,7 @@ const rows = z.array(
     xp: z.number().int().nonnegative(),
     place: z.number().int().positive().nullable(),
     blocked: z.boolean(),
+    frame: z.string().nullable(),
   }),
 );
 
@@ -52,6 +55,7 @@ export async function adminLeaderboard(db: Pick<SessionClient, "rpc">): Promise<
       displayName: row.display_name,
       picturePath: row.picture_path,
       xp: row.xp,
+      frame: row.frame,
     };
     if (row.blocked) removed.push(entry);
     else if (row.place !== null) listed.push({ ...entry, place: row.place });

@@ -25,12 +25,13 @@ const publicPicture = (n: number) =>
 const VIEWER = id(900);
 const LINKS = { signIn: "/sign-in?returnTo=%2Fleaderboard", profile: "/profile" };
 
-const row = (place: number, picture = true): LeaderboardRow => ({
+const row = (place: number, picture = true, frame: string | null = null): LeaderboardRow => ({
   place,
   userId: id(place),
   displayName: `Learner ${place}`,
   xp: 1000 - place,
   picturePath: picture ? `${id(place)}/${name(place)}.webp` : null,
+  frame,
 });
 const fifty = Array.from({ length: 50 }, (_, index) => row(index + 1));
 const list = (rows: LeaderboardRow[]) => () => Promise.resolve({ ok: true as const, value: rows });
@@ -49,7 +50,7 @@ const viewer = (
 ): SignedInViewer => ({
   userId: VIEWER,
   standing: over === null ? null : standing(over),
-  identity: { displayName: "Sam", avatarPath },
+  identity: { displayName: "Sam", avatarPath, frame: "double-silver" },
 });
 
 describe("[FR-LDB-01] the list", () => {
@@ -63,12 +64,44 @@ describe("[FR-LDB-01] the list", () => {
           name: "Learner 1",
           xp: 999,
           picture: publicPicture(1),
+          frame: null,
           isViewer: false,
         },
-        { place: 2, name: "Learner 2", xp: 998, picture: undefined, isViewer: false },
+        {
+          place: 2,
+          name: "Learner 2",
+          xp: 998,
+          picture: undefined,
+          frame: null,
+          isViewer: false,
+        },
       ],
       own: null,
     });
+  });
+
+  it("[FR-FRM-03] each row carries the frame its learner wears, and the viewer's is their fresh one", async () => {
+    const model = await leaderboardModel(
+      { list: list([row(1, true, "dash-lime"), row(2), row(3, false, "ring-rose")]) },
+      viewer({ place: 2 }),
+      LINKS,
+    );
+    if (!model.list.ok) throw new Error("no list");
+    expect(model.list.rows.map((entry) => entry.frame)).toEqual([
+      "dash-lime",
+      "double-silver",
+      null,
+      "ring-rose",
+    ]);
+  });
+
+  it("[FR-FRM-03] the join panel shows the viewer's frame, as everyone will see it", async () => {
+    const model = await leaderboardModel(
+      { list: list([row(1)]) },
+      viewer({ onLeaderboard: false, place: null }),
+      LINKS,
+    );
+    expect(model.panel).toMatchObject({ kind: "not-joined", frame: "double-silver" });
   });
 
   it("[FR-LDB-02] a learner who just joined is in the list at their fresh place, with their own picture route", async () => {
@@ -100,6 +133,7 @@ describe("[FR-LDB-01] the list", () => {
       name: "Sam",
       xp: 10,
       picture: `/api/avatar?v=${name(900)}`,
+      frame: "double-silver",
       isViewer: true,
     });
   });
@@ -149,6 +183,7 @@ describe("[FR-LDB-02] the join panel", () => {
         kind: "not-joined",
         name: "Sam",
         picture: `/api/avatar?v=${name(900)}`,
+        frame: "double-silver",
         profileHref: "/profile",
       },
     ],

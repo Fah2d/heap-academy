@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FRAME_IDS } from "@/domain/frames";
 import { leaderboardGallery as words } from "@/messages/gallery";
 import type { PanelState, ShownList, ShownRow } from "../types";
 import type { GalleryAnswer, GalleryList, GalleryPanel } from "./gallery-states";
@@ -13,6 +14,7 @@ const sample = (place: number, over: Partial<ShownRow> = {}): ShownRow => ({
   // Falls by place, and stays above 0.
   xp: 600 - place * 10,
   picture: undefined,
+  frame: null,
   isViewer: false,
   ...over,
 });
@@ -42,6 +44,18 @@ function listOf(state: GalleryList): ShownList {
         ),
         own: null,
       };
+    case "framed":
+      // Each of the eight frames once in the first rows, the viewer among
+      // them in one, and the rest bare, so framed and bare rows line up.
+      return {
+        ok: true,
+        rows: fifty().map((entry, index) => ({
+          ...entry,
+          frame: FRAME_IDS[index] ?? null,
+          ...(entry.place === 4 && { name: words.viewerName, isViewer: true }),
+        })),
+        own: null,
+      };
     case "viewer-below":
       return {
         ok: true,
@@ -62,6 +76,7 @@ function panelOf(state: GalleryPanel): PanelState {
         kind: "not-joined",
         name: words.viewerName,
         picture: undefined,
+        frame: "split-mint-violet",
         profileHref: "/dev/profile",
       };
     case "need-xp":

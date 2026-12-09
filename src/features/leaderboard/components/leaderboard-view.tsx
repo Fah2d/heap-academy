@@ -24,7 +24,9 @@ export function LeaderboardView({ list, panel }: { list: ShownList; panel: React
     <div className="mx-auto flex max-inline-page flex-col gap-7 px-gutter py-7">
       <div className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold text-text">{t("heading")}</h1>
-        <p className="max-inline-prose text-lg text-text-dim">{t("lede")}</p>
+        <p className="max-inline-prose text-lg text-text-dim">
+          {t("lede")} {t("ledeSpend")}
+        </p>
       </div>
       {panel}
       <LeaderboardList list={list} />
@@ -104,7 +106,7 @@ function Row({ row, eager }: { row: ShownRow; eager: boolean }) {
         <span className="sr-only">{t("place", { place: row.place })}</span>
       </span>
       {/* The name is beside it, so the picture says nothing more. */}
-      <Avatar name={row.name} src={row.picture} size="row" alt="" eager={eager} />
+      <Avatar name={row.name} src={row.picture} size="row" alt="" eager={eager} frame={row.frame} />
       <span className="flex min-w-0 flex-1 items-center gap-2">
         {/* The learner's own words, in whatever script: isolated, and cut
             to the row, stacked marks included. */}

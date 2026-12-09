@@ -43,6 +43,7 @@ const leaderboardRow = z
     display_name: z.string().min(1).max(40),
     xp: z.number().int().positive(),
     picture_path: z.string().nullable(),
+    frame: z.string().nullable(),
   })
   // The database holds a picture path to the learner's own folder; a path
   // that is not exactly that is never served.
@@ -64,12 +65,14 @@ export async function readLeaderboard(db: PublicClient): Promise<LeaderboardRow[
       displayName: row.display_name,
       xp: row.xp,
       picturePath: row.picture_path,
+      frame: row.frame,
     }))
     .sort((a, b) => a.place - b.place);
 }
 
-// Version 1 of the answer's shape (see the note on key parts in published.ts).
-const cachedLeaderboard = cachedReader("leaderboard-1", readLeaderboard, [LEADERBOARD_TAG]);
+// Version 2 of the answer's shape, with the worn frame (see the note on key
+// parts in published.ts).
+const cachedLeaderboard = cachedReader("leaderboard-2", readLeaderboard, [LEADERBOARD_TAG]);
 
 /**
  * The cached first 50. A failed read is not kept: the page gets a failure

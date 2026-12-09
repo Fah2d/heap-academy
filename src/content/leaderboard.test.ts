@@ -41,6 +41,7 @@ const row = (place: number, userId: string, picture: string | null = null) => ({
   display_name: `Learner ${place}`,
   xp: 100 - place,
   picture_path: picture,
+  frame: place === 1 ? "ring-sky" : null,
 });
 
 beforeEach(() => {
@@ -52,7 +53,7 @@ beforeEach(() => {
 describe("publicLeaderboard [T-25, T-08]", () => {
   it("[T-25] is cached under the leaderboard tag for a minute, keyed by the database", () => {
     const index = state.cacheKeys.findIndex(
-      (keys) => Array.isArray(keys) && keys[0] === "leaderboard-1",
+      (keys) => Array.isArray(keys) && keys[0] === "leaderboard-2",
     );
     expect(index).toBeGreaterThanOrEqual(0);
     expect(state.cacheOptions[index]).toEqual({ tags: ["leaderboard"], revalidate: 60 });
@@ -73,8 +74,16 @@ describe("publicLeaderboard [T-25, T-08]", () => {
           displayName: "Learner 1",
           xp: 99,
           picturePath: `${A}/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp`,
+          frame: "ring-sky",
         },
-        { place: 2, userId: B, displayName: "Learner 2", xp: 98, picturePath: null },
+        {
+          place: 2,
+          userId: B,
+          displayName: "Learner 2",
+          xp: 98,
+          picturePath: null,
+          frame: null,
+        },
       ],
     });
   });
