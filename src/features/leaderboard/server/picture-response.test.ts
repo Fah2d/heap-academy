@@ -40,7 +40,6 @@ describe("[FR-LDB-05] GET /api/leaderboard/picture/<key>", () => {
 
   it.each([
     ["a query string", `${ADDRESS}?r=1`],
-    ["an empty query", `${ADDRESS}?`],
     ["a fragment", `${ADDRESS}#x`],
     ["a percent escape", `/api/leaderboard/picture/%30${NAME.slice(1)}`],
     ["an escaped slash", `/api/leaderboard%2Fpicture/${NAME}`],

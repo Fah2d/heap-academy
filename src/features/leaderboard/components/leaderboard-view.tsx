@@ -4,7 +4,7 @@ import { CONTACT_ADDRESS } from "@/messages/legal";
 import { Avatar, Badge, Notice } from "@/ui";
 import { cx } from "@/ui/class-names";
 import type { ShownList, ShownRow } from "../types";
-import { contactLink } from "./left-to-right";
+import { contactLink } from "./contact-link";
 import { ReloadButton } from "./reload-button";
 
 /** Rows past this many load their picture only as they near the viewport (plan section 2.5). */

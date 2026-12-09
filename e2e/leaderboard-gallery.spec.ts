@@ -68,6 +68,12 @@ const states: { name: string; query: string; expectations: (page: Page) => Promi
     query: "list=one&panel=not-joined",
     expectations: async (page) => {
       await expect(list(page).getByRole("listitem")).toHaveCount(1);
+      // The live region is empty but displayed, so a join's sentence is announced.
+      const region = main(page).getByRole("status").first();
+      await expect(region).toBeEmpty();
+      expect(await region.evaluate((element) => getComputedStyle(element).display)).not.toBe(
+        "none",
+      );
       await expect(page.getByRole("button", { name: lb.join.action })).toBeVisible();
     },
   },

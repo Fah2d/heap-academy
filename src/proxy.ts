@@ -57,7 +57,19 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   });
   const localized = isLocalizedPath(request.nextUrl.pathname);
 
-  if (isSessionlessPath(request.nextUrl.pathname)) {
+  // A listed learner's picture: only the canonical address, as the client
+  // wrote it, reaches the route, with no session work; any other address
+  // under the prefix is answered 404 here, kept nowhere.
+  if (request.nextUrl.pathname.startsWith(SESSIONLESS_PREFIX)) {
+    if (!isCanonicalPicture(request)) {
+      return finish(
+        new NextResponse(null, {
+          status: 404,
+          headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
+        }),
+        { request, policy, requestId, started, refresh: undefined },
+      );
+    }
     return finish(
       NextResponse.next({ request: { headers: ownHeaders(request, requestId, policy) } }),
       {
@@ -135,19 +147,26 @@ function ownHeaders(request: NextRequest, requestId: RequestId, policy: string):
 
 /**
  * The address everyone gets the same answer from: a listed learner's picture,
- * one 32-hex key after the prefix and nothing more
+ * the prefix and one 32-hex key, nothing more
  * (docs/spec/15-leaderboard-and-frames-plan.md section 2.5). No session work
- * and no cookie, or the host's cache would not keep the answer. Any other
- * path under the prefix, which renders the not-found page with the layout's
- * session reads, is refreshed as usual (WP-15.2 code review 1). The
- * leaderboard's PICTURE_ROUTE is the same address (proxy.test.ts holds them
- * equal).
+ * and no cookie, or the host's cache would not keep the answer. The check is
+ * on the address exactly as the client wrote it, before routing: Next.js
+ * rebuilds the URL a route handler sees from the decoded key and drops an
+ * empty query, so a query string or a percent escape (`%30` for `0`) would
+ * otherwise reach the route as the canonical address, each a new entry in the
+ * host's cache (WP-15.2 code review 2). An empty query is dropped from the
+ * request's URL here too, so `…?` passes as the canonical address: one more
+ * spelling at most. Any other address under the prefix is 404,
+ * so no page renders there with an unrefreshed session (code review 1). The
+ * leaderboard's PICTURE_ROUTE is the same address (proxy.test.ts and
+ * src/features/leaderboard/paths.test.ts pin both).
  */
 export const SESSIONLESS_PREFIX = "/api/leaderboard/picture/";
-const SESSIONLESS_PICTURE = /^\/api\/leaderboard\/picture\/[0-9a-f]{32}$/;
+const CANONICAL_PICTURE = new RegExp(`^${SESSIONLESS_PREFIX}[0-9a-f]{32}$`);
 
-function isSessionlessPath(pathname: string): boolean {
-  return SESSIONLESS_PICTURE.test(pathname);
+function isCanonicalPicture(request: NextRequest): boolean {
+  // The path and query as received: everything after the origin.
+  return CANONICAL_PICTURE.test(request.url.slice(request.nextUrl.origin.length));
 }
 
 /** The headers every answer carries, and the request's log lines. */

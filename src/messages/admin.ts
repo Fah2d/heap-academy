@@ -740,7 +740,7 @@ export const leaderboardAdmin = {
   allowedDone: (name: string) =>
     `${isolated(name)} can join the leaderboard again. They are listed once they join and have XP.`,
   saveFailed: "That could not be saved. Nothing changed. Try again.",
-  notFound: "That learner no longer has an account. Reload the page.",
+  notFound: "That learner is no longer in this list. Reload the page.",
   errorLabel: "Error",
   successLabel: "Done",
 } as const;

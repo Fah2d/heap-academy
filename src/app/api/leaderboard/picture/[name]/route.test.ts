@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-// The route handler as Next.js calls it (docs/spec/15-leaderboard-and-frames-
-// plan.md section 2.5): the router hands it the key already decoded, and the
-// raw address decides. Only the canonical spelling reaches the cached list.
+// The route handler (docs/spec/15-leaderboard-and-frames-plan.md section
+// 2.5): a second check behind src/proxy.ts, which answers every other spelling
+// of the address before routing. Next.js may rebuild the URL a handler sees
+// from the decoded key, so the proxy is the control and this the backstop.
 
 vi.mock("server-only", () => ({}));
 const asked = vi.hoisted(() => [] as string[]);
@@ -27,7 +28,6 @@ describe("[FR-LDB-05] [T-29] GET /api/leaderboard/picture/[name]", () => {
 
   it.each([
     `https://heap.test/api/leaderboard/picture/%30${PICTURE.slice(1)}`,
-    `https://heap.test/api/leaderboard/picture/${PICTURE}?`,
     `https://heap.test/api/leaderboard/picture/${PICTURE}?r=1`,
   ])("[T-29] answers 404 to %s, though the router decodes the same key", async (url) => {
     asked.length = 0;

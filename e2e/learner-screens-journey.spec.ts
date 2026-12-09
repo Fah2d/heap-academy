@@ -50,9 +50,9 @@ async function shot(page: Page, screen: string, locale: Locale, width: number) {
  * page from 768 px. With Leaderboard after Courses
  * (docs/spec/15-leaderboard-and-frames-plan.md section 2.2) the wordmark,
  * both links, the language switch and Sign in need about 390 px of content,
- * so below that the account group takes a second row; e2e/leaderboard-
- * journey.spec.ts holds the header to no sideways scroll and 44 px targets at
- * 320 px.
+ * so below 640 px the site's pages take a second row of their own;
+ * e2e/leaderboard-journey.spec.ts holds the header to no sideways scroll and
+ * 44 px targets at 320 px.
  */
 async function headerOnOneRow(page: Page): Promise<boolean> {
   return page

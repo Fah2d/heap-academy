@@ -280,25 +280,56 @@ describe("proxy for a listed learner's picture", () => {
     expect(forwarded(response, "content-security-policy")).toContain("nonce-");
   });
 
+  // An empty query (`…?`) is not among these: the request's URL drops it, so
+  // it is the canonical address, one more spelling at most (security review 2).
   it.each([
-    "/api/avatar",
-    "/api/leaderboard/picture",
-    "/api/leaderboardpicture/x",
-    // Deeper than one key: the not-found page, with the layout's session reads.
+    "/api/leaderboard/picture/0123456789abcdef0123456789abcdef?r=1",
+    "/api/leaderboard/picture/%30123456789abcdef0123456789abcdef",
+    "/api/leaderboard/picture/0123456789abcdef0123456789abcdef/",
     "/api/leaderboard/picture/0123456789abcdef0123456789abcdef/x",
     "/api/leaderboard/picture/a/b",
     "/api/leaderboard/picture/0123456789ABCDEF0123456789ABCDEF",
-  ])("[FR-AUTH-05] still refreshes the session for %s", async (path) => {
-    stubSupabaseEnvironment();
-    const fetchSpy = vi.fn<typeof fetch>(() =>
-      Promise.resolve(new Response(JSON.stringify({ code: 500 }), { status: 500 })),
+  ])(
+    "[FR-LDB-05] [T-29] answers %s 404 itself, kept nowhere, with no session work",
+    async (path) => {
+      stubSupabaseEnvironment();
+      const fetchSpy = vi.fn<typeof fetch>();
+      vi.stubGlobal("fetch", fetchSpy);
+      const response = await run(`https://heap.test${path}`, {
+        cookie: `${SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(EXPIRED_SESSION))}`,
+      });
+      expect(response.status).toBe(404);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(response.headers.get("set-cookie")).toBeNull();
+      expect(response.headers.get("x-middleware-next")).toBeNull();
+      expect(response.headers.get("content-security-policy")).toContain("nonce-");
+      expect(fetchSpy).not.toHaveBeenCalled();
+    },
+  );
+
+  it("[FR-LDB-05] passes the canonical address on to the route", async () => {
+    const response = await run(
+      "https://heap.test/api/leaderboard/picture/0123456789abcdef0123456789abcdef",
     );
-    vi.stubGlobal("fetch", fetchSpy);
-    await run(`https://heap.test${path}`, {
-      cookie: `${SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(EXPIRED_SESSION))}`,
-    });
-    expect(fetchSpy).toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
   });
+
+  it.each(["/api/avatar", "/api/leaderboard/picture", "/api/leaderboardpicture/x"])(
+    "[FR-AUTH-05] still refreshes the session for %s",
+    async (path) => {
+      stubSupabaseEnvironment();
+      const fetchSpy = vi.fn<typeof fetch>(() =>
+        Promise.resolve(new Response(JSON.stringify({ code: 500 }), { status: 500 })),
+      );
+      vi.stubGlobal("fetch", fetchSpy);
+      await run(`https://heap.test${path}`, {
+        cookie: `${SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(EXPIRED_SESSION))}`,
+      });
+      expect(fetchSpy).toHaveBeenCalled();
+    },
+  );
 
   // src/features/leaderboard/paths.test.ts pins PICTURE_ROUTE to the same address.
   it("[FR-LDB-05] names the leaderboard's own picture address", () => {

@@ -369,7 +369,20 @@ test("[FR-LDB-01] [FR-LDB-02] [FR-LDB-04] [FR-LDB-05] [T-26] guests, a learner w
   const listedTable = admin.getByRole("table", { name: leaderboardAdmin.listedCaption });
   await expect(listedTable.getByText(seeded[1]?.name ?? "", { exact: true })).toBeVisible();
   for (const image of await listedTable.locator("img").all()) await image.scrollIntoViewIfNeeded();
-  expect(await listedTable.locator("img").count()).toBeGreaterThanOrEqual(SEEDED - 2);
+  // Loaded, not just drawn: a picture that fails turns into the initial later.
+  await expect
+    .poll(() =>
+      listedTable
+        .locator("img")
+        .evaluateAll(
+          (images) =>
+            images.filter(
+              (image) =>
+                image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0,
+            ).length,
+        ),
+    )
+    .toBeGreaterThanOrEqual(SEEDED - 2);
   await noAxeViolations(admin);
   await saveScreen(admin, "admin-leaderboard-live", 1280, {
     workPackage: WORK_PACKAGE,
@@ -468,6 +481,10 @@ test("[FR-LDB-01] [FR-LDB-02] [FR-LDB-04] [FR-LDB-05] [T-26] guests, a learner w
   expect(await picture(guestRequest, key(learnerPicture))).toMatchObject(NO_PICTURE);
 
   await learner.goto("/leaderboard");
+  // The panel's live region is there, empty and displayed, before the join.
+  expect(
+    await panelStatus(learner).evaluate((element) => getComputedStyle(element).display),
+  ).not.toBe("none");
   // The picture and name, beside the panel's live region.
   await expect(main(learner).getByText(LEARNER_NAME, { exact: true })).toBeVisible();
   await expect(panelStatus(learner).getByText(LEARNER_NAME, { exact: true })).toHaveCount(0);

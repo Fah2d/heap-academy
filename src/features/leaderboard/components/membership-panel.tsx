@@ -7,7 +7,7 @@ import { CONTACT_ADDRESS } from "@/messages/legal";
 import type { Translator } from "@/messages/translator";
 import { Avatar, Button, ConfirmDialog, Link, Notice } from "@/ui";
 import type { PanelState } from "../types";
-import { contactLink } from "./left-to-right";
+import { contactLink } from "./contact-link";
 
 /** What a join or a leave answers: the action wrapper's result. */
 type Answer = { ok: true; value: null } | { ok: false; error: string };
@@ -180,10 +180,11 @@ export function MembershipPanel({
 
   return (
     <div className={panelBox}>
-      {/* Present from the first paint, so a change of state after a join
-          is announced. */}
       {identity}
-      <div role="status" className="text-base text-text empty:hidden">
+      {/* Present from the first paint, and never taken out of the
+          accessibility tree when empty (sr-only, not hidden), so the
+          sentence a join or a leave brings is announced. */}
+      <div role="status" className="text-base text-text empty:sr-only">
         {sentence}
       </div>
       {failure}

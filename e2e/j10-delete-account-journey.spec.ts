@@ -6,7 +6,7 @@ import { sql, sqlRows } from "./admin-helpers";
 import { noAxeViolations, passLesson, type Target } from "./journeys";
 import { QUARTERS } from "./picture-files";
 import { signInWithCode } from "./sign-in-helpers";
-import { stackCourse } from "./stack-course";
+import { ON_SITE_MS, stackCourse } from "./stack-course";
 
 // WP-7.4 part 2c: J-10 (delete my account), docs/spec/01-requirements.md
 // section 2, FR-PRF-03 and T-17, on the production build against the local
@@ -118,7 +118,9 @@ test.afterAll(() => {
 test("[FR-PRF-03] [T-17] [FR-LDB-01] J-10: a learner deletes their account; no table keeps a row with their user ID, and the leaderboard drops them", async ({
   page,
   request,
+  playwright,
 }) => {
+  const baseUrl = () => test.info().project.use.baseURL;
   await course.onSite(request);
   await signInWithCode(page, request, address);
   await passLesson(page, laptop, lesson);
@@ -150,6 +152,25 @@ test("[FR-PRF-03] [T-17] [FR-LDB-01] J-10: a learner deletes their account; no t
   await expect(
     page.getByRole("list", { name: words.leaderboard.listLabel }).locator("[aria-current=true]"),
   ).toContainText(displayName);
+  // Everyone else sees them once the cached list is read again, within a
+  // minute: wait for that, so the check after the deletion shows the
+  // deletion expiring the cache, not a cache that never held them.
+  await expect
+    .poll(
+      async () => {
+        const base = baseUrl();
+        const guest = await playwright.request.newContext(
+          base === undefined ? {} : { baseURL: base },
+        );
+        try {
+          return (await (await guest.get("/leaderboard")).text()).includes(displayName);
+        } finally {
+          await guest.dispose();
+        }
+      },
+      { timeout: ON_SITE_MS, intervals: [1_000] },
+    )
+    .toBe(true);
   // The data that must go: the profile with its name, the completion with
   // its code, the sign-in identity, the session and its refresh token.
   await expect
@@ -207,7 +228,8 @@ test("[FR-PRF-03] [T-17] [FR-LDB-01] J-10: a learner deletes their account; no t
   await expect(page).toHaveURL(/\/sign-in\?returnTo=%2Fprofile$/);
   // The device's completions are cleared, as at sign-out.
   await expectDeviceCount(page, 0);
-  // Gone from the leaderboard at once: the deletion expires the cached list.
+  // Gone from the leaderboard at once, though the cached list held them: the
+  // deletion expires it.
   await page.goto("/leaderboard");
   await expect(
     page.getByRole("heading", { level: 1, name: words.leaderboard.heading }),
