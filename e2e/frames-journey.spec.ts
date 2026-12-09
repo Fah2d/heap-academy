@@ -87,6 +87,7 @@ const card = (page: Page, heading: string, name: string) =>
     .getByRole("listitem")
     .filter({ has: page.getByText(name, { exact: true }) });
 const ownRow = (page: Page) => main(page).locator("li[aria-current=true]");
+const panelStatus = (page: Page) => main(page).getByRole("status").first();
 
 /** The section's screens at each width: no sideways scroll, axe, every button 44 px. */
 async function screens(page: Page, label: string, element: Locator) {
@@ -209,7 +210,17 @@ where user_id = '${id}';`);
   await page.goto("/leaderboard");
   await expect(ownRow(page)).toContainText(LEARNER_NAME);
   const placeBefore = place(id);
-  const rowBefore = await ownRow(page).innerText();
+  // What is fresh on the page: the panel's sentence, whose place is the
+  // learner's real one from their own standing, and their own row's XP. The
+  // row's number is not checked: it counts the cached rows around it, which
+  // may be up to a minute old (code review 3).
+  const sentence = t.markup("leaderboard.joined", {
+    name: LEARNER_NAME,
+    place: Number(placeBefore),
+    bdi: (chunks) => chunks,
+  });
+  await expect(panelStatus(page)).toHaveText(sentence);
+  await expect(ownRow(page)).toContainText(t("leaderboard.xp", { xp: 30 }));
   expect(xpEarned(id)).toBe("30");
 
   // Buy the sky ring: asked first, then worn.
@@ -255,7 +266,8 @@ where user_id = '${id}';`);
   await page.goto("/leaderboard");
   await expect(main(page).getByText(words.leaderboard.ledeSpend, { exact: false })).toBeVisible();
   await expect(ownRow(page).locator(".avatar-frame")).toHaveAttribute("data-frame", "ring-sky");
-  expect(await ownRow(page).innerText()).toBe(rowBefore);
+  await expect(panelStatus(page)).toHaveText(sentence);
+  await expect(ownRow(page)).toContainText(t("leaderboard.xp", { xp: 30 }));
   expect(place(id)).toBe(placeBefore);
   expect(xpEarned(id)).toBe("30");
   await screens(page, "leaderboard-own-row-framed-en", ownRow(page));
