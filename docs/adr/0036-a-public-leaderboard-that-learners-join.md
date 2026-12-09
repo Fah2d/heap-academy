@@ -13,13 +13,14 @@ The charter left leaderboards out of the first release, and ADR-0007 named leade
 ## Decision
 
 - A learner appears on the leaderboard only after joining it, in one step on their own row (`profiles.on_leaderboard`), having been shown the name and picture everyone will see. Leaving is the same step back.
-- **Listed** means: joined, not removed by the owner (`profiles.leaderboard_blocked`), and XP above 0. It is written once, in `private.listed_learners`; the ranking (`private.leaderboard_ranking`), the public list, the caller's standing, the owner's list and the picture policy all read it.
+- **Listed** means: joined, not removed by the owner (`profiles.leaderboard_blocked`), and XP above 0, with a name that is safe to show (below). It is written once, in `private.listed_learners`; the ranking (`private.leaderboard_ranking`), the public list, the caller's standing, the owner's list and the picture policy all read it.
 - The order: XP earned, most first; on the same XP, whoever reached it first by the database's clock (never the client's `completed_at`); then the user ID. Places are 1, 2, 3 with none shared.
 - `public.leaderboard()` gives the first 50 listed learners to anyone, signed in or not. The server caches it for 60 seconds under the `leaderboard` tag. A signed-in learner's own row comes from their fresh standing (`public.leaderboard_standing()`), so they see their own changes at once; everyone else within a minute.
 - The owner removes a learner and allows them again with `public.set_leaderboard_block()`, admin only at `aal2`, checked inside the function. A change expires the cached list at once. A removed learner's name and picture are public nowhere.
 - Forged completions stay accepted (ADR-0007). The most a forger reaches is the XP of every published lesson, which an honest learner who finishes also reaches. There is no server-side grading.
-- Joins and leaves are counted, ten an hour per learner, in the database (`public.count_leaderboard_change()`).
-- No page sends a user ID to a browser. A direct call to `public.leaderboard()` with the public key returns the user IDs of the first 50 listed learners: an accepted exposure (`06-security-privacy.md` section 6).
+- Joins are counted, ten an hour per learner, in the database (`public.count_leaderboard_change()`). Leaving is never limited per hour, as signing out is not: taking one's own name and picture off the list must always work. Both are counted per address and minute, like every action.
+- A name that is not safe to show (a control character, a character that reorders text, or nothing that draws) keeps the learner off the list. The app refuses such a name on every change; the list checks again, because a write through the Data API skips the app. It is not a check on the column, so a name from the sign-in provider never blocks a sign-up.
+- No page sends a user ID to a browser. A direct call to `public.leaderboard()` with the public key returns the user IDs and picture paths of the first 50 listed learners: an accepted exposure (`06-security-privacy.md` section 6).
 
 ## Consequences
 

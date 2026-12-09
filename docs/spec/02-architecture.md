@@ -309,7 +309,7 @@ ADR-0012, ADR-0027. Postgres via Supabase. All timestamps are `timestamptz`. Mig
 > | `private.xp_totals` | `user_id` pk fk to auth users (cascade), `xp` (above 0), `reached_at` | XP earned per learner, kept by a trigger on `completions`. `reached_at` is the database's time when the total last rose: the tie-break. Row level security on, no policy, no grant. |
 > | `profiles.on_leaderboard` | boolean, default false | The learner joined the leaderboard. Learners update it on their own row. |
 > | `profiles.leaderboard_blocked` | boolean, default false | The owner removed the learner. No grant to any client role; only `public.set_leaderboard_block()` writes it. |
-> | `private.leaderboard_changes` | `user_id` fk (cascade), `window_start`, `hits` | Joins and leaves per learner and hour. Closed like `avatar_changes`. |
+> | `private.leaderboard_changes` | `user_id` fk (cascade), `window_start`, `hits` | Joins per learner and hour. Closed like `avatar_changes`. |
 > | `private.listed_learners`, `private.leaderboard_ranking` | views | "Listed" (joined, not removed, a row in `xp_totals`), written once, and every listed learner with their place. Closed to every client role. |
 
 ### 8.1 Derived values
@@ -355,7 +355,7 @@ Enabled on every table. Default deny. Every policy has a test.
 | `public.admin_leaderboard()` | Security definer, admin only inside the function. The first 50 listed learners and every removed learner. |
 | `public.set_leaderboard_block(target, blocked)` | Security definer, admin only inside the function. Removes a learner from the leaderboard or allows them again. |
 | `listing.is_listed_picture(name)` | Security definer, in the schema `listing`, which the Data API does not expose. Whether an `avatars` object is a listed learner's current picture; the bucket's public select policy calls it (ADR-0038). |
-| `public.count_leaderboard_change()` | Security definer. Counts one join or leave for the caller against ten an hour. |
+| `public.count_leaderboard_change()` | Security definer. Counts one join for the caller against ten an hour. Leaving is not limited per hour. |
 
 > **Approved by the owner on 2026-11-24 (proposed in WP-4.3):** the publish guard also refuses to unpublish or archive the last published lesson of a published course, so a published course never has nothing to show. Not built yet: it needs a new migration with a trigger test, after WP-4.3. Until then the database allows it and the course page shows its empty state.
 
