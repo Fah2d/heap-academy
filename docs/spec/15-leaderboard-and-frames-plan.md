@@ -136,6 +136,8 @@ Results are announced in a live region: joined, left, could not save (nothing ch
 - The viewer's own picture, in the join panel and in their own row, still comes from `/api/avatar`.
 - The description states the measured transfer size of the page with 50 pictures.
 
+> **Proposed in WP-15.2, awaiting the owner:** the address's last segment is the first 128 bits of SHA-256 of the picture's whole path, not its object name. An object name is unique only inside one learner's folder, and a learner picks their own, so a learner listed above another could store a picture under the other's name and have it served at the other's address (WP-15.2 security review 1, BLOCKER). The proxy skips session work only for exactly one 32-hex segment, and the route answers 404 to any query string.
+
 ### 2.6 Profile
 
 When the learner has joined, one line under the name and picture: `profile.onLeaderboard`, with a link to the leaderboard. Nothing else on the profile changes in this package.

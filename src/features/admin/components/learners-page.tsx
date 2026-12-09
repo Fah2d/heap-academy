@@ -1,8 +1,9 @@
-import { pictureName } from "@/domain/avatar";
+import { pictureKey } from "@/content/picture-key";
 import { pictureAddress } from "@/features/leaderboard";
 import { createSessionClient } from "@/infrastructure/db/session-client";
 import { readLearnerCounts } from "../server/courses";
 import { requireAdminStage } from "../server/gate";
+import { learnerKey } from "../server/learner-key";
 import { adminLeaderboard, type AdminLeaderboard } from "../server/leaderboard";
 import { setLeaderboardBlock } from "../server/leaderboard-actions";
 import { type AdminLeaderboardView, LeaderboardAdmin } from "./leaderboard-admin";
@@ -29,7 +30,8 @@ export async function LearnersPage() {
 }
 
 /**
- * The owner's table: a listed learner's picture from the public address,
+ * The owner's table, with each learner named by their key, never their user
+ * ID: a listed learner's picture from the public address,
  * which answers while they are in the cached first 50 (the initial shows
  * otherwise); a removed learner's never.
  */
@@ -38,15 +40,15 @@ function adminView(leaderboard: AdminLeaderboard): AdminLeaderboardView {
   return {
     ok: true,
     listed: leaderboard.listed.map((learner) => ({
-      userId: learner.userId,
+      key: learnerKey(learner.userId),
       name: learner.displayName,
       xp: learner.xp,
       place: learner.place,
       picture:
-        learner.picturePath === null ? undefined : pictureAddress(pictureName(learner.picturePath)),
+        learner.picturePath === null ? undefined : pictureAddress(pictureKey(learner.picturePath)),
     })),
     removed: leaderboard.removed.map((learner) => ({
-      userId: learner.userId,
+      key: learnerKey(learner.userId),
       name: learner.displayName,
       xp: learner.xp,
       picture: undefined,

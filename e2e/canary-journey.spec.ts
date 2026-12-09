@@ -257,10 +257,11 @@ insert into public.completions (user_id, lesson_id)
 
   test.afterAll(() => {
     const courses = `(select id from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}'))`;
-    sql(`delete from public.lessons where course_id in ${courses};
+    // The listed learner first: their completion holds the canary lesson.
+    sql(`delete from auth.users where id = '${LISTED_ID}';
+delete from public.lessons where course_id in ${courses};
 delete from public.chapters where course_id in ${courses};
-delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');
-delete from auth.users where id = '${LISTED_ID}';`);
+delete from public.courses where slug in ('${SLUG}', '${DRAFT_SLUG}');`);
   });
 
   function ids(table: "courses" | "lessons"): string[] {

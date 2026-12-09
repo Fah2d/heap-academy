@@ -5,9 +5,10 @@ import { useState, useTransition } from "react";
 import { leaderboardAdmin as words } from "@/messages/admin";
 import { Avatar, Button, ConfirmDialog, Notice } from "@/ui";
 
-/** A learner as the owner's table shows them: the ID is the action's target, in the admin's browser only. */
+/** A learner as the owner's table shows them, named by a key that is not their user ID. */
 export type AdminShownLearner = {
-  userId: string;
+  /** The learner's key (server/learner-key.ts): the action's target. */
+  key: string;
   name: string;
   xp: number;
   /** The listed learner's public picture address, or nothing for the initial. */
@@ -20,7 +21,7 @@ export type AdminLeaderboardView =
 
 type Answer = { ok: true; value: null } | { ok: false; error: string };
 
-export type SetLeaderboardBlock = (input: { target: string; blocked: boolean }) => Promise<Answer>;
+export type SetLeaderboardBlock = (input: { learner: string; blocked: boolean }) => Promise<Answer>;
 
 type Message = { kind: "success" | "error"; text: string };
 
@@ -51,7 +52,7 @@ export function LeaderboardAdmin({
     startTransition(async () => {
       let answer: Answer;
       try {
-        answer = await setBlock({ target: learner.userId, blocked });
+        answer = await setBlock({ learner: learner.key, blocked });
       } catch {
         answer = { ok: false, error: "unavailable" };
       }
@@ -124,7 +125,7 @@ export function LeaderboardAdmin({
               </thead>
               <tbody>
                 {view.listed.map((learner) => (
-                  <tr key={learner.userId}>
+                  <tr key={learner.key}>
                     <td className={number}>{learner.place}</td>
                     <td className={cell}>
                       <Avatar name={learner.name} src={learner.picture} size="header" alt="" />
@@ -181,7 +182,7 @@ export function LeaderboardAdmin({
               </thead>
               <tbody>
                 {view.removed.map((learner) => (
-                  <tr key={learner.userId}>
+                  <tr key={learner.key}>
                     <th scope="row" className={`${cell} font-normal`}>
                       <span className="flex min-w-0 items-center gap-3">
                         {/* The initial only: a removed learner's picture is shown nowhere. */}

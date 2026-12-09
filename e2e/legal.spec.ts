@@ -71,12 +71,14 @@ test("[NFR-A11Y-03] the footer links are reached by keyboard after the page cont
   const footer = page.getByRole("contentinfo");
   const privacyLink = footer.getByRole("link", { name: words.shell.footer.privacy });
   const termsLink = footer.getByRole("link", { name: words.shell.footer.terms });
-  // The skip link and the header's four links come first; the privacy page has
-  // no control of its own.
+  // The skip link and the header's five links come first (Leaderboard after
+  // Courses, docs/spec/15-leaderboard-and-frames-plan.md section 2.2); the
+  // privacy page has no control of its own.
   for (const name of [
     words.shell.skipLink,
     words.shell.productName,
     words.catalog.common.coursesLink,
+    words.shell.leaderboardLink,
     words.shell.languageSwitch,
     words.account.signIn,
   ]) {

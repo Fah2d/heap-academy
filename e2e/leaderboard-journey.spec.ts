@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   type APIRequestContext,
   type Browser,
@@ -83,8 +84,11 @@ function note(type: string, description: string) {
   process.stdout.write(`${type}: ${description}\n`);
 }
 
-/** A picture's object name: the path without the folder and the extension. */
+/** A picture's object name: the path without the folder and the extension (/api/avatar's `v`). */
 const objectName = (path: string) => path.slice(path.lastIndexOf("/") + 1, -".webp".length);
+
+/** A listed picture's public key: the first 128 bits of SHA-256 of its path (src/content/picture-key.ts). */
+const key = (path: string) => createHash("sha256").update(path).digest("hex").slice(0, 32);
 
 function cleanUp(): void {
   sql(`select set_config('storage.allow_delete_query', 'true', true);
@@ -396,15 +400,18 @@ test("[FR-LDB-01] [FR-LDB-02] [FR-LDB-04] [FR-LDB-05] [T-26] guests, a learner w
   await page.goto("/leaderboard");
   await expect(listedRow.locator("img")).toHaveAttribute(
     "src",
-    new RegExp(`/api/leaderboard/picture/${objectName(listed.picture)}$`),
+    new RegExp(`/api/leaderboard/picture/${key(listed.picture)}$`),
   );
-  expect(await picture(guestRequest, objectName(listed.picture))).toEqual(PUBLIC_PICTURE);
-  expect(await picture(guestRequest, objectName(removed.picture))).toMatchObject(NO_PICTURE);
-  expect(await picture(guestRequest, objectName(neverJoined.picture))).toMatchObject(NO_PICTURE);
+  expect(await picture(guestRequest, key(listed.picture))).toEqual(PUBLIC_PICTURE);
+  expect(await picture(guestRequest, key(removed.picture))).toMatchObject(NO_PICTURE);
+  expect(await picture(guestRequest, key(neverJoined.picture))).toMatchObject(NO_PICTURE);
+  // Neither a user ID nor an object name opens a picture, nor a query string.
   expect(await picture(guestRequest, listed.id)).toMatchObject(NO_PICTURE);
-  expect((await picture(guestRequest, objectName(listed.picture))).status).toBe(200);
+  expect(await picture(guestRequest, objectName(listed.picture))).toMatchObject(NO_PICTURE);
+  expect(await picture(guestRequest, `${key(listed.picture)}?r=1`)).toMatchObject(NO_PICTURE);
+  expect((await picture(guestRequest, key(listed.picture))).status).toBe(200);
   // The headers, printed for the pull request's evidence.
-  const shown = await guestRequest.get(`/api/leaderboard/picture/${objectName(listed.picture)}`);
+  const shown = await guestRequest.get(`/api/leaderboard/picture/${key(listed.picture)}`);
   note(
     "picture answer",
     ` ${String(shown.status())} ${JSON.stringify(
@@ -435,7 +442,7 @@ test("[FR-LDB-01] [FR-LDB-02] [FR-LDB-04] [FR-LDB-05] [T-26] guests, a learner w
   );
   expect(learnerPicture).toMatch(/\.webp$/);
   // Not listed yet: the picture is not public.
-  expect(await picture(guestRequest, objectName(learnerPicture))).toMatchObject(NO_PICTURE);
+  expect(await picture(guestRequest, key(learnerPicture))).toMatchObject(NO_PICTURE);
 
   await learner.goto("/leaderboard");
   const own = panelStatus(learner);
@@ -517,7 +524,17 @@ where course.slug = 'sample-course' and lesson.status = 'published';`);
     }),
   );
   await screens(learner, "learner-listed-ar");
+  // The profile's line, in both languages (plan section 2.6).
+  await learner.goto("/ar/profile");
+  const arLine = main(learner).getByRole("link", { name: "لوحة المتصدرين", exact: true });
+  await expect(arLine).toHaveAttribute("href", "/ar/leaderboard");
+  await screens(learner, "profile-listed-ar");
   await learner.context().clearCookies({ name: "NEXT_LOCALE" });
+  await learner.goto("/profile");
+  const line = main(learner).getByRole("link", { name: "leaderboard", exact: true });
+  await expect(line).toHaveAttribute("href", "/leaderboard");
+  await expect(main(learner).getByText(/^Your name and picture show on the/)).toBeVisible();
+  await screens(learner, "profile-listed-en");
 
   // The owner allows the removed learner again, which expires the cache: a
   // second, signed-out browser sees both, and loads the learner's picture.
@@ -529,20 +546,16 @@ where course.slug = 'sample-course' and lesson.status = 'published';`);
   await expect(list(second).getByText(removed.name, { exact: true })).toBeVisible();
   await expect(
     list(second).getByRole("listitem").filter({ hasText: LEARNER_NAME }).locator("img"),
-  ).toHaveAttribute("src", new RegExp(`/api/leaderboard/picture/${objectName(learnerPicture)}$`));
-  expect(await picture(second.context().request, objectName(learnerPicture))).toEqual(
-    PUBLIC_PICTURE,
-  );
+  ).toHaveAttribute("src", new RegExp(`/api/leaderboard/picture/${key(learnerPicture)}$`));
+  expect(await picture(second.context().request, key(learnerPicture))).toEqual(PUBLIC_PICTURE);
   // With the learner's own session cookie too: no session work, no cookie.
-  expect(await picture(learner.context().request, objectName(learnerPicture))).toEqual(
-    PUBLIC_PICTURE,
-  );
+  expect(await picture(learner.context().request, key(learnerPicture))).toEqual(PUBLIC_PICTURE);
 
   // The page's transfer size with fifty pictures (plan section 2.5), in a
   // new browser context each time, so nothing is cached: once the page and
   // the pictures it asks for at first have arrived, and after scrolling to
   // the end, when every picture has loaded.
-  await expect(list(second).locator("img")).toHaveCount(50);
+  await expect(list(second).getByRole("listitem")).toHaveCount(50);
   await second.context().close();
   for (const width of [1280, 375]) {
     const measured = await freshPage(browser);
@@ -555,8 +568,10 @@ where course.slug = 'sample-course' and lesson.status = 'published';`);
           ...performance.getEntriesByType("navigation"),
           ...performance.getEntriesByType("resource"),
         ] as PerformanceResourceTiming[];
-        const pictures = entries.filter((entry) =>
-          entry.name.includes("/api/leaderboard/picture/"),
+        // Answered pictures only: a 404 shows the initial.
+        const pictures = entries.filter(
+          (entry) =>
+            entry.name.includes("/api/leaderboard/picture/") && entry.responseStatus === 200,
         );
         const sum = (items: PerformanceResourceTiming[]) =>
           items.reduce((total, entry) => total + entry.transferSize, 0);
@@ -578,7 +593,10 @@ where course.slug = 'sample-course' and lesson.status = 'published';`);
     const all = await sizes();
     note(`transfer at ${String(width)} px, on load`, JSON.stringify(first));
     note(`transfer at ${String(width)} px, scrolled to the end`, JSON.stringify(all));
-    expect(all.pictures).toBe(50);
+    // Every row with a picture: other journeys running beside this one may
+    // list a learner whose picture is not in Storage, who shows the initial.
+    expect(all.pictures).toBe(await list(measured).locator("img").count());
+    expect(all.pictures).toBeGreaterThanOrEqual(49);
     await measured.context().close();
   }
 
@@ -596,7 +614,7 @@ where course.slug = 'sample-course' and lesson.status = 'published';`);
   await expect(list(learner).getByText(LEARNER_NAME, { exact: true })).toHaveCount(0);
   await screens(learner, "learner-left-en");
   const fresh = await browser.newContext();
-  expect(await picture(fresh.request, objectName(learnerPicture))).toMatchObject(NO_PICTURE);
+  expect(await picture(fresh.request, key(learnerPicture))).toMatchObject(NO_PICTURE);
   await fresh.close();
 
   // A learner gets not-found at the dashboard's Learners page.

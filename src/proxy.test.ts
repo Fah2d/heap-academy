@@ -251,7 +251,7 @@ describe("proxy session refresh", () => {
 describe("proxy for a listed learner's picture", () => {
   const PICTURE = "/api/leaderboard/picture/0123456789abcdef0123456789abcdef";
 
-  it("[FR-LDB-05] [T-25] does no session work and sets no cookie, even with a session and a language cookie", async () => {
+  it("[FR-LDB-05] [T-29] does no session work and sets no cookie, even with a session and a language cookie", async () => {
     stubSupabaseEnvironment();
     const fetchSpy = vi.fn<typeof fetch>();
     vi.stubGlobal("fetch", fetchSpy);
@@ -280,25 +280,29 @@ describe("proxy for a listed learner's picture", () => {
     expect(forwarded(response, "content-security-policy")).toContain("nonce-");
   });
 
-  it("[FR-AUTH-05] still refreshes the session for every other address under /api", async () => {
+  it.each([
+    "/api/avatar",
+    "/api/leaderboard/picture",
+    "/api/leaderboardpicture/x",
+    // Deeper than one key: the not-found page, with the layout's session reads.
+    "/api/leaderboard/picture/0123456789abcdef0123456789abcdef/x",
+    "/api/leaderboard/picture/a/b",
+    "/api/leaderboard/picture/0123456789ABCDEF0123456789ABCDEF",
+  ])("[FR-AUTH-05] still refreshes the session for %s", async (path) => {
     stubSupabaseEnvironment();
     const fetchSpy = vi.fn<typeof fetch>(() =>
       Promise.resolve(new Response(JSON.stringify({ code: 500 }), { status: 500 })),
     );
     vi.stubGlobal("fetch", fetchSpy);
-    for (const path of ["/api/avatar", "/api/leaderboard/picture", "/api/leaderboardpicture/x"]) {
-      fetchSpy.mockClear();
-      await run(`https://heap.test${path}`, {
-        cookie: `${SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(EXPIRED_SESSION))}`,
-      });
-      expect(fetchSpy, path).toHaveBeenCalled();
-    }
+    await run(`https://heap.test${path}`, {
+      cookie: `${SESSION_COOKIE}=${encodeURIComponent(JSON.stringify(EXPIRED_SESSION))}`,
+    });
+    expect(fetchSpy).toHaveBeenCalled();
   });
 
-  it("[FR-LDB-05] names the leaderboard's own picture address", async () => {
-    vi.doMock("server-only", () => ({}));
-    const { PICTURE_ROUTE } = await import("@/features/leaderboard");
-    expect(SESSIONLESS_PREFIX).toBe(`${PICTURE_ROUTE}/`);
+  // src/features/leaderboard/paths.test.ts pins PICTURE_ROUTE to the same address.
+  it("[FR-LDB-05] names the leaderboard's own picture address", () => {
+    expect(SESSIONLESS_PREFIX).toBe("/api/leaderboard/picture/");
   });
 });
 

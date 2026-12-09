@@ -1,5 +1,6 @@
 import "server-only";
-import { avatarSource, pictureName } from "@/domain/avatar";
+import { pictureKey } from "@/content/picture-key";
+import { avatarSource } from "@/domain/avatar";
 import type { UserId } from "@/domain/auth/identity";
 import {
   isListed,
@@ -15,7 +16,7 @@ import type { LeaderboardModel, PanelState, ShownRow } from "../types";
 // sections 0, 2.3 and 2.4): the cached first 50 with the viewer's own fresh
 // row put in (src/domain/leaderboard.ts), and the join panel for who they
 // are. The user IDs and picture paths stay here: a row leaves with a name, a
-// place, XP and a picture address that names only the object.
+// place, XP and a picture address keyed by a digest of the picture's path.
 
 export type ModelPorts = {
   /** The cached first 50, or a failure. */
@@ -42,7 +43,7 @@ function shown(row: ViewerRow): ShownRow {
   if (row.picturePath !== null) {
     picture = row.isViewer
       ? avatarSource(row.picturePath)
-      : pictureAddress(pictureName(row.picturePath));
+      : pictureAddress(pictureKey(row.picturePath));
   }
   return { place: row.place, name: row.displayName, xp: row.xp, picture, isViewer: row.isViewer };
 }

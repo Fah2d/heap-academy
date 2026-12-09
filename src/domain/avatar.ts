@@ -32,9 +32,7 @@ export function avatarSource(path: string | null): string | undefined {
 
 /**
  * A stored picture's object name: its path, `<user ID>/<name>.webp`, without
- * the folder and the extension. It names the picture and nobody else, so it
- * is what an address may carry (docs/spec/15-leaderboard-and-frames-plan.md
- * section 2.5).
+ * the folder and the extension. Unique only inside the learner's own folder.
  */
 export function pictureName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "");

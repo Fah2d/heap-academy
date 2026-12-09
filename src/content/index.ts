@@ -8,6 +8,7 @@ export {
   listedPicture,
   publicLeaderboard,
 } from "./leaderboard";
+export { pictureKey } from "./picture-key";
 export { CONTENT_LOCALES, type ContentLocale, type Localized } from "./localize";
 export {
   CONTENT_REVALIDATE_SECONDS,

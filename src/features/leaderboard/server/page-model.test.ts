@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { parseUserId, type UserId } from "@/domain/auth/identity";
 import type { LeaderboardRow, Standing } from "@/domain/leaderboard";
@@ -15,6 +16,12 @@ const id = (n: number): UserId => {
   return parsed;
 };
 const name = (n: number) => n.toString(16).padStart(32, "0");
+/** The public address of learner n's picture: a digest of the whole path. */
+const publicPicture = (n: number) =>
+  `/api/leaderboard/picture/${createHash("sha256")
+    .update(`${id(n)}/${name(n)}.webp`)
+    .digest("hex")
+    .slice(0, 32)}`;
 const VIEWER = id(900);
 const LINKS = { signIn: "/sign-in?returnTo=%2Fleaderboard", profile: "/profile" };
 
@@ -46,7 +53,7 @@ const viewer = (
 });
 
 describe("[FR-LDB-01] the list", () => {
-  it("[FR-LDB-01] a guest sees the cached list, each picture by its object's name", async () => {
+  it("[FR-LDB-01] [T-28] a guest sees the cached list, each picture by its path's key", async () => {
     const model = await leaderboardModel({ list: list([row(1), row(2, false)]) }, null, LINKS);
     expect(model.list).toEqual({
       ok: true,
@@ -55,7 +62,7 @@ describe("[FR-LDB-01] the list", () => {
           place: 1,
           name: "Learner 1",
           xp: 999,
-          picture: `/api/leaderboard/picture/${name(1)}`,
+          picture: publicPicture(1),
           isViewer: false,
         },
         { place: 2, name: "Learner 2", xp: 998, picture: undefined, isViewer: false },

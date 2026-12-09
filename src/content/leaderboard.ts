@@ -2,7 +2,7 @@ import "server-only";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { parseUserId, type UserId } from "@/domain/auth/identity";
-import { AVATAR_SIZE, MAX_AVATAR_BYTES, pictureName, readWebpSize } from "@/domain/avatar";
+import { AVATAR_SIZE, MAX_AVATAR_BYTES, readWebpSize } from "@/domain/avatar";
 import { LEADERBOARD_SIZE, type LeaderboardRow } from "@/domain/leaderboard";
 import {
   createPublicClient,
@@ -11,6 +11,7 @@ import {
 } from "@/infrastructure/db/public-client";
 import { log } from "@/infrastructure/logging/logger";
 import { contentLogRoute } from "@/infrastructure/logging/route";
+import { pictureKey } from "./picture-key";
 import { cachedReader, type ContentResult } from "./published";
 
 // The public leaderboard (docs/spec/15-leaderboard-and-frames-plan.md sections
@@ -99,17 +100,24 @@ export function leaderboardChanged(): void {
 
 // ---------------------------------------------------------------------------
 // The pictures of listed learners (docs/spec/15-leaderboard-and-frames-plan.md
-// section 2.5; ADR-0038): `GET /api/leaderboard/picture/<name>` serves the
-// picture whose object name is `name`, only when it is the current picture of
-// a learner in the cached first 50, so no user ID is in any address. Storage
-// is read with the session-less client, so its policy, which reads "listed"
-// from the one definition, decides again.
+// section 2.5; ADR-0038): `GET /api/leaderboard/picture/<key>` serves the
+// picture whose key is `key`, only when it is the current picture of a
+// learner in the cached first 50. Storage is read with the session-less
+// client, so its policy, which reads "listed" from the one definition,
+// decides again.
+//
+// The key is a digest of the picture's whole path, not its object name: an
+// object name is unique only inside one learner's folder, and a learner picks
+// their own, so a learner listed above another could store a picture under the
+// other's name and have it served at the other's address (WP-15.2 security
+// review 1, BLOCKER). A digest of the path names exactly one object, carries
+// no user ID, and changes with every new picture.
 
 /** The private bucket of profile pictures (supabase/migrations/20261206090000_avatars.sql). */
 const AVATAR_BUCKET = "avatars";
 
-/** An object's name: 32 lower-case hexadecimal characters. */
-const PICTURE_NAME = /^[0-9a-f]{32}$/;
+/** A picture's key: 32 lower-case hexadecimal characters. */
+const PICTURE_KEY = /^[0-9a-f]{32}$/;
 
 /** Reads one object with the session-less client, or null. */
 async function downloadPicture(db: PublicClient, path: string): Promise<Uint8Array | null> {
@@ -119,17 +127,17 @@ async function downloadPicture(db: PublicClient, path: string): Promise<Uint8Arr
 }
 
 /**
- * The picture named `name`, when it is the current picture of a learner in
- * the cached first 50 and Storage gives it to anyone; otherwise null. Only a
+ * The picture whose key is `key`, when it is the current picture of a learner
+ * in the cached first 50 and Storage gives it to anyone; otherwise null. Only a
  * still 256 by 256 WebP of at most 256 KB is given back: the bucket takes any
  * bytes declared as WebP, and these are sent to everyone.
  */
-export async function listedPicture(name: string): Promise<Uint8Array<ArrayBuffer> | null> {
-  if (!PICTURE_NAME.test(name)) return null;
+export async function listedPicture(key: string): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (!PICTURE_KEY.test(key)) return null;
   const list = await publicLeaderboard();
   if (!list.ok) return null;
   const path = list.value.find(
-    (row) => row.picturePath !== null && pictureName(row.picturePath) === name,
+    (row) => row.picturePath !== null && pictureKey(row.picturePath) === key,
   )?.picturePath;
   if (path === undefined || path === null) return null;
   const bytes = await downloadPicture(createPublicClient(publicDatabaseAddress()), path);

@@ -54,7 +54,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("[FR-LDB-01] the leaderboard page", () => {
-  it("draws the heading, the lede, the panel, the list and the contact line, in that order", () => {
+  it("[FR-LDB-01] draws the heading, the lede, the panel, the list and the contact line, in that order", () => {
     render(<LeaderboardView list={fifty} panel={<p>panel</p>} />);
     const heading = screen.getByRole("heading", { level: 1, name: words.heading });
     const lede = screen.getByText(words.lede);
@@ -74,7 +74,7 @@ describe("[FR-LDB-01] the leaderboard page", () => {
     expect(within(contact).getByText(CONTACT_ADDRESS).getAttribute("dir")).toBe("ltr");
   });
 
-  it("50 rows: each place, picture, name and XP; the first three set apart; the first ten pictures load at once", () => {
+  it("[FR-LDB-01] 50 rows: each place, picture, name and XP; the first three set apart; the first ten pictures load at once", () => {
     render(<LeaderboardView list={fifty} panel={null} />);
     const items = within(screen.getByRole("list", { name: words.listLabel })).getAllByRole(
       "listitem",
@@ -98,7 +98,7 @@ describe("[FR-LDB-01] the leaderboard page", () => {
     expect(first.getAttribute("aria-current")).toBeNull();
   });
 
-  it("one row, with no picture: the initial", () => {
+  it("[FR-LDB-01] one row, with no picture: the initial", () => {
     render(
       <LeaderboardView
         list={{ ok: true, rows: [row(1, { picture: undefined })], own: null }}
@@ -112,13 +112,13 @@ describe("[FR-LDB-01] the leaderboard page", () => {
     expect(items[0]?.querySelector("img")).toBeNull();
   });
 
-  it("empty: says nobody has joined, and draws no list", () => {
+  it("[FR-LDB-01] empty: says nobody has joined, and draws no list", () => {
     render(<LeaderboardView list={{ ok: true, rows: [], own: null }} panel={null} />);
     expect(screen.getByText(words.empty)).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it("could not load: an error notice in the list's place, and the rest of the page", () => {
+  it("[FR-LDB-01] could not load: an error notice in the list's place, and the rest of the page", () => {
     render(<LeaderboardView list={{ ok: false }} panel={<p>panel</p>} />);
     expect(screen.getByText(words.loadFailed)).toBeTruthy();
     expect(screen.getByText(words.errorLabel, { exact: false })).toBeTruthy();
@@ -127,7 +127,7 @@ describe("[FR-LDB-01] the leaderboard page", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
   });
 
-  it("the viewer in the list: marked by a word, the current marker and aria-current, not by colour alone", () => {
+  it("[FR-LDB-01] the viewer in the list: marked by a word, the current marker and aria-current, not by colour alone", () => {
     const list: ShownList = {
       ok: true,
       rows: [row(1), row(2, { name: "Sam", isViewer: true })],
@@ -142,7 +142,7 @@ describe("[FR-LDB-01] the leaderboard page", () => {
     expect(screen.queryByRole("heading", { name: words.yourPlace })).toBeNull();
   });
 
-  it("the viewer below the 50: their row under its own heading, with its real place", () => {
+  it("[FR-LDB-01] the viewer below the 50: their row under its own heading, with its real place", () => {
     render(
       <LeaderboardView
         list={{ ...fifty, own: row(73, { name: "Sam", isViewer: true, xp: 5 }) }}
@@ -161,7 +161,7 @@ describe("[FR-LDB-01] the leaderboard page", () => {
     ["Arabic", "نورة عبدالرحمن بن سعيد آل الشيخ القحطاني"],
     ["Latin", "Alexandra Montgomery-Wellington Smithers"],
     ["mixed", "Sam سامي Johnson جونسون Abdul-Rahman نور"],
-  ])("a 40-character %s name is isolated and cut to its row", (_, name) => {
+  ])("[FR-LDB-01] [T-07] a 40-character %s name is isolated and cut to its row", (_, name) => {
     expect([...name].length).toBe(40);
     render(
       <LeaderboardView list={{ ok: true, rows: [row(1, { name })], own: null }} panel={null} />,
@@ -223,7 +223,7 @@ describe("[FR-LDB-02] the join panel", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("not joined: their picture and name, and one primary button that opens the dialog", async () => {
+  it("[FR-LDB-02] not joined: their picture and name, and one primary button that opens the dialog", async () => {
     const given = actions();
     render(<MembershipPanel state={notJoined} actions={given} />);
     const status = screen.getByRole("status");
@@ -242,7 +242,7 @@ describe("[FR-LDB-02] the join panel", () => {
     expect(given.join).not.toHaveBeenCalled();
   });
 
-  it("joining: sends nothing but the join, and reads the page again so the row shows at once", async () => {
+  it("[FR-LDB-02] joining: sends nothing but the join, and reads the page again so the row shows at once", async () => {
     const given = actions();
     render(<MembershipPanel state={notJoined} actions={given} />);
     await userEvent.click(screen.getByRole("button", { name: words.join.action }));
@@ -256,7 +256,7 @@ describe("[FR-LDB-02] the join panel", () => {
     expect(given.leave).not.toHaveBeenCalled();
   });
 
-  it("joining, cancelled: nothing is sent", async () => {
+  it("[FR-LDB-02] joining, cancelled: nothing is sent", async () => {
     const given = actions();
     render(<MembershipPanel state={notJoined} actions={given} />);
     await userEvent.click(screen.getByRole("button", { name: words.join.action }));
@@ -269,7 +269,7 @@ describe("[FR-LDB-02] the join panel", () => {
     ["not_signed_in", words.signedOut],
     ["unavailable", words.saveFailed],
     ["invalid_input", words.saveFailed],
-  ])("a join that answers %s says so, and changes nothing", async (error, text) => {
+  ])("[FR-LDB-02] a join that answers %s says so, and changes nothing", async (error, text) => {
     render(
       <MembershipPanel
         state={notJoined}
@@ -286,7 +286,7 @@ describe("[FR-LDB-02] the join panel", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it("a join that throws says it could not save", async () => {
+  it("[FR-LDB-02] a join that throws says it could not save", async () => {
     render(
       <MembershipPanel
         state={notJoined}
@@ -302,7 +302,7 @@ describe("[FR-LDB-02] the join panel", () => {
     });
   });
 
-  it("listed: their name and place, and a quiet leave control behind a dialog", async () => {
+  it("[FR-LDB-02] listed: their name and place, and a quiet leave control behind a dialog", async () => {
     const given = actions();
     render(<MembershipPanel state={{ kind: "listed", name: "Sam", place: 7 }} actions={given} />);
     const status = screen.getByRole("status");
@@ -321,14 +321,14 @@ describe("[FR-LDB-02] the join panel", () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it("joined with no XP: says to complete a lesson, with the leave control", () => {
+  it("[FR-LDB-02] joined with no XP: says to complete a lesson, with the leave control", () => {
     render(<MembershipPanel state={{ kind: "need-xp" }} actions={actions()} />);
     expect(screen.getByRole("status").textContent).toBe(words.join.needXp);
     expect(screen.getByRole("button", { name: words.leave.action })).toBeTruthy();
     expect(screen.queryByRole("button", { name: words.join.action })).toBeNull();
   });
 
-  it("joined with a name that cannot be shown: says so, with a link to the profile and the leave control", () => {
+  it("[FR-LDB-02] joined with a name that cannot be shown: says so, with a link to the profile and the leave control", () => {
     render(
       <MembershipPanel
         state={{ kind: "name-hidden", profileHref: "/profile" }}
@@ -348,7 +348,7 @@ describe("[FR-LDB-02] the join panel", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("a standing that cannot be read: says so, and offers nothing to press", () => {
+  it("[FR-LDB-02] a standing that cannot be read: says so, and offers nothing to press", () => {
     render(<MembershipPanel state={{ kind: "unavailable" }} actions={actions()} />);
     expect(screen.getByRole("status").textContent).toBe(words.standingFailed);
     expect(screen.queryByRole("button")).toBeNull();

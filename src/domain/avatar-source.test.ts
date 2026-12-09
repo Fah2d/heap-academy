@@ -17,8 +17,7 @@ describe("[FR-PRF-02] the picture's address", () => {
   });
 });
 
-// docs/spec/15-leaderboard-and-frames-plan.md section 2.5.
-describe("[FR-LDB-05] a picture's object name", () => {
+describe("[FR-PRF-02] a picture's object name", () => {
   it("is the path without the learner's folder and the extension", () => {
     expect(pictureName(`00000000-0000-4000-8000-000000000001/${"b2".repeat(16)}.webp`)).toBe(
       "b2".repeat(16),

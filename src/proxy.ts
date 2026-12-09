@@ -134,16 +134,20 @@ function ownHeaders(request: NextRequest, requestId: RequestId, policy: string):
 }
 
 /**
- * The addresses everyone gets the same answer from: a listed learner's
- * picture (docs/spec/15-leaderboard-and-frames-plan.md section 2.5). No
- * session work and no cookie, or the host's cache would not keep the answer.
- * The route reads with no session; the leaderboard's PICTURE_ROUTE is the
- * same address (proxy.test.ts holds them equal).
+ * The address everyone gets the same answer from: a listed learner's picture,
+ * one 32-hex key after the prefix and nothing more
+ * (docs/spec/15-leaderboard-and-frames-plan.md section 2.5). No session work
+ * and no cookie, or the host's cache would not keep the answer. Any other
+ * path under the prefix, which renders the not-found page with the layout's
+ * session reads, is refreshed as usual (WP-15.2 code review 1). The
+ * leaderboard's PICTURE_ROUTE is the same address (proxy.test.ts holds them
+ * equal).
  */
 export const SESSIONLESS_PREFIX = "/api/leaderboard/picture/";
+const SESSIONLESS_PICTURE = /^\/api\/leaderboard\/picture\/[0-9a-f]{32}$/;
 
 function isSessionlessPath(pathname: string): boolean {
-  return pathname.startsWith(SESSIONLESS_PREFIX);
+  return SESSIONLESS_PICTURE.test(pathname);
 }
 
 /** The headers every answer carries, and the request's log lines. */

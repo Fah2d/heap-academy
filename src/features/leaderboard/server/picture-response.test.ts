@@ -9,10 +9,10 @@ vi.mock("server-only", () => ({}));
 const NAME = "0123456789abcdef0123456789abcdef";
 const picture = Uint8Array.from([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4]);
 
-describe("[FR-LDB-05] GET /api/leaderboard/picture/<name>", () => {
-  it("[T-25] answers a listed picture as WebP, never sniffed, kept by the host's cache for an hour", async () => {
+describe("[FR-LDB-05] GET /api/leaderboard/picture/<key>", () => {
+  it("[FR-LDB-05] [T-29] answers a listed picture as WebP, never sniffed, kept by the host's cache for an hour", async () => {
     const asked: string[] = [];
-    const response = await pictureResponse(NAME, {
+    const response = await pictureResponse(NAME, "", {
       picture: async (name) => {
         asked.push(name);
         return picture;
@@ -28,12 +28,28 @@ describe("[FR-LDB-05] GET /api/leaderboard/picture/<name>", () => {
     expect(asked).toEqual([NAME]);
   });
 
-  it("[T-26] answers 404 with no-store when no listed learner has that picture", async () => {
-    const response = await pictureResponse(NAME, { picture: async () => null });
+  it("[T-28] answers 404 with no-store when no listed learner has that picture", async () => {
+    const response = await pictureResponse(NAME, "", { picture: async () => null });
     expect(response.status).toBe(404);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("content-type")).toBeNull();
     expect(await response.text()).toBe("");
   });
+
+  it.each(["?r=1", "?", "?v=0123"])(
+    "[T-29] answers 404 with no-store to a query string (%s), and reads nothing",
+    async (search) => {
+      const asked: string[] = [];
+      const response = await pictureResponse(NAME, search, {
+        picture: async (key) => {
+          asked.push(key);
+          return picture;
+        },
+      });
+      expect(response.status).toBe(404);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(asked).toEqual([]);
+    },
+  );
 });

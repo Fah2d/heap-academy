@@ -555,7 +555,7 @@ function CourseStates() {
           view={{
             ok: true,
             listed: m.leaderboardNames.map((name, index) => ({
-              userId: `00000000-0000-4000-8000-00000000150${String(index)}`,
+              key: String(index).repeat(64),
               name,
               xp: 40 - index * 10,
               place: index + 1,
@@ -563,7 +563,7 @@ function CourseStates() {
             })),
             removed: [
               {
-                userId: "00000000-0000-4000-8000-000000001509",
+                key: "9".repeat(64),
                 name: m.leaderboardRemoved,
                 xp: 20,
                 picture: undefined,

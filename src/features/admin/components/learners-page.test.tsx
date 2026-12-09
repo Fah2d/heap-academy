@@ -14,6 +14,7 @@ vi.mock("server-only", () => ({}));
 const state = vi.hoisted(() => ({
   calls: [] as string[],
   result: { ok: false } as LearnerCounts,
+  board: { ok: true, listed: [], removed: [] } as unknown,
 }));
 
 // The Leaderboard section reads with the same session after the guard
@@ -22,7 +23,7 @@ const state = vi.hoisted(() => ({
 vi.mock("../server/leaderboard", () => ({
   adminLeaderboard: () => {
     state.calls.push("leaderboard");
-    return Promise.resolve({ ok: true, listed: [], removed: [] });
+    return Promise.resolve(state.board);
   },
 }));
 vi.mock("../server/leaderboard-actions", () => ({ setLeaderboardBlock: vi.fn() }));
@@ -103,6 +104,34 @@ const counts: LearnerCounts = {
 };
 
 describe("LearnersPage [FR-ADM-13]", () => {
+  // docs/spec/15-leaderboard-and-frames-plan.md section 0: no page sends a user ID.
+  it("[FR-LDB-04] [T-26] hands the Leaderboard section no user ID and no picture path", async () => {
+    const listed = "00000000-0000-4000-8000-000000002001";
+    const removed = "00000000-0000-4000-8000-000000002004";
+    state.result = counts;
+    state.board = {
+      ok: true,
+      listed: [
+        {
+          userId: listed,
+          displayName: "Sam",
+          picturePath: `${listed}/${"a".repeat(32)}.webp`,
+          xp: 30,
+          place: 1,
+        },
+      ],
+      removed: [{ userId: removed, displayName: "Rami", picturePath: null, xp: 10 }],
+    };
+    const page = await LearnersPage();
+    const section = (page.props as { leaderboard: { props: { view: unknown } } }).leaderboard;
+    const sent = JSON.stringify(section.props.view);
+    expect(sent).toContain("Sam");
+    expect(sent).toContain("Rami");
+    expect(sent).not.toContain("00000000-0000-4000-8000-");
+    expect(sent).not.toContain(".webp");
+    state.board = { ok: true, listed: [], removed: [] };
+  });
+
   it("runs the guard before it reads, through the admin's own session", async () => {
     state.result = counts;
     render(await LearnersPage());

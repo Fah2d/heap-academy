@@ -13,17 +13,17 @@ import { type AdminLeaderboardView, LeaderboardAdmin } from "./leaderboard-admin
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-const SAM = "00000000-0000-4000-8000-000000002001";
-const NOOR = "00000000-0000-4000-8000-000000002002";
-const RAMI = "00000000-0000-4000-8000-000000002003";
+const SAM = "a".repeat(64);
+const NOOR = "b".repeat(64);
+const RAMI = "c".repeat(64);
 
 const view: AdminLeaderboardView = {
   ok: true,
   listed: [
-    { userId: SAM, name: "Sam", xp: 1250, place: 1, picture: "/api/leaderboard/picture/abc" },
-    { userId: NOOR, name: "نورة", xp: 30, place: 2, picture: undefined },
+    { key: SAM, name: "Sam", xp: 1250, place: 1, picture: "/api/leaderboard/picture/abc" },
+    { key: NOOR, name: "نورة", xp: 30, place: 2, picture: undefined },
   ],
-  removed: [{ userId: RAMI, name: "Rami", xp: 90, picture: undefined }],
+  removed: [{ key: RAMI, name: "Rami", xp: 90, picture: undefined }],
 };
 
 beforeEach(() => {
@@ -32,7 +32,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("[FR-LDB-04] the owner's leaderboard section", () => {
-  it("lists the first 50 with place, picture, name and XP, and the removed learners", () => {
+  it("[FR-LDB-04] lists the first 50 with place, picture, name and XP, and the removed learners", () => {
     render(<LeaderboardAdmin view={view} setBlock={vi.fn()} />);
     expect(screen.getByRole("heading", { level: 2, name: words.heading })).toBeTruthy();
     const listed = screen.getByRole("table", { name: words.listedCaption });
@@ -61,18 +61,18 @@ describe("[FR-LDB-04] the owner's leaderboard section", () => {
     await waitFor(() => {
       expect(screen.getByText(words.removedDone("Sam"))).toBeTruthy();
     });
-    expect(setBlock).toHaveBeenCalledWith({ target: SAM, blocked: true });
+    expect(setBlock).toHaveBeenCalledWith({ learner: SAM, blocked: true });
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it("allows a removed learner again in one step", async () => {
+  it("[FR-LDB-04] allows a removed learner again in one step", async () => {
     const setBlock = vi.fn(async () => ({ ok: true as const, value: null }));
     render(<LeaderboardAdmin view={view} setBlock={setBlock} />);
     await userEvent.click(screen.getByRole("button", { name: words.allowLabel("Rami") }));
     await waitFor(() => {
       expect(screen.getByText(words.allowedDone("Rami"))).toBeTruthy();
     });
-    expect(setBlock).toHaveBeenCalledWith({ target: RAMI, blocked: false });
+    expect(setBlock).toHaveBeenCalledWith({ learner: RAMI, blocked: false });
   });
 
   it.each([
@@ -91,7 +91,7 @@ describe("[FR-LDB-04] the owner's leaderboard section", () => {
     },
   );
 
-  it("says when nobody is listed or removed, and when the leaderboard cannot be read", () => {
+  it("[FR-LDB-04] says when nobody is listed or removed, and when the leaderboard cannot be read", () => {
     render(<LeaderboardAdmin view={{ ok: true, listed: [], removed: [] }} setBlock={vi.fn()} />);
     expect(screen.getByText(words.noneListed)).toBeTruthy();
     expect(screen.getByText(words.noneRemoved)).toBeTruthy();
@@ -107,7 +107,7 @@ describe("[FR-LDB-04] the owner's leaderboard section", () => {
       <LeaderboardAdmin
         view={{
           ok: true,
-          listed: [{ userId: SAM, name: markup, xp: 1, place: 1, picture: undefined }],
+          listed: [{ key: SAM, name: markup, xp: 1, place: 1, picture: undefined }],
           removed: [],
         }}
         setBlock={vi.fn()}

@@ -44,7 +44,7 @@ describe("proxy session handoff", () => {
   // docs/spec/15-leaderboard-and-frames-plan.md section 2.5: even when a
   // refresh would write the session cookie, a listed learner's picture is
   // answered without it, so the host's cache can keep it.
-  it("[FR-LDB-05] [T-25] hands a listed learner's picture no cookie and no private cache header", async () => {
+  it("[FR-LDB-05] [T-29] hands a listed learner's picture no cookie and no private cache header", async () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     const response = await proxy(
       new NextRequest(

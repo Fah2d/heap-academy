@@ -4,10 +4,10 @@
 
 export const LEADERBOARD_PATH = "/leaderboard";
 
-/** Where a listed learner's picture is served, by its object's name alone. */
+/** Where a listed learner's picture is served, by a key that names the picture and no user. */
 export const PICTURE_ROUTE = "/api/leaderboard/picture";
 
-/** A listed learner's picture's address: the object's name, never a user ID. */
-export function pictureAddress(name: string): string {
-  return `${PICTURE_ROUTE}/${name}`;
+/** A listed learner's picture's address, from its key (src/content/picture-key.ts). */
+export function pictureAddress(key: string): string {
+  return `${PICTURE_ROUTE}/${key}`;
 }
