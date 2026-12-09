@@ -77,7 +77,7 @@ export function logRoute(method: string, pathname: string): LogRoute {
  * cache with no request: `GET /content/published-course`.
  */
 export function contentLogRoute(
-  query: "published-courses" | "published-course" | "published-lesson",
+  query: "published-courses" | "published-course" | "published-lesson" | "leaderboard",
 ): LogRoute {
   return `GET /content/${query}` as LogRoute;
 }
