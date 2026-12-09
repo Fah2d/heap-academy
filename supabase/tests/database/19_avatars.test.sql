@@ -34,11 +34,15 @@ select is(
    where schemaname = 'storage' and tablename = 'objects' and cmd = 'UPDATE'
      and (qual like '%avatars%' or with_check like '%avatars%')),
   0, '[T-08] no policy lets anyone update an avatar object');
+-- A listed learner's current picture is public, through one select policy
+-- (docs/spec/15-leaderboard-and-frames-plan.md section 1.1, tested in
+-- 20_leaderboard.test.sql). Every other avatar policy is for signed-in users.
 select is(
   (select array_agg(distinct r order by r) from pg_policies, unnest(roles) r
    where schemaname = 'storage' and tablename = 'objects'
-     and (qual like '%avatars%' or with_check like '%avatars%')),
-  array['authenticated']::name[], '[T-08] only signed-in users have avatar policies');
+     and (qual like '%avatars%' or with_check like '%avatars%')
+     and policyname <> 'anyone selects a listed learner''s current picture'),
+  array['authenticated']::name[], '[T-08] only signed-in users have avatar policies, but for the listed picture');
 
 -- The counter table: closed by default.
 select is(

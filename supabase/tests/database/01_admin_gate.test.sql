@@ -41,17 +41,21 @@ select is(
 select set_eq(
   $$select n.nspname || '.' || p.proname from pg_proc as p
     join pg_namespace as n on n.oid = p.pronamespace
-    where n.nspname in ('public', 'private') and p.prosecdef$$,
+    where n.nspname in ('public', 'private', 'listing') and p.prosecdef$$,
   array['private.is_admin', 'private.is_on_admin_list', 'private.create_profile',
         'public.lesson_completion_counts', 'private.count_action', 'public.count_action',
         'private.count_avatar_change', 'public.count_avatar_change', 'private.own_avatar_count',
-        'private.avatars_folder_guard'],
-  '[T-20] only is_admin, is_on_admin_list, create_profile, lesson_completion_counts, count_action, count_avatar_change, own_avatar_count and avatars_folder_guard run with the owner''s rights'
+        'private.avatars_folder_guard',
+        -- The leaderboard (docs/spec/15-leaderboard-and-frames-plan.md section 1.1).
+        'private.completions_after_insert', 'public.leaderboard', 'public.leaderboard_standing',
+        'public.admin_leaderboard', 'public.set_leaderboard_block', 'listing.is_listed_picture',
+        'private.count_leaderboard_change', 'public.count_leaderboard_change'],
+  '[T-20] only is_admin, is_on_admin_list, create_profile, lesson_completion_counts, count_action, count_avatar_change, own_avatar_count, avatars_folder_guard and the leaderboard''s functions run with the owner''s rights'
 );
 select ok(
   (select bool_and(p.proconfig @> array['search_path=""']) from pg_proc as p
    join pg_namespace as n on n.oid = p.pronamespace
-   where n.nspname in ('public', 'private') and p.prosecdef),
+   where n.nspname in ('public', 'private', 'listing') and p.prosecdef),
   '[T-20] every function with the owner''s rights pins an empty search path'
 );
 
