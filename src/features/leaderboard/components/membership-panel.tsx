@@ -7,7 +7,7 @@ import { CONTACT_ADDRESS } from "@/messages/legal";
 import type { Translator } from "@/messages/translator";
 import { Avatar, Button, ConfirmDialog, Link, Notice } from "@/ui";
 import type { PanelState } from "../types";
-import { leftToRight } from "./left-to-right";
+import { contactLink } from "./left-to-right";
 
 /** What a join or a leave answers: the action wrapper's result. */
 type Answer = { ok: true; value: null } | { ok: false; error: string };
@@ -17,7 +17,7 @@ export type MembershipActions = {
   leave: (input: Record<string, never>) => Promise<Answer>;
 };
 
-type Message = { kind: "success" | "error"; text: string };
+type Message = { kind: "success" | "error"; text: string; signIn?: boolean };
 
 function failureWords(t: Translator<"leaderboard">, error: string): string {
   if (error === "rate_limited") return t("rateLimited");
@@ -39,9 +39,12 @@ const panelBox =
 export function MembershipPanel({
   state,
   actions,
+  signInHref,
 }: {
   state: PanelState;
   actions: MembershipActions;
+  /** Sign in, and come back to the leaderboard: offered when the sign-in has ended. */
+  signInHref: string;
 }) {
   const t = useTranslations("leaderboard");
   const account = useTranslations("account");
@@ -59,7 +62,11 @@ export function MembershipPanel({
         answer = { ok: false, error: "unavailable" };
       }
       if (!answer.ok) {
-        setMessage({ kind: "error", text: failureWords(t, answer.error) });
+        setMessage({
+          kind: "error",
+          text: failureWords(t, answer.error),
+          signIn: answer.error === "not_signed_in",
+        });
         return;
       }
       if (action === "leave") setMessage({ kind: "success", text: t("leave.done") });
@@ -67,24 +74,30 @@ export function MembershipPanel({
     });
   }
 
+  // A quiet control: its words line up with the sentence above, its target
+  // reaching into the panel's padding (WP-15.2 design review 1).
   const leaveControl = (
-    <ConfirmDialog
-      trigger={
-        <Button variant="ghost" isPending={pending}>
-          {t("leave.action")}
-        </Button>
-      }
-      title={t("leave.title")}
-      body={t("leave.body")}
-      confirmLabel={t("leave.action")}
-      cancelLabel={t("cancel")}
-      onConfirm={() => {
-        run("leave");
-      }}
-    />
+    <div className="-ms-4">
+      <ConfirmDialog
+        trigger={
+          <Button variant="ghost" isPending={pending}>
+            {t("leave.action")}
+          </Button>
+        }
+        title={t("leave.title")}
+        body={t("leave.body")}
+        confirmLabel={t("leave.action")}
+        cancelLabel={t("cancel")}
+        onConfirm={() => {
+          run("leave");
+        }}
+      />
+    </div>
   );
 
   let sentence: ReactNode = null;
+  let identity: ReactNode = null;
+  let failure: ReactNode = null;
   let control: ReactNode = null;
   switch (state.kind) {
     case "guest":
@@ -96,8 +109,8 @@ export function MembershipPanel({
       );
       break;
     case "not-joined": {
-      const preview = <Identity name={state.name} picture={state.picture} />;
-      sentence = preview;
+      // Beside the live region, not in it: a name is not news.
+      identity = <Identity name={state.name} picture={state.picture} />;
       control = (
         <ConfirmDialog
           trigger={
@@ -150,10 +163,14 @@ export function MembershipPanel({
       control = leaveControl;
       break;
     case "blocked":
-      sentence = t.rich("blocked", { email: CONTACT_ADDRESS, ltr: leftToRight });
+      sentence = t.rich("blocked", { email: CONTACT_ADDRESS, ltr: contactLink });
       break;
     case "unavailable":
-      sentence = t("standingFailed");
+      failure = (
+        <Notice kind="error" kindLabel={t("errorLabel")}>
+          {t("standingFailed")}
+        </Notice>
+      );
       break;
     default: {
       const unknown: never = state;
@@ -165,15 +182,24 @@ export function MembershipPanel({
     <div className={panelBox}>
       {/* Present from the first paint, so a change of state after a join
           is announced. */}
-      <div role="status" className="text-base text-text">
+      {identity}
+      <div role="status" className="text-base text-text empty:hidden">
         {sentence}
       </div>
+      {failure}
       {control}
       {message !== null && (
         <Notice
           kind={message.kind}
           kindLabel={message.kind === "error" ? t("errorLabel") : t("successLabel")}
           announce={message.kind === "error" ? "assertive" : "polite"}
+          {...(message.signIn === true && {
+            details: (
+              <Link href={signInHref} variant="standalone" fullLoad>
+                {account("signIn")}
+              </Link>
+            ),
+          })}
         >
           {message.text}
         </Notice>

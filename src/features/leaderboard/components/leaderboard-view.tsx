@@ -4,7 +4,8 @@ import { CONTACT_ADDRESS } from "@/messages/legal";
 import { Avatar, Badge, Notice } from "@/ui";
 import { cx } from "@/ui/class-names";
 import type { ShownList, ShownRow } from "../types";
-import { leftToRight } from "./left-to-right";
+import { contactLink } from "./left-to-right";
+import { ReloadButton } from "./reload-button";
 
 /** Rows past this many load their picture only as they near the viewport (plan section 2.5). */
 const EAGER_ROWS = 10;
@@ -28,7 +29,7 @@ export function LeaderboardView({ list, panel }: { list: ShownList; panel: React
       {panel}
       <LeaderboardList list={list} />
       <p className="text-sm text-text-dim">
-        {t.rich("contact", { email: CONTACT_ADDRESS, ltr: leftToRight })}
+        {t.rich("contact", { email: CONTACT_ADDRESS, ltr: contactLink })}
       </p>
     </div>
   );
@@ -38,7 +39,7 @@ function LeaderboardList({ list }: { list: ShownList }) {
   const t = useTranslations("leaderboard");
   if (!list.ok) {
     return (
-      <Notice kind="error" kindLabel={t("errorLabel")}>
+      <Notice kind="error" kindLabel={t("errorLabel")} details={<ReloadButton />}>
         {t("loadFailed")}
       </Notice>
     );

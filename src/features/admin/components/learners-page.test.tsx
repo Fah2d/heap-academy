@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   calls: [] as string[],
   result: { ok: false } as LearnerCounts,
   board: { ok: true, listed: [], removed: [] } as unknown,
+  cached: { ok: true, value: [] } as unknown,
 }));
 
 // The Leaderboard section reads with the same session after the guard
@@ -27,6 +28,10 @@ vi.mock("../server/leaderboard", () => ({
   },
 }));
 vi.mock("../server/leaderboard-actions", () => ({ setLeaderboardBlock: vi.fn() }));
+vi.mock("@/content", () => ({
+  publicLeaderboard: () => Promise.resolve(state.cached),
+}));
+vi.mock("@/content/picture-key", () => ({ pictureKey: (path: string) => `key-of-${path.length}` }));
 vi.mock("@/features/leaderboard", () => ({
   pictureAddress: (name: string) => `/api/leaderboard/picture/${name}`,
 }));
@@ -122,6 +127,7 @@ describe("LearnersPage [FR-ADM-13]", () => {
       ],
       removed: [{ userId: removed, displayName: "Rami", picturePath: null, xp: 10 }],
     };
+    state.cached = { ok: true, value: [] };
     const page = await LearnersPage();
     const section = (page.props as { leaderboard: { props: { view: unknown } } }).leaderboard;
     const sent = JSON.stringify(section.props.view);
@@ -129,6 +135,34 @@ describe("LearnersPage [FR-ADM-13]", () => {
     expect(sent).toContain("Rami");
     expect(sent).not.toContain("00000000-0000-4000-8000-");
     expect(sent).not.toContain(".webp");
+    state.board = { ok: true, listed: [], removed: [] };
+  });
+
+  it("[FR-LDB-04] draws a listed learner's picture exactly when the public address serves it", async () => {
+    const id = "00000000-0000-4000-8000-000000002001";
+    const path = `${id}/${"a".repeat(32)}.webp`;
+    state.result = counts;
+    state.board = {
+      ok: true,
+      listed: [{ userId: id, displayName: "Sam", picturePath: path, xp: 30, place: 1 }],
+      removed: [],
+    };
+    const pictureOf = async () => {
+      const page = await LearnersPage();
+      const view = (
+        page.props as {
+          leaderboard: { props: { view: { listed: { picture: string | undefined }[] } } };
+        }
+      ).leaderboard.props.view;
+      return view.listed[0]?.picture;
+    };
+    state.cached = { ok: true, value: [{ picturePath: path }] };
+    expect(await pictureOf()).toBe(`/api/leaderboard/picture/key-of-${String(path.length)}`);
+    // Not in the cached list yet (joined less than a minute ago), or the list is down: the initial.
+    state.cached = { ok: true, value: [] };
+    expect(await pictureOf()).toBeUndefined();
+    state.cached = { ok: false };
+    expect(await pictureOf()).toBeUndefined();
     state.board = { ok: true, listed: [], removed: [] };
   });
 

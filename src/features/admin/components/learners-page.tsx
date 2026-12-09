@@ -1,3 +1,4 @@
+import { publicLeaderboard } from "@/content";
 import { pictureKey } from "@/content/picture-key";
 import { pictureAddress } from "@/features/leaderboard";
 import { createSessionClient } from "@/infrastructure/db/session-client";
@@ -18,12 +19,22 @@ import { LearnersView } from "./learners-view";
 export async function LearnersPage() {
   await requireAdminStage("allow");
   const db = await createSessionClient("read-only");
-  const [counts, leaderboard] = await Promise.all([readLearnerCounts(db), adminLeaderboard(db)]);
+  const [counts, leaderboard, shown] = await Promise.all([
+    readLearnerCounts(db),
+    adminLeaderboard(db),
+    publicLeaderboard(),
+  ]);
+  // The pictures the public address serves now: those of the cached first 50.
+  const served = new Set(
+    shown.ok
+      ? shown.value.flatMap((row) => (row.picturePath === null ? [] : [row.picturePath]))
+      : [],
+  );
   return (
     <LearnersView
       result={counts}
       leaderboard={
-        <LeaderboardAdmin view={adminView(leaderboard)} setBlock={setLeaderboardBlock} />
+        <LeaderboardAdmin view={adminView(leaderboard, served)} setBlock={setLeaderboardBlock} />
       }
     />
   );
@@ -31,11 +42,16 @@ export async function LearnersPage() {
 
 /**
  * The owner's table, with each learner named by their key, never their user
- * ID: a listed learner's picture from the public address,
- * which answers while they are in the cached first 50 (the initial shows
- * otherwise); a removed learner's never.
+ * ID. A listed learner's picture is drawn exactly when the public address
+ * serves it, that is when it is in the cached first 50: what the owner sees is
+ * what everyone sees. A learner who joined less than a minute ago shows the
+ * initial here as on the public page (WP-15.2 design review 1). A removed
+ * learner's picture, never.
  */
-function adminView(leaderboard: AdminLeaderboard): AdminLeaderboardView {
+function adminView(
+  leaderboard: AdminLeaderboard,
+  served: ReadonlySet<string>,
+): AdminLeaderboardView {
   if (!leaderboard.ok) return { ok: false };
   return {
     ok: true,
@@ -45,7 +61,9 @@ function adminView(leaderboard: AdminLeaderboard): AdminLeaderboardView {
       xp: learner.xp,
       place: learner.place,
       picture:
-        learner.picturePath === null ? undefined : pictureAddress(pictureKey(learner.picturePath)),
+        learner.picturePath === null || !served.has(learner.picturePath)
+          ? undefined
+          : pictureAddress(pictureKey(learner.picturePath)),
     })),
     removed: leaderboard.removed.map((learner) => ({
       key: learnerKey(learner.userId),

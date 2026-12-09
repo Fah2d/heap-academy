@@ -72,7 +72,11 @@ export function SiteBar() {
         <span aria-hidden="true" className="size-icon shrink-0 rounded-chip bg-accent" />
         {t("productName")}
       </NextLink>
-      <nav aria-label={t("mainNavigation")} className="me-auto">
+      {/* Below 640 px the site's pages take a row of their own under the
+          wordmark and the account control, from the inline start
+          (docs/spec/15-leaderboard-and-frames-plan.md section 2.2; WP-15.2
+          design review 1). The keyboard still reaches them after the wordmark. */}
+      <nav aria-label={t("mainNavigation")} className="me-auto max-sm:order-last max-sm:w-full">
         <MainNavigation />
       </nav>
     </>

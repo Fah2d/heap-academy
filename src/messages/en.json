@@ -204,7 +204,7 @@
     "listLabel": "Learners by XP earned",
     "empty": "Nobody has joined the leaderboard yet.",
     "loadFailed": "We could not load the leaderboard. Try again.",
-    "standingFailed": "We could not load your place on the leaderboard. Try again.",
+    "standingFailed": "We could not check your place on the leaderboard. Reload the page to try again.",
     "errorLabel": "Error",
     "successLabel": "Done",
     "guest": "Sign in to join the leaderboard.",
@@ -216,7 +216,7 @@
       "needXp": "You joined. Complete a lesson to appear on the leaderboard."
     },
     "joined": "You are on the leaderboard as <bdi>{name}</bdi>, in place {place, number}.",
-    "nameHidden": "You joined, but your display name cannot be shown on the leaderboard. Change it on your <link>profile</link> to appear.",
+    "nameHidden": "You joined, but your display name has characters the leaderboard cannot show. Change it on your <link>profile</link>, and you will appear here.",
     "leave": {
       "action": "Leave the leaderboard",
       "title": "Leave the leaderboard?",

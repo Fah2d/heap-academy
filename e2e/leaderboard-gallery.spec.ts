@@ -14,7 +14,7 @@ import { saveScreen } from "./screens";
 const WORK_PACKAGE = "WP-15.2";
 // 320 px is the narrowest width NFR-A11Y-05 names; the rest are the screenshot widths.
 const WIDTHS = [320, 375, 768, 1280];
-const DIALOG_WIDTHS = [375, 1280];
+const DIALOG_WIDTHS = [375, 768, 1280];
 const lb = words.leaderboard;
 
 // The page is a development page inside the real layout; the screens are of
@@ -128,7 +128,9 @@ const states: { name: string; query: string; expectations: (page: Page) => Promi
     name: "name-hidden",
     query: "list=fifty&panel=name-hidden",
     expectations: async (page) => {
-      await expect(main(page).getByRole("status").first()).toContainText("cannot be shown");
+      await expect(main(page).getByRole("status").first()).toContainText(
+        "characters the leaderboard cannot show",
+      );
     },
   },
   {
@@ -145,7 +147,7 @@ const states: { name: string; query: string; expectations: (page: Page) => Promi
     name: "standing-failed",
     query: "list=fifty&panel=unavailable",
     expectations: async (page) => {
-      await expect(main(page).getByRole("status").first()).toHaveText(lb.standingFailed);
+      await expect(main(page).getByText(lb.standingFailed)).toBeVisible();
     },
   },
 ];
@@ -194,14 +196,19 @@ const answers = [
 ] as const;
 
 for (const [answer, text] of answers) {
-  test(`[FR-LDB-02] a join that answers ${answer} is announced, at 375 and 1280 px`, async ({
+  test(`[FR-LDB-02] a join that answers ${answer} is announced, at 375, 768 and 1280 px`, async ({
     page,
   }) => {
     await open(page, 1280, `list=one&panel=not-joined&answer=${answer}`);
     await page.getByRole("button", { name: lb.join.action }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: lb.join.action }).click();
     await expect(main(page).getByRole("alert")).toContainText(text);
-    for (const width of [375, 1280]) {
+    if (answer === "not_signed_in") {
+      await expect(
+        main(page).getByRole("alert").getByRole("link", { name: words.account.signIn }),
+      ).toHaveAttribute("href", "/sign-in?returnTo=%2Fleaderboard");
+    }
+    for (const width of [375, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await noSidewaysScroll(page);
       await noAxeViolations(page);
@@ -221,8 +228,14 @@ test("[FR-LDB-02] a join that is still being saved shows the button as busy", as
     "data-pending",
     "true",
   );
-  await noAxeViolations(page);
-  await saveScreen(page, "join-pending", 1280, { workPackage: WORK_PACKAGE, element: main(page) });
+  for (const width of [375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await noAxeViolations(page);
+    await saveScreen(page, "join-pending", width, {
+      workPackage: WORK_PACKAGE,
+      element: main(page),
+    });
+  }
 });
 
 test("[FR-LDB-02] a leave that goes through is announced", async ({ page }) => {
@@ -230,7 +243,9 @@ test("[FR-LDB-02] a leave that goes through is announced", async ({ page }) => {
   await page.getByRole("button", { name: lb.leave.action }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: lb.leave.action }).click();
   await expect(main(page).getByRole("status").last()).toContainText(lb.leave.done);
-  for (const width of [375, 1280]) {
+  // The panel moves on as the real page's fresh standing would.
+  await expect(page.getByRole("button", { name: lb.join.action })).toBeVisible();
+  for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await noAxeViolations(page);
     await saveScreen(page, "left", width, { workPackage: WORK_PACKAGE, element: main(page) });

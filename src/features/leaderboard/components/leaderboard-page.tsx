@@ -32,8 +32,9 @@ export async function LeaderboardPage() {
     viewer = { userId: identity.userId, standing, identity: profile };
   }
   const returnTo = encodeURIComponent(localizedPath(locale, LEADERBOARD_PATH));
+  const signIn = localizedPath(locale, `/sign-in?returnTo=${returnTo}`);
   const model = await leaderboardModel({ list: publicLeaderboard }, viewer, {
-    signIn: localizedPath(locale, `/sign-in?returnTo=${returnTo}`),
+    signIn,
     profile: localizedPath(locale, PROFILE_PATH),
   });
   return (
@@ -43,6 +44,7 @@ export async function LeaderboardPage() {
         <MembershipPanel
           state={model.panel}
           actions={{ join: joinLeaderboard, leave: leaveLeaderboard }}
+          signInHref={signIn}
         />
       }
     />

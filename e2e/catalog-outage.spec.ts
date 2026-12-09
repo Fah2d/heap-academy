@@ -91,3 +91,39 @@ for (const [locale, path, m] of [
     }
   });
 }
+
+// WP-15.2 (docs/spec/15-leaderboard-and-frames-plan.md section 2.3): the
+// leaderboard that cannot be read is an error notice with Try again in the
+// list's place, and the rest of the page is still drawn, in both languages.
+for (const [locale, path, m] of [
+  ["en", "/leaderboard", words],
+  ["ar", "/ar/leaderboard", arWords],
+] as const) {
+  test(`[FR-LDB-01] [NFR-A11Y-02] ${path} shows the list could not load, and the rest of the page`, async ({
+    page,
+  }) => {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(
+      page.getByRole("heading", { level: 1, name: m.leaderboard.heading }),
+    ).toBeVisible();
+    await expect(page.getByRole("main").getByText(m.leaderboard.loadFailed)).toBeVisible();
+    await expect(
+      page.getByRole("main").getByRole("button", { name: m.system.errorPage.retry }),
+    ).toBeVisible();
+    await expect(page.getByRole("main").getByRole("status").first()).toHaveText(
+      m.leaderboard.guest,
+    );
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      if (width !== 320) {
+        await saveScreen(page, `load-failed-${locale}`, width, { workPackage: "WP-15.2" });
+      }
+    }
+  });
+}

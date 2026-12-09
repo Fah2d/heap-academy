@@ -8,6 +8,7 @@ import {
   test,
 } from "@playwright/test";
 import { leaderboardAdmin } from "../src/messages/admin";
+import { leaderboardGallery } from "../src/messages/gallery";
 import { signInAsAdmin, sql, sqlRows } from "./admin-helpers";
 import { noAxeViolations, noSidewaysScroll } from "./journeys";
 import { arT, arWords, t, words } from "./messages";
@@ -17,7 +18,7 @@ import { signInWithCode } from "./sign-in-helpers";
 
 // WP-15.2: the leaderboard page (docs/spec/15-leaderboard-and-frames-plan.md
 // sections 2 and 8) on the production build against the local stack (the
-// `stack` project). Fifty learners are seeded as listed, each with a picture,
+// `stack` project). Fifty-one learners are seeded as listed, each with a picture,
 // and one with a picture who never joined. Then:
 //
 // - the owner removes a seeded learner from the dashboard, and a guest sees
@@ -50,20 +51,28 @@ const SUPABASE = process.env["NEXT_PUBLIC_SUPABASE_URL"] ?? "http://127.0.0.1:54
 const SECRET = process.env["SUPABASE_SECRET_KEY"] ?? "";
 
 const stamp = String(Date.now());
-const SEEDED = 50;
+// One more than the list shows, so a learner with the least XP is listed
+// below the 50 even while the owner has removed one of them.
+const SEEDED = 51;
 const learnerAddress = `board-e2e-learner-${stamp}@example.test`;
 const adminAddress = `board-e2e-admin-${stamp}@example.test`;
+const lateAddress = `board-e2e-late-${stamp}@example.test`;
 const LEARNER_NAME = "Sara Haddad";
 const REMOVED_NAME = "Rami Haddad";
 const lb = words.leaderboard;
 const arLb = arWords.leaderboard;
 
-/** The seeded learners' names: the first is the one the owner removes. */
+/**
+ * The seeded learners' names: the first is the one the owner removes, and
+ * three are 40 characters long, in Arabic, Latin and both
+ * (plan section 2.3).
+ */
 const NAMES = [
   REMOVED_NAME,
-  ...Array.from({ length: SEEDED - 1 }, (_, index) => {
+  ...leaderboardGallery.longNames,
+  ...Array.from({ length: SEEDED - 1 - leaderboardGallery.longNames.length }, (_, index) => {
     const first = ["Omar", "Lina", "Yusuf", "Maya", "Karim", "نورة", "Adam", "هدى", "Zaid", "رنا"];
-    return `${first[index % first.length] ?? "Omar"} ${String(index + 2)}`;
+    return `${first[index % first.length] ?? "Omar"} ${String(index + 5)}`;
   }),
 ];
 
@@ -220,9 +229,9 @@ async function screens(page: Page, label: string, element?: Locator) {
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
-/** A dialog's screens at a phone's width and a laptop's. */
+/** A dialog's screens at each width. */
 async function dialogScreens(page: Page, label: string) {
-  for (const width of [375, 1280]) {
+  for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await noAxeViolations(page);
     await saveScreen(page, label, width, { workPackage: WORK_PACKAGE, fullPage: false });
@@ -354,6 +363,13 @@ test("[FR-LDB-01] [FR-LDB-02] [FR-LDB-04] [FR-LDB-05] [T-26] guests, a learner w
   await expect(
     removedTable.getByRole("row", { name: new RegExp(removed.name) }).locator("img"),
   ).toHaveCount(0);
+  // Read again once the removal has expired the cached list: every listed
+  // learner whose picture the public address serves shows it here too.
+  await admin.reload();
+  const listedTable = admin.getByRole("table", { name: leaderboardAdmin.listedCaption });
+  await expect(listedTable.getByText(seeded[1]?.name ?? "", { exact: true })).toBeVisible();
+  for (const image of await listedTable.locator("img").all()) await image.scrollIntoViewIfNeeded();
+  expect(await listedTable.locator("img").count()).toBeGreaterThanOrEqual(SEEDED - 2);
   await noAxeViolations(admin);
   await saveScreen(admin, "admin-leaderboard-live", 1280, {
     workPackage: WORK_PACKAGE,
@@ -452,9 +468,10 @@ test("[FR-LDB-01] [FR-LDB-02] [FR-LDB-04] [FR-LDB-05] [T-26] guests, a learner w
   expect(await picture(guestRequest, key(learnerPicture))).toMatchObject(NO_PICTURE);
 
   await learner.goto("/leaderboard");
-  const own = panelStatus(learner);
-  await expect(own.getByText(LEARNER_NAME, { exact: true })).toBeVisible();
-  await expect(own.locator("img")).toHaveAttribute(
+  // The picture and name, beside the panel's live region.
+  await expect(main(learner).getByText(LEARNER_NAME, { exact: true })).toBeVisible();
+  await expect(panelStatus(learner).getByText(LEARNER_NAME, { exact: true })).toHaveCount(0);
+  await expect(main(learner).locator('img[src*="/api/avatar"]').first()).toHaveAttribute(
     "src",
     new RegExp(`/api/avatar\\?v=${objectName(learnerPicture)}$`),
   );
@@ -497,13 +514,39 @@ test("[FR-LDB-01] [FR-LDB-02] [FR-LDB-04] [FR-LDB-05] [T-26] guests, a learner w
   await expect(panelStatus(learner)).toHaveText(lb.join.needXp);
   await expect(ownRow(learner)).toHaveCount(0);
   await screens(learner, "learner-joined-no-xp-en");
+  await learner.goto("/ar/leaderboard");
+  await expect(panelStatus(learner)).toHaveText(arLb.join.needXp);
+  await screens(learner, "learner-joined-no-xp-ar");
+  await learner.context().clearCookies({ name: "NEXT_LOCALE" });
 
-  // XP earned: the learner's own row, at once, from their own session.
-  sql(`insert into public.completions (user_id, lesson_id)
+  // One lesson's XP: listed below the 50, under "Your place", with the real
+  // place, at once, from the learner's own session.
+  const completeLessons = (count: number) =>
+    sql(`insert into public.completions (user_id, lesson_id)
 select '${learnerId}', lesson.id from public.lessons lesson
 join public.courses course on course.id = lesson.course_id
-where course.slug = 'sample-course' and lesson.status = 'published';`);
-  await learner.reload();
+where course.slug = 'sample-course' and lesson.status = 'published'
+order by lesson.position limit ${String(count)}
+on conflict do nothing;`);
+  completeLessons(1);
+  await learner.goto("/leaderboard");
+  const ownList = learner.getByRole("list", { name: lb.yourPlace });
+  await expect(learner.getByRole("heading", { level: 2, name: lb.yourPlace })).toBeVisible();
+  await expect(ownList.locator("[aria-current=true]")).toContainText(LEARNER_NAME);
+  const [[below = ""] = []] = sqlRows(
+    `select place from private.leaderboard_ranking where user_id = '${learnerId}';`,
+  );
+  expect(Number(below)).toBeGreaterThan(50);
+  await expect(ownRow(learner)).toHaveCount(0);
+  await screens(learner, "learner-below-en");
+  await learner.goto("/ar/leaderboard");
+  await expect(learner.getByRole("heading", { level: 2, name: arLb.yourPlace })).toBeVisible();
+  await screens(learner, "learner-below-ar");
+  await learner.context().clearCookies({ name: "NEXT_LOCALE" });
+
+  // All four lessons' XP: the learner's own row in the list, at once.
+  completeLessons(4);
+  await learner.goto("/leaderboard");
   await expect(ownRow(learner)).toContainText(LEARNER_NAME);
   await expect(ownRow(learner)).toContainText(lb.you);
   await expect(ownRow(learner).locator("img")).toHaveAttribute(
@@ -542,6 +585,24 @@ where course.slug = 'sample-course' and lesson.status = 'published';`);
   await expect(line).toHaveAttribute("href", "/leaderboard");
   await expect(main(learner).getByText(/^Your name and picture show on the/)).toBeVisible();
   await screens(learner, "profile-listed-en");
+
+  // A name the leaderboard cannot show (a character that reorders text,
+  // written through the database as a client could): joined, with XP, and
+  // told why they are not listed, in both languages.
+  sql(
+    `update public.profiles set display_name = E'Sara\\u200FHaddad' where user_id = '${learnerId}';`,
+  );
+  await learner.goto("/leaderboard");
+  await expect(panelStatus(learner)).toContainText(lb.nameHidden.split("<link>")[0] ?? "");
+  await expect(ownRow(learner)).toHaveCount(0);
+  await screens(learner, "learner-name-hidden-en");
+  await learner.goto("/ar/leaderboard");
+  await expect(panelStatus(learner)).toContainText(arLb.nameHidden.split("<link>")[0] ?? "");
+  await screens(learner, "learner-name-hidden-ar");
+  await learner.context().clearCookies({ name: "NEXT_LOCALE" });
+  sql(
+    `update public.profiles set display_name = '${LEARNER_NAME}' where user_id = '${learnerId}';`,
+  );
 
   // The owner allows the removed learner again, which expires the cache: a
   // second, signed-out browser sees both, and loads the learner's picture.
@@ -609,17 +670,19 @@ where course.slug = 'sample-course' and lesson.status = 'published';`);
 
   // Leaving: the dialog, then the learner's own row is gone at once, and
   // their picture's address answers 404 on a fresh request.
-  await learner.goto("/leaderboard");
-  await learner.getByRole("button", { name: lb.leave.action }).click();
-  const leave = learner.getByRole("alertdialog", { name: lb.leave.title });
-  await expect(leave).toContainText(lb.leave.body);
-  await dialogScreens(learner, "leave-dialog-en");
-  await leave.getByRole("button", { name: lb.leave.action }).click();
-  await expect(main(learner).getByText(lb.leave.done)).toBeVisible();
-  await expect(learner.getByRole("button", { name: lb.join.action })).toBeVisible();
-  await expect(ownRow(learner)).toHaveCount(0);
-  await expect(list(learner).getByText(LEARNER_NAME, { exact: true })).toHaveCount(0);
-  await screens(learner, "learner-left-en");
+  // In Arabic; the English dialog and result are the gallery's.
+  await learner.goto("/ar/leaderboard");
+  await learner.getByRole("button", { name: arLb.leave.action }).click();
+  const leave = learner.getByRole("alertdialog", { name: arLb.leave.title });
+  await expect(leave).toContainText(arLb.leave.body);
+  await dialogScreens(learner, "leave-dialog-ar");
+  await leave.getByRole("button", { name: arLb.leave.action }).click();
+  await expect(main(learner).getByText(arLb.leave.done)).toBeVisible();
+  await expect(learner.getByRole("button", { name: arLb.join.action })).toBeVisible();
+  await expect(arList(learner).locator("[aria-current=true]")).toHaveCount(0);
+  await expect(arList(learner).getByText(LEARNER_NAME, { exact: true })).toHaveCount(0);
+  await screens(learner, "learner-left-ar");
+  await learner.context().clearCookies({ name: "NEXT_LOCALE" });
   const fresh = await browser.newContext();
   expect(await picture(fresh.request, key(learnerPicture))).toMatchObject(NO_PICTURE);
   await fresh.close();
@@ -646,6 +709,27 @@ where course.slug = 'sample-course' and lesson.status = 'published';`);
   await expect(panelStatus(learner)).toContainText(arLb.blocked.split("<ltr>")[0] ?? "");
   await screens(learner, "learner-removed-ar");
 
+  // A sign-in that ended while the page was open: the join says so and
+  // offers a way back, in Arabic. A second learner, who has not joined.
+  const late = await freshPage(browser);
+  await late.setViewportSize({ width: 1280, height: 900 });
+  await signInWithCode(late, request, lateAddress);
+  await late.goto("/ar/leaderboard");
+  await late.context().clearCookies();
+  await late.getByRole("button", { name: arLb.join.action }).click();
+  await late
+    .getByRole("alertdialog", { name: arLb.join.title })
+    .getByRole("button", { name: arLb.join.action })
+    .click();
+  const ended = main(late).getByRole("alert");
+  await expect(ended).toContainText(arLb.signedOut);
+  await expect(ended.getByRole("link", { name: arWords.account.signIn })).toHaveAttribute(
+    "href",
+    "/ar/sign-in?returnTo=%2Far%2Fleaderboard",
+  );
+  await screens(late, "join-signed-out-ar");
+
+  await late.context().close();
   await admin.context().close();
   await learner.context().close();
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { leaderboardGallery as words } from "@/messages/gallery";
 import type { PanelState, ShownList, ShownRow } from "../types";
 import type { GalleryAnswer, GalleryList, GalleryPanel } from "./gallery-states";
@@ -55,7 +56,7 @@ function listOf(state: GalleryList): ShownList {
 function panelOf(state: GalleryPanel): PanelState {
   switch (state) {
     case "guest":
-      return { kind: "guest", signInHref: "/sign-in?returnTo=%2Fleaderboard" };
+      return { kind: "guest", signInHref: SIGN_IN };
     case "not-joined":
       return {
         kind: "not-joined",
@@ -80,16 +81,25 @@ function panelOf(state: GalleryPanel): PanelState {
   }
 }
 
-function actionsFor(answer: GalleryAnswer): MembershipActions {
-  const respond = () => {
+const SIGN_IN = "/sign-in?returnTo=%2Fleaderboard";
+
+/**
+ * The gallery's answers. One that succeeds moves the panel on as the real
+ * page's fresh standing would: a join to listed, a leave to not joined.
+ */
+function actionsFor(answer: GalleryAnswer, moveTo: (state: PanelState) => void): MembershipActions {
+  const respond = (next: PanelState) => () => {
     if (answer === "hangs") return new Promise<never>(() => undefined);
-    if (answer === "succeeds") return Promise.resolve({ ok: true as const, value: null });
+    if (answer === "succeeds") {
+      moveTo(next);
+      return Promise.resolve({ ok: true as const, value: null });
+    }
     return Promise.resolve({
       ok: false as const,
       error: answer === "fails" ? "unavailable" : answer,
     });
   };
-  return { join: respond, leave: respond };
+  return { join: respond(panelOf("listed")), leave: respond(panelOf("not-joined")) };
 }
 
 /**
@@ -107,10 +117,12 @@ export function LeaderboardGallery({
   panel: GalleryPanel;
   answer: GalleryAnswer;
 }) {
+  const [state, setState] = useState(() => panelOf(panel));
+  const [actions] = useState(() => actionsFor(answer, setState));
   return (
     <LeaderboardView
       list={listOf(list)}
-      panel={<MembershipPanel state={panelOf(panel)} actions={actionsFor(answer)} />}
+      panel={<MembershipPanel state={state} actions={actions} signInHref={SIGN_IN} />}
     />
   );
 }

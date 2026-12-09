@@ -22,6 +22,7 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 const words = catalogs.en.leaderboard;
+const SIGN_IN = "/sign-in?returnTo=%2Fleaderboard";
 const t = translator();
 
 function render(ui: ReactElement) {
@@ -72,6 +73,9 @@ describe("[FR-LDB-01] the leaderboard page", () => {
       `See a name or a picture that should not be here? Write to ${CONTACT_ADDRESS}.`,
     );
     expect(within(contact).getByText(CONTACT_ADDRESS).getAttribute("dir")).toBe("ltr");
+    expect(within(contact).getByRole("link").getAttribute("href")).toBe(
+      `mailto:${CONTACT_ADDRESS}`,
+    );
   });
 
   it("[FR-LDB-01] 50 rows: each place, picture, name and XP; the first three set apart; the first ten pictures load at once", () => {
@@ -118,10 +122,11 @@ describe("[FR-LDB-01] the leaderboard page", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it("[FR-LDB-01] could not load: an error notice in the list's place, and the rest of the page", () => {
+  it("[FR-LDB-01] could not load: an error notice with Try again in the list's place, and the rest of the page", () => {
     render(<LeaderboardView list={{ ok: false }} panel={<p>panel</p>} />);
     expect(screen.getByText(words.loadFailed)).toBeTruthy();
     expect(screen.getByText(words.errorLabel, { exact: false })).toBeTruthy();
+    expect(screen.getByRole("button", { name: catalogs.en.system.errorPage.retry })).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
     expect(screen.getByText("panel")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
@@ -212,6 +217,7 @@ describe("[FR-LDB-02] the join panel", () => {
   it("[FR-AUTH-04] a guest: asked to sign in, and brought back to the leaderboard", () => {
     render(
       <MembershipPanel
+        signInHref={SIGN_IN}
         state={{ kind: "guest", signInHref: "/sign-in?returnTo=%2Fleaderboard" }}
         actions={actions()}
       />,
@@ -225,10 +231,11 @@ describe("[FR-LDB-02] the join panel", () => {
 
   it("[FR-LDB-02] not joined: their picture and name, and one primary button that opens the dialog", async () => {
     const given = actions();
-    render(<MembershipPanel state={notJoined} actions={given} />);
-    const status = screen.getByRole("status");
-    expect(within(status).getByText("Sam").tagName).toBe("BDI");
-    expect(status.querySelector("img")?.getAttribute("src")).toMatch(/\/api\/avatar\?v=abc$/);
+    render(<MembershipPanel signInHref={SIGN_IN} state={notJoined} actions={given} />);
+    // The picture and name, beside the live region: a name is not news.
+    expect(screen.getByText("Sam").tagName).toBe("BDI");
+    expect(within(screen.getByRole("status")).queryByText("Sam")).toBeNull();
+    expect(document.querySelector("img")?.getAttribute("src")).toMatch(/\/api\/avatar\?v=abc$/);
     const join = screen.getByRole("button", { name: words.join.action });
     expect(join.className).toContain("bg-accent");
     await userEvent.click(join);
@@ -244,7 +251,7 @@ describe("[FR-LDB-02] the join panel", () => {
 
   it("[FR-LDB-02] joining: sends nothing but the join, and reads the page again so the row shows at once", async () => {
     const given = actions();
-    render(<MembershipPanel state={notJoined} actions={given} />);
+    render(<MembershipPanel signInHref={SIGN_IN} state={notJoined} actions={given} />);
     await userEvent.click(screen.getByRole("button", { name: words.join.action }));
     await userEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: words.join.action }),
@@ -258,7 +265,7 @@ describe("[FR-LDB-02] the join panel", () => {
 
   it("[FR-LDB-02] joining, cancelled: nothing is sent", async () => {
     const given = actions();
-    render(<MembershipPanel state={notJoined} actions={given} />);
+    render(<MembershipPanel signInHref={SIGN_IN} state={notJoined} actions={given} />);
     await userEvent.click(screen.getByRole("button", { name: words.join.action }));
     await userEvent.click(screen.getByRole("button", { name: words.cancel }));
     expect(given.join).not.toHaveBeenCalled();
@@ -272,6 +279,7 @@ describe("[FR-LDB-02] the join panel", () => {
   ])("[FR-LDB-02] a join that answers %s says so, and changes nothing", async (error, text) => {
     render(
       <MembershipPanel
+        signInHref={SIGN_IN}
         state={notJoined}
         actions={actions({ join: async () => ({ ok: false, error }) })}
       />,
@@ -286,9 +294,32 @@ describe("[FR-LDB-02] the join panel", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it("[FR-LDB-02] [FR-AUTH-04] a join after the sign-in ended offers a way to sign in and come back", async () => {
+    render(
+      <MembershipPanel
+        signInHref={SIGN_IN}
+        state={notJoined}
+        actions={actions({ join: async () => ({ ok: false, error: "not_signed_in" }) })}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: words.join.action }));
+    await userEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: words.join.action }),
+    );
+    const alert = await screen.findByRole("alert");
+    // The notice fills its live region a frame after the region is drawn.
+    await waitFor(() => {
+      expect(alert.textContent).toContain(words.signedOut);
+    });
+    expect(
+      within(alert).getByRole("link", { name: catalogs.en.account.signIn }).getAttribute("href"),
+    ).toBe(SIGN_IN);
+  });
+
   it("[FR-LDB-02] a join that throws says it could not save", async () => {
     render(
       <MembershipPanel
+        signInHref={SIGN_IN}
         state={notJoined}
         actions={actions({ join: () => Promise.reject(new Error("network")) })}
       />,
@@ -304,7 +335,13 @@ describe("[FR-LDB-02] the join panel", () => {
 
   it("[FR-LDB-02] listed: their name and place, and a quiet leave control behind a dialog", async () => {
     const given = actions();
-    render(<MembershipPanel state={{ kind: "listed", name: "Sam", place: 7 }} actions={given} />);
+    render(
+      <MembershipPanel
+        signInHref={SIGN_IN}
+        state={{ kind: "listed", name: "Sam", place: 7 }}
+        actions={given}
+      />,
+    );
     const status = screen.getByRole("status");
     expect(status.textContent).toBe("You are on the leaderboard as Sam, in place 7.");
     expect(within(status).getByText("Sam").tagName).toBe("BDI");
@@ -322,7 +359,9 @@ describe("[FR-LDB-02] the join panel", () => {
   });
 
   it("[FR-LDB-02] joined with no XP: says to complete a lesson, with the leave control", () => {
-    render(<MembershipPanel state={{ kind: "need-xp" }} actions={actions()} />);
+    render(
+      <MembershipPanel signInHref={SIGN_IN} state={{ kind: "need-xp" }} actions={actions()} />,
+    );
     expect(screen.getByRole("status").textContent).toBe(words.join.needXp);
     expect(screen.getByRole("button", { name: words.leave.action })).toBeTruthy();
     expect(screen.queryByRole("button", { name: words.join.action })).toBeNull();
@@ -331,32 +370,47 @@ describe("[FR-LDB-02] the join panel", () => {
   it("[FR-LDB-02] joined with a name that cannot be shown: says so, with a link to the profile and the leave control", () => {
     render(
       <MembershipPanel
+        signInHref={SIGN_IN}
         state={{ kind: "name-hidden", profileHref: "/profile" }}
         actions={actions()}
       />,
     );
-    expect(screen.getByRole("status").textContent).toContain("cannot be shown");
+    expect(screen.getByRole("status").textContent).toContain(
+      "characters the leaderboard cannot show",
+    );
     expect(screen.getByRole("link", { name: "profile" }).getAttribute("href")).toBe("/profile");
     expect(screen.getByRole("button", { name: words.leave.action })).toBeTruthy();
   });
 
   it("[T-26] removed: says so with the contact address, and offers no join", () => {
-    render(<MembershipPanel state={{ kind: "blocked" }} actions={actions()} />);
+    render(
+      <MembershipPanel signInHref={SIGN_IN} state={{ kind: "blocked" }} actions={actions()} />,
+    );
     expect(screen.getByRole("status").textContent).toBe(
       `You were removed from the leaderboard. If you think this is a mistake, write to ${CONTACT_ADDRESS}.`,
+    );
+    expect(screen.getByRole("link", { name: CONTACT_ADDRESS }).getAttribute("href")).toBe(
+      `mailto:${CONTACT_ADDRESS}`,
     );
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("[FR-LDB-02] a standing that cannot be read: says so, and offers nothing to press", () => {
-    render(<MembershipPanel state={{ kind: "unavailable" }} actions={actions()} />);
-    expect(screen.getByRole("status").textContent).toBe(words.standingFailed);
+  it("[FR-LDB-02] a standing that cannot be read: an error notice, and nothing to press", () => {
+    render(
+      <MembershipPanel signInHref={SIGN_IN} state={{ kind: "unavailable" }} actions={actions()} />,
+    );
+    expect(screen.getByText(words.standingFailed)).toBeTruthy();
+    expect(screen.getByText(`${words.errorLabel}:`, { exact: false })).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("[NFR-I18N-03] in Arabic: the listed sentence with the place in Western digits", () => {
     renderArabic(
-      <MembershipPanel state={{ kind: "listed", name: "سامي", place: 12 }} actions={actions()} />,
+      <MembershipPanel
+        signInHref={SIGN_IN}
+        state={{ kind: "listed", name: "سامي", place: 12 }}
+        actions={actions()}
+      />,
     );
     expect(screen.getByRole("status").textContent).toBe("أنت في اللوحة باسم سامي، في المركز 12.");
   });
