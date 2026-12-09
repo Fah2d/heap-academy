@@ -21,7 +21,7 @@ This file is the source for WP-14.1, WP-14.2 and WP-14.3. Everything in `05-engi
 | Social image | One image for every page and both languages, in English. The product name is Latin, and Arabic shaping inside a captured image is a risk that buys nothing here. |
 | Course ending | Words and one action in the existing completion block. No certificate (`00-charter.md` section 4), no badge, no new screen, no new animation. |
 | Deciding "course complete" | From the same completions the header's fraction uses, on the device and in the account alike. No database change. |
-| Links out | Plain text links, opened in a new tab. No brand logos, no embeds, no tracking parameters. A destination that is not set renders nothing. |
+| Links out | Text links, opened in a new tab, each social one with its network's mark before its name (owner, 2026-12-09; WP-14.4): the Simple Icons mark, unaltered, in the link's text colour. No embeds, no tracking parameters. A destination that is not set renders nothing. |
 | Community link | Not set in this plan. The owner gives the address (section 4, O-2). Until then every place that would show it shows nothing. |
 | Not touched | The runtime, the grader, the statechart, the admin area, the database, the security policy headers, sign-in, the profile. No migration. |
 | Order | WP-14.1 → WP-14.2 → WP-14.3, stacked, one after the other. All three edit the message catalogs. |

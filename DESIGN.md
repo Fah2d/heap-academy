@@ -228,6 +228,7 @@ Under `prefers-reduced-motion: reduce`, every animation and transition is off an
 - IBM Carbon icons, Apache License 2.0, imported one by one, at 16 or 20 px in `currentColor`. Few, each naming a real action or state: Run, Stop, Check, Reset, pass, fail, menu, close, external link. A new icon needs a real action or state.
 - An icon-only button gets its accessible name from the message catalog.
 - The Google sign-in button uses Google's official "G" mark and dark button style, unaltered, as Google's branding rules require. It is a third-party mark, not a Heap asset.
+- The links out to YouTube, TikTok and Instagram carry each network's mark before its name, from Simple Icons (CC0), unaltered and in one colour, the link's text colour, as the networks' guidelines allow for a monochrome icon beside a link to a profile. They are third-party marks, not Heap assets (owner, 2026-12-09).
 - Direction-implying icons (previous, next, breadcrumb separators) flip on Arabic pages.
 
 ## 9. Distinct from IBM's own design system

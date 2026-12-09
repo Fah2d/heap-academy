@@ -12,6 +12,7 @@ export {
 } from "./primitives/button";
 export { Card, type CardProps, type CardTrack } from "./primitives/card";
 export { TrackIcon } from "./primitives/track-icon";
+export { SocialIcon, type SocialNetwork } from "./primitives/social-icon";
 export {
   CodeBlock,
   type CodeBlockProps,
