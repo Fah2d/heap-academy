@@ -5,6 +5,7 @@ export { handleAvatarRequest } from "./server/avatar-route";
 // Development only: the profile's states with sample data (/dev/profile).
 export {
   type GalleryDeletion,
+  type GalleryFrames,
   type GalleryPicture,
   ProfileGallery,
 } from "./components/profile-gallery";

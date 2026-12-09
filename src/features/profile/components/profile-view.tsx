@@ -17,6 +17,8 @@ export function ProfileView({
   signOut,
   deleteAccount,
   leaderboardPath,
+  toSpend,
+  frames,
 }: {
   summary: ProfileSummary;
   courses: readonly CourseProgressRow[];
@@ -32,15 +34,23 @@ export function ProfileView({
    * section 2.6); otherwise nothing, and no line.
    */
   leaderboardPath?: string | undefined;
+  /**
+   * XP to spend, or null when the purchases cannot be read and the number is
+   * left out (docs/spec/15-leaderboard-and-frames-plan.md section 3.4).
+   */
+  toSpend: number | null;
+  /** The frames section, between the numbers and the courses. */
+  frames: ReactNode;
 }) {
   const t = useTranslations("profile");
   const tc = useTranslations("catalog.common");
   const locale = useLocale();
-  const numbers = [
+  const numbers: (readonly [string, string])[] = [
     [t("xp"), t("xpValue", { xp: summary.xp })],
+    ...(toSpend === null ? [] : [[t("xpToSpend"), t("xpValue", { xp: toSpend })] as const]),
     [t("currentStreak"), t("days", { count: summary.currentStreak })],
     [t("longestStreak"), t("days", { count: summary.longestStreak })],
-  ] as const;
+  ];
   return (
     // Sections are spaced as on the catalog's pages (RHYTHM 1: screens of a
     // kind share one structure); the heading, name and numbers are one block.
@@ -53,6 +63,7 @@ export function ProfileView({
           <ProfilePicture
             name={summary.displayName}
             src={avatarSource(summary.avatarPath)}
+            frame={summary.frame}
             actions={pictureActions}
           >
             <DisplayName name={summary.displayName} updateProfile={updateProfile} />
@@ -91,6 +102,7 @@ export function ProfileView({
           </p>
         </div>
       </div>
+      {frames}
       {summary.lessons === 0 && (
         <EmptyState
           title={t("emptyTitle")}

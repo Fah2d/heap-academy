@@ -195,6 +195,7 @@
     "frames": {
       "heading": "Frames",
       "intro": "Buy a frame with XP. It does not lower your XP earned or your place on the leaderboard.",
+      "loadFailed": "We could not load the frames. Reload the page to try again.",
       "listLabel": "Frames",
       "price": "{price, number} XP",
       "buy": "Buy",

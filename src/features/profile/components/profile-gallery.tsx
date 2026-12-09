@@ -1,8 +1,10 @@
 "use client";
 
 import { type ComponentProps, type ReactNode, useState } from "react";
+import { FRAME_IDS, type FrameId, frameOffer, xpToSpend } from "@/domain/frames";
 import { profileGallery as words } from "@/messages/gallery";
 import { DeleteAccount, type DeleteAccountActions } from "./delete-account";
+import { type FrameActions, FrameShop, type ShopCard } from "./frame-shop";
 import type { PictureActions } from "./profile-picture";
 import { ProfileView } from "./profile-view";
 
@@ -25,6 +27,7 @@ const FILLED: Summary = {
   displayName: words.sampleName,
   timeZone: "UTC",
   avatarPath: null,
+  frame: null,
   xp: 30,
   lessons: 3,
   completedLessonIds: [],
@@ -40,7 +43,38 @@ const EMPTY: Summary = {
   longestStreak: 0,
 };
 
+/** Sign in, and come back to the profile. */
+const SIGN_IN = "/sign-in?returnTo=%2Fprofile";
+
 const never = <Value,>() => new Promise<Value>(() => undefined);
+
+/**
+ * How the sample frame actions answer: never, so a change stays pending; yes,
+ * and the shop changes as the real one would; or one of the refusals.
+ */
+export type GalleryFrames =
+  "hangs" | "succeeds" | "fails" | "not_enough_xp" | "rate_limited" | "not_signed_in";
+
+/** The plan's prices (docs/spec/15-leaderboard-and-frames-plan.md section 3.2). */
+const PRICES: Record<FrameId, number> = {
+  "ring-sky": 30,
+  "ring-mint": 30,
+  "ring-rose": 30,
+  "ring-violet": 30,
+  "double-silver": 60,
+  "dash-lime": 60,
+  "split-sky-rose": 120,
+  "split-mint-violet": 120,
+};
+
+/**
+ * The sample learner's frames: with progress, 150 XP earned, the sky ring
+ * bought and worn and the mint ring bought, so every card state shows; new,
+ * none and no XP, so every card is short.
+ */
+function startingFrames(empty: boolean): { owned: FrameId[]; worn: FrameId | null } {
+  return empty ? { owned: [], worn: null } : { owned: ["ring-sky", "ring-mint"], worn: "ring-sky" };
+}
 
 function deletion(outcome: GalleryDeletion): DeleteAccountActions {
   return {
@@ -99,6 +133,8 @@ export function ProfileGallery({
   listed = false,
   outcome,
   pictureOutcome,
+  framesOutcome = "succeeds",
+  framesFailed = false,
   signOut,
 }: {
   empty: boolean;
@@ -106,14 +142,48 @@ export function ProfileGallery({
   listed?: boolean;
   outcome: GalleryDeletion;
   pictureOutcome: GalleryPicture;
+  /** How buying and wearing answer (docs/spec/15-leaderboard-and-frames-plan.md section 3.4). */
+  framesOutcome?: GalleryFrames;
+  /** The frames cannot be read. */
+  framesFailed?: boolean;
   signOut: ReactNode;
 }) {
   // Made once, so what they remember outlives the renders a saved picture's
   // refresh causes.
   const [pictureActions] = useState(() => picture(pictureOutcome));
+  const [frames, setFrames] = useState(() => startingFrames(empty));
+  const earned = empty ? 0 : 150;
+  const toSpend = xpToSpend(
+    earned,
+    frames.owned.map((id) => ({ price: PRICES[id] })),
+  );
+  const cards: ShopCard[] = FRAME_IDS.map((id) => ({
+    id,
+    price: PRICES[id],
+    offer: frameOffer(toSpend, { id, price: PRICES[id] }, new Set(frames.owned), frames.worn),
+  }));
+  const answer = (change: () => void) => {
+    if (framesOutcome === "hangs") return never<{ ok: true; value: null }>();
+    if (framesOutcome !== "succeeds") {
+      return Promise.resolve({ ok: false as const, error: framesOutcome });
+    }
+    change();
+    return Promise.resolve({ ok: true as const, value: null });
+  };
+  const frameActions: FrameActions = {
+    buyFrame: ({ frame }) =>
+      answer(() => {
+        setFrames((now) => ({ owned: [...now.owned, frame], worn: frame }));
+      }),
+    wearFrame: ({ frame }) =>
+      answer(() => {
+        setFrames((now) => ({ ...now, worn: frame }));
+      }),
+  };
+  const summary = { ...(empty ? EMPTY : FILLED), xp: earned, frame: frames.worn };
   return (
     <ProfileView
-      summary={empty ? EMPTY : FILLED}
+      summary={summary}
       courses={
         empty
           ? []
@@ -129,6 +199,16 @@ export function ProfileGallery({
       }
       coursePath={(slug) => `/courses/${slug}`}
       leaderboardPath={listed ? "/leaderboard" : undefined}
+      toSpend={framesFailed ? null : toSpend}
+      frames={
+        <FrameShop
+          name={summary.displayName}
+          picture={undefined}
+          cards={framesFailed ? null : cards}
+          actions={frameActions}
+          signInHref={SIGN_IN}
+        />
+      }
       updateProfile={() => Promise.resolve({ ok: true })}
       pictureActions={pictureActions}
       signOut={signOut}
