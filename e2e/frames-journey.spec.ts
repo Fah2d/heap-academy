@@ -483,7 +483,8 @@ insert into auth.users (id, email) values ('${id}', 'frames-e2e-sessions-${stamp
       session.asLearner(id, "begin isolation level repeatable read;");
       session.send("select 'buy:' || public.buy_cosmetic('ring-mint');");
       await expect.poll(() => session.output).toContain("buy_cosmetic needs read committed");
-      expect(session.output).not.toContain("buy:");
+      // No answer came back: psql echoes the failed statement, but no result.
+      expect(session.output).not.toMatch(/buy:[a-z_]+/);
       session.send("rollback;");
     } finally {
       await session.close();
