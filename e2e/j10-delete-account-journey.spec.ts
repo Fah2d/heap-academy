@@ -152,6 +152,23 @@ test("[FR-PRF-03] [T-17] [FR-LDB-01] J-10: a learner deletes their account; no t
   await expect(
     page.getByRole("list", { name: words.leaderboard.listLabel }).locator("[aria-current=true]"),
   ).toContainText(displayName);
+  // A frame, bought and worn (docs/spec/15-leaderboard-and-frames-plan.md
+  // section 3.1). The lesson's XP is below every price, so the purchase is
+  // written as the database's owner; wearing it goes through the profile, so
+  // the frame counter holds a row too.
+  sql(`insert into public.purchases (user_id, cosmetic_id, price)
+values ('${userId}', 'ring-sky', 30);`);
+  await page.goto("/profile");
+  await page
+    .getByRole("region", { name: words.profile.frames.heading })
+    .getByRole("listitem")
+    .filter({ has: page.getByText(words.profile.frames.name["ring-sky"], { exact: true }) })
+    .getByRole("button", { name: words.profile.frames.wear })
+    .click();
+  await expect(
+    page.getByRole("banner").locator('.avatar-frame[data-frame="ring-sky"]'),
+  ).toBeVisible();
+  await page.goto("/leaderboard");
   // Everyone else sees them once the cached list is read again, within a
   // minute: wait for that, so the check after the deletion shows the
   // deletion expiring the cache, not a cache that never held them.
@@ -185,6 +202,8 @@ test("[FR-PRF-03] [T-17] [FR-LDB-01] J-10: a learner deletes their account; no t
     "private.xp_totals",
     "private.leaderboard_changes",
     "private.avatar_changes",
+    "public.purchases",
+    "private.frame_changes",
     "auth.identities",
     "auth.sessions",
     "auth.refresh_tokens",

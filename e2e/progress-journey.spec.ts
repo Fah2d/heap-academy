@@ -174,7 +174,10 @@ test("[FR-PRG-02] [FR-PRG-03] J-5 and J-6: a guest's progress joins the account 
   const numbersB = await profileNumbers(pageB);
   // XP is the sum of the account's rows. Both passes were made minutes apart,
   // so both streaks are one day (a run across midnight would fail here).
+  // XP earned, then XP to spend, the same while nothing is bought
+  // (docs/spec/15-leaderboard-and-frames-plan.md section 3.4).
   expect(numbersB).toEqual([
+    t("profile.xpValue", { xp: 2 * LESSON_XP }),
     t("profile.xpValue", { xp: 2 * LESSON_XP }),
     t("profile.days", { count: 1 }),
     t("profile.days", { count: 1 }),
