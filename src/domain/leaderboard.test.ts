@@ -111,6 +111,20 @@ describe("viewerList [T-08, T-10, T-26]", () => {
     expect(list.own).toBeNull();
   });
 
+  it("[T-10] keeps a learner at place 50 exactly in the list, not apart", () => {
+    const list = viewerList(rows(LEADERBOARD_SIZE), viewer({ xp: 1, place: LEADERBOARD_SIZE }));
+    expect(list.rows).toHaveLength(LEADERBOARD_SIZE);
+    expect(list.rows.at(-1)?.isViewer).toBe(true);
+    expect(list.rows.at(-1)?.place).toBe(LEADERBOARD_SIZE);
+    expect(list.own).toBeNull();
+  });
+
+  it("[T-10] gives a learner at place 51 their own row apart", () => {
+    const list = viewerList(rows(LEADERBOARD_SIZE), viewer({ xp: 1, place: LEADERBOARD_SIZE + 1 }));
+    expect(list.rows.some((entry) => entry.isViewer)).toBe(false);
+    expect(list.own?.place).toBe(LEADERBOARD_SIZE + 1);
+  });
+
   it("[T-10] gives a learner outside the first 50 their own row apart, with its real place", () => {
     const list = viewerList(rows(LEADERBOARD_SIZE), viewer({ xp: 3, place: 73 }));
     expect(list.rows).toHaveLength(LEADERBOARD_SIZE);
