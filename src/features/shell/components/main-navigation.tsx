@@ -22,7 +22,7 @@ export function MainNavigation() {
     { path: LEADERBOARD_PATH, label: shell("leaderboardLink") },
   ];
   return (
-    <ul className="flex items-center gap-x-1 sm:gap-x-4">
+    <ul className="flex items-center gap-x-2 sm:gap-x-4">
       {links.map(({ path, label }) => (
         <li key={path}>
           <Link href={localizedPath(locale, path)} variant="nav" current={pathname === path}>

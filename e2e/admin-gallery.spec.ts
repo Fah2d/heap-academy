@@ -1158,7 +1158,7 @@ test("[FR-ADM-03] [FR-ADM-13] the content tree and the Learners page when they c
   );
   await expect(listed.getByRole("table", { name: leaderboardAdmin.listedCaption })).toBeVisible();
   const removed = listed.getByRole("table", { name: leaderboardAdmin.removedCaption });
-  await expect(removed.getByText(adminGallery.leaderboardRemoved)).toBeVisible();
+  await expect(removed.getByText(adminGallery.leaderboardRemoved, { exact: true })).toBeVisible();
   await expect(removed.locator("img")).toHaveCount(0);
   await noAxeViolations(page);
   await board("admin-leaderboard-rows", listed);
