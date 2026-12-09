@@ -243,7 +243,14 @@ async function dialogScreens(page: Page, label: string) {
  * The header at 320, 375 and 1280 px (plan section 2.2): no sideways scroll,
  * every link and button at least 44 by 44 px, Leaderboard the current page.
  */
-async function headerScreens(page: Page, label: string, leaderboardLink: string) {
+async function headerScreens(
+  page: Page,
+  label: string,
+  leaderboardLink: string,
+  languageSwitch = label.endsWith("-ar")
+    ? arWords.shell.languageSwitch
+    : words.shell.languageSwitch,
+) {
   const banner = page.getByRole("banner");
   for (const width of HEADER_WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
@@ -266,6 +273,7 @@ async function headerScreens(page: Page, label: string, leaderboardLink: string)
       const wordmark = await top(banner.getByRole("link").first());
       const account = await top(banner.getByRole("navigation").last());
       const pages = await top(banner.getByRole("navigation").first());
+      const language = await top(banner.getByRole("link", { name: languageSwitch }));
       if (label === "header-learner-ar" && width === 320) {
         // The one exception, for the owner to accept (decision 5): the
         // Arabic Sign out is too wide to share 288 px with the wordmark.
@@ -278,6 +286,7 @@ async function headerScreens(page: Page, label: string, leaderboardLink: string)
         expect(pages, `${label} ${String(width)}: pages on the second row`).toBeGreaterThan(
           wordmark,
         );
+        expect(language, `${label} ${String(width)}: language beside the pages`).toBe(pages);
       }
     }
     await noAxeViolations(page);

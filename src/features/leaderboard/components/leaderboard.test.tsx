@@ -314,6 +314,8 @@ describe("[FR-LDB-02] the join panel", () => {
     expect(
       within(alert).getByRole("link", { name: catalogs.en.account.signIn }).getAttribute("href"),
     ).toBe(SIGN_IN);
+    // Sign in is then the one way on: Join, which can only fail again, is gone.
+    expect(screen.queryByRole("button", { name: words.join.action })).toBeNull();
   });
 
   it("[FR-LDB-02] a join that throws says it could not save", async () => {
@@ -402,6 +404,8 @@ describe("[FR-LDB-02] the join panel", () => {
     expect(screen.getByText(words.standingFailed)).toBeTruthy();
     expect(screen.getByText(`${words.errorLabel}:`, { exact: false })).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+    // The notice alone, not inside the panel's box.
+    expect(document.querySelector(".rounded-panel.bg-surface.p-5")).toBeNull();
   });
 
   it("[NFR-I18N-03] in Arabic: the listed sentence with the place in Western digits", () => {

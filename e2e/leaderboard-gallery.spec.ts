@@ -213,6 +213,7 @@ for (const [answer, text] of answers) {
       await expect(
         main(page).getByRole("alert").getByRole("link", { name: words.account.signIn }),
       ).toHaveAttribute("href", "/sign-in?returnTo=%2Fleaderboard");
+      await expect(page.getByRole("button", { name: lb.join.action })).toHaveCount(0);
     }
     for (const width of [375, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
@@ -251,6 +252,7 @@ test("[FR-LDB-02] a leave that goes through is announced", async ({ page }) => {
   await expect(main(page).getByRole("status").last()).toContainText(lb.leave.done);
   // The panel moves on as the real page's fresh standing would.
   await expect(page.getByRole("button", { name: lb.join.action })).toBeVisible();
+  await expect(list(page).locator("[aria-current=true]")).toHaveCount(0);
   for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await noAxeViolations(page);
