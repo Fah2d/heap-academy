@@ -36,7 +36,7 @@ function fakeDb(answers: { profile?: Answer; completions?: Answer; update?: Answ
 
 const ok = (data: unknown): Answer => ({ data, error: null });
 const failed: Answer = { data: null, error: { code: "08006" } };
-const profile = ok({ display_name: "Sam", time_zone: "UTC", avatar_path: null });
+const profile = ok({ display_name: "Sam", time_zone: "UTC", avatar_path: null, frame: "ring-sky" });
 
 describe("[FR-PRF-01] the profile store", () => {
   it("reads the caller's own rows", async () => {
@@ -54,6 +54,7 @@ describe("[FR-PRF-01] the profile store", () => {
       displayName: "Sam",
       timeZone: "UTC",
       avatarPath: null,
+      frame: "ring-sky",
       completions: [
         {
           lessonId: "6f1f6f4e-3b6a-4d0a-9a3e-2f5b1c9d8e70",
@@ -120,11 +121,14 @@ describe("[FR-PRF-02] the profile store's display name", () => {
 describe("[FR-PRF-02] the profile store's picture", () => {
   const path = `u1/${"a".repeat(32)}.webp`;
 
-  it("reads the caller's name and picture path", async () => {
-    const { db, seen } = fakeDb({ profile: ok({ display_name: "Sam", avatar_path: path }) });
+  it("[FR-FRM-03] reads the caller's name, picture path and worn frame", async () => {
+    const { db, seen } = fakeDb({
+      profile: ok({ display_name: "Sam", avatar_path: path, frame: null }),
+    });
     expect(await supabaseProfileStore(db).readIdentity("u1")).toEqual({
       displayName: "Sam",
       avatarPath: path,
+      frame: null,
     });
     expect(seen.filters).toEqual([["profiles", "user_id", "u1"]]);
   });

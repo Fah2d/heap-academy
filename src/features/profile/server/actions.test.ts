@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as DeleteAccount from "./delete-account";
 import { SIGN_IN_PER_MINUTE } from "@/infrastructure/actions/action-counter";
 import { DEFAULT_PER_MINUTE } from "@/infrastructure/actions/action-counter";
-import { deleteAccount, removeAvatar, updateAvatar } from "./actions";
+import { buyFrame, deleteAccount, removeAvatar, updateAvatar, wearFrame } from "./actions";
 
 // The action as the server runs it, through the real wrapper (T-01).
 
@@ -17,6 +17,9 @@ const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
   setAvatarPath: vi.fn(),
   leaderboardChanged: vi.fn(),
+  frameCount: vi.fn(),
+  buy: vi.fn(),
+  wear: vi.fn(),
 }));
 vi.mock("@/content", () => ({ leaderboardChanged: mocks.leaderboardChanged }));
 vi.mock("server-only", () => ({}));
@@ -37,6 +40,7 @@ vi.mock("@/infrastructure/actions/server-action", async () => {
             countChange: mocks.countChange,
             upload: mocks.upload,
           },
+          frames: { countChange: mocks.frameCount, buy: mocks.buy, wear: mocks.wear },
           profiles: {
             setAvatarPath: mocks.setAvatarPath,
             readIdentity: async (userId: string) => ({
@@ -83,6 +87,68 @@ beforeEach(() => {
   mocks.countChange.mockResolvedValue("allowed");
   mocks.upload.mockResolvedValue("uploaded");
   mocks.setAvatarPath.mockResolvedValue("saved");
+  mocks.frameCount.mockResolvedValue("allowed");
+  mocks.buy.mockResolvedValue("bought");
+  mocks.wear.mockResolvedValue("wearing");
+});
+
+// docs/spec/15-leaderboard-and-frames-plan.md section 3.4.
+describe("the buyFrame and wearFrame actions", () => {
+  it("[FR-FRM-02] buys for the signed-in caller, counted per address and per hour", async () => {
+    await expect(buyFrame({ frame: "ring-sky" })).resolves.toEqual({
+      ok: true,
+      value: { outcome: "bought" },
+    });
+    expect(mocks.count.mock.calls).toEqual([["buy-frame", DEFAULT_PER_MINUTE]]);
+    expect(mocks.frameCount).toHaveBeenCalledOnce();
+    expect(mocks.buy.mock.calls).toEqual([["ring-sky"]]);
+  });
+
+  it("[FR-FRM-03] wears and takes off for the signed-in caller", async () => {
+    await expect(wearFrame({ frame: "dash-lime" })).resolves.toEqual({
+      ok: true,
+      value: { outcome: "wearing" },
+    });
+    mocks.wear.mockResolvedValue("taken_off");
+    await expect(wearFrame({ frame: null })).resolves.toEqual({
+      ok: true,
+      value: { outcome: "taken_off" },
+    });
+    expect(mocks.wear.mock.calls).toEqual([["dash-lime"], [null]]);
+  });
+
+  it("[T-08] refuses a caller who is not signed in, and asks the database nothing", async () => {
+    mocks.identify.mockResolvedValue(null);
+    await expect(buyFrame({ frame: "ring-sky" })).resolves.toEqual({
+      ok: false,
+      error: "not_signed_in",
+    });
+    await expect(wearFrame({ frame: null })).resolves.toEqual({
+      ok: false,
+      error: "not_signed_in",
+    });
+    expect(mocks.frameCount).not.toHaveBeenCalled();
+    expect(mocks.buy).not.toHaveBeenCalled();
+    expect(mocks.wear).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ frame: "ring-gold" }],
+    [{ frame: "ring-sky", price: 1 }],
+    [{ frame: "ring-sky", userId: "someone-else" }],
+  ])("[T-30] refuses %j: no price, user or unknown frame is accepted", async (input) => {
+    await expect(buyFrame(input as never)).resolves.toEqual({
+      ok: false,
+      error: "invalid_input",
+    });
+    expect(mocks.buy).not.toHaveBeenCalled();
+  });
+
+  it("[FR-FRM-02] does not expire the cached leaderboard: a frame shows to others within a minute", async () => {
+    await buyFrame({ frame: "ring-sky" });
+    await wearFrame({ frame: null });
+    expect(mocks.leaderboardChanged).not.toHaveBeenCalled();
+  });
 });
 
 describe("[FR-PRF-03] [T-01] the deleteAccount action", () => {

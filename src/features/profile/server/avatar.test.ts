@@ -52,6 +52,7 @@ function fakes(over: { avatars?: Partial<AvatarStore>; profiles?: Partial<Profil
     readIdentity: vi.fn<ProfileStore["readIdentity"]>(async () => ({
       displayName: "Sam",
       avatarPath: current,
+      frame: null,
     })),
     setAvatarPath: vi.fn<ProfileStore["setAvatarPath"]>(async (_user, path) => {
       current = path;

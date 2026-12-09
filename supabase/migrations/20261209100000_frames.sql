@@ -137,10 +137,11 @@ $$;
 revoke all on function public.buy_cosmetic(text) from public, anon, authenticated, service_role;
 grant execute on function public.buy_cosmetic(text) to authenticated;
 
--- Wears a frame the caller owns, or takes the frame off when given null.
+-- Wears a frame the caller owns, or takes the frame off when given null or
+-- nothing.
 -- Answers 'wearing', 'taken_off' or 'not_owned'. An owned frame stays
 -- wearable after the catalog stops selling it.
-create function public.wear_frame(cosmetic text)
+create function public.wear_frame(cosmetic text default null)
 returns text
 language plpgsql
 volatile

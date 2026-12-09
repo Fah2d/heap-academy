@@ -17,6 +17,7 @@ import {
   type LeaderboardStore,
   supabaseLeaderboardStore,
 } from "@/infrastructure/db/leaderboard-store";
+import { type FrameStore, supabaseFrameStore } from "@/infrastructure/db/frame-store";
 import { type ProfileStore, supabaseProfileStore } from "@/infrastructure/db/profile-store";
 import { createSessionClient, type SessionClient } from "@/infrastructure/db/session-client";
 import {
@@ -43,6 +44,8 @@ export type ActionServices = {
   avatars: AvatarStore;
   /** The learner's own standing on the leaderboard, and joining it (ADR-0036). */
   leaderboard: LeaderboardStore;
+  /** The frames on sale, and buying and wearing them (ADR-0039). */
+  frames: FrameStore;
   signIn: SignInProvider;
   /** The admin's second sign-in step (FR-ADM-02). */
   secondStep: SecondStepProvider;
@@ -71,6 +74,7 @@ export const defineAction = createActionFactory<ActionServices>({
         profiles: supabaseProfileStore(db),
         avatars: supabaseAvatarStore(db),
         leaderboard: supabaseLeaderboardStore(db),
+        frames: supabaseFrameStore(db),
         signIn: supabaseSignInProvider(db.auth),
         secondStep: supabaseSecondStep(db.auth.mfa),
       },

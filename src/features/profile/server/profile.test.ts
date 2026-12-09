@@ -24,6 +24,7 @@ const record = (timeZone: string, times: string[]) =>
       displayName: "Sam",
       timeZone,
       avatarPath: null,
+      frame: null,
       completions: times.map((time, index) => ({
         lessonId: `l${String(index + 1)}`,
         xp: 10,

@@ -126,7 +126,7 @@ describe("[FR-FRM-03] Avatar with a frame", () => {
 
   it.each(
     FRAMES.flatMap((id) =>
-      (["header", "row", "shop", "profile"] as const).map((size) => [id, size]),
+      (["header", "row", "shop", "profile"] as const).map((size) => [id, size] as const),
     ),
   )("draws %s at the %s size around the picture, which keeps its size", (id, size) => {
     const pixels = { header: "28", row: "40", shop: "56", profile: "96" }[size];

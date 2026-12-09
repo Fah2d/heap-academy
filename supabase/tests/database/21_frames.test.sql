@@ -8,7 +8,7 @@
 -- runs in one transaction and cannot hold a second one open.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(72);
+select plan(74);
 
 -- Learners: S is short (25 XP), R is rich (95 XP) and listed, O owns a frame
 -- already (50 XP) and is listed, and an admin with no XP.
@@ -242,8 +242,12 @@ select is(public.wear_frame(null), 'taken_off',
 select is(
   (select frame from public.profiles where user_id = '00000000-0000-4000-8000-000000004003'),
   null, '[FR-FRM-03] with the frame off, none is worn');
+select is(public.wear_frame(), 'taken_off',
+  '[FR-FRM-03] naming no frame takes the frame off too');
 select is(public.wear_frame('ring-sky'), 'wearing',
   '[FR-FRM-03] a learner puts an owned frame back on');
+select is(public.wear_frame('ring-sky'), 'wearing',
+  '[FR-FRM-03] wearing the frame already worn changes nothing and says so');
 reset role;
 
 -- The brief's rule (docs/spec/15-leaderboard-and-frames-plan.md section 0).

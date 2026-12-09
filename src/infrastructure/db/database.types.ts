@@ -453,7 +453,7 @@ export type Database = {
         Returns: string;
       };
       set_leaderboard_block: { Args: { blocked: boolean; target: string }; Returns: boolean };
-      wear_frame: { Args: { cosmetic: string }; Returns: string };
+      wear_frame: { Args: { cosmetic?: string }; Returns: string };
     };
     Enums: {
       [_ in never]: never;
