@@ -1,6 +1,7 @@
 "use server";
 
 import "server-only";
+import { leaderboardChanged } from "@/content";
 import { SIGN_IN_PER_MINUTE } from "@/infrastructure/actions/action-counter";
 import { defineAction } from "@/infrastructure/actions/server-action";
 import {
@@ -80,6 +81,11 @@ export const deleteAccount = defineAction({
       (userId) => removeAllPictures(userId, services.avatars),
     );
     if (ports === null) return { ok: false as const, error: "unavailable" as const };
-    return deleteAccountUseCase(caller.userId, requestId, ports);
+    const result = await deleteAccountUseCase(caller.userId, requestId, ports);
+    // A deleted learner leaves the public leaderboard at once, not within the
+    // minute the cached list may live (docs/spec/15-leaderboard-and-frames-plan.md
+    // section 1.3; T-17).
+    if (result.ok) leaderboardChanged();
+    return result;
   },
 });

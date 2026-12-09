@@ -16,7 +16,9 @@ const mocks = vi.hoisted(() => ({
   countChange: vi.fn(),
   upload: vi.fn(),
   setAvatarPath: vi.fn(),
+  leaderboardChanged: vi.fn(),
 }));
+vi.mock("@/content", () => ({ leaderboardChanged: mocks.leaderboardChanged }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/infrastructure/actions/server-action", async () => {
   const { createActionFactory } = await import("@/infrastructure/actions/define-action");
@@ -87,6 +89,15 @@ describe("[FR-PRF-03] [T-01] the deleteAccount action", () => {
   it("deletes the signed-in caller, from the session's own claims", async () => {
     await expect(deleteAccount({ confirmation: "DELETE" })).resolves.toMatchObject({ ok: true });
     expect(mocks.deleteUser.mock.calls).toEqual([["user-1"]]);
+  });
+
+  it("[T-17] expires the cached leaderboard once the account is deleted, and not when it is not", async () => {
+    await deleteAccount({ confirmation: "DELETE" });
+    expect(mocks.leaderboardChanged).toHaveBeenCalledTimes(1);
+    mocks.leaderboardChanged.mockClear();
+    mocks.getClaims.mockResolvedValue({ data: { claims: { amr: [] } } });
+    await deleteAccount({ confirmation: "DELETE" });
+    expect(mocks.leaderboardChanged).not.toHaveBeenCalled();
   });
 
   it("[T-17] deletes the caller's own pictures, before and after the account, through the caller's session", async () => {
