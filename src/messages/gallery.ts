@@ -366,6 +366,21 @@ export const profileGallery = {
   sampleCourse: "Python basics",
 } as const;
 
+// The development-only frames page (/dev/frames,
+// docs/spec/15-leaderboard-and-frames-plan.md section 5): each frame at each
+// size, on a picture and on an initial. The picture is an abstract test
+// pattern drawn in the browser: a picture is a person's own, and none is made
+// up here.
+export const framesGallery = {
+  title: "Frame states",
+  heading: "Frames",
+  onPicture: "On a picture",
+  onInitial: "On an initial",
+  frameColumn: "Frame",
+  sizeColumn: (pixels: number) => `${String(pixels)} px`,
+  sampleName: "Sara",
+} as const;
+
 // The development-only leaderboard page (/dev/leaderboard,
 // docs/spec/15-leaderboard-and-frames-plan.md section 5): the page's states
 // with sample learners and answers that never reach a server. Sample

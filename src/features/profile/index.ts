@@ -9,3 +9,5 @@ export {
   type GalleryPicture,
   ProfileGallery,
 } from "./components/profile-gallery";
+// Development only: each frame at each size (/dev/frames).
+export { FramesGallery } from "./components/frames-gallery";

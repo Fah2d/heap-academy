@@ -107,7 +107,14 @@ describe("legal text", () => {
       "Your display name, which you see on your profile and can change. If you join the leaderboard, everyone who opens it sees your name.",
     );
     expect(privacyText).toContain(
-      "Whether you joined the leaderboard. When you have joined and completed a lesson, the leaderboard shows your display name, your picture and your XP to everyone, signed in or not. You can leave at any time, and they stop showing within a minute. A copy of the picture can stay in a browser's cache, or our host's, for up to an hour.",
+      "Whether you joined the leaderboard. When you have joined and completed a lesson, the leaderboard shows your display name, your picture, your frame and your XP to everyone, signed in or not. You can leave at any time, and they stop showing within a minute. A copy of the picture can stay in a browser's cache, or our host's, for up to an hour.",
+    );
+  });
+
+  // docs/spec/15-leaderboard-and-frames-plan.md section 3.5.
+  it("[FR-FRM-03] [NFR-PRIV-01] says the frames bought and worn are kept, and where a worn frame shows", () => {
+    expect(privacyText).toContain(
+      "The frames you bought with XP, and the one you wear. A frame you wear shows on the leaderboard if you joined it.",
     );
   });
 
