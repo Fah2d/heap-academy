@@ -10,9 +10,9 @@ import {
 } from "./membership";
 
 // The learner's two leaderboard actions (docs/spec/15-leaderboard-and-frames-
-// plan.md section 1.3). Each is counted twice: per address and minute by the
-// wrapper, like every action, and per learner and hour (ten, both together)
-// by the use case, through the database's own counter.
+// plan.md section 1.3). Both are counted per address and minute by the
+// wrapper, like every action; a join is also counted per learner and hour
+// (ten) by the use case, through the database's own counter.
 
 export const joinLeaderboard = defineAction({
   name: "join-leaderboard",

@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import type { UserId } from "@/domain/auth/identity";
 import type { Standing } from "@/domain/leaderboard";
 import type { CountResult } from "@/infrastructure/actions/action-counter";
 import type { SessionClient } from "./session-client";
@@ -14,8 +15,8 @@ export type LeaderboardStore = {
   /** The caller's fresh standing, or null when the database cannot give it. */
   standing: () => Promise<Standing | null>;
   /** Joins (true) or leaves (false) on the caller's own row. */
-  setJoined: (userId: string, joined: boolean) => Promise<"saved" | "unavailable">;
-  /** Counts one join or leave against ten an hour for the caller. */
+  setJoined: (userId: UserId, joined: boolean) => Promise<"saved" | "unavailable">;
+  /** Counts one join against ten an hour for the caller. */
   countChange: () => Promise<CountResult>;
 };
 

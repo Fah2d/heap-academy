@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { parseUserId } from "@/domain/auth/identity";
 import { supabaseLeaderboardStore } from "./leaderboard-store";
 
 vi.mock("server-only", () => ({}));
@@ -41,7 +42,7 @@ function fakeDb(answers: { rpc?: Answer; update?: Answer }) {
   return { db: db as never, seen };
 }
 
-const USER = "00000000-0000-4000-8000-000000002001";
+const USER = parseUserId("00000000-0000-4000-8000-000000002001")!;
 
 describe("the leaderboard store [T-08]", () => {
   it("[T-08] reads the caller's standing from leaderboard_standing(), once", async () => {
