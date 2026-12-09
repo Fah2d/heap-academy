@@ -12,7 +12,8 @@
 --    and the owner's list and removal.
 -- 5. A select policy on the `avatars` bucket for a listed learner's current
 --    picture, the one public read of that bucket.
--- 6. A counter of joins and leaves per learner and hour (10 an hour).
+-- 6. A counter of joins per learner and hour (10 an hour). Leaving is never
+--    limited per hour: taking one's own name off the list must always work.
 
 -- 1. XP earned.
 
@@ -81,13 +82,36 @@ grant update (on_leaderboard) on table public.profiles to authenticated;
 
 -- 3. Listed, and the order.
 
+-- Whether a display name is safe to show to everyone: no control character,
+-- line break or character that reorders text, and something that draws once
+-- spaces, zero-width characters and blank fillers are taken out. The same
+-- rule as src/domain/display-name.ts, which the app applies on every change;
+-- a direct write through the Data API skips the app, so the list applies it
+-- again. It is not a check on the column: a name the sign-in provider gives
+-- at sign-up must never stop an account from being created.
+create function private.is_public_name(name text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select name !~ '[\x01-\x1f\x7f-\x9f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]'
+    and pg_catalog.regexp_replace(
+      name, '[[:space:]\u00a0\u115f\u1160\u2000-\u200d\u2060\u2800\u3000\u3164\ufeff\uffa0]', '', 'g'
+    ) <> '';
+$$;
+
+revoke all on function private.is_public_name(text) from public, anon, authenticated, service_role;
+
 -- A learner is listed when they joined, the owner has not removed them, and
--- they have XP: a row in xp_totals, whose XP is above 0 by its check.
+-- they have XP: a row in xp_totals, whose XP is above 0 by its check. A name
+-- that is not safe to show keeps a learner off the list, as if not joined.
 create view private.listed_learners as
   select profile.user_id, profile.display_name, profile.avatar_path, total.xp, total.reached_at
   from public.profiles as profile
   join private.xp_totals as total on total.user_id = profile.user_id
-  where profile.on_leaderboard and not profile.leaderboard_blocked;
+  where profile.on_leaderboard and not profile.leaderboard_blocked
+    and private.is_public_name(profile.display_name);
 
 -- Every listed learner with their place: XP earned, most first; with the same
 -- XP, whoever reached it first; then the user ID. No shared places.
@@ -230,6 +254,9 @@ create schema listing;
 revoke all on schema listing from public;
 grant usage on schema listing to anon, authenticated;
 
+-- The object's folder is matched against the primary key first, so the check
+-- costs one index lookup whatever the size of `profiles`; a name that is not
+-- `<user id>/<32 hex digits>.webp` matches nothing.
 create function listing.is_listed_picture(object_name text)
 returns boolean
 language sql
@@ -239,18 +266,35 @@ set search_path = ''
 as $$
   select exists (
     select 1 from private.listed_learners as listed
-    where listed.avatar_path = object_name
+    where listed.user_id = case
+        when object_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{32}\.webp$'
+        then left(object_name, 36)::uuid
+      end
+      and listed.avatar_path = object_name
   );
 $$;
 
 revoke all on function listing.is_listed_picture(text) from public, anon, authenticated, service_role;
 grant execute on function listing.is_listed_picture(text) to anon, authenticated;
 
+-- Only a download through Storage's authenticated object route, which checks
+-- this policy on every request. Storage sets `storage.operation` for each
+-- request. Signing is refused: a signed URL is served later without any
+-- policy check, so one minted while the learner is listed would outlive their
+-- leaving or the owner's removal. Listing is refused: it would name every
+-- listed learner's folder, which is their user ID. A query through the Data
+-- API or SQL sets no operation and is refused too. A Storage version that
+-- names the operation differently refuses as well, and the pictures then do
+-- not show: it fails closed.
 create policy "anyone selects a listed learner's current picture" on storage.objects
   for select to anon, authenticated
-  using (bucket_id = 'avatars' and (select listing.is_listed_picture(name)));
+  using (
+    bucket_id = 'avatars'
+    and (select storage.operation()) = 'storage.object.get_authenticated'
+    and (select listing.is_listed_picture(name))
+  );
 
--- 6. Joins and leaves, ten an hour per learner.
+-- 6. Joins, ten an hour per learner.
 
 create table private.leaderboard_changes (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -264,8 +308,8 @@ create index leaderboard_changes_window_start on private.leaderboard_changes (wi
 alter table private.leaderboard_changes enable row level security;
 revoke all on table private.leaderboard_changes from public, anon, authenticated, service_role;
 
--- Counts one join or leave for the caller and says whether it is within ten
--- this hour, as count_avatar_change does for pictures.
+-- Counts one join for the caller and says whether it is within ten this
+-- hour, as count_avatar_change does for pictures.
 create function private.count_leaderboard_change()
 returns boolean
 language plpgsql

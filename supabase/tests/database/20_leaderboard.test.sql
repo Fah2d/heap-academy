@@ -5,7 +5,7 @@
 -- aal1 and an admin at aal2.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(76);
+select plan(94);
 
 -- Learners: A and B listed, C has not joined, D was removed, E joined with no
 -- XP, G and H tie on XP, 60 more listed below them, and an admin.
@@ -74,11 +74,11 @@ insert into public.completions (user_id, lesson_id) values
   ('00000000-0000-4000-8000-000000002002', '30000000-0000-4000-8000-000000002003'),
   ('00000000-0000-4000-8000-000000002003', '30000000-0000-4000-8000-000000002002'),
   ('00000000-0000-4000-8000-000000002004', '30000000-0000-4000-8000-000000002003'),
-  ('00000000-0000-4000-8000-000000002007', '30000000-0000-4000-8000-000000002004');
--- G got to 15 XP an hour before H: the time a transaction an hour ago would
--- have stored.
+  ('00000000-0000-4000-8000-000000002008', '30000000-0000-4000-8000-000000002004');
+-- H got to 15 XP an hour before G: the time a transaction an hour ago would
+-- have stored. G has the lower user ID, so only the tie-break time puts H first.
 update private.xp_totals set reached_at = now() - interval '1 hour'
-where user_id = '00000000-0000-4000-8000-000000002007';
+where user_id = '00000000-0000-4000-8000-000000002008';
 insert into public.completions (user_id, lesson_id)
 select format('00000000-0000-4000-8000-%s', lpad((3000 + n)::text, 12, '0'))::uuid,
        '30000000-0000-4000-8000-000000002001'
@@ -88,12 +88,17 @@ where user_id <> '00000000-0000-4000-8000-000000002003'
   and user_id <> '00000000-0000-4000-8000-000000002009';
 update public.profiles set leaderboard_blocked = true
 where user_id = '00000000-0000-4000-8000-000000002004';
+-- Three of the 60 below the first 50: a name that reverses text, a name that
+-- draws nothing, and an Arabic name, which is safe.
+update public.profiles set display_name = E'\u202Eevil' where user_id = '00000000-0000-4000-8000-000000003059';
+update public.profiles set display_name = E'\u3164\u200B' where user_id = '00000000-0000-4000-8000-000000003060';
+update public.profiles set display_name = 'سارة' where user_id = '00000000-0000-4000-8000-000000003057';
 
--- H, now, sends a completion dated years ago.
+-- G, now, sends a completion dated years ago.
 insert into public.completions (user_id, lesson_id, completed_at) values
-  ('00000000-0000-4000-8000-000000002008', '30000000-0000-4000-8000-000000002004', '2020-01-01T00:00:00Z');
+  ('00000000-0000-4000-8000-000000002007', '30000000-0000-4000-8000-000000002004', '2020-01-01T00:00:00Z');
 select is(
-  (select reached_at from private.xp_totals where user_id = '00000000-0000-4000-8000-000000002008'),
+  (select reached_at from private.xp_totals where user_id = '00000000-0000-4000-8000-000000002007'),
   now(), '[T-10] [T-27] the tie-break time is the database''s clock, not the completed_at a client sends');
 
 select is_empty(
@@ -144,7 +149,7 @@ select is(
 select is(
   (select array_agg(user_id order by place) from public.leaderboard() where place <= 5),
   array['00000000-0000-4000-8000-000000002001', '00000000-0000-4000-8000-000000002002',
-        '00000000-0000-4000-8000-000000002007', '00000000-0000-4000-8000-000000002008',
+        '00000000-0000-4000-8000-000000002008', '00000000-0000-4000-8000-000000002007',
         '00000000-0000-4000-8000-000000003001']::uuid[],
   '[T-10] [T-27] most XP first; on the same XP whoever reached it first by the database''s clock, then the user ID');
 select is(
@@ -182,6 +187,11 @@ select throws_ok($$ update private.xp_totals set xp = 100000 $$, '42501', null,
 select throws_ok(
   $$ update public.completions set xp = 50 $$,
   '42501', null, '[T-10] a learner cannot change a completion, so the total cannot drift through one');
+select throws_ok(
+  $$ delete from public.completions $$,
+  '42501', null, '[T-10] a learner cannot delete a completion, so the total cannot drift through one');
+select is((select count(*)::int from public.leaderboard()), 50,
+  '[T-08] a learner reads the same first 50 as anyone');
 select results_eq(
   $$ select on_leaderboard, blocked, xp, place from public.leaderboard_standing() $$,
   $$ values (true, false, 75, 1) $$,
@@ -205,7 +215,7 @@ select throws_ok(
 select is(
   (select array_agg(public.count_leaderboard_change()) from generate_series(1, 11)),
   array[true, true, true, true, true, true, true, true, true, true, false],
-  '[T-14] ten joins and leaves an hour are allowed, the eleventh is refused');
+  '[T-14] ten joins an hour are allowed, the eleventh is refused');
 reset role;
 select is(
   (select leaderboard_blocked from public.profiles where user_id = '00000000-0000-4000-8000-000000002001'),
@@ -270,6 +280,18 @@ select is_empty(
 select is_empty(
   $$ select 1 from private.leaderboard_ranking where user_id = '00000000-0000-4000-8000-000000002004' $$,
   '[T-26] a removed learner has no place anywhere in the ranking');
+select is_empty(
+  $$ select 1 from private.leaderboard_ranking where user_id = '00000000-0000-4000-8000-000000003059' $$,
+  '[T-07] [T-26] a learner whose name reorders text is not listed, however it was written');
+select is_empty(
+  $$ select 1 from private.leaderboard_ranking where user_id = '00000000-0000-4000-8000-000000003060' $$,
+  '[T-07] [T-26] a learner whose name draws nothing is not listed');
+select is(
+  (select display_name from private.leaderboard_ranking where user_id = '00000000-0000-4000-8000-000000003057'),
+  'سارة', '[T-26] an Arabic name is listed as it is');
+select is(
+  (select count(*)::int from private.leaderboard_ranking), 62,
+  '[T-26] every listed learner, and only they, has a place');
 
 -- An admin at aal1 is a learner to the database.
 select set_config('request.jwt.claims',
@@ -282,6 +304,8 @@ select throws_ok(
   '42501', 'not_admin', '[T-19] an admin at aal1 cannot remove a learner');
 select throws_ok($$ select * from private.xp_totals $$, '42501', null,
   '[T-08] an admin at aal1 cannot read xp_totals');
+select is((select count(*)::int from public.leaderboard()), 50,
+  '[T-08] an admin at aal1 reads the same first 50 as anyone');
 reset role;
 select is(
   (select leaderboard_blocked from public.profiles where user_id = '00000000-0000-4000-8000-000000002002'),
@@ -293,6 +317,11 @@ select set_config('request.jwt.claims',
 set local role authenticated;
 select throws_ok($$ select * from private.xp_totals $$, '42501', null,
   '[T-08] an admin at aal2 cannot read xp_totals directly either');
+select is((select count(*)::int from public.leaderboard()), 50,
+  '[T-08] an admin at aal2 reads the same first 50 as anyone');
+select throws_ok(
+  $$ update public.profiles set leaderboard_blocked = true $$,
+  '42501', null, '[T-26] an admin at aal2 cannot write leaderboard_blocked directly, only through the function');
 select is((select count(*)::int from public.admin_leaderboard() where not blocked), 50,
   '[T-26] the owner sees the first 50 listed learners');
 select results_eq(
@@ -350,14 +379,17 @@ select results_eq(
   $$ values ('SELECT'::text, array['anon', 'authenticated']::name[]) $$,
   '[T-08] the public picture policy allows select only, to anonymous and signed-in callers');
 
+-- Storage sets the operation of each request; only its authenticated download
+-- route may read a listed picture.
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select set_config('storage.operation', 'storage.object.get_authenticated', true);
 set local role anon;
 select results_eq(
   $$ select name from storage.objects where bucket_id = 'avatars' order by name $$,
   array['00000000-0000-4000-8000-000000002001/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp',
         '00000000-0000-4000-8000-000000002002/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.webp',
         '00000000-0000-4000-8000-000000003058/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.webp'],
-  '[FR-PRF-02] anonymous reads the current picture of each listed learner, the first 50 or not');
+  '[FR-PRF-02] anonymous downloads the current picture of each listed learner, the first 50 or not');
 select is_empty(
   $$ select 1 from storage.objects
      where name = '00000000-0000-4000-8000-000000002003/cccccccccccccccccccccccccccccccc.webp' $$,
@@ -370,11 +402,31 @@ select is_empty(
   $$ select 1 from storage.objects
      where name = '00000000-0000-4000-8000-000000002001/a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0.webp' $$,
   '[T-08] anonymous cannot read an older object in a listed learner''s folder');
+select set_config('storage.operation', 'storage.object.sign', true);
+select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
+  '[T-26] [T-08] anonymous cannot sign a URL for a listed learner''s picture');
+select set_config('storage.operation', 'storage.object.sign_many', true);
+select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
+  '[T-26] [T-08] anonymous cannot sign URLs in bulk for a listed learner''s picture');
+select set_config('storage.operation', 'storage.object.list', true);
+select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
+  '[T-26] [T-08] anonymous cannot list a listed learner''s picture');
+select set_config('storage.operation', 'storage.object.get_authenticated_info', true);
+select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
+  '[T-26] [T-08] anonymous cannot read the details of a listed learner''s picture');
+select set_config('storage.operation', 'storage.object.copy', true);
+select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
+  '[T-26] [T-08] anonymous cannot copy a listed learner''s picture');
+select set_config('storage.operation', '', true);
+select is_empty($$ select 1 from storage.objects where bucket_id = 'avatars' $$,
+  '[T-26] [T-08] anonymous cannot read, with no Storage operation, a listed learner''s picture');
 reset role;
+select set_config('storage.operation', '', true);
 
 -- Learner C reads their own folder and the listed pictures, nothing else.
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-4000-8000-000000002003","role":"authenticated","aal":"aal1"}', true);
+select set_config('storage.operation', 'storage.object.get_authenticated', true);
 set local role authenticated;
 select results_eq(
   $$ select name from storage.objects where bucket_id = 'avatars' order by name $$,
@@ -382,12 +434,33 @@ select results_eq(
         '00000000-0000-4000-8000-000000002002/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.webp',
         '00000000-0000-4000-8000-000000002003/cccccccccccccccccccccccccccccccc.webp',
         '00000000-0000-4000-8000-000000003058/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.webp'],
-  '[T-08] a learner reads their own pictures and the listed learners'' current ones only');
+  '[T-08] a learner downloads their own pictures and the listed learners'' current ones only');
+select set_config('storage.operation', 'storage.object.sign', true);
+select results_eq(
+  $$ select name from storage.objects where bucket_id = 'avatars' order by name $$,
+  array['00000000-0000-4000-8000-000000002003/cccccccccccccccccccccccccccccccc.webp'],
+  '[T-26] a learner can sign only their own pictures, never a listed learner''s');
+reset role;
+
+-- An admin at aal1, then at aal2: the listed pictures, like anyone.
+select set_config('storage.operation', 'storage.object.get_authenticated', true);
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-000000002009","role":"authenticated","aal":"aal1"}', true);
+set local role authenticated;
+select is((select count(*)::int from storage.objects where bucket_id = 'avatars'), 3,
+  '[T-08] an admin at aal1 downloads only the three listed learners'' current pictures');
+reset role;
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-000000002009","role":"authenticated","aal":"aal2"}', true);
+set local role authenticated;
+select is((select count(*)::int from storage.objects where bucket_id = 'avatars'), 3,
+  '[T-08] an admin at aal2 downloads only the three listed learners'' current pictures');
 reset role;
 
 -- A leaves: their picture stops being public at once.
 update public.profiles set on_leaderboard = false where user_id = '00000000-0000-4000-8000-000000002001';
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select set_config('storage.operation', 'storage.object.get_authenticated', true);
 set local role anon;
 select is_empty(
   $$ select 1 from storage.objects where name like '00000000-0000-4000-8000-000000002001/%' $$,
