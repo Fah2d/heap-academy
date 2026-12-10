@@ -19,6 +19,7 @@ function words(content: LegalDocument): string[] {
 }
 
 const privacyText = words(privacy).join("\n");
+const termsText = words(terms).join("\n");
 
 describe("legal text", () => {
   for (const content of [privacy, terms]) {
@@ -91,11 +92,37 @@ describe("legal text", () => {
   });
 
   // docs/spec/12-profile-picture-plan.md section 5.
+  // Changed by docs/spec/15-leaderboard-and-frames-plan.md section 2.8: the
+  // picture is public for a learner who joined the leaderboard.
   it("[FR-PRF-02] [NFR-PRIV-01] says where a profile picture is kept, who sees it, and when it goes", () => {
     expect(privacyText).toContain(
-      "Your profile picture, if you add one. We store it privately, and only you see it. We delete it when you remove it or delete your account.",
+      "Your profile picture, if you add one. We store it privately, and only you see it, unless you join the leaderboard: then everyone who opens the leaderboard sees it. We delete it when you remove it or delete your account.",
     );
-    expect(privacy.updated.iso).toBe("2026-12-06");
+    expect(privacy.updated.iso).toBe("2026-12-09");
+  });
+
+  // docs/spec/15-leaderboard-and-frames-plan.md section 2.8.
+  it("[FR-LDB-02] [NFR-PRIV-01] says what the leaderboard shows, to whom, and how long a picture can stay", () => {
+    expect(privacyText).toContain(
+      "Your display name, which you see on your profile and can change. If you join the leaderboard, everyone who opens it sees your name.",
+    );
+    expect(privacyText).toContain(
+      "Whether you joined the leaderboard. When you have joined and completed a lesson, the leaderboard shows your display name, your picture, your frame and your XP to everyone, signed in or not. You can leave at any time, and they stop showing within a minute. A copy of the picture can stay in a browser's cache, or our host's, for up to an hour.",
+    );
+  });
+
+  // docs/spec/15-leaderboard-and-frames-plan.md section 3.5.
+  it("[FR-FRM-03] [NFR-PRIV-01] says the frames bought and worn are kept, and where a worn frame shows", () => {
+    expect(privacyText).toContain(
+      "The frames you bought with XP, and the one you wear. A frame you wear shows on the leaderboard if you joined it.",
+    );
+  });
+
+  it("[FR-LDB-04] [T-26] the terms set the rule for names and pictures on the leaderboard", () => {
+    expect(termsText).toContain(
+      "A name or a picture on the leaderboard must not insult or threaten anyone, and must be suitable for young learners. We can remove a learner from the leaderboard.",
+    );
+    expect(terms.updated.iso).toBe("2026-12-09");
   });
 
   // docs/spec/06-security-privacy.md section 7.2.

@@ -15,6 +15,9 @@ export type ProfileSummary = {
   timeZone: string;
   /** The learner's picture in the `avatars` bucket, or null. */
   avatarPath: string | null;
+  /** The frame the learner wears, as the database names it, or null. */
+  frame: string | null;
+  /** XP earned. */
   xp: number;
   lessons: number;
   completedLessonIds: string[];
@@ -41,6 +44,7 @@ export async function profileSummary(
     displayName: record.displayName,
     timeZone: record.timeZone,
     avatarPath: record.avatarPath,
+    frame: record.frame,
     xp: totalXp(record.completions),
     lessons: record.completions.length,
     completedLessonIds: record.completions.map((completion) => completion.lessonId),

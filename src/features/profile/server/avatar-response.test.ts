@@ -11,7 +11,11 @@ const picture = Uint8Array.from([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4]);
 
 function ports(over: Partial<AvatarResponsePorts> = {}) {
   const download = vi.fn(async (path: string) => (path === PATH ? picture : null));
-  const readIdentity = vi.fn(async (_userId: string) => ({ displayName: "Sam", avatarPath: PATH }));
+  const readIdentity = vi.fn(async (_userId: string) => ({
+    displayName: "Sam",
+    avatarPath: PATH,
+    frame: null,
+  }));
   return {
     download,
     readIdentity,
@@ -48,7 +52,7 @@ describe("[FR-PRF-02] GET /api/avatar", () => {
   });
 
   it.each([
-    ["has no picture", { displayName: "Sam", avatarPath: null }],
+    ["has no picture", { displayName: "Sam", avatarPath: null, frame: null }],
     ["has a profile that cannot be read", null],
   ])("answers 404 when the learner %s", async (_name, identity) => {
     const { value } = ports({ profiles: { readIdentity: async () => identity } });

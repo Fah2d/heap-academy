@@ -27,8 +27,15 @@ export const AVATAR_ROUTE = "/api/avatar";
  */
 export function avatarSource(path: string | null): string | undefined {
   if (path === null) return undefined;
-  const name = path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "");
-  return `${AVATAR_ROUTE}?v=${encodeURIComponent(name)}`;
+  return `${AVATAR_ROUTE}?v=${encodeURIComponent(pictureName(path))}`;
+}
+
+/**
+ * A stored picture's object name: its path, `<user ID>/<name>.webp`, without
+ * the folder and the extension. Unique only inside the learner's own folder.
+ */
+export function pictureName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "");
 }
 
 // ---------------------------------------------------------------------------

@@ -21,6 +21,13 @@ import {
   MAX_DELETE_BYTES,
 } from "./delete-account";
 import {
+  buyFrame as buyFrameUseCase,
+  buyFrameInput,
+  MAX_FRAME_BYTES,
+  wearFrame as wearFrameUseCase,
+  wearFrameInput,
+} from "./frames";
+import {
   MAX_PROFILE_BYTES,
   updateProfile as updateProfileUseCase,
   updateProfileInput,
@@ -66,6 +73,27 @@ export const removeAvatar = defineAction({
       profiles: services.profiles,
       avatars: services.avatars,
     }),
+});
+
+// Frames (docs/spec/15-leaderboard-and-frames-plan.md section 3.4): each is
+// counted per address and minute by the wrapper, and per learner and hour
+// (thirty changes, both actions together) by the use case, through the
+// database's own counter. Neither expires the cached leaderboard: the learner
+// sees their own frame at once, everyone else within a minute.
+export const buyFrame = defineAction({
+  name: "buy-frame",
+  access: "signed-in",
+  input: buyFrameInput,
+  maxBytes: MAX_FRAME_BYTES,
+  run: (input, { services }) => buyFrameUseCase(input, services.frames),
+});
+
+export const wearFrame = defineAction({
+  name: "wear-frame",
+  access: "signed-in",
+  input: wearFrameInput,
+  maxBytes: MAX_FRAME_BYTES,
+  run: (input, { services }) => wearFrameUseCase(input, services.frames),
 });
 
 export const deleteAccount = defineAction({

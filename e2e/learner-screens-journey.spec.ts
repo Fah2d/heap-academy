@@ -45,13 +45,24 @@ async function shot(page: Page, screen: string, locale: Locale, width: number) {
   await saveScreen(page, `${screen}-${locale}`, width, { workPackage: WORK_PACKAGE });
 }
 
-/** Whether the header's parts share one row, as they do on every signed-out page from 375 px. */
+/**
+ * Whether the header's parts share one row, as they do on every signed-out
+ * page from 768 px. With Leaderboard after Courses
+ * (docs/spec/15-leaderboard-and-frames-plan.md section 2.2) the wordmark,
+ * both links, the language switch and Sign in need about 390 px of content,
+ * so below 640 px the site's pages take a second row of their own;
+ * e2e/leaderboard-journey.spec.ts holds the header to no sideways scroll and
+ * 44 px targets at 320 px.
+ */
 async function headerOnOneRow(page: Page): Promise<boolean> {
   return page
     .getByRole("banner")
     .locator(":scope > div")
     .evaluate((row) => {
-      const tops = [...row.children].map((part) => Math.round(part.getBoundingClientRect().top));
+      // Parts that are not drawn, such as the phone row's break, do not count.
+      const tops = [...row.children]
+        .filter((part) => part.getBoundingClientRect().width > 0)
+        .map((part) => Math.round(part.getBoundingClientRect().top));
       return new Set(tops).size === 1;
     });
 }
@@ -97,7 +108,7 @@ for (const locale of LOCALES) {
         "Hello, Sara!\nS\na\nr\na\nDone.\n",
         { timeout: READY_MS },
       );
-      expect(await headerOnOneRow(page)).toBe(true);
+      expect(await headerOnOneRow(page)).toBe(width >= 768);
       await shot(page, "home", locale, width);
 
       await page.goto(address(locale, "/courses"));
@@ -110,12 +121,12 @@ for (const locale of LOCALES) {
       expect(await card.evaluate((element) => getComputedStyle(element).backgroundImage)).toMatch(
         new RegExp(`^linear-gradient\\(${locale === "ar" ? "270" : "90"}deg`),
       );
-      expect(await headerOnOneRow(page)).toBe(true);
+      expect(await headerOnOneRow(page)).toBe(width >= 768);
       await shot(page, "courses", locale, width);
 
       await page.goto(address(locale, COURSE));
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      expect(await headerOnOneRow(page)).toBe(true);
+      expect(await headerOnOneRow(page)).toBe(width >= 768);
       await shot(page, "course", locale, width);
 
       await page.goto(address(locale, TRANSLATED));
@@ -193,7 +204,7 @@ for (const locale of LOCALES) {
       await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, {
         timeout: 15_000,
       });
-      expect(await headerOnOneRow(page)).toBe(true);
+      expect(await headerOnOneRow(page)).toBe(width >= 768);
       await shot(page, "sign-in", locale, width);
 
       for (const legal of ["privacy", "terms"] as const) {

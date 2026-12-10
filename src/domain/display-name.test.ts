@@ -24,6 +24,8 @@ describe("[FR-PRF-02] the display name", () => {
     ["\u3164", "not_allowed"],
     ["\u115F", "not_allowed"],
     ["\u2800", "not_allowed"],
+    ["\u{1D159}", "not_allowed"],
+    ["\u{1D159}\u{1D159}", "not_allowed"],
     ["Sam\u0000", "not_allowed"],
     ["\u202Egnp.exe", "not_allowed"],
     ["\u200B\u200B", "not_allowed"],

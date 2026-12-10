@@ -34,6 +34,8 @@ const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   publishedCourses: vi.fn(),
   deletion: vi.fn(() => false),
+  standing: vi.fn(async (): Promise<unknown> => null),
+  wardrobe: vi.fn(async (): Promise<unknown> => null),
   /** The locale of the request the page is rendered for. */
   locale: "en" as Locale,
 }));
@@ -48,6 +50,13 @@ vi.mock("@/features/auth", () => ({
   signOut: vi.fn(),
 }));
 vi.mock("@/features/catalog", () => ({ coursePath: (slug: string) => `/courses/${slug}` }));
+vi.mock("@/features/leaderboard", () => ({ LEADERBOARD_PATH: "/leaderboard" }));
+vi.mock("@/infrastructure/db/leaderboard-store", () => ({
+  supabaseLeaderboardStore: () => ({ standing: mocks.standing }),
+}));
+vi.mock("@/infrastructure/db/frame-store", () => ({
+  supabaseFrameStore: () => ({ wardrobe: mocks.wardrobe }),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   redirect: mocks.redirect,
@@ -63,11 +72,15 @@ vi.mock("../server/actions", () => ({
   deleteAccount: vi.fn(),
   updateAvatar: vi.fn(),
   removeAvatar: vi.fn(),
+  buyFrame: vi.fn(),
+  wearFrame: vi.fn(),
 }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.locale = "en";
+  mocks.standing.mockResolvedValue(null);
+  mocks.wardrobe.mockResolvedValue(null);
 });
 afterEach(cleanup);
 
@@ -75,6 +88,7 @@ const summary = {
   displayName: "Sam",
   timeZone: "UTC",
   avatarPath: null,
+  frame: null as string | null,
   xp: 35,
   lessons: 2,
   completedLessonIds: ["l1", "l2"],
@@ -82,10 +96,16 @@ const summary = {
   longestStreak: 4,
 };
 
-function view(shown: typeof summary, courses: CourseProgressRow[] = []) {
+function view(
+  shown: typeof summary,
+  courses: CourseProgressRow[] = [],
+  toSpend: number | null = 5,
+) {
   return (
     <ProfileView
       summary={shown}
+      toSpend={toSpend}
+      frames={<section aria-label="frames">frames</section>}
       courses={courses}
       coursePath={(slug) => `/courses/${slug}`}
       updateProfile={vi.fn()}
@@ -103,6 +123,35 @@ describe("[FR-PRF-01] the profile", () => {
       expect(screen.getByText(text)).toBeTruthy();
     }
     expect(screen.queryByText(words.empty)).toBeNull();
+  });
+
+  it("[FR-FRM-04] shows XP to spend as a fourth number, after XP earned", () => {
+    render(view(summary));
+    const terms = screen.getAllByRole("term").map((term) => term.textContent);
+    expect(terms).toEqual([words.xp, words.xpToSpend, words.currentStreak, words.longestStreak]);
+    expect(screen.getByText("5 XP")).toBeTruthy();
+  });
+
+  it("[FR-FRM-04] leaves XP to spend out when the purchases cannot be read", () => {
+    render(view(summary, [], null));
+    expect(screen.queryByText(words.xpToSpend)).toBeNull();
+    expect(screen.getAllByRole("term")).toHaveLength(3);
+  });
+
+  it("[FR-FRM-01] puts the frames between the numbers and the courses", () => {
+    render(
+      view(summary, [{ slug: "basics", title: "Basics", lang: "en", completed: 2, total: 5 }]),
+    );
+    const frames = screen.getByRole("region", { name: "frames" });
+    const numbers = screen.getByText(words.xpToSpend);
+    const courses = screen.getByRole("heading", { level: 2, name: words.coursesHeading });
+    expect(numbers.compareDocumentPosition(frames) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(frames.compareDocumentPosition(courses) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("[FR-FRM-03] draws the learner's picture in the frame they wear", () => {
+    const { container } = render(view({ ...summary, frame: "dash-lime" }));
+    expect(container.querySelector(".avatar-frame")?.getAttribute("data-frame")).toBe("dash-lime");
   });
 
   it("says what to do on a new account", () => {
@@ -158,6 +207,7 @@ describe("[FR-PRF-01] the profile", () => {
       displayName: "Sam",
       timeZone: "UTC",
       avatarPath: null,
+      frame: null,
       completions: [],
     });
     mocks.publishedCourses.mockResolvedValue({ ok: false });
@@ -171,6 +221,7 @@ describe("[FR-PRF-01] the profile", () => {
       displayName: "Sam",
       timeZone: "UTC",
       avatarPath: null,
+      frame: null,
       completions: [{ lessonId: "l1", xp: 10, completedAt: 0 }],
     });
     mocks.publishedCourses.mockResolvedValue({
@@ -181,6 +232,114 @@ describe("[FR-PRF-01] the profile", () => {
     expect(screen.getByRole("link", { name: "Basics" })).toBeTruthy();
     expect(screen.getByText(t("catalog.common.progress", { completed: 1, total: 2 }))).toBeTruthy();
     expect(screen.getByRole("button", { name: "sign-out-form" })).toBeTruthy();
+  });
+
+  // docs/spec/15-leaderboard-and-frames-plan.md section 3.4.
+  it("[FR-FRM-04] XP to spend is XP earned from the completions less the prices paid", async () => {
+    mocks.pageIdentity.mockResolvedValue({ userId: "u1" });
+    mocks.read.mockResolvedValue({
+      displayName: "Sam",
+      timeZone: "UTC",
+      avatarPath: null,
+      frame: "ring-sky",
+      completions: [
+        { lessonId: "l1", xp: 20, completedAt: 0 },
+        { lessonId: "l2", xp: 15, completedAt: 0 },
+      ],
+    });
+    mocks.wardrobe.mockResolvedValue({
+      catalog: [
+        { id: "ring-sky", price: 30 },
+        { id: "ring-mint", price: 30 },
+      ],
+      purchases: [{ id: "ring-sky", price: 30 }],
+    });
+    mocks.publishedCourses.mockResolvedValue({ ok: true, value: [] });
+    render(await ProfilePage());
+    expect(screen.getByText("35 XP")).toBeTruthy();
+    expect(screen.getByText("5 XP")).toBeTruthy();
+    const frames = screen.getByRole("list", { name: words.frames.heading });
+    expect(frames.textContent).toContain(words.frames.wearing);
+    expect(frames.textContent).toContain(t("profile.frames.need", { missing: 25 }));
+  });
+
+  it("[FR-FRM-01] says the frames could not be read, and leaves XP to spend out", async () => {
+    mocks.pageIdentity.mockResolvedValue({ userId: "u1" });
+    mocks.read.mockResolvedValue({
+      displayName: "Sam",
+      timeZone: "UTC",
+      avatarPath: null,
+      frame: null,
+      completions: [],
+    });
+    mocks.publishedCourses.mockResolvedValue({ ok: true, value: [] });
+    render(await ProfilePage());
+    expect(screen.getByText(words.frames.loadFailed)).toBeTruthy();
+    expect(screen.queryByText(words.xpToSpend)).toBeNull();
+  });
+
+  // docs/spec/15-leaderboard-and-frames-plan.md section 2.6.
+  it.each([
+    ["listed", { onLeaderboard: true, blocked: false, xp: 10, place: 4, nameShown: true }, true],
+    [
+      "joined with no XP",
+      { onLeaderboard: true, blocked: false, xp: 0, place: null, nameShown: true },
+      false,
+    ],
+    [
+      "not joined",
+      { onLeaderboard: false, blocked: false, xp: 10, place: null, nameShown: true },
+      false,
+    ],
+    [
+      "removed",
+      { onLeaderboard: true, blocked: true, xp: 10, place: null, nameShown: true },
+      false,
+    ],
+    ["unreadable", null, false],
+  ])(
+    "[FR-PRF-01] [FR-LDB-02] says the name and picture show on the leaderboard only when they do: %s",
+    async (_, standing, shown) => {
+      mocks.pageIdentity.mockResolvedValue({ userId: "u1" });
+      mocks.read.mockResolvedValue({
+        displayName: "Sam",
+        timeZone: "UTC",
+        avatarPath: null,
+        completions: [],
+      });
+      mocks.publishedCourses.mockResolvedValue({ ok: true, value: [] });
+      mocks.standing.mockResolvedValue(standing);
+      render(await ProfilePage());
+      const link = screen.queryByRole("link", {
+        name: catalogs.en.leaderboard.heading.toLowerCase(),
+      });
+      expect(link !== null).toBe(shown);
+      if (link !== null) {
+        expect(link.getAttribute("href")).toBe("/leaderboard");
+        expect(link.closest("p")?.textContent).toBe(
+          "Your name and picture show on the leaderboard.",
+        );
+      }
+    },
+  );
+
+  it("[FR-LDB-02] [NFR-I18N-03] the leaderboard line keeps the Arabic prefix", () => {
+    renderArabic(
+      <ProfileView
+        summary={summary}
+        toSpend={5}
+        frames={null}
+        courses={[]}
+        coursePath={(slug) => `/courses/${slug}`}
+        updateProfile={vi.fn()}
+        pictureActions={{ updateAvatar: vi.fn(), removeAvatar: vi.fn() }}
+        signOut={<button type="submit">out</button>}
+        leaderboardPath="/leaderboard"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "لوحة المتصدرين" }).getAttribute("href")).toBe(
+      "/ar/leaderboard",
+    );
   });
 
   it.each([true, false])(

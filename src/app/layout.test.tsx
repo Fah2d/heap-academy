@@ -31,13 +31,14 @@ vi.mock("@/features/auth", () => ({
   guestInvitation: () => Promise.resolve(null),
 }));
 vi.mock("@/features/catalog", () => ({
-  CoursesNavLink: () => <a href="/courses">courses</a>,
   SITE_ORIGIN: "http://x.test",
 }));
 vi.mock("@/features/shell", () => ({
   fontVariables: (locale: string) => `fonts-${locale}`,
   LanguageSwitchLink: () => <a href="/ar">switch</a>,
-  SiteBar: ({ navigation }: { navigation: ReactNode }) => <nav>site bar {navigation}</nav>,
+  // The bar draws its own links (docs/spec/15-leaderboard-and-frames-plan.md
+  // section 2.2); shell.test.tsx checks them with the real one.
+  SiteBar: () => <nav>site bar</nav>,
   SiteFooter: () => <p>site footer</p>,
   SiteShell: ({
     bar,
@@ -84,7 +85,7 @@ describe("the root layout", () => {
   // would lose the wordmark and the site's pages (WP-8.2).
   it("[NFR-A11Y-03] keeps the site's bar when the page has no bar of its own", async () => {
     const html = renderToString(await RootLayout({ children: null, bar: undefined, footer: null }));
-    expect(html).toContain('<header><nav>site bar <a href="/courses">courses</a></nav></header>');
+    expect(html).toContain("<header><nav>site bar</nav></header>");
   });
 
   it("[NFR-A11Y-03] shows the page's own bar when it has one", async () => {

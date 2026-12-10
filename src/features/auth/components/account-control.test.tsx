@@ -116,7 +116,7 @@ describe("[FR-PRF-02] the learner's picture and name in the header", () => {
   it("[NFR-A11Y-05] hides the name under 640 px and keeps it in the link's name", () => {
     renderInPage(
       <MessagesProvider>
-        <ProfileNavLink profile={{ name: "Sam", picture: undefined }} />
+        <ProfileNavLink profile={{ name: "Sam", picture: undefined, frame: null }} />
       </MessagesProvider>,
     );
     const name = nameIn(screen.getByRole("link", { name: "Sam, Profile" }));
@@ -128,7 +128,7 @@ describe("[FR-PRF-02] the learner's picture and name in the header", () => {
   it("[NFR-A11Y-01] names the link from its content, starting with the shown name", () => {
     renderInPage(
       <MessagesProvider>
-        <ProfileNavLink profile={{ name: "Sam", picture: undefined }} />
+        <ProfileNavLink profile={{ name: "Sam", picture: undefined, frame: null }} />
       </MessagesProvider>,
     );
     const link = screen.getByRole("link", { name: "Sam, Profile" });
@@ -142,7 +142,7 @@ describe("[FR-PRF-02] the learner's picture and name in the header", () => {
     navigation.pathname = "/ar/profile";
     renderInPage(
       <MessagesProvider locale="ar">
-        <ProfileNavLink profile={{ name: "نورة", picture: undefined }} />
+        <ProfileNavLink profile={{ name: "نورة", picture: undefined, frame: null }} />
       </MessagesProvider>,
     );
     const link = screen.getByRole("link", { name: "نورة، الملف الشخصي" });
@@ -153,10 +153,31 @@ describe("[FR-PRF-02] the learner's picture and name in the header", () => {
     const payload = '<img src=x onerror="alert(1)">';
     const { container } = renderInPage(
       <MessagesProvider>
-        <ProfileNavLink profile={{ name: payload, picture: undefined }} />
+        <ProfileNavLink profile={{ name: payload, picture: undefined, frame: null }} />
       </MessagesProvider>,
     );
     expect(nameIn(container)?.textContent).toBe(payload);
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("[FR-FRM-03] draws the learner's picture in the frame they wear, and the link's name is unchanged", () => {
+    renderInPage(
+      <MessagesProvider>
+        <ProfileNavLink profile={{ name: "Sam", picture: undefined, frame: "split-sky-rose" }} />
+      </MessagesProvider>,
+    );
+    const link = screen.getByRole("link", { name: "Sam, Profile" });
+    expect(link.querySelector(".avatar-frame")?.getAttribute("data-frame")).toBe("split-sky-rose");
+  });
+
+  it("[FR-FRM-03] keeps the room of a ring with no frame, so putting one on moves nothing", () => {
+    renderInPage(
+      <MessagesProvider>
+        <ProfileNavLink profile={{ name: "Sam", picture: undefined, frame: null }} />
+      </MessagesProvider>,
+    );
+    const box = screen.getByRole("link", { name: "Sam, Profile" }).querySelector(".avatar-frame");
+    expect(box).not.toBeNull();
+    expect(box?.hasAttribute("data-frame")).toBe(false);
   });
 });

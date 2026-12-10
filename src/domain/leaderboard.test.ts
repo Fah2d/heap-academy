@@ -18,6 +18,7 @@ const row = (n: number, xp = 1000 - n): LeaderboardRow => ({
   displayName: `Learner ${n}`,
   xp,
   picturePath: null,
+  frame: null,
 });
 
 const rows = (count: number): LeaderboardRow[] =>
@@ -36,6 +37,7 @@ const viewer = (overrides: Partial<Standing> = {}): Viewer => ({
   userId: "viewer" as UserId,
   displayName: "Viewer",
   picturePath: "viewer/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+  frame: "ring-sky",
   standing: standing(overrides),
 });
 
@@ -67,9 +69,16 @@ describe("viewerList [T-08, T-10, T-26]", () => {
       displayName: "Viewer",
       xp: 999,
       picturePath: "viewer/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      frame: "ring-sky",
       isViewer: true,
     });
     expect(list.own).toBeNull();
+  });
+
+  it("[FR-FRM-03] shows the viewer's own frame fresh, not the one the cache holds", () => {
+    const cached = [row(1), { ...row(2), userId: "viewer" as UserId, frame: null }];
+    const list = viewerList(cached, viewer({ xp: 998, place: 2 }));
+    expect(list.rows[1]).toMatchObject({ isViewer: true, frame: "ring-sky" });
   });
 
   it("[T-08] takes out a learner who left and is still in the cache", () => {
@@ -136,6 +145,7 @@ describe("viewerList [T-08, T-10, T-26]", () => {
       displayName: "Viewer",
       xp: 3,
       picturePath: "viewer/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      frame: "ring-sky",
       isViewer: true,
     });
   });

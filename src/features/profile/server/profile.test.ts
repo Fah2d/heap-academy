@@ -24,6 +24,7 @@ const record = (timeZone: string, times: string[]) =>
       displayName: "Sam",
       timeZone,
       avatarPath: null,
+      frame: null,
       completions: times.map((time, index) => ({
         lessonId: `l${String(index + 1)}`,
         xp: 10,
@@ -41,6 +42,7 @@ describe("[FR-PRF-01] [FR-PRG-04] [FR-PRG-05] the profile summary", () => {
       displayName: "Sam",
       timeZone: "UTC",
       avatarPath: null,
+      frame: null,
       xp: 20,
       lessons: 2,
       completedLessonIds: ["l1", "l2"],

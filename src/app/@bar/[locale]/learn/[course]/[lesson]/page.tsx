@@ -1,4 +1,4 @@
-import { CoursesNavLink, lessonBar, LessonBarProgress } from "@/features/catalog";
+import { lessonBar, LessonBarProgress } from "@/features/catalog";
 import { LessonBar, SiteBar } from "@/features/shell";
 
 type Params = Promise<{ course: string; lesson: string }>;
@@ -7,7 +7,7 @@ type Params = Promise<{ course: string; lesson: string }>;
 // the usual header where the address shows the not-found or error page.
 export default async function WorkspaceBar({ params }: { params: Params }) {
   const bar = await lessonBar(params);
-  if (bar === null) return <SiteBar navigation={<CoursesNavLink />} />;
+  if (bar === null) return <SiteBar />;
   const { lessons, ...words } = bar;
   return <LessonBar {...words} progress={<LessonBarProgress lessons={lessons} />} />;
 }

@@ -40,4 +40,22 @@ describe("proxy session handoff", () => {
       expect(response.headers.get("cache-control"), path).toBe("private, no-store");
     }
   });
+
+  // docs/spec/15-leaderboard-and-frames-plan.md section 2.5: even when a
+  // refresh would write the session cookie, a listed learner's picture is
+  // answered without it, so the host's cache can keep it.
+  it("[FR-LDB-05] [T-29] hands a listed learner's picture no cookie and no private cache header", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const response = await proxy(
+      new NextRequest(
+        "https://heap.test/api/leaderboard/picture/0123456789abcdef0123456789abcdef",
+        {
+          headers: { cookie: "sb-project-auth-token=stale; theme=dark" },
+        },
+      ),
+    );
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(response.headers.get("cache-control")).toBeNull();
+    expect(forwarded(response, "cookie")).toBe("sb-project-auth-token=stale; theme=dark");
+  });
 });

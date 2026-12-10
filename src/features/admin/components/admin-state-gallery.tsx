@@ -12,6 +12,7 @@ import { CourseEditor } from "./course-editor";
 import { CourseEditorFailed } from "./course-editor-failed";
 import { ContentTree } from "./content-tree";
 import { CourseList } from "./course-list";
+import { LeaderboardAdmin } from "./leaderboard-admin";
 import { LearnersView } from "./learners-view";
 import { CourseTransfer } from "./course-transfer";
 import { fixedResultsRuntime, scriptedRuntime, stuckRuntime } from "./gallery-runtimes";
@@ -20,6 +21,9 @@ import { LessonEditor } from "./lesson-editor";
 import { NewCourseForm } from "./new-course-form";
 import { SecondStepForm } from "./second-step-form";
 import { SetupFlow } from "./setup-flow";
+
+/** The frames the Leaderboard section's samples wear. */
+const GALLERY_FRAMES = ["ring-sky", "split-sky-rose", null] as const;
 
 // Development only (src/app/dev/admin/page.dev.tsx): each state of the admin
 // views that the J-12 journey cannot reach, with fake actions, so the e2e
@@ -546,6 +550,40 @@ function CourseStates() {
             ],
           }}
         />
+      </Example>
+      {/* The Learners page's Leaderboard section (docs/spec/15-leaderboard-and-frames-plan.md
+          section 2.7). Sample learners have no picture: a picture is a person's own. */}
+      <Example id="gallery-leaderboard-rows" title={m.leaderboardRows}>
+        <LeaderboardAdmin
+          view={{
+            ok: true,
+            listed: m.leaderboardNames.map((name, index) => ({
+              key: String(index).repeat(64),
+              name,
+              xp: 40 - index * 10,
+              place: index + 1,
+              picture: undefined,
+              // Two samples in a frame, the last bare (plan section 3.3).
+              frame: GALLERY_FRAMES[index] ?? null,
+            })),
+            removed: [
+              {
+                key: "9".repeat(64),
+                name: m.leaderboardRemoved,
+                xp: 20,
+                picture: undefined,
+                frame: null,
+              },
+            ],
+          }}
+          setBlock={refuse("unavailable")}
+        />
+      </Example>
+      <Example id="gallery-leaderboard-none" title={m.leaderboardNone}>
+        <LeaderboardAdmin view={{ ok: true, listed: [], removed: [] }} setBlock={never} />
+      </Example>
+      <Example id="gallery-leaderboard-failed" title={m.leaderboardFailed}>
+        <LeaderboardAdmin view={{ ok: false }} setBlock={never} />
       </Example>
       <Example id="gallery-empty" title={m.courseListEmpty}>
         <CourseList result={{ ok: true, courses: [] }} reorder={never} refresh={stay} />

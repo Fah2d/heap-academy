@@ -2,7 +2,7 @@
 -- names a user, and nothing of anyone else's (FR-PRF-03, J-10, T-17).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(20);
 
 delete from public.lessons;
 delete from public.chapters;
@@ -33,6 +33,12 @@ alter table public.lessons enable trigger lessons_before_write;
 insert into public.completions (user_id, lesson_id, xp, code) values
   ('00000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 10, 'print("hi")'),
   ('00000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000001', 10, 'print("hi")');
+-- A frame each, bought and worn (docs/spec/15-leaderboard-and-frames-plan.md section 3.1).
+insert into public.purchases (user_id, cosmetic_id, price) values
+  ('00000000-0000-4000-8000-000000000001', 'ring-sky', 30),
+  ('00000000-0000-4000-8000-000000000002', 'ring-sky', 30);
+update public.profiles set frame = 'ring-sky'
+where user_id in ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002');
 
 -- A new table that names a user must be added here, with its cascade.
 select is(
@@ -40,7 +46,7 @@ select is(
    from pg_attribute a join pg_class c on c.oid = a.attrelid
    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
      and a.attname = 'user_id' and not a.attisdropped),
-  'admins,completions,profiles',
+  'admins,completions,profiles,purchases',
   'the tables that name a user are the ones inspected below'
 );
 select is(
@@ -57,7 +63,7 @@ select is(
    from pg_constraint as k join pg_class as c on c.oid = k.conrelid
    where k.contype = 'f' and k.confrelid = 'auth.users'::regclass
      and k.connamespace = 'private'::regnamespace),
-  'avatar_changes,leaderboard_changes,xp_totals',
+  'avatar_changes,frame_changes,leaderboard_changes,xp_totals',
   'the private tables that name a user are the ones inspected below'
 );
 select is(
@@ -114,6 +120,15 @@ select isnt_empty(
   $$ select 1 from auth.flow_state where user_id = '00000000-0000-4000-8000-000000000002' $$,
   'another user''s sign-in flow record stays'
 );
+select is_empty(
+  $$ select 1 from public.purchases where user_id = '00000000-0000-4000-8000-000000000001' $$,
+  '[T-17] the purchases are gone'
+);
+select isnt_empty(
+  $$ select 1 from public.purchases where user_id = '00000000-0000-4000-8000-000000000002' $$,
+  'another learner''s purchase stays'
+);
+select isnt_empty($$ select 1 from public.cosmetics where id = 'ring-sky' $$, 'the catalog stays');
 select isnt_empty($$ select 1 from public.courses $$, 'the course stays');
 select isnt_empty($$ select 1 from public.chapters $$, 'the chapter stays');
 select isnt_empty($$ select 1 from public.lessons $$, 'the lesson stays');

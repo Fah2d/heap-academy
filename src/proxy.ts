@@ -57,6 +57,31 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   });
   const localized = isLocalizedPath(request.nextUrl.pathname);
 
+  // A listed learner's picture: only the canonical address reaches the
+  // route, with no session work; any other address under the prefix is
+  // answered 404 here, kept nowhere.
+  if (request.nextUrl.pathname.startsWith(SESSIONLESS_PREFIX)) {
+    if (!isCanonicalPicture(request)) {
+      return finish(
+        new NextResponse(null, {
+          status: 404,
+          headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" },
+        }),
+        { request, policy, requestId, started, refresh: undefined },
+      );
+    }
+    return finish(
+      NextResponse.next({ request: { headers: ownHeaders(request, requestId, policy) } }),
+      {
+        request,
+        policy,
+        requestId,
+        started,
+        refresh: undefined,
+      },
+    );
+  }
+
   if (localized) {
     const decision = resolveLocale(request);
     if (decision.headers.has("location")) {
@@ -81,13 +106,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // The page reads the refreshed token from the request's cookies.
   for (const { name, value } of refresh.cookies) request.cookies.set(name, value);
 
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set(REQUEST_ID_HEADER, requestId);
-  requestHeaders.set("content-security-policy", policy);
-  // Never the client's values: only this proxy decides them. next-intl sets
-  // the locale again below for a localized address.
-  requestHeaders.delete(AUTH_UNAVAILABLE_HEADER);
-  requestHeaders.delete(LOCALE_HEADER);
+  const requestHeaders = ownHeaders(request, requestId, policy);
   if (refresh.status === "timed-out" || refresh.status === "failed") {
     requestHeaders.set(AUTH_UNAVAILABLE_HEADER, "1");
   }
@@ -110,6 +129,45 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // cookies, so no shared cache keeps one visitor's session.
   for (const [name, value] of Object.entries(refresh.headers)) response.headers.set(name, value);
   return finish(response, { request, policy, requestId, started, refresh: refresh.status });
+}
+
+/**
+ * The request's headers as the app reads them: this request's ID and policy,
+ * and never the client's own auth-unavailable marker or locale. next-intl
+ * sets the locale again for a localized address.
+ */
+function ownHeaders(request: NextRequest, requestId: RequestId, policy: string): Headers {
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(REQUEST_ID_HEADER, requestId);
+  requestHeaders.set("content-security-policy", policy);
+  requestHeaders.delete(AUTH_UNAVAILABLE_HEADER);
+  requestHeaders.delete(LOCALE_HEADER);
+  return requestHeaders;
+}
+
+/**
+ * The address everyone gets the same answer from: a listed learner's picture,
+ * the prefix and one 32-hex key, nothing more
+ * (docs/spec/15-leaderboard-and-frames-plan.md section 2.5). No session work
+ * and no cookie, or the host's cache would not keep the answer. The check is
+ * on the address as this proxy receives it, before routing: Next.js
+ * rebuilds the URL a route handler sees from the decoded key and drops an
+ * empty query, so a query string or a percent escape (`%30` for `0`) would
+ * otherwise reach the route as the canonical address, each a new entry in the
+ * host's cache (WP-15.2 code review 2). Two spellings are tidied before this
+ * proxy runs, so it cannot refuse them: an empty query (`…?`) and dot
+ * segments (`/x/../`); whether the host's cache keys them apart is the host's
+ * question (security review 3). Any other address under the prefix is 404,
+ * so no page renders there with an unrefreshed session (code review 1). The
+ * leaderboard's PICTURE_ROUTE is the same address (proxy.test.ts and
+ * src/features/leaderboard/paths.test.ts pin both).
+ */
+export const SESSIONLESS_PREFIX = "/api/leaderboard/picture/";
+const CANONICAL_PICTURE = new RegExp(`^${SESSIONLESS_PREFIX}[0-9a-f]{32}$`);
+
+function isCanonicalPicture(request: NextRequest): boolean {
+  // The path and query as received: everything after the origin.
+  return CANONICAL_PICTURE.test(request.url.slice(request.nextUrl.origin.length));
 }
 
 /** The headers every answer carries, and the request's log lines. */

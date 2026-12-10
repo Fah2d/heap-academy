@@ -38,6 +38,7 @@ The owner named Codedex as the reference for how a course platform works. It was
 | `/sign-in` | Google and email code | No |
 | `/auth/callback` | Sign-in return | No |
 | `/profile` | Progress and account | No |
+| `/leaderboard` | The leaderboard (`15-leaderboard-and-frames-plan.md` section 2) | No |
 | `/privacy`, `/terms` | Legal | Yes |
 | `/admin` | Dashboard: courses | No |
 | `/admin/courses/new` | New course | No |
@@ -48,11 +49,11 @@ The owner named Codedex as the reference for how a course platform works. It was
 
 > **Approved by the owner on 2026-11-24 (proposed in WP-5.1):** `/admin/courses/new` is an admin page and is not indexed.
 
-Navigation shows only destinations that exist: Courses, and either Sign in or the learner's menu (Profile, Sign out). Nothing in the learner interface links to `/admin`; the owner opens it by address.
+Navigation shows only destinations that exist: Courses, Leaderboard, and either Sign in or the learner's menu (Profile, Sign out). Nothing in the learner interface links to `/admin`; the owner opens it by address.
 
 ## 4. Global shell
 
-- Header: the text wordmark "Heap Academy" linking home, Courses, then the account control. A skip link is the first focusable element.
+- Header: the text wordmark "Heap Academy" linking home, Courses, Leaderboard, then the account control. A skip link is the first focusable element. Leaderboard is the current page only on the leaderboard itself. Below 640 px the header has two rows: the wordmark and the account control on the first, Courses and Leaderboard from the inline start and the language switch at the end on the second (proposed in WP-15.2, awaiting the owner). One exception, also proposed: at 320 px a signed-in learner on an Arabic page has the account control on a row of its own, because its Sign out does not fit beside the wordmark. At 320 px, in both languages, signed in and signed out, the header does not scroll sideways and every link keeps its 44 px target (`15-leaderboard-and-frames-plan.md` section 2.2).
 - In the workspace the header shrinks to one compact bar: back to course, lesson title, account control.
 - Landmarks on every page: `header`, `nav`, `main`, and `footer` on every page except the lesson workspace. One `h1` per page. Document `lang` and `dir` set from configuration.
 - Footer: privacy and terms links at the start; at the end, in a `nav` named "Heap elsewhere", the links out that are set, in the order community, YouTube, TikTok, Instagram, as text links in the same muted style, each opening a new tab (`14-launch-gaps-plan.md` section 3.2). Below 640 px the two groups stack. A destination that is not set is drawn nowhere, so with none set the footer is the legal links alone. The footer is on every page except the lesson workspace, which has no footer so the editor keeps the window's height (`13-lesson-declutter-plan.md` section 2.7). The not-found and error pages at a lesson's address keep it.
@@ -91,7 +92,21 @@ One column. Google button and an email field with a "Send code" action. After "S
 
 ### 5.5 Profile
 
-Display name (editable in place), XP, current and longest streak, per-course progress. Account section: sign out, delete my account.
+Display name (editable in place), XP, current and longest streak, per-course progress. When the learner is listed on the leaderboard, one line under the name and picture: their name and picture show on the leaderboard, with a link to it (`15-leaderboard-and-frames-plan.md` section 2.6). Account section: sign out, delete my account.
+
+The picture is drawn in the frame the learner wears. The numbers panel holds four numbers: XP earned, XP to spend, current and longest streak, two to a row below 768 px (`15-leaderboard-and-frames-plan.md` section 3.4; FR-PRF-01). When the purchases cannot be read, XP to spend is left out.
+
+**Frames** (section 3.4; FR-FRM-01 to FR-FRM-04), between the numbers panel and the courses: an `h2`, one line saying a frame does not lower XP earned or the place on the leaderboard, and a grid of cards, two columns below 768 px and four from 768 px. Each card: the learner's own picture or initial at 56 px inside the frame, the frame's name, its price, and one state: wearing (the word with the pass icon, and a quiet Take off), owned (a secondary Wear), can buy (a secondary Buy, behind a confirmation with the price and the XP left; buying wears it), or short (the missing XP in `--text-dim`, no button). No primary button in the section. Results are announced under the grid: bought and wearing, wearing, taken off, could not save, not enough XP, too many changes, the sign-in has ended (with Sign in back to the profile). After each, the numbers, the cards and the header's picture are right without a reload.
+
+### 5.5.1 Leaderboard
+
+`15-leaderboard-and-frames-plan.md` sections 2.3 and 2.4; FR-LDB-01, FR-LDB-02. Open to anyone; not indexed.
+
+- In order: the `h1`; one lede line; the join panel; the list; the contact line.
+- The list is an `ol` in one panel (`--surface`, 1 px `--border-strong`, radius 8), a hairline between rows, each row at least 56 px tall: the place (tabular, `--text-dim`; the first three `--text` at 600), the picture at 40 px with an empty `alt`, the name in a `bdi` cut with an ellipsis, the XP at the inline end. No medals, crowns, cups or emoji. The first ten pictures load at once, the rest as they near the viewport.
+- The viewer's own row: `--surface-2`, the current-item marker at the inline start, the word "You" in a badge, and `aria-current="true"`. A viewer listed outside the 50 sees "Your place" under the list, with their one row and its real place.
+- The join panel, by viewer: a guest, a sign-in link that comes back here; not joined, their picture and name and the page's one primary button, which opens a confirmation showing the name and picture as everyone will see them and a link to change them on the profile; joined with no XP, a line saying to complete a lesson, and leave; joined with a name that cannot be shown, a line saying so with a link to the profile, and leave (proposed in WP-15.2, awaiting the owner); listed, their name and place, and a quiet leave behind a confirmation; removed, a line with the contact address (a mail link) and no join; a standing that cannot be read, an error notice. The picture and name sit beside the sentence, which is a live region; failures and leaving are announced as notices, and a sign-in that ended offers a sign-in link back here. A list that cannot be read is an error notice with Try again in its place.
+- The contact line: where to write about a name or a picture that should not be there.
 
 ### 5.6 System pages
 
@@ -217,6 +232,10 @@ Built for 1024 px and wider. Below that it shows one sentence asking the owner t
 
 > **Approved by the owner on 2026-11-24 (proposed in WP-2.3):** `/admin/setup` shows a button before the QR code, so that loading the page creates no factor.
 
+### 7.1.1 Learners
+
+The completions per lesson (FR-ADM-13), then a Leaderboard section (`15-leaderboard-and-frames-plan.md` section 2.7; FR-LDB-04): a table of the first 50 listed learners, with place, picture, name, XP and "Remove from leaderboard" behind a confirmation; and a table, Removed, with each name, its initial only, and "Allow again". Each change is announced and the page is read again.
+
 ### 7.2 Courses
 
 `/admin` lists every course with its status, and the number of published and draft lessons. One action creates a course. With no course yet, the page says what to do first.
@@ -274,7 +293,9 @@ Every data-bearing view implements all applicable states.
 | Course page | Server-rendered | New learner: nothing completed | Could not load | |
 | Workspace | Python loading | Console empty; tests not run | Python failed; learner errors; server unreachable | Unsynced completion; saved code restored; unsupported browser |
 | Sign-in | Sending code; verifying | | Code not accepted; too many attempts; provider down | In-app browser |
-| Profile | Server-rendered | No completions yet | Could not load | Deleting; deleted |
+| Profile | Server-rendered | No completions yet; frames all short | Could not load; frames could not load | Deleting; deleted; frame wearing, owned, can buy, short; buying (confirmation); buying, wearing or taking off pending; could not save; not enough XP; too many changes; signed out |
+| Leaderboard | Server-rendered | Nobody has joined | Could not load (the list); your place could not load (the panel) | Guest; not joined; joined with no XP; name cannot be shown; listed in the 50; listed below the 50; removed; joining or leaving; could not save; too many changes; signed out |
+| Dashboard: Learners, Leaderboard section | Server-rendered | Nobody listed; nobody removed | Could not load; could not save; learner gone | Removing (confirmation) |
 | Dashboard: courses | Server-rendered | No course yet | Could not load | |
 | Dashboard: lesson editor | Python loading | No test case yet | Save failed; newer version exists; validation failed | Unsaved changes; saving; validating |
 | Dashboard: second step | Verifying | | Wrong code; too many attempts | |

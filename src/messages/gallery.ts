@@ -193,6 +193,11 @@ export const adminGallery = {
   learnersFailed: "Learners page whose counts could not load",
   learnersEmpty: "Learners page with no course",
   learnersRows: "Learners page with a course, a chapter and two lessons",
+  leaderboardRows: "Leaderboard section with listed learners and a removed learner",
+  leaderboardNone: "Leaderboard section with nobody listed or removed",
+  leaderboardFailed: "Leaderboard section that could not load",
+  leaderboardNames: ["Omar", "Lina", "نورة"],
+  leaderboardRemoved: "Rami",
   sampleCourse: "Sample course",
   secondCourse: "Second course",
   sampleSummary: "A first look at Python, one short program at a time.",
@@ -359,6 +364,41 @@ export const profileGallery = {
   title: "Profile states",
   sampleName: "Sara",
   sampleCourse: "Python basics",
+} as const;
+
+// The development-only frames page (/dev/frames,
+// docs/spec/15-leaderboard-and-frames-plan.md section 5): each frame at each
+// size, on a picture and on an initial. The picture is an abstract test
+// pattern drawn in the browser: a picture is a person's own, and none is made
+// up here.
+export const framesGallery = {
+  title: "Frame states",
+  heading: "Frames",
+  onPicture: "On a picture",
+  onInitial: "On an initial",
+  frameColumn: "Frame",
+  /** A box with the room of a ring and no frame, and one with an ID the code does not know: both draw no ring. */
+  noFrame: "No frame",
+  unknownFrame: "A frame the code does not know",
+  sizeColumn: (pixels: number) => `${String(pixels)} px`,
+  sampleName: "Sara",
+} as const;
+
+// The development-only leaderboard page (/dev/leaderboard,
+// docs/spec/15-leaderboard-and-frames-plan.md section 5): the page's states
+// with sample learners and answers that never reach a server. Sample
+// learners have no picture: a picture is a person's own.
+export const leaderboardGallery = {
+  title: "Leaderboard states",
+  viewerName: "Sara",
+  /** Fifty sample names, cycled from these. */
+  sampleNames: ["Omar", "Lina", "Yusuf", "Maya", "Karim", "Noor", "Adam", "Huda", "Zaid", "Rana"],
+  /** Names of 40 characters: Arabic, Latin, and both. */
+  longNames: [
+    "نورة عبدالرحمن بن سعيد آل الشيخ القحطاني",
+    "Alexandra Montgomery-Wellington Smithers",
+    "Sam سامي Johnson جونسون Abdul-Rahman نور",
+  ],
 } as const;
 
 // The development-only sign-in page (/dev/sign-in, WP-8.2): the sign-in view

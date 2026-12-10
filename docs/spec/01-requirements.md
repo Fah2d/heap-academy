@@ -110,7 +110,7 @@ Each journey is an end-to-end test suite in `e2e/`.
 | FR-PRG-01 | M | Guest completions and saved code are stored in the browser and survive reloads. The guest is told progress is saved on this device only. | Falls back to memory with a visible notice when storage is unavailable. |
 | FR-PRG-02 | M | Account progress is stored on the server and appears on every signed-in device. | J-6 passes. |
 | FR-PRG-03 | M | On sign-in, guest completions merge into the account. Merging twice changes nothing. | Merge is a pure function with property tests; J-5 passes. |
-| FR-PRG-04 | M | XP is the sum of the XP values of completed lessons. The value is set by the database from the lesson, never accepted from a client. | A forged request cannot raise XP beyond what the lessons carry. |
+| FR-PRG-04 | M | XP is the sum of the XP values of completed lessons. The value is set by the database from the lesson, never accepted from a client. XP earned never goes down: spending XP on frames lowers only XP to spend, never XP earned (`15-leaderboard-and-frames-plan.md` section 0; ADR-0039). | A forged request cannot raise XP beyond what the lessons carry. `21_frames.test.sql`: a purchase leaves the stored total, the public list and the buyer's standing exactly as they were. |
 | FR-PRG-05 | M | Streak is the number of consecutive local calendar days with a completion, ending today or yesterday. Current and longest are shown. | Property tests cover day boundaries and daylight saving shifts. |
 | FR-PRG-06 | M | A completion that cannot reach the server stays on the device and is retried until stored. | A network failure during Check does not lose the completion. |
 | FR-PRG-07 | M | Completions and their XP survive lesson edits, renames, and archiving. | An archived lesson's completions still count. |
@@ -131,7 +131,7 @@ Each journey is an end-to-end test suite in `e2e/`.
 
 | ID | P | Requirement | Acceptance |
 |---|---|---|---|
-| FR-PRF-01 | M | `/profile` shows display name, XP, current and longest streak, and progress per course. | Empty states for a new account. |
+| FR-PRF-01 | M | `/profile` shows display name, XP, current and longest streak, and progress per course. When the learner is listed on the leaderboard, one line under the name and picture says their name and picture show there, with a link to it (`15-leaderboard-and-frames-plan.md` section 2.6). The numbers panel shows a fourth number, XP to spend, two to a row below 768 px; between the numbers and the courses, the frames shop (FR-FRM-01 to FR-FRM-04; plan section 3.4). | Empty states for a new account; a new account sees every frame short. |
 | FR-PRF-02 | M | The learner can change their display name. Time zone is detected from the browser. | Name is validated and length-limited. |
 | FR-PRF-03 | M | The learner can delete their account. All personal data is erased. | J-10 passes; verified at database level. |
 
@@ -156,7 +156,30 @@ Each journey is an end-to-end test suite in `e2e/`.
 
 > **Approved by the owner on 2026-11-24 (proposed in WP-4.1):** FR-ADM-03 gives only courses a status, as the schema, `02-architecture.md` section 8 and `03-experience.md` section 7.3 do. It said courses and chapters are published, unpublished and archived.
 
-### 3.11 System and discovery (SYS, SEO)
+### 3.11 Leaderboard (LDB)
+
+From the owner's brief of 2026-12-09 (`15-leaderboard-and-frames-plan.md` sections 0 and 2; ADR-0036, ADR-0037, ADR-0038). Built in WP-15.1 (data) and WP-15.2 (page).
+
+| ID | P | Requirement | Acceptance |
+|---|---|---|---|
+| FR-LDB-01 | M | `/leaderboard`, and `/ar/leaderboard`, open to anyone, signed in or not, and kept out of search engines and the sitemap. It shows the first 50 listed learners, each with their place, picture, name and XP earned; a signed-in learner listed outside the 50 also sees their own row with its real place. The header links to it after Courses. | Every state of plan section 2.3 drawn and checked with axe; no response to a guest or a learner holds a user ID (the canary). |
+| FR-LDB-02 | M | A signed-in learner joins the leaderboard in one step, having been shown the name and picture everyone will see, and leaves at any time. Their own join, leave, name, picture and place show to them at once; everyone else sees them within a minute. A guest is asked to sign in and comes back. | e2e: join, own row at once, leave. |
+| FR-LDB-03 | M | The order is XP earned, most first; with the same XP, whoever reached it first by the database's clock; then the user ID. Places are 1, 2, 3 with no shared place. A learner is listed when they joined, the owner has not removed them, their name can be shown, and their XP is above 0. | `20_leaderboard.test.sql`. |
+| FR-LDB-04 | M | The owner removes a learner from the leaderboard from the dashboard's Learners page, behind a confirmation, and can allow them again. A removed learner's name and picture are public nowhere, at once, and they see that they were removed, with the contact address. | e2e: remove, allow again; the removed learner's picture answers 404. |
+| FR-LDB-05 | M | A listed learner's current picture is served at `/api/leaderboard/picture/<key>`, where `key` is the first 128 bits of SHA-256 of the picture's whole path (proposed in WP-15.2, awaiting the owner: the plan's object name is unique only inside one learner's folder), so no address names a user. It answers only for a learner in the cached first 50, as `image/webp` with `nosniff`, cached publicly for an hour, with no session work and no cookie; anything else, any other spelling of the address included, is 404 and kept nowhere. | Route, content and proxy tests; e2e headers and 404s. |
+
+### 3.12 Frames (FRM)
+
+From the owner's brief of 2026-12-09 (`15-leaderboard-and-frames-plan.md` sections 0 and 3; ADR-0039). Built in WP-15.3.
+
+| ID | P | Requirement | Acceptance |
+|---|---|---|---|
+| FR-FRM-01 | M | The catalog of frames lives in the database, added by migration: eight frames, each with a price and a place in order, readable by anyone while active and written by no client role. Each active frame has a look in code, a ring drawn with tokens, and a name in both languages. The profile shows every frame on sale on a card with the learner's own picture or initial inside it, its name and its price. | `21_frames.test.sql`; `src/features/profile/frames-catalog.test.ts` fails when an active row has no look or no name; the shop's gallery states with axe. |
+| FR-FRM-02 | M | A signed-in learner buys a frame with XP to spend, behind a confirmation that names the price and the XP left. Buying wears the frame. A frame is bought once, at the catalog's price, and cannot be returned. A learner short of the price sees how much XP is missing and has no buy control; a buy sent anyway is refused by the database and writes nothing. | `21_frames.test.sql`; `e2e/frames-journey.spec.ts`: short, buy, and a forged call refused. |
+| FR-FRM-03 | M | A learner wears a frame they own, or takes it off, and never one they do not own. The worn frame is drawn around their picture in the header, on the profile, on their leaderboard row, in the join dialog and in the owner's table. Their own frame shows to them at once; everyone else sees it within a minute. | `21_frames.test.sql`; e2e: wear, take off, in both languages, the header, the profile and the row. |
+| FR-FRM-04 | M | XP to spend is XP earned less the prices of the learner's purchases, and never goes below 0, whatever is sent at once. Buying changes neither XP earned nor the learner's place on the leaderboard. | `21_frames.test.sql`: the brief's rule; e2e: four purchases sent at once end as one, the second of two waits for the first, and XP earned and the place are the same before and after a purchase. |
+
+### 3.13 System and discovery (SYS, SEO)
 
 | ID | P | Requirement | Acceptance |
 |---|---|---|---|
@@ -164,7 +187,7 @@ Each journey is an end-to-end test suite in `e2e/`.
 | FR-SYS-02 | M | A browser below the support floor sees a clear message instead of a broken workspace. | |
 | FR-SYS-03 | M | Privacy policy and terms pages exist, are linked from every page except the lesson workspace (`13-lesson-declutter-plan.md` section 2.7), and carry text the owner approved. The footer's second group, in a `nav` of its own, holds the links out that are set (community, YouTube, TikTok, Instagram, in that order), and the home page ends with a closing section that leads to the first lesson, the community when it is set, and the social links that are set. Every link out comes from one source, goes only to an `https` address on the hosts the owner allowed, opens in a new tab with `rel="noopener noreferrer"`, and says so in its accessible name. A destination that is not set is drawn nowhere (`14-launch-gaps-plan.md` section 3). | |
 | FR-SYS-04 | M | A health endpoint exists for monitoring. | |
-| FR-SEO-01 | M | Every public page has a unique title, description, and canonical address, and is in the sitemap. Sign-in, profile, and admin pages are excluded from indexing. Every public page, in both languages, carries the social preview tags (Open Graph and Twitter card, with one 1200 by 630 image and its alt text), and every page links the site's icons (`14-launch-gaps-plan.md` section 1). A lesson's description comes from the first paragraph of its instructions, in the page's language where the lesson has it. Each published lesson is in the sitemap, and every sitemap entry names its English and Arabic addresses, apart from the legal pages, whose canonical address stays English (ADR-0035). | |
+| FR-SEO-01 | M | Every public page has a unique title, description, and canonical address, and is in the sitemap. Sign-in, profile, leaderboard and admin pages are excluded from indexing (the leaderboard: `15-leaderboard-and-frames-plan.md` section 2.1). Every public page, in both languages, carries the social preview tags (Open Graph and Twitter card, with one 1200 by 630 image and its alt text), and every page links the site's icons (`14-launch-gaps-plan.md` section 1). A lesson's description comes from the first paragraph of its instructions, in the page's language where the lesson has it. Each published lesson is in the sitemap, and every sitemap entry names its English and Arabic addresses, apart from the legal pages, whose canonical address stays English (ADR-0035). | |
 
 ## 4. Non-functional requirements
 

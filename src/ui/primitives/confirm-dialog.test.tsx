@@ -30,6 +30,27 @@ describe("ConfirmDialog", () => {
     expect(dialog.textContent).toContain("Learners will no longer see it.");
   });
 
+  // docs/spec/15-leaderboard-and-frames-plan.md section 2.4: the join dialog
+  // shows the name and picture that become public, and a way to change them.
+  it("[FR-LDB-02] shows its details after the body, and focus still starts on Cancel", async () => {
+    render(
+      <ConfirmDialog
+        trigger={<Button variant="primary">Join</Button>}
+        title="Join?"
+        body="Everyone will see this."
+        details={<a href="/profile">Change it first</a>}
+        confirmLabel="Join"
+        cancelLabel="Cancel"
+        onConfirm={() => undefined}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Join" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Join?" });
+    expect(dialog.textContent).toMatch(/Everyone will see this\.Change it first/);
+    expect(screen.getByRole("link", { name: "Change it first" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
+  });
+
   it("[ADR-0014] calls onConfirm once and closes when confirmed", async () => {
     const onConfirm = vi.fn();
     render(<Triggered onConfirm={onConfirm} />);

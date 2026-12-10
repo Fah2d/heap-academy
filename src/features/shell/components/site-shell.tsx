@@ -2,6 +2,7 @@ import { useLocale, useTranslations } from "next-intl";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
 import { localizedPath } from "@/messages/routing";
+import { MainNavigation } from "./main-navigation";
 import { SiteFooter } from "./site-footer";
 
 // The frame every page shares (docs/spec/03-experience.md section 4). The
@@ -40,11 +41,22 @@ export function SiteShell({
         {t("skipLink")}
       </a>
       <header className="border-be border-border">
-        <div className="mx-auto flex min-h-target max-w-page flex-wrap items-center gap-x-2 gap-y-1 px-gutter py-3 sm:gap-x-5 has-[[data-lesson-bar]]:max-w-none has-[[data-lesson-bar]]:py-1">
+        <div className="group/header mx-auto flex min-h-target max-w-page flex-wrap items-center gap-x-2 gap-y-1 px-gutter py-3 sm:gap-x-5 has-[[data-lesson-bar]]:max-w-none has-[[data-lesson-bar]]:py-1">
           {bar}
-          <div className="ms-auto flex items-center gap-x-2 sm:gap-x-5">
-            {languageSwitch}
-            <nav aria-label={t("accountNavigation")}>{account}</nav>
+          {/* With the site's bar, below 640 px: the account control stays on
+              the first row with the wordmark, and the language switch goes
+              to the second, after the site's pages (SiteBar; WP-15.2 design
+              review 2). The workspace's bar keeps its own layout. */}
+          <div className="ms-auto flex items-center gap-x-2 sm:gap-x-5 max-sm:group-has-[[data-site-bar]]/header:contents">
+            <div className="flex max-sm:group-has-[[data-site-bar]]/header:order-3">
+              {languageSwitch}
+            </div>
+            <nav
+              aria-label={t("accountNavigation")}
+              className="max-sm:group-has-[[data-site-bar]]/header:ms-auto"
+            >
+              {account}
+            </nav>
           </div>
         </div>
       </header>
@@ -57,7 +69,7 @@ export function SiteShell({
 }
 
 /** The header's start on every page but the workspace: the wordmark, then the site's pages. */
-export function SiteBar({ navigation }: { navigation: ReactNode }) {
+export function SiteBar() {
   const t = useTranslations("shell");
   const locale = useLocale();
   return (
@@ -71,8 +83,18 @@ export function SiteBar({ navigation }: { navigation: ReactNode }) {
         <span aria-hidden="true" className="size-icon shrink-0 rounded-chip bg-accent" />
         {t("productName")}
       </NextLink>
-      <nav aria-label={t("mainNavigation")} className="me-auto">
-        {navigation}
+      {/* Below 640 px two rows: the wordmark and the account control, then
+          the site's pages from the inline start with the language switch at
+          the end (docs/spec/15-leaderboard-and-frames-plan.md section 2.2;
+          WP-15.2 design reviews 1 and 2). The empty element breaks the row.
+          The keyboard reaches the pages right after the wordmark. */}
+      <span
+        data-site-bar
+        aria-hidden="true"
+        className="hidden max-sm:order-1 max-sm:block max-sm:basis-full"
+      />
+      <nav aria-label={t("mainNavigation")} className="me-auto max-sm:order-2">
+        <MainNavigation />
       </nav>
     </>
   );

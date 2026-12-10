@@ -703,3 +703,44 @@ export const learners = {
   count: (n: number) => count.format(n),
   errorLabel: "Error",
 } as const;
+
+/**
+ * A learner's own name inside a sentence, isolated, so a right-to-left name
+ * keeps the sentence's order (FIRST STRONG ISOLATE and POP DIRECTIONAL
+ * ISOLATE, written as escapes).
+ */
+const isolated = (name: string) => `\u2068${name}\u2069`;
+
+/** The Learners page's Leaderboard section (docs/spec/15-leaderboard-and-frames-plan.md section 2.7). */
+export const leaderboardAdmin = {
+  heading: "Leaderboard",
+  intro:
+    "The first 50 learners on the public leaderboard, and the learners you removed from it. A removed learner's name and picture show nowhere.",
+  loadFailed: "The leaderboard could not be loaded. Reload the page to try again.",
+  listedCaption: "The first 50 learners on the leaderboard",
+  columnPlace: "Place",
+  columnPicture: "Picture",
+  columnName: "Name",
+  columnXp: "XP",
+  columnAction: "Action",
+  xp: (n: number) => `${count.format(n)}\u00A0XP`,
+  noneListed: "Nobody is on the leaderboard yet.",
+  remove: "Remove from leaderboard",
+  removeTitle: (name: string) => `Remove ${isolated(name)} from the leaderboard?`,
+  removeBody:
+    "Their name and picture leave the leaderboard at once, everywhere. They cannot join again until you allow them.",
+  cancel: "Cancel",
+  removedHeading: "Removed",
+  removedCaption: "Learners removed from the leaderboard",
+  noneRemoved: "You have not removed anyone.",
+  allow: "Allow again",
+  allowLabel: (name: string) => `Allow again: ${isolated(name)}`,
+  removeLabel: (name: string) => `Remove from leaderboard: ${isolated(name)}`,
+  removedDone: (name: string) => `${isolated(name)} is removed from the leaderboard.`,
+  allowedDone: (name: string) =>
+    `${isolated(name)} can join the leaderboard again. They are listed once they join and have XP.`,
+  saveFailed: "That could not be saved. Nothing changed. Try again.",
+  notFound: "That learner is no longer in this list. Reload the page.",
+  errorLabel: "Error",
+  successLabel: "Done",
+} as const;

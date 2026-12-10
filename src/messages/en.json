@@ -16,7 +16,8 @@
     },
     "description": "Short Python lessons that you read, write, and run in your browser, with every test case shown.",
     "languageSwitch": "عربي",
-    "newTab": "{label} (opens in a new tab)"
+    "newTab": "{label} (opens in a new tab)",
+    "leaderboardLink": "Leaderboard"
   },
   "catalog": {
     "common": {
@@ -134,6 +135,7 @@
     "heading": "Profile",
     "xp": "XP earned",
     "xpValue": "{xp, number} XP",
+    "xpToSpend": "XP to spend",
     "currentStreak": "Current streak",
     "longestStreak": "Longest streak",
     "days": "{count, plural, one {# day} other {# days}}",
@@ -188,7 +190,81 @@
     "removeBody": "We will delete your picture, and the first letter of your name will show in its place.",
     "removingPicture": "Removing",
     "pictureRemoved": "Your picture is removed.",
-    "removeFailed": "We could not remove your picture. Try again."
+    "removeFailed": "We could not remove your picture. Try again.",
+    "onLeaderboard": "Your name and picture show on the <link>leaderboard</link>.",
+    "frames": {
+      "heading": "Frames",
+      "intro": "Buy a frame with XP. It does not lower your XP earned or your place on the leaderboard.",
+      "loadFailed": "We could not load the frames. Reload the page to try again.",
+      "price": "{price, number} XP",
+      "buy": "Buy",
+      "wear": "Wear",
+      "wearing": "Wearing",
+      "takeOff": "Take off",
+      "saving": "Saving",
+      "need": "{missing, number} more XP needed",
+      "buyTitle": "Buy {frame} for {price, number} XP?",
+      "buyBody": "You will have {left, number} XP left to spend. A frame cannot be returned.",
+      "bought": "{frame} is yours, and you are wearing it.",
+      "nowWearing": "You are wearing {frame}.",
+      "tookOff": "You took your frame off.",
+      "notEnough": "You do not have enough XP for this frame.",
+      "saveFailed": "We could not save that. Nothing changed. Try again.",
+      "rateLimited": "Too many changes in one hour. Try again later.",
+      "signedOut": "Your sign-in has ended. Sign in again to continue.",
+      "cancel": "Cancel",
+      "errorLabel": "Error",
+      "successLabel": "Done",
+      "name": {
+        "ring-sky": "Sky ring",
+        "ring-mint": "Mint ring",
+        "ring-rose": "Rose ring",
+        "ring-violet": "Violet ring",
+        "double-silver": "Silver double ring",
+        "dash-lime": "Lime dashed ring",
+        "split-sky-rose": "Sky and rose ring",
+        "split-mint-violet": "Mint and violet ring"
+      }
+    }
+  },
+  "leaderboard": {
+    "title": "Leaderboard",
+    "description": "The learners with the most XP on Heap Academy.",
+    "heading": "Leaderboard",
+    "lede": "Learners in order of the XP they earned. With the same XP, whoever got there first comes first.",
+    "ledeSpend": "Spending XP on frames does not change your place.",
+    "place": "Place {place, number}",
+    "xp": "{xp, number} XP",
+    "you": "You",
+    "yourPlace": "Your place",
+    "listLabel": "Learners by XP earned",
+    "empty": "Nobody has joined the leaderboard yet.",
+    "loadFailed": "We could not load the leaderboard. Try again.",
+    "standingFailed": "We could not check your place on the leaderboard. Reload the page to try again.",
+    "errorLabel": "Error",
+    "successLabel": "Done",
+    "guest": "Sign in to join the leaderboard.",
+    "join": {
+      "action": "Join the leaderboard",
+      "title": "Join the leaderboard?",
+      "body": "Everyone who opens the leaderboard will see your name, your picture and your XP. You can leave at any time.",
+      "edit": "Change your name or picture first",
+      "needXp": "You joined. Complete a lesson to appear on the leaderboard."
+    },
+    "joined": "You are on the leaderboard as <bdi>{name}</bdi>, in place {place, number}.",
+    "nameHidden": "You joined, but your display name has characters the leaderboard cannot show. Change it on your <link>profile</link>, and you will appear here.",
+    "leave": {
+      "action": "Leave the leaderboard",
+      "title": "Leave the leaderboard?",
+      "body": "Your name and picture stop showing within a minute. Your XP stays yours.",
+      "done": "You left the leaderboard."
+    },
+    "blocked": "You were removed from the leaderboard. If you think this is a mistake, write to <ltr>{email}</ltr>.",
+    "contact": "See a name or a picture that should not be here? Write to <ltr>{email}</ltr>.",
+    "saveFailed": "We could not save that. Nothing changed. Try again.",
+    "rateLimited": "Too many changes in one hour. Try again later.",
+    "signedOut": "Your sign-in has ended. Sign in again to continue.",
+    "cancel": "Cancel"
   },
   "signIn": {
     "title": "Sign in",

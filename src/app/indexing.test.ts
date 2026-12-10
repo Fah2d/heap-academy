@@ -100,6 +100,8 @@ const INDEXED = new Set([
 const NOT_INDEXED = new Set([
   "/sign-in",
   "/profile",
+  // docs/spec/15-leaderboard-and-frames-plan.md section 2.1: it names learners.
+  "/leaderboard",
   "/admin",
   "/admin/courses/new",
   "/admin/courses/[id]",
@@ -161,6 +163,7 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   "/terms": () => import("./[locale]/terms/page"),
   "/sign-in": () => import("./[locale]/sign-in/page"),
   "/profile": () => import("./[locale]/profile/page"),
+  "/leaderboard": () => import("./[locale]/leaderboard/page"),
   "/admin": () => import("./admin/(dashboard)/(content)/page"),
   "/admin/courses/new": () => import("./admin/(dashboard)/(content)/courses/new/page"),
   "/admin/courses/[id]": () => import("./admin/(dashboard)/(content)/courses/[id]/page"),
@@ -231,6 +234,16 @@ describe("[FR-SEO-01] which pages are indexed", () => {
 
   it.each([...INDEXED])("%s may be indexed when its content reads", async (route) => {
     expect(isIndexed(await metadataOf(route))).toBe(true);
+  });
+
+  it("/leaderboard asks not to be indexed on the Arabic page too, with its own title and description", async () => {
+    for (const locale of ["en", "ar"] as const) {
+      state.locale = locale;
+      const metadata = await metadataOf("/leaderboard");
+      expect(isIndexed(metadata), locale).toBe(false);
+      expect(metadata.title).toBe(catalogs[locale].leaderboard.title);
+      expect(metadata.description).toBe(catalogs[locale].leaderboard.description);
+    }
   });
 
   it("the not-found page asks not to be indexed", async () => {

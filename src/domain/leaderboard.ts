@@ -5,6 +5,7 @@
 // picture and place at once, and everyone else within a minute.
 
 import type { UserId } from "./auth/identity";
+import type { FrameId } from "./frames";
 
 /** How many listed learners the leaderboard shows. */
 export const LEADERBOARD_SIZE = 50;
@@ -17,6 +18,8 @@ export type LeaderboardRow = {
   xp: number;
   /** The learner's current picture in the `avatars` bucket, or null. */
   picturePath: string | null;
+  /** The frame the learner wears, or null: an ID the code does not know is null. */
+  frame: FrameId | null;
 };
 
 /** The caller's own standing, as `public.leaderboard_standing()` gives it. */
@@ -41,6 +44,7 @@ export type Viewer = {
   userId: UserId;
   displayName: string;
   picturePath: string | null;
+  frame: FrameId | null;
   standing: Standing;
 };
 
@@ -87,6 +91,7 @@ export function viewerList(cached: readonly LeaderboardRow[], viewer: Viewer | n
       displayName: viewer.displayName,
       xp: viewer.standing.xp,
       picturePath: viewer.picturePath,
+      frame: viewer.frame,
       isViewer: true,
     };
     if (mine.place <= LEADERBOARD_SIZE) {

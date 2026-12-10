@@ -14,7 +14,28 @@ vi.mock("server-only", () => ({}));
 const state = vi.hoisted(() => ({
   calls: [] as string[],
   result: { ok: false } as LearnerCounts,
+  board: { ok: true, listed: [], removed: [] } as unknown,
+  cached: { ok: true, value: [] } as unknown,
 }));
+
+// The Leaderboard section reads with the same session after the guard
+// (docs/spec/15-leaderboard-and-frames-plan.md section 2.7); its states are
+// in leaderboard-admin.test.tsx.
+vi.mock("../server/leaderboard", () => ({
+  adminLeaderboard: () => {
+    state.calls.push("leaderboard");
+    return Promise.resolve(state.board);
+  },
+}));
+vi.mock("../server/leaderboard-actions", () => ({ setLeaderboardBlock: vi.fn() }));
+vi.mock("@/content", () => ({
+  publicLeaderboard: () => Promise.resolve(state.cached),
+}));
+vi.mock("@/content/picture-key", () => ({ pictureKey: (path: string) => `key-of-${path.length}` }));
+vi.mock("@/features/leaderboard", () => ({
+  pictureAddress: (name: string) => `/api/leaderboard/picture/${name}`,
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 vi.mock("../server/gate", () => ({
   requireAdminStage: (stage: string) => {
@@ -88,10 +109,67 @@ const counts: LearnerCounts = {
 };
 
 describe("LearnersPage [FR-ADM-13]", () => {
+  // docs/spec/15-leaderboard-and-frames-plan.md section 0: no page sends a user ID.
+  it("[FR-LDB-04] [T-26] hands the Leaderboard section no user ID and no picture path", async () => {
+    const listed = "00000000-0000-4000-8000-000000002001";
+    const removed = "00000000-0000-4000-8000-000000002004";
+    state.result = counts;
+    state.board = {
+      ok: true,
+      listed: [
+        {
+          userId: listed,
+          displayName: "Sam",
+          picturePath: `${listed}/${"a".repeat(32)}.webp`,
+          xp: 30,
+          place: 1,
+        },
+      ],
+      removed: [{ userId: removed, displayName: "Rami", picturePath: null, xp: 10 }],
+    };
+    state.cached = { ok: true, value: [] };
+    const page = await LearnersPage();
+    const section = (page.props as { leaderboard: { props: { view: unknown } } }).leaderboard;
+    const sent = JSON.stringify(section.props.view);
+    expect(sent).toContain("Sam");
+    expect(sent).toContain("Rami");
+    expect(sent).not.toContain("00000000-0000-4000-8000-");
+    expect(sent).not.toContain(".webp");
+    state.board = { ok: true, listed: [], removed: [] };
+  });
+
+  it("[FR-LDB-04] draws a listed learner's picture exactly when the public address serves it", async () => {
+    const id = "00000000-0000-4000-8000-000000002001";
+    const path = `${id}/${"a".repeat(32)}.webp`;
+    state.result = counts;
+    state.board = {
+      ok: true,
+      listed: [{ userId: id, displayName: "Sam", picturePath: path, xp: 30, place: 1 }],
+      removed: [],
+    };
+    const pictureOf = async () => {
+      const page = await LearnersPage();
+      const view = (
+        page.props as {
+          leaderboard: { props: { view: { listed: { picture: string | undefined }[] } } };
+        }
+      ).leaderboard.props.view;
+      return view.listed[0]?.picture;
+    };
+    state.cached = { ok: true, value: [{ picturePath: path }] };
+    expect(await pictureOf()).toBe(`/api/leaderboard/picture/key-of-${String(path.length)}`);
+    // Not in the cached list yet (joined less than a minute ago), or the list is down: the initial.
+    state.cached = { ok: true, value: [] };
+    expect(await pictureOf()).toBeUndefined();
+    state.cached = { ok: false };
+    expect(await pictureOf()).toBeUndefined();
+    state.board = { ok: true, listed: [], removed: [] };
+  });
+
   it("runs the guard before it reads, through the admin's own session", async () => {
     state.result = counts;
     render(await LearnersPage());
-    expect(state.calls).toEqual(["guard:allow", "client:read-only", "read"]);
+    expect(state.calls).toEqual(["guard:allow", "client:read-only", "read", "leaderboard"]);
   });
 
   it("shows each lesson's completions in all and in the last seven days, and the course total", async () => {

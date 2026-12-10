@@ -18,15 +18,16 @@ const row = (overrides: object) => ({
   xp: 75,
   place: 1,
   blocked: false,
+  frame: null,
   ...overrides,
 });
 
 describe("adminLeaderboard [T-26]", () => {
-  it("[T-26] splits the answer into listed learners with places and removed learners", async () => {
+  it("[T-26] [FR-FRM-03] splits the answer into listed learners with places and frames, and removed learners", async () => {
     const db = fakeDb();
     db.answer({
       data: [
-        row({ picture_path: `${A}/${"a".repeat(32)}.webp` }),
+        row({ picture_path: `${A}/${"a".repeat(32)}.webp`, frame: "dash-lime" }),
         row({ user_id: D, display_name: "Learner D", xp: 30, place: null, blocked: true }),
       ],
     });
@@ -38,12 +39,20 @@ describe("adminLeaderboard [T-26]", () => {
           displayName: "Learner A",
           picturePath: `${A}/${"a".repeat(32)}.webp`,
           xp: 75,
+          frame: "dash-lime",
           place: 1,
         },
       ],
-      removed: [{ userId: D, displayName: "Learner D", picturePath: null, xp: 30 }],
+      removed: [{ userId: D, displayName: "Learner D", picturePath: null, xp: 30, frame: null }],
     });
     expect(db.calls.map((call) => call.target)).toEqual(["rpc:admin_leaderboard"]);
+  });
+
+  it("[FR-FRM-03] reads a worn frame the code does not know as none", async () => {
+    const db = fakeDb();
+    db.answer({ data: [row({ frame: "ring-gold" })] });
+    const board = await adminLeaderboard(db as never);
+    expect(board.ok && board.listed[0]?.frame).toBeNull();
   });
 
   it.each([

@@ -78,7 +78,7 @@ function actions(over: Partial<PictureActions> = {}) {
 function picture(ui: { src?: string; used?: PictureActions; locale?: "en" | "ar" }): ReactElement {
   return (
     <MessagesProvider locale={ui.locale ?? "en"}>
-      <ProfilePicture name="Sam" src={ui.src} actions={ui.used ?? actions()}>
+      <ProfilePicture name="Sam" src={ui.src} frame={null} actions={ui.used ?? actions()}>
         <p>name editor</p>
       </ProfilePicture>
     </MessagesProvider>

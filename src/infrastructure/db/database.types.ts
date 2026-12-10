@@ -96,6 +96,31 @@ export type Database = {
           },
         ];
       };
+      cosmetics: {
+        Row: {
+          active: boolean;
+          id: string;
+          kind: string;
+          position: number;
+          price: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          id: string;
+          kind: string;
+          position: number;
+          price: number;
+        };
+        Update: {
+          active?: boolean;
+          id?: string;
+          kind?: string;
+          position?: number;
+          price?: number;
+        };
+        Relationships: [];
+      };
       courses: {
         Row: {
           announced: boolean;
@@ -271,6 +296,7 @@ export type Database = {
           avatar_path: string | null;
           created_at: string;
           display_name: string;
+          frame: string | null;
           leaderboard_blocked: boolean;
           on_leaderboard: boolean;
           time_zone: string;
@@ -282,6 +308,7 @@ export type Database = {
           avatar_path?: string | null;
           created_at?: string;
           display_name: string;
+          frame?: string | null;
           leaderboard_blocked?: boolean;
           on_leaderboard?: boolean;
           time_zone?: string;
@@ -292,13 +319,52 @@ export type Database = {
           avatar_path?: string | null;
           created_at?: string;
           display_name?: string;
+          frame?: string | null;
           leaderboard_blocked?: boolean;
           on_leaderboard?: boolean;
           time_zone?: string;
           updated_at?: string;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "profiles_frame_fkey";
+            columns: ["frame"];
+            isOneToOne: false;
+            referencedRelation: "cosmetics";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      purchases: {
+        Row: {
+          cosmetic_id: string;
+          price: number;
+          purchased_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cosmetic_id: string;
+          price: number;
+          purchased_at?: string;
+          user_id: string;
+        };
+        Update: {
+          cosmetic_id?: string;
+          price?: number;
+          purchased_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "purchases_cosmetic_id_fkey";
+            columns: ["cosmetic_id"];
+            isOneToOne: false;
+            referencedRelation: "cosmetics";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
     Views: {
@@ -310,12 +376,14 @@ export type Database = {
         Returns: {
           blocked: boolean;
           display_name: string;
+          frame: string;
           picture_path: string;
           place: number;
           user_id: string;
           xp: number;
         }[];
       };
+      buy_cosmetic: { Args: { cosmetic: string }; Returns: string };
       count_action: {
         Args: { action_name: string; client_address: string; max_hits: number; signature: string };
         Returns: boolean;
@@ -328,6 +396,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           display_name: string;
+          frame: string;
           picture_path: string;
           place: number;
           user_id: string;
@@ -383,6 +452,7 @@ export type Database = {
         Returns: string;
       };
       set_leaderboard_block: { Args: { blocked: boolean; target: string }; Returns: boolean };
+      wear_frame: { Args: { cosmetic?: string }; Returns: string };
     };
     Enums: {
       [_ in never]: never;

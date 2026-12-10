@@ -120,12 +120,15 @@ function removeFailure(t: Translator<"profile">, error: ActionFailure): string {
 export function ProfilePicture({
   name,
   src,
+  frame,
   actions,
   children,
 }: {
   name: string;
   /** The current picture's address, or nothing when the learner has none. */
   src: string | undefined;
+  /** The frame the learner wears, or null (docs/spec/15-leaderboard-and-frames-plan.md section 3.3). */
+  frame: string | null;
   actions: PictureActions;
   children: ReactNode;
 }) {
@@ -310,7 +313,7 @@ export function ProfilePicture({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-start gap-4 sm:gap-5">
-        <Avatar name={name} src={shown ?? undefined} size="profile" alt={name} />
+        <Avatar name={name} src={shown ?? undefined} size="profile" alt={name} frame={frame} />
         <div className="flex min-w-0 flex-1 flex-col gap-3">{children}</div>
       </div>
       {/* A row of its own under the picture, apart from the name's editor. */}

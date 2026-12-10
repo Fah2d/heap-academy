@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { type FrameId, parseFrameId } from "@/domain/frames";
 import type { SessionClient } from "./session-client";
 
 // The caller's profile, their picture's path, and the lesson, XP and time of each completion (FR-PRF-01;
@@ -11,6 +12,8 @@ export type ProfileRecord = {
   timeZone: string;
   /** The caller's picture in the `avatars` bucket, or null when they have none. */
   avatarPath: string | null;
+  /** The frame the caller wears, or null: an ID the code does not know is null. */
+  frame: FrameId | null;
   completions: { lessonId: string; xp: number; completedAt: number }[];
 };
 
@@ -27,13 +30,22 @@ export type ProfileStore = {
   setAvatarPath: (userId: string, path: string | null) => Promise<"saved" | "unavailable">;
 };
 
-export type ProfileIdentity = { displayName: string; avatarPath: string | null };
+export type ProfileIdentity = {
+  displayName: string;
+  avatarPath: string | null;
+  /** The frame the caller wears, or null: an ID the code does not know is null. */
+  frame: FrameId | null;
+};
 
 export type ChangeOutcome = "changed" | "unchanged" | "unavailable";
 
 type Db = Pick<SessionClient, "from">;
 
-const identityRow = z.object({ display_name: z.string(), avatar_path: z.string().nullable() });
+const identityRow = z.object({
+  display_name: z.string(),
+  avatar_path: z.string().nullable(),
+  frame: z.string().nullable().transform(parseFrameId),
+});
 const profileRow = identityRow.extend({ time_zone: z.string() });
 const completionRows = z.array(
   z.object({
@@ -65,7 +77,7 @@ export function supabaseProfileStore(db: Db): ProfileStore {
       const [profile, completions] = await Promise.all([
         db
           .from("profiles")
-          .select("display_name, time_zone, avatar_path")
+          .select("display_name, time_zone, avatar_path, frame")
           .eq("user_id", userId)
           .maybeSingle(),
         db.from("completions").select("lesson_id, xp, completed_at").eq("user_id", userId),
@@ -78,6 +90,7 @@ export function supabaseProfileStore(db: Db): ProfileStore {
         displayName: row.data.display_name,
         timeZone: row.data.time_zone,
         avatarPath: row.data.avatar_path,
+        frame: row.data.frame,
         completions: rows.data.map((completion) => ({
           lessonId: completion.lesson_id,
           xp: completion.xp,
@@ -92,13 +105,17 @@ export function supabaseProfileStore(db: Db): ProfileStore {
     async readIdentity(userId) {
       const { data, error } = await db
         .from("profiles")
-        .select("display_name, avatar_path")
+        .select("display_name, avatar_path, frame")
         .eq("user_id", userId)
         .maybeSingle();
       if (error !== null) return null;
       const row = identityRow.safeParse(data);
       if (!row.success) return null;
-      return { displayName: row.data.display_name, avatarPath: row.data.avatar_path };
+      return {
+        displayName: row.data.display_name,
+        avatarPath: row.data.avatar_path,
+        frame: row.data.frame,
+      };
     },
 
     async setAvatarPath(userId, path) {

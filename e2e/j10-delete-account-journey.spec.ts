@@ -6,7 +6,7 @@ import { sql, sqlRows } from "./admin-helpers";
 import { noAxeViolations, passLesson, type Target } from "./journeys";
 import { QUARTERS } from "./picture-files";
 import { signInWithCode } from "./sign-in-helpers";
-import { stackCourse } from "./stack-course";
+import { ON_SITE_MS, stackCourse } from "./stack-course";
 
 // WP-7.4 part 2c: J-10 (delete my account), docs/spec/01-requirements.md
 // section 2, FR-PRF-03 and T-17, on the production build against the local
@@ -69,7 +69,7 @@ from pg_catalog.pg_attribute a
 join pg_catalog.pg_class c on c.oid = a.attrelid
 join pg_catalog.pg_namespace n on n.oid = c.relnamespace
 where a.attname = 'user_id' and not a.attisdropped
-  and c.relkind in ('r', 'p') and n.nspname in ('public', 'auth')
+  and c.relkind in ('r', 'p') and n.nspname in ('public', 'auth', 'private')
 order by 1;`);
   return new Map(rows.map(([table = "", count = ""]) => [table, Number(count)]));
 }
@@ -115,10 +115,12 @@ test.afterAll(() => {
   course.remove();
 });
 
-test("[FR-PRF-03] [T-17] J-10: a learner deletes their account; no table keeps a row with their user ID", async ({
+test("[FR-PRF-03] [T-17] [FR-LDB-01] J-10: a learner deletes their account; no table keeps a row with their user ID, and the leaderboard drops them", async ({
   page,
   request,
+  playwright,
 }) => {
+  const baseUrl = () => test.info().project.use.baseURL;
   await course.onSite(request);
   await signInWithCode(page, request, address);
   await passLesson(page, laptop, lesson);
@@ -139,6 +141,53 @@ test("[FR-PRF-03] [T-17] J-10: a learner deletes their account; no table keeps a
   const [[userId = ""] = []] = userIds();
   expect(userId).toMatch(/^[0-9a-f-]{36}$/);
   expect(pictures(userId)).toHaveLength(1);
+  // On the leaderboard (docs/spec/15-leaderboard-and-frames-plan.md section
+  // 6): joined, with the lesson's XP, so the learner's own row shows.
+  await page.goto("/leaderboard");
+  await page.getByRole("button", { name: words.leaderboard.join.action }).click();
+  await page
+    .getByRole("alertdialog", { name: words.leaderboard.join.title })
+    .getByRole("button", { name: words.leaderboard.join.action })
+    .click();
+  await expect(
+    page.getByRole("list", { name: words.leaderboard.listLabel }).locator("[aria-current=true]"),
+  ).toContainText(displayName);
+  // A frame, bought and worn (docs/spec/15-leaderboard-and-frames-plan.md
+  // section 3.1). The lesson's XP is below every price, so the purchase is
+  // written as the database's owner; wearing it goes through the profile, so
+  // the frame counter holds a row too.
+  sql(`insert into public.purchases (user_id, cosmetic_id, price)
+values ('${userId}', 'ring-sky', 30);`);
+  await page.goto("/profile");
+  await page
+    .getByRole("region", { name: words.profile.frames.heading })
+    .getByRole("listitem")
+    .filter({ has: page.getByText(words.profile.frames.name["ring-sky"], { exact: true }) })
+    .getByRole("button", { name: words.profile.frames.wear })
+    .click();
+  await expect(
+    page.getByRole("banner").locator('.avatar-frame[data-frame="ring-sky"]'),
+  ).toBeVisible();
+  await page.goto("/leaderboard");
+  // Everyone else sees them once the cached list is read again, within a
+  // minute: wait for that, so the check after the deletion shows the
+  // deletion expiring the cache, not a cache that never held them.
+  await expect
+    .poll(
+      async () => {
+        const base = baseUrl();
+        const guest = await playwright.request.newContext(
+          base === undefined ? {} : { baseURL: base },
+        );
+        try {
+          return (await (await guest.get("/leaderboard")).text()).includes(displayName);
+        } finally {
+          await guest.dispose();
+        }
+      },
+      { timeout: ON_SITE_MS, intervals: [1_000] },
+    )
+    .toBe(true);
   // The data that must go: the profile with its name, the completion with
   // its code, the sign-in identity, the session and its refresh token.
   await expect
@@ -150,6 +199,11 @@ test("[FR-PRF-03] [T-17] J-10: a learner deletes their account; no table keeps a
   for (const table of [
     "public.profiles",
     "public.completions",
+    "private.xp_totals",
+    "private.leaderboard_changes",
+    "private.avatar_changes",
+    "public.purchases",
+    "private.frame_changes",
     "auth.identities",
     "auth.sessions",
     "auth.refresh_tokens",
@@ -193,6 +247,13 @@ test("[FR-PRF-03] [T-17] J-10: a learner deletes their account; no table keeps a
   await expect(page).toHaveURL(/\/sign-in\?returnTo=%2Fprofile$/);
   // The device's completions are cleared, as at sign-out.
   await expectDeviceCount(page, 0);
+  // Gone from the leaderboard at once, though the cached list held them: the
+  // deletion expires it.
+  await page.goto("/leaderboard");
+  await expect(
+    page.getByRole("heading", { level: 1, name: words.leaderboard.heading }),
+  ).toBeVisible();
+  await expect(page.getByRole("main").getByText(displayName, { exact: true })).toHaveCount(0);
 
   // Every row is gone, in every table that names a user.
   expect(userIds()).toEqual([]);
